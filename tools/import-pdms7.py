@@ -125,9 +125,16 @@ class Importer:
         if (self.root / "R" / "zzz.R").exists():
             raise Stop("R/zzz.R exists already: has the import been run on this branch?")
         self.ours = self.g("rev-parse", "HEAD")
+        src = Path(self.source)
+        if src.exists() and git("rev-parse", "--is-shallow-repository", cwd=src) == "true":
+            raise Stop(f"{src} is a shallow clone, so its history is cut short. Run "
+                       f"'git -C {src} fetch --unshallow' first, or pass the GitHub URL as --source.")
+        if self.g("rev-parse", "--is-shallow-repository") == "true":
+            raise Stop("This reach.hydro checkout is shallow. Run 'git fetch --unshallow' first.")
         self.g("fetch", "--no-tags", "--quiet", self.source, self.ref)
         self.theirs = self.g("rev-parse", "FETCH_HEAD")
-        say(f"  branch {branch}; reach.hydro {self.ours[:8]}; pdmS7 {self.theirs[:8]} ({self.ref})")
+        n = self.g("rev-list", "--count", self.theirs)
+        say(f"  branch {branch}; reach.hydro {self.ours[:8]}; pdmS7 {self.theirs[:8]} ({self.ref}, {n} commits)")
 
         th_files = tree(self.theirs, self.root)
         ou_files = tree(self.ours, self.root)
@@ -379,7 +386,9 @@ class Importer:
             t = t.replace("JonPayneEA/PDMS7", "JonPayneEA/reach.hydro")
             t = t.replace("jonpayneea.github.io/PDMS7", "jonpayneea.github.io/reach.hydro")
             t = t.replace("standalone; target reach.hydro", "reach.hydro")
-            t = re.sub(r"\b(pdmS7|PDMS7)\b", "reach.hydro", t)
+            # Option names (pdmS7.engine, pdmS7.run_log, ...) and PDMS7_* environment variables are
+            # settings users already have in their scripts. A pure lift leaves them alone.
+            t = re.sub(r"\b(pdmS7|PDMS7)\b(?!\.[A-Za-z_])", "reach.hydro", t)
             if t != o:
                 p.write_text(t, encoding="utf-8")
                 changed += 1
@@ -392,9 +401,19 @@ class Importer:
             news.write_text(note + news.read_text())
         say(f"  rewrote {changed} files")
         left = self.g("grep", "-In", "-e", "pdmS7", "-e", "PDMS7", "--", ".", ":!renv", ":!docs",
-                      ":!renv.lock", ":!NEWS.md", ":!tools", check=False)
-        if left:
-            self.problems.append("pdmS7 still appears in:\n" + "\n".join("    " + l for l in left.splitlines()[:20]))
+                      ":!renv.lock", ":!NEWS.md", ":!tools", check=False).splitlines()
+        kept = re.compile(r"pdmS7\.[A-Za-z_]+|PDMS7_[A-Z_]+")
+        n_opt = n_env = 0
+        stray = []
+        for l in left:
+            n_opt += len(re.findall(r"pdmS7\.[A-Za-z_]+", l))
+            n_env += len(re.findall(r"PDMS7_[A-Z_]+", l))
+            if re.search(r"pdmS7|PDMS7", kept.sub("", l)):
+                stray.append(l)
+        say(f"  kept on purpose: {n_opt} uses of the pdmS7.* options and {n_env} uses of the PDMS7_* "
+            "environment variables (renaming them breaks users' scripts; do it as a follow-up, with a fallback)")
+        if stray:
+            self.problems.append("pdmS7 still appears in:\n" + "\n".join("    " + l for l in stray[:20]))
         self.commit("Rename pdmS7 to reach.hydro",
                     "Package name, namespace calls, library() lines, URLs and the compiled-code "
                     "registration (R_init_reach_hydro and the _reach_hydro_ symbols). The built site "
