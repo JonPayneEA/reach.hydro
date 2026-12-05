@@ -1,11 +1,16 @@
 Package: reach.hydro
-Title: What the Package Does (One Line, Title Case)
+Title: Hydrological Modelling for Flood Forecasting
 Version: 0.0.0.9000
 Authors@R: 
-    person("First", "Last", , "first.last@example.com", role = c("aut", "cre"))
-Description: What the package does (one paragraph).
-License: `use_mit_license()`, `use_gpl3_license()` or friends to pick a
-    license
+    person("Forecasting and Warning Team", role = c("aut", "cre", "cph"))
+Description: Rainfall-runoff modelling for flood forecasting, with design hydrology as a
+    secondary tool. The Probability Distributed Model of Moore (2007)
+    <doi:10.5194/hess-11-483-2007> is the primary method. Flow and rainfall statistics support
+    it, and the Flood Estimation Handbook, ReFH2 and FSR methods support design flood estimation.
+License: MIT + file LICENSE
+URL: https://github.com/JonPayneEA/reach.hydro,
+    https://jonpayneea.github.io/reach.hydro/
+BugReports: https://github.com/JonPayneEA/reach.hydro/issues
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
 RoxygenNote: 7.3.3
