@@ -451,6 +451,18 @@ class Importer:
         self.check("no top-level name is defined in two files", not dup, ", ".join(dup[:20]))
         left = sorted(f for f in self.old_files if (self.root / f).exists())
         self.check("the old PDM files are gone", not left, ", ".join(left))
+        retired = sorted(self.old_defs - self.th_defs)
+        call = re.compile(r"(?<![A-Za-z0-9_.])(" + "|".join(map(re.escape, retired)) + r")\(")
+        hits = []
+        for rel in self.kept_files + ["R/gof_metrics.R"]:
+            f = self.root / rel
+            if not f.exists():
+                continue
+            for n, line in enumerate(f.read_text().splitlines(), 1):
+                code = re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)
+                if not code.lstrip().startswith("#") and call.search(code):
+                    hits.append(f"{rel}:{n}")
+        self.check("no kept code calls a retired function", not hits, ", ".join(hits[:10]))
         loaded = re.findall(r"useDynLib\((\S+?),", ns)
         self.check("useDynLib names the package", loaded == ["reach.hydro"], str(loaded))
         syms = set(re.findall(r"`(_[A-Za-z0-9_.]+)`", (self.root / "R/cpp11.R").read_text()))
