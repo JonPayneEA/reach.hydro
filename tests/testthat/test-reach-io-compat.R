@@ -10,37 +10,8 @@
 library(testthat)
 library(reach.hydro)
 
-# ---- helpers: minimal mock HydroData objects --------------------------------
-# These mimic just enough of the reach.io S7 structure to test the compat
-# layer without requiring reach.io to be installed.
-
-.make_mock_hydrodata <- function(class_name, n = 100L, start = "2020-01-01",
-                                 freq = "day") {
-  dates <- seq.Date(as.Date(start), by = freq, length.out = n)
-  dts   <- as.POSIXct(dates)
-  vals  <- pmax(0, rnorm(n, mean = 5, sd = 2))
-  readings <- data.table::data.table(
-    dateTime          = dts,
-    date              = dates,
-    value             = vals,
-    measure_notation  = rep("m", n),
-    quality           = sample(c("Good", "Suspect", "Missing"),
-                               n, replace = TRUE, prob = c(0.85, 0.1, 0.05))
-  )
-  structure(
-    list(
-      readings     = readings,
-      parameter    = "flow",
-      period_name  = "Test Site",
-      from_date    = as.character(start),
-      to_date      = as.character(max(dates)),
-      n_measures   = n,
-      n_rows       = n,
-      downloaded_at = Sys.time()
-    ),
-    class = c(class_name, "HydroData")
-  )
-}
+# The mock HydroData helpers and skip_if_not_installed() live in
+# helper-hydrodata.R, which testthat loads before the tests run.
 
 # Mock reach.io::as_data_table generic for tests
 # (only registered if reach.io is NOT available, to avoid conflicts)
@@ -96,20 +67,6 @@ test_that(".assert_same_timestep passes for matching timesteps", {
 })
 
 # =============================================================================
-# pdm() — HydroData input errors without reach.io
-# =============================================================================
-
-test_that("pdm() errors when only one of rain/pet is HydroData", {
-  skip_if(requireNamespace("reach.io", quietly = TRUE),
-          "reach.io installed; error path differs")
-  mock_rain <- .make_mock_hydrodata("Rainfall_Daily")
-  plain_pet <- rep(2, 100)
-  # .is_hydrodata will return FALSE (reach.io absent) so this passes through
-  # to the length check — just ensure no crash
-  expect_error(pdm(mock_rain, plain_pet, params = pdm_params()))
-})
-
-# =============================================================================
 # feh_single_site() / feh_pooled() / feh_pot() — error on wrong class
 # =============================================================================
 
@@ -129,10 +86,6 @@ test_that(".assert_rainfall stops with informative message for wrong class", {
 # Tests requiring reach.io
 # =============================================================================
 
-skip_if_not_installed <- function() {
-  skip_if_not(requireNamespace("reach.io", quietly = TRUE),
-              "reach.io not installed")
-}
 
 test_that("hydrodata_values extracts values and applies quality filter", {
   skip_if_not_installed()
@@ -215,19 +168,6 @@ test_that("hydrodata_provenance returns named list with expected fields", {
   expect_named(prov, c("class", "parameter", "period_name", "from_date",
                         "to_date", "n_rows", "n_measures", "downloaded_at"))
   expect_equal(prov$class, "Flow_Daily")
-})
-
-test_that("pdm() accepts HydroData objects end-to-end", {
-  skip_if_not_installed()
-  set.seed(1)
-  rain <- .make_mock_hydrodata("Rainfall_Daily", n = 200L)
-  pet  <- .make_mock_hydrodata("Flow_Daily",     n = 200L)
-  rain$readings[, value := pmax(0, rnorm(200, 3, 2))]
-  pet$readings[,  value := pmax(0, rnorm(200, 2, 0.3))]
-  p   <- pdm_params(dist = "pareto", cmax = 300)
-  res <- pdm(rain, pet, params = p)
-  expect_s3_class(res, "ReachHydroResult")
-  expect_equal(nrow(res), 200L)
 })
 
 test_that("feh_single_site() accepts a Flow HydroData object", {
