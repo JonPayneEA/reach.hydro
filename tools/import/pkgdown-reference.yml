@@ -1,0 +1,75 @@
+- title: Goodness of fit
+  desc: Standard scores for simulated against observed flow.
+  contents:
+  - nse
+  - kge
+  - pbias
+  - far
+  - gof_metrics
+- title: Flow and rainfall statistics
+  desc: Summaries of observed flow and rainfall records.
+  contents:
+  - flow_stats
+  - flow_duration_curve
+  - baseflow_index
+  - baseflow_separate
+  - q_n_day
+  - monthly_flow_stats
+  - flow_deficit
+  - flow_recession
+  - annual_maxima
+  - peaks_over_threshold
+  - rainfall_events
+  - api
+  - idf_empirical
+  - areal_rainfall
+  - catchment_weighted_mean
+  - mm_to_m3s
+  - m3s_to_mm
+  - m3s_to_cumecs
+- title: reach.io adapters
+  desc: Turn reach.io HydroData objects into the plain inputs the functions expect.
+  contents:
+  - hydrodata_values
+  - hydrodata_dates
+  - hydrodata_datetimes
+  - hydrodata_provenance
+  - as_rain_input
+  - as_pet_input
+  - as_pdm_input
+  - as_obs_flow
+  - as_amax
+  - as_pot
+- title: Design hydrology (secondary to the PDM)
+  desc: The FEH, ReFH2 and FSR methods. Useful for design flood estimation, and secondary to forecasting.
+- subtitle: Flood frequency, FEH Vol 3
+  contents:
+  - feh_single_site
+  - feh_pooled
+  - feh_pot
+  - fit_glo
+  - fit_gev
+  - return_period_flow
+  - sample_lmom
+  - lmrd_theoretical
+  - qgev
+  - qglo
+  - qgno
+  - rgev_sim
+- subtitle: Rainfall frequency, FEH Vol 4
+  contents:
+  - feh_ddf
+  - feh_design_storm
+  - feh_m5_ratios
+  - feh_arf
+- subtitle: ReFH2
+  contents:
+  - ReFH_params
+  - ReFH_run
+  - ReFH_summary
+- subtitle: FSR unit hydrograph
+  contents:
+  - fsr_params
+  - fsr_percentage_runoff
+  - fsr_unit_hydrograph
+  - fsr_run
