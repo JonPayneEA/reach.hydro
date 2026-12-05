@@ -2,40 +2,45 @@
 
 <img src="man/figures/logo.svg" align="right" width=160/>
 
-**Core hydrological calculations for the REACH framework**  
-Forecasting and Warning Team | Tier 1/2 | Version 0.2.0
+**Hydrological modelling for flood forecasting, for the REACH framework**  
+Forecasting and Warning Team | Tier 1/2
 
 ---
 
 ## Overview
 
-`reach.hydro` provides a complete set of hydrological calculation tools for
-the Forecasting and Warning team, covering rainfall-runoff modelling, flood
-frequency estimation, and design flood methods. It is the hydrology module of
-the REACH framework within the flode meta-package.
+`reach.hydro` is the hydrology module of the REACH framework within the flode meta-package.
+Forecasting comes first. The Probability Distributed Model (PDM, Moore 2007) is the primary method,
+with calibration, restartable states and forecast updating. Flow and rainfall statistics and
+goodness-of-fit metrics support it. The Flood Estimation Handbook (FEH), ReFH2 and FSR methods
+support design flood estimation and are secondary.
 
-## Methods covered
+> **Status.** The PDM in this package is the original reach.hydro implementation. It is being
+> replaced by the pdmS7 implementation, which adds five capacity distributions, three recharge
+> schemes, routing, PACK snow processing, multi-objective calibration and forecast updating. The
+> import is scripted (`tools/import-pdms7.py`) and waits for the go-ahead. The plan is in
+> `tools/import/README.md`. The design hydrology code is unaffected.
 
-| Method | Standard | Key functions |
-|--------|----------|---------------|
-| PDM rainfall-runoff | Moore (2007) | `pdm()`, `calibrate_pdm()` |
-| Statistical flood frequency | FEH Vol 3 | `feh_single_site()`, `feh_pooled()`, `feh_pot()` |
-| Rainfall frequency (DDF) | FEH Vol 4 | `feh_ddf()`, `feh_design_storm()` |
-| ReFH2 rainfall-runoff | Kjeldsen (2007) | `refh2_params()`, `refh2_run()` |
-| FSR/FEH unit hydrograph | NERC (1975) | `fsr_params()`, `fsr_run()` |
-| Flow statistics | - | `flow_stats()`, `flow_duration_curve()` |
-| Flood frequency (convenience) | FEH | `fit_glo()`, `fit_gev()` |
+## Priorities
+
+| Priority | Method | Standard | Key functions |
+|----------|--------|----------|---------------|
+| Primary | PDM rainfall-runoff | Moore (2007) | `pdm()`, `calibrate_pdm()`, `update_pdm_states()` |
+| Supporting | Goodness of fit | - | `nse()`, `kge()`, `pbias()`, `far()`, `gof_metrics()` |
+| Supporting | Flow and rainfall statistics | - | `flow_stats()`, `flow_duration_curve()`, `baseflow_separate()`, `rainfall_events()` |
+| Supporting | `reach.io` HydroData adapters | - | `as_amax()`, `as_obs_flow()`, `hydrodata_values()` |
+| Secondary | Statistical flood frequency | FEH Vol 3 | `feh_single_site()`, `feh_pooled()`, `feh_pot()` |
+| Secondary | Rainfall frequency (DDF) | FEH Vol 4 | `feh_ddf()`, `feh_design_storm()` |
+| Secondary | ReFH2 rainfall-runoff | Kjeldsen (2007) | `ReFH_params()`, `ReFH_run()` |
+| Secondary | FSR/FEH unit hydrograph | NERC (1975) | `fsr_params()`, `fsr_run()` |
 
 ---
 
 ## Installation
 
 ```r
-# From the team Git repository
-devtools::install_git("https://github.com/forecasting-warning/reach.hydro")
-
-# Restore the renv lockfile first in a new project
-renv::restore()
+# install.packages("remotes")
+remotes::install_github("JonPayneEA/reach.hydro")
 ```
 
 ---
@@ -61,6 +66,31 @@ tbl <- compare_distributions(rain, pet, obs_q = obs_q)
 cal <- calibrate_pdm(rain, pet, obs_q, dist = "pareto", metric = "kge")
 cal$kge
 ```
+
+### Original PDM files
+
+These files are replaced when pdmS7 is imported.
+
+| File | Contents |
+|------|----------|
+| `R/pdm_classes.R` | `PdmParams` and `ReachHydroResult` S3 classes |
+| `R/pdm_numerical.R` | Numerical integration and root-finding helpers |
+| `R/pdm_distributions.R` | Capacity distributions and dispatch functions |
+| `R/pdm_stores.R` | AET, soil drainage, groundwater, surface store updates |
+| `R/pdm_core.R` | Main `pdm()` function |
+| `R/pdm_state_update.R` | State updating from observed flow |
+| `R/pdm_calibration.R` | `calibrate_pdm()`, `compare_distributions()` |
+
+---
+
+## Design hydrology (secondary)
+
+The Flood Estimation Handbook, ReFH2 and FSR methods are useful, and they sit behind the PDM in
+priority. Forecasting is the primary use of the package; these functions support design flood
+estimation. The same package also holds the flow and rainfall statistics (`flow_stats()`,
+`baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others), the goodness-of-fit
+metrics (`nse()`, `kge()`, `pbias()`, `far()`, `gof_metrics()`) and the `reach.io` HydroData adapters
+(`as_amax()`, `as_obs_flow()`, `hydrodata_values()` and others).
 
 ### FEH Vol 3 - statistical flood frequency
 
@@ -100,11 +130,11 @@ storm <- feh_design_storm(duration_hr = 4, return_period = 100,
 
 ```r
 # Derive parameters from catchment descriptors
-p <- refh2_params(area = 250, bfihost = 0.45, saar = 850, farl = 0.98)
+p <- ReFH_params(area = 250, bfihost = 0.45, saar = 850, farl = 0.98)
 
 # Run model on design storm
-res <- refh2_run(storm, p)
-refh2_summary(res, area_km2 = 250)
+res <- ReFH_run(storm, p)
+ReFH_summary(res, area_km2 = 250)
 ```
 
 ### FSR/FEH unit hydrograph
@@ -115,19 +145,8 @@ res <- fsr_run(storm, p, m5_60min = feh_m5_ratios(12, 38)["m5_60min"])
 max(res$Q_mm)
 ```
 
----
-
-## Package structure
-
 | File | Contents |
 |------|----------|
-| `R/pdm_classes.R` | `PdmParams` and `ReachHydroResult` S3 classes |
-| `R/pdm_numerical.R` | Numerical integration and root-finding helpers |
-| `R/pdm_distributions.R` | Six capacity distributions + dispatch functions |
-| `R/pdm_stores.R` | AET, soil drainage, groundwater, surface store updates |
-| `R/pdm_core.R` | Main `pdm()` function |
-| `R/pdm_metrics.R` | NSE, KGE, PBIAS, FAR, `gof_metrics()` |
-| `R/pdm_calibration.R` | `calibrate_pdm()`, `compare_distributions()` |
 | `R/feh_lmoments.R` | L-moments engine: sample L-moments, GLO/GEV/GNO/PE3 fitting |
 | `R/feh_vol3_statistical.R` | FEH Vol 3: single-site, pooled, POT flood frequency |
 | `R/feh_vol4_rainfall.R` | FEH Vol 4: DDF model, design storm, M5 ratios, ARF |
@@ -135,21 +154,20 @@ max(res$Q_mm)
 | `R/feh_fsr_uh.R` | FSR/FEH: unit hydrograph, percentage runoff, full run |
 | `R/flood_frequency.R` | Convenience wrappers: `fit_glo()`, `fit_gev()`, `return_period_flow()` |
 | `R/flow_statistics.R` | `flow_stats()`, BFI, FDC, annual maxima, POT extraction |
-| `R/unit_conversions.R` | mm ↔ m³/s conversions |
+| `R/rainfall_statistics.R` | Rainfall events, antecedent precipitation index, empirical IDF |
+| `R/unit_conversions.R` | mm and m3/s conversions |
 | `R/catchment_aggregation.R` | Areal rainfall, weighted spatial means |
+| `R/reach_io_compat.R` | `reach.io` HydroData adapters |
+| `R/gof_metrics.R` | NSE, KGE, PBIAS, FAR, `gof_metrics()` |
 
----
+### Known gaps in the design hydrology code
 
-## PDM capacity distributions
-
-| Distribution | Parameters | Closed-form Smax | Closed-form c* |
-|---|---|:---:|:---:|
-| Pareto (default) | cmin, cmax, b | ✓ | ✓ |
-| Uniform | cmin, cmax | ✓ | ✓ |
-| Exponential | cmax | ✓ | ✓ |
-| Generalised Logistic | cmin, cmax, b | - | - |
-| Normal | mu_c, sigma_c | - | - |
-| Log-Normal | mu_lnc, sigma_lnc | ✓ | - |
+- FEH DDF regional parameter sets (currently UK national average only); add regional coefficients
+  from the FEH CD-ROM when available.
+- Thiessen polygon weight computation for `areal_rainfall()`.
+- L-moment ratio diagram plotting function using `lmrd_theoretical()`.
+- Benchmark the FEH Vol 3 GLO/GEV fits against WINFAP outputs on real AMAX series before operational
+  use.
 
 ---
 
@@ -157,40 +175,26 @@ max(res$Q_mm)
 
 | Attribute | Value |
 |-----------|-------|
-| Version | 0.2.0 |
-| Tier | 1 (PDM core, metrics) / 2 (FEH methods, calibration, flow stats) |
+| Version | see `DESCRIPTION` |
+| Tier | 1 (PDM, metrics) / 2 (FEH methods, flow statistics) |
 | Owner | Deputy Director (Technology) |
 | Steward | Lead Developer (G7) |
 | Parent document | Data & Digital Asset Governance Framework v1.3 |
-| Dependency management | `renv` - run `renv::restore()` on first use |
-| Testing | `testthat` - 70% line coverage required for Tier 1 functions |
+| Testing | `testthat`; 70% line coverage required for Tier 1 functions |
 
 ---
 
 ## Upcoming features
 
-See [UPCOMING_FEATURES.md](UPCOMING_FEATURES.md) for the full roadmap.
-Flood forecasting enhancements (Rcpp PDM acceleration, probabilistic ensembles,
-NRFA data ingestion, `reach.validate` integration) are prioritised. Design
-hydrology extensions (ReFH2 verification, regional DDF, FSR) are secondary.
-
----
-
-## Known TODOs
-
-- Replace `PdmParams` / `ReachHydroResult` stubs with full `S7` class
-  definitions once S7 is on CRAN.
-- FEH DDF regional parameter sets (currently UK national average only);
-  add regional coefficients from FEH CD-ROM when available.
-- Baseflow separation from observed series (Lyne-Hollick, Boughton-Eckhardt).
-- Thiessen polygon weight computation for `areal_rainfall()`.
-- L-moment ratio diagram plotting function using `lmrd_theoretical()`.
-- Benchmark FEH Vol 3 GLO/GEV fits against WINFAP outputs on real AMAX series
-  before operational use.
+See [UPCOMING_FEATURES.md](UPCOMING_FEATURES.md). Forecasting work is prioritised. Design hydrology
+extensions (ReFH2 verification, regional DDF, FSR) are secondary.
 
 ---
 
 ## References
+
+Moore, R.J. (2007). The PDM rainfall-runoff model. *Hydrology and Earth System
+Sciences*, 11, 483-499. <https://doi.org/10.5194/hess-11-483-2007>
 
 Faulkner, D. (1999). *Rainfall Frequency Estimation*. FEH Vol. 2.
 CEH Wallingford.
@@ -203,9 +207,6 @@ Cambridge University Press.
 
 Kjeldsen, T.R. (2007). *The revitalised FSR/FEH rainfall-runoff method*.
 Flood Studies Report Technical Note No. 1. CEH Wallingford.
-
-Moore, R.J. (2007). The PDM rainfall-runoff model. *Hydrology and Earth System
-Sciences*, 11, 483–499. <https://doi.org/10.5194/hess-11-483-2007>
 
 NERC (1975). *Flood Studies Report*. Vol. 1. Natural Environment Research
 Council, London.

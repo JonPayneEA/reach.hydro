@@ -19,7 +19,7 @@ is re-runnable, because pdmS7 is still changing. Your "go" is the freeze point.
 
 1. **Now (done on this branch).** The old PDM tests are separated into `test-legacy-*.R`, so the
    import deletes whole files and edits no test by hand. DESCRIPTION and LICENSE carry the real
-   metadata. `.Rbuildignore` covers `tools/` and `design/`. The templates in this folder are ready.
+   metadata. `.Rbuildignore` covers `tools/`. The `design/` notes for the retired PDM are deleted. The templates in this folder are ready.
 2. **Dry run, any time.** `python3 tools/import-pdms7.py --dry-run` runs the whole import in a
    throwaway clone, prints the preflight report and the static checks, and discards the clone.
 3. **Go.** Stop merging to pdmS7. Run `python3 tools/import-pdms7.py` on a working branch. It makes
@@ -56,14 +56,12 @@ that does not match the roxygen comments.
 - [ ] `pkgdown::check_pkgdown()`; rebuild the site, because `docs/` still holds the pdmS7 site
 - [ ] `inst/examples/*.R` run, and the articles build
 - [ ] compare a calibration against the last pdmS7 run: numbers should match to the golden tolerance
-- [ ] Authors@R has no email, so `R CMD check` warns about the maintainer; add a team address if wanted
-- [ ] write the NEWS entry and choose the first reach.hydro version
+- [ ] write the NEWS entry. The version defaults to pdmS7's (`--version` overrides it)
 
 ## Known things the script leaves alone
 
 - `docs/` is pdmS7's built site and is not renamed. Rebuild it.
 - `NEWS.md` keeps its history. A note at the top says to read `pdmS7` as `reach.hydro`.
-- `design/pdm-*.md` describes the retired PDM. Review and archive or delete.
 - The `README.md` quick start for the old `pdm()` is replaced by pdmS7's README.
 - The root-level notes from pdmS7 (`roadmap.md`, `validation.md` and so on) are not in
   `.Rbuildignore`, as in pdmS7. R CMD check will note them.

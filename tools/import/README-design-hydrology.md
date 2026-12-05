@@ -45,11 +45,11 @@ storm <- feh_design_storm(duration_hr = 4, return_period = 100,
 
 ```r
 # Derive parameters from catchment descriptors
-p <- refh2_params(area = 250, bfihost = 0.45, saar = 850, farl = 0.98)
+p <- ReFH_params(area = 250, bfihost = 0.45, saar = 850, farl = 0.98)
 
 # Run model on design storm
-res <- refh2_run(storm, p)
-refh2_summary(res, area_km2 = 250)
+res <- ReFH_run(storm, p)
+ReFH_summary(res, area_km2 = 250)
 ```
 
 ### FSR/FEH unit hydrograph

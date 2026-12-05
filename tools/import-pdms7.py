@@ -332,7 +332,7 @@ class Importer:
                     merged.append(l)
             self.write(rel, "\n".join(merged) + "\n")
         rb = self.read(".Rbuildignore").splitlines()
-        for extra in (r"^design$", r"^UPCOMING_FEATURES\.md$", r"^data-raw$"):
+        for extra in (r"^UPCOMING_FEATURES\.md$", r"^data-raw$"):
             if extra not in rb:
                 rb.append(extra)
         self.write(".Rbuildignore", "\n".join(rb) + "\n")

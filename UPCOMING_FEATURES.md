@@ -106,10 +106,6 @@ fcast <- pdm(rain_fcast, pet_fcast, params = cal$params,
              S0 = upd$S0, Sg0 = upd$Sg0, Ss10 = upd$Ss10, Ss20 = upd$Ss20)
 ```
 
-See [design/pdm-state-updating.md](design/pdm-state-updating.md) for the full
-design, including the inversion algebra, window length guidelines, and planned
-extensions (ensemble method, reach.validate integration, write_pdm_run() hook).
-
 ---
 
 ## 2. Operational Data Ingestion
@@ -290,10 +286,6 @@ and parameter metadata.
 Addresses the scale problem: 30-year 15-minute hindcasts (~1.05M rows) and
 calibration jobs that must remain reproducible and auditable under the Data &
 Digital Asset Governance Framework.
-
-See [design/pdm-run-storage.md](design/pdm-run-storage.md) for the full design,
-including directory structure, manifest schema, calibration conventions, and
-alignment with §1.2, §1.4, §5.2, and §5.3.
 
 ---
 
