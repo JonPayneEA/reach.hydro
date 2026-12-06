@@ -11,7 +11,7 @@ is re-runnable, because pdmS7 is still changing. Your "go" is the freeze point.
 | 2 | pdmS7's git history is kept, by merging it (unrelated histories). |
 | 3 | The package is `reach.hydro`. The name `pdmS7` is dropped, with no stub package. |
 | 4 | The FEH, ReFH2 and FSR code stays in the package. It is secondary in documentation and ordering only. |
-| 5 | The import is a pure lift. HydroData dispatch for the new PDM entry points is the follow-up. |
+| 5 | The import is a pure lift of the code. The `pdmS7.*` options become `reach.hydro.*` and the `PDMS7_*` variables become `REACH_HYDRO_*`, with no fallback. HydroData dispatch for the new PDM entry points is the follow-up. |
 | 6 | Preparation is done. The import runs when told to go. |
 | 7 | Licence is MIT. The author is the Forecasting and Warning Team. |
 
@@ -56,7 +56,8 @@ that does not match the roxygen comments.
 - [ ] `pkgdown::check_pkgdown()`; rebuild the site, because `docs/` still holds the pdmS7 site
 - [ ] `inst/examples/*.R` run, and the articles build
 - [ ] compare a calibration against the last pdmS7 run: numbers should match to the golden tolerance
-- [ ] write the NEWS entry. The version defaults to pdmS7's (`--version` overrides it)
+- [ ] the NEWS entry is written by the script; the version is pdmS7's (`--version` overrides it)
+- [ ] search scripts, `.Rprofile`, `.Renviron` and CI for the old option and variable names
 
 ## Known things the script leaves alone
 

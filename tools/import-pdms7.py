@@ -369,55 +369,81 @@ class Importer:
     # -- step 4: rename ---------------------------------------------------------------------
     def rename(self):
         say("== Step 4: rename pdmS7 to reach.hydro")
-        listed = self.g("grep", "-Il", "-e", "pdmS7", "-e", "PDMS7", check=False).splitlines()
-        changed = 0
+        listed = [f for f in self.g("grep", "-Il", "-e", "pdmS7", "-e", "PDMS7", check=False).splitlines()
+                  if not (f.startswith(RENAME_EXCLUDE) or f in RENAME_EXCLUDE)]
+        options, envvars, uses = set(), set(), 0
+        texts = {}
         for rel in listed:
-            if rel.startswith(RENAME_EXCLUDE) or rel in RENAME_EXCLUDE:
-                continue
-            p = self.root / rel
             try:
-                t = p.read_text(encoding="utf-8")
+                texts[rel] = (self.root / rel).read_text(encoding="utf-8")
             except UnicodeDecodeError:
                 continue
-            o = t
+            options |= set(re.findall(r"\bpdmS7\.[A-Za-z_]+", texts[rel]))
+            envvars |= set(re.findall(r"\bPDMS7_[A-Z_]+", texts[rel]))
+        changed = 0
+        for rel, o in texts.items():
+            t = o
             if rel.startswith("src/") or rel == "R/cpp11.R":
                 t = t.replace("_pdmS7_", "_reach_hydro_").replace("R_init_pdmS7", "R_init_reach_hydro")
             t = re.sub(r"(JonPayneEA/)PDMS7/(blob|tree|raw)/master", r"\1reach.hydro/\2/main", t)
             t = t.replace("JonPayneEA/PDMS7", "JonPayneEA/reach.hydro")
             t = t.replace("jonpayneea.github.io/PDMS7", "jonpayneea.github.io/reach.hydro")
             t = t.replace("standalone; target reach.hydro", "reach.hydro")
-            # Option names (pdmS7.engine, pdmS7.run_log, ...) and PDMS7_* environment variables are
-            # settings users already have in their scripts. A pure lift leaves them alone.
-            t = re.sub(r"\b(pdmS7|PDMS7)\b(?!\.[A-Za-z_])", "reach.hydro", t)
+            # R options: pdmS7.engine becomes reach.hydro.engine. Environment variables: PDMS7_USER
+            # becomes REACH_HYDRO_USER. The old names are not read any more.
+            t = re.sub(r"\bPDMS7_(?=[A-Z])", "REACH_HYDRO_", t)
+            t = re.sub(r"\bpdmS7_(?=\d)", "reach.hydro_", t)
+            t = re.sub(r"\b(pdmS7|PDMS7)\b", "reach.hydro", t)
             if t != o:
-                p.write_text(t, encoding="utf-8")
+                (self.root / rel).write_text(t, encoding="utf-8")
                 changed += 1
-        news = self.root / "NEWS.md"
-        if news.exists() and "written when the package was called pdmS7" not in news.read_text():
-            note = ("<!-- Entries here up to the pdmS7 import were written when the package was called pdmS7. -->\n"
-                    "> **Note.** The entries below this note were written when the package was called pdmS7 "
-                    "and was a separate package. It is now part of reach.hydro. Read `pdmS7::` in them as "
-                    "`reach.hydro::`, and pdmS7 version numbers as reach.hydro version numbers.\n\n")
-            news.write_text(note + news.read_text())
-        say(f"  rewrote {changed} files")
+        say(f"  rewrote {changed} files; renamed {len(options)} options and {len(envvars)} environment variables")
+        self.renamed_options = sorted(options)
+        self.renamed_envvars = sorted(envvars)
+        self.news_entry()
         left = self.g("grep", "-In", "-e", "pdmS7", "-e", "PDMS7", "--", ".", ":!renv", ":!docs",
                       ":!renv.lock", ":!NEWS.md", ":!tools", check=False).splitlines()
-        kept = re.compile(r"pdmS7\.[A-Za-z_]+|PDMS7_[A-Z_]+")
-        n_opt = n_env = 0
-        stray = []
-        for l in left:
-            n_opt += len(re.findall(r"pdmS7\.[A-Za-z_]+", l))
-            n_env += len(re.findall(r"PDMS7_[A-Z_]+", l))
-            if re.search(r"pdmS7|PDMS7", kept.sub("", l)):
-                stray.append(l)
-        say(f"  kept on purpose: {n_opt} uses of the pdmS7.* options and {n_env} uses of the PDMS7_* "
-            "environment variables (renaming them breaks users' scripts; do it as a follow-up, with a fallback)")
-        if stray:
-            self.problems.append("pdmS7 still appears in:\n" + "\n".join("    " + l for l in stray[:20]))
+        if left:
+            self.problems.append("pdmS7 still appears in:\n" + "\n".join("    " + l for l in left[:20]))
         self.commit("Rename pdmS7 to reach.hydro",
                     "Package name, namespace calls, library() lines, URLs and the compiled-code "
-                    "registration (R_init_reach_hydro and the _reach_hydro_ symbols). The built site "
-                    "in docs/ and the history in NEWS.md keep their original wording.")
+                    "registration (R_init_reach_hydro and the _reach_hydro_ symbols). The pdmS7.* "
+                    "options become reach.hydro.* and the PDMS7_* environment variables become "
+                    "REACH_HYDRO_*; the old names are not read. The built site in docs/ and the "
+                    "history in NEWS.md keep their original wording.")
+
+    def news_entry(self):
+        news = self.root / "NEWS.md"
+        if not news.exists() or "(development version)" in news.read_text():
+            return
+        desc = self.read("DESCRIPTION")
+        ver = re.search(r"^Version:\s*(\S+)", desc, re.M).group(1)
+        pairs = lambda names, new: "\n".join(f"    - `{n}` is now `{new(n)}`" for n in names)
+        opts = pairs(self.renamed_options, lambda n: n.replace("pdmS7.", "reach.hydro.", 1))
+        envs = pairs(self.renamed_envvars, lambda n: n.replace("PDMS7_", "REACH_HYDRO_", 1))
+        gone = ", ".join(f"`{n}()`" for n in sorted(self.dropped))
+        entry = f"""# reach.hydro (development version)
+
+- **pdmS7 is now part of reach.hydro.** The package that was pdmS7 (last release {ver}) is the PDM
+  of reach.hydro, and its git history is kept. The entries below were written when the package was
+  called pdmS7. Read `pdmS7::` in them as `reach.hydro::`.
+- **The original reach.hydro PDM is replaced.** These functions are gone: {gone}.
+  `calibrate_pdm()` and `capacity_cdf()` are pdmS7's. The flow and rainfall statistics, the
+  goodness-of-fit metrics, the `reach.io` adapters and the FEH, ReFH2 and FSR code are unchanged.
+  The adapters (`as_pdm_input()` and others) no longer have a `pdm()` to feed. Wiring them to
+  `sim_pdm()` and the calibration functions is the next step.
+- **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
+  a CI job must change. The old names are not read.
+  - R options:
+{opts}
+  - Environment variables:
+{envs}
+  - The project marker file `pdms7-project.yml` keeps its name, so existing project folders are
+    still found.
+- **Not a release.** The version stays at {ver} until the first checked release of the merged package.
+
+"""
+        news.write_text(entry + news.read_text())
 
     # -- step 5: pkgdown ---------------------------------------------------------------------
     def pkgdown(self):
@@ -500,7 +526,7 @@ class Importer:
                   "R CMD build and R CMD check; run the whole testthat suite",
                   "run the golden-file tests (inst/golden) and compare against pdmS7's last green run",
                   "pkgdown::check_pkgdown(), then rebuild the site (docs/ still holds the pdmS7 site)",
-                  "write the NEWS entry and decide the first reach.hydro version number"):
+                  "check any script, .Rprofile, .Renviron or CI job that sets the renamed options or variables"):
             say("  - " + s)
         return 0 if ok else 1
 
