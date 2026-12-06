@@ -95,10 +95,10 @@ test_that("provenance names the source, the steps and what is not covered", {
   expect_length(adj@lower, 0L)
 })
 
-test_that("an urban catchment is flagged, not adjusted", {
+test_that("an urban catchment is flagged, and points to the adjustment", {
   u <- catchment_descriptors(AREA = 50, SAAR = 700, FARL = 1, BFIHOST = 0.4, URBEXT2000 = 0.1)
   e <- qmed_cds(u)
-  expect_true(any(grepl("urban adjustment is not implemented", e@provenance$warnings)))
+  expect_true(any(grepl("Adjust it with qmed_urban", e@provenance$warnings)))
   r <- catchment_descriptors(AREA = 50, SAAR = 700, FARL = 1, BFIHOST = 0.4, URBEXT2000 = 0.01)
   expect_false(any(grepl("urban", qmed_cds(r)@provenance$warnings)))
 })

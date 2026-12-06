@@ -56,7 +56,7 @@
 #' \deqn{\ln \mathrm{QMED} = 2.1170 + 0.8510 \ln \mathrm{AREA} - 1.8734 (1000/\mathrm{SAAR}) +
 #' 3.4451 \ln \mathrm{FARL} - 3.0800\, \mathrm{BFIHOST}^2}
 #' The equation is for rural catchments. Above `URBEXT2000` of 0.030 the estimate carries a
-#' warning, because the urban adjustment is not implemented yet. The coefficients are read from
+#' warning, and [qmed_urban()] adjusts it. The coefficients are read from
 #' a file in `inst/feh` that names the source and the worked example they reproduce. See
 #' [feh_sources()].
 #'
@@ -106,7 +106,7 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
   if (any(urbext > limit, na.rm = TRUE)) {
     p <- feh_warning(p, paste0("URBEXT2000 is above ", limit, " at ",
                                sum(urbext > limit, na.rm = TRUE), " site(s). The equation is for ",
-                               "rural catchments and the urban adjustment is not implemented."))
+                               "rural catchments. Adjust it with qmed_urban()."))
   }
   if (all(is.na(urbext))) {
     p <- feh_warning(p, paste0("URBEXT2000 was not given, so the catchment was not checked ",

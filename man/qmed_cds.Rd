@@ -26,7 +26,7 @@ Report SC050050, equation 4.13):
 \deqn{\ln \mathrm{QMED} = 2.1170 + 0.8510 \ln \mathrm{AREA} - 1.8734 (1000/\mathrm{SAAR}) +
 3.4451 \ln \mathrm{FARL} - 3.0800\, \mathrm{BFIHOST}^2}
 The equation is for rural catchments. Above \code{URBEXT2000} of 0.030 the estimate carries a
-warning, because the urban adjustment is not implemented yet. The coefficients are read from
+warning, and \code{\link[=qmed_urban]{qmed_urban()}} adjusts it. The coefficients are read from
 a file in \code{inst/feh} that names the source and the worked example they reproduce. See
 \code{\link[=feh_sources]{feh_sources()}}.
 }
