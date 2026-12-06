@@ -1,0 +1,12 @@
+# FIXTURE ONLY. These numbers are made up to test the loader. They are not a source.
+id: fixture_good
+title: Made-up coefficients for the loader tests
+citation: Fixture only, not a real document
+location: Fixture only, no equation
+verified: true
+verified_by: test
+verified_on: "2026-12-07"
+worked_example: Fixture only, no worked example
+values:
+  a: 1.5
+  b: 2.5

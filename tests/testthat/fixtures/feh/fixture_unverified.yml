@@ -1,0 +1,11 @@
+# FIXTURE ONLY. Complete, but not verified.
+id: fixture_unverified
+title: Made-up coefficients, not verified
+citation: Fixture only
+location: Fixture only
+verified: false
+verified_by: test
+verified_on: "2026-12-07"
+worked_example: Fixture only
+values:
+  a: 1

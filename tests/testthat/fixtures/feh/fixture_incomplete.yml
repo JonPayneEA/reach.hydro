@@ -1,0 +1,7 @@
+# FIXTURE ONLY. Says verified, but names no source location and no worked example.
+id: fixture_incomplete
+title: Made-up coefficients with gaps
+citation: Fixture only
+verified: true
+values:
+  a: 1

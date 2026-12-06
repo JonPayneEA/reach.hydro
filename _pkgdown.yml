@@ -140,6 +140,19 @@ reference:
 - title: About the package
   contents:
   - reach_info
+- title: Catchment-descriptor methods (FEH foundations)
+  desc: Typed inputs, stations, estimates and the audit trail. The methods that use them follow.
+  contents:
+  - descriptor_catalogue
+  - catchment_descriptors
+  - gauged_stations
+  - record_length
+  - station_descriptors
+  - flood_estimate
+  - feh_provenance
+  - feh_step
+  - write_provenance
+  - feh_sources
 - title: Building a model
   desc: Construct a PDM from components, presets or a configuration file.
   contents:
