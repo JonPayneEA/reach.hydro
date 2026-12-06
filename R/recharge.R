@@ -22,11 +22,12 @@
 #'
 #' @references Moore (2007), doi:10.5194/hess-11-483-2007.
 #' @export
-# Recharge: how water reaches the slow groundwater store. Three schemes:
+# Recharge: how water reaches the slow groundwater store. Four schemes:
 #   standard: drainage from the soil store, (S - st)^bg / kg mm per hour (Moore 2007, Eq. 10),
 #             where st is a threshold storage below which nothing drains;
 #   demand:   drainage that depends on how much room the groundwater store has (Eq. 13);
-#   split:    no soil drainage; instead a fixed share of the direct runoff goes to groundwater.
+#   split:    no soil drainage; instead a fixed share of the direct runoff goes to groundwater;
+#   split_unrestricted: the split with a second share, as in PDM for PCs runoff model 2.
 FlodeRecharge <- S7::new_class("FlodeRecharge", package = "reach.hydro", abstract = TRUE)
 #' Create FlodeStandardRecharge
 #'

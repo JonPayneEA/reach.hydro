@@ -50,3 +50,46 @@ test_that("the fact sheet counts what the package holds, so it cannot drift", {
 test_that("the fact sheet shows a development version in full", {
   expect_true(any(grepl("0.77.0.9000", .reach_panel("0.77.0.9000"), fixed = TRUE)))
 })
+
+test_that("an interactive session gets the logo, and the option turns it off", {
+  logo <- tryCatch(.onAttach(NULL, "reach.hydro", show_logo = TRUE),
+                   message = function(m) conditionMessage(m))
+  expect_match(logo, "reach.hydro", fixed = TRUE)
+  expect_match(logo, "Operational approval not established", fixed = TRUE)
+  expect_gt(length(strsplit(logo, "\n", fixed = TRUE)[[1]]), 15L)
+  # The default follows the session and the option.
+  old <- options(reach.hydro.logo = FALSE)
+  on.exit(options(old), add = TRUE)
+  expect_false(interactive() && isTRUE(getOption("reach.hydro.logo", TRUE)))
+})
+
+test_that("reach_info prints the sheet, and the river with logo = TRUE", {
+  out <- capture.output(res <- reach_info())
+  expect_identical(out, res)
+  expect_true(any(grepl("Version         ", out, fixed = TRUE)))
+  expect_false(any(grepl("reach.hydro ~", out, fixed = TRUE)))
+  with_logo <- capture.output(reach_info(logo = TRUE))
+  expect_gt(length(with_logo), length(out))
+  expect_true(any(grepl("reach.hydro", with_logo, fixed = TRUE)))
+})
+
+test_that("the README's river is the one the package draws", {
+  readme <- test_path("..", "..", "README.md")
+  skip_if_not(file.exists(readme), "README.md is not in the installed tests")
+  text <- readLines(readme, warn = FALSE)
+  river <- .reach_logo("x.y.z")[1:8]
+  start <- which(text == river[1L])
+  expect_length(start, 1L)
+  expect_identical(text[start:(start + 7L)], river)
+})
+
+test_that("every capability the fact sheet names is backed by code", {
+  expect_true(is.function(calibrate_pdm))
+  expect_true(is.function(update_forecast))
+  expect_true(is.function(sim_pdm))
+  out <- sim_pdm(c(0, 12, 3, 0, 0), rep(0.1, 5), pdm_model(), timestep_min = 60)
+  expect_false(is.null(attr(out, "final_state")))
+  # The mass balance is reported for every step.
+  state <- run_pdm(pdm_model(), data.frame(rain = c(0, 12, 3), pet = rep(0.1, 3)))
+  expect_true("balance_error_mm" %in% names(state$output))
+})

@@ -25,7 +25,7 @@
 #' Build a model with [pdm_model()] or [pdm_presets()], run it with [sim_pdm()],
 #' calibrate it with [calibrate_pdm_multi()] or [calibrate_project()], and update a
 #' forecast from observed flow with [update_forecast()]. Score forecasts by lead time
-#' with [hindcast_scores()]. Five capacity distributions, three recharge schemes,
+#' with [hindcast_scores()]. Five capacity distributions, four recharge schemes,
 #' reservoir routing and PACK snow processing are available.
 #'
 #' @section Goodness-of-fit:
@@ -83,6 +83,10 @@ utils::globalVariables(c(".SD", ".N", ".I", ".GRP", ".", ":="))
 .reach_panel <- function(version) {
   rule <- strrep("-", 42L)
   count <- function(n, what) paste0(n, " ", what)
+  # Each capability line is backed by code: automatic calibration by calibrate_pdm() and
+  # calibrate_site(); mass balance by balance_error_mm, written for every step; model state
+  # restart by the final_state attribute of sim_pdm() and the state argument of run_pdm();
+  # forecast state updating by update_forecast() with a state or error updater.
   c(
     paste0("  ", rule),
     paste0("  Version         ", as.character(version)),
@@ -105,10 +109,12 @@ utils::globalVariables(c(".SD", ".N", ".I", ".GRP", ".", ":="))
   )
 }
 
-.onAttach <- function(libname, pkgname) {
+# show_logo is an argument so a test can reach the logo path, which a script or CI never takes.
+.onAttach <- function(libname, pkgname,
+                      show_logo = interactive() && isTRUE(getOption("reach.hydro.logo", TRUE))) {
   version <- utils::packageVersion("reach.hydro")
   # The logo is for a person at a console. Scripts, CI and R CMD check get the one line.
-  if (interactive() && isTRUE(getOption("reach.hydro.logo", TRUE))) {
+  if (show_logo) {
     packageStartupMessage(paste(.reach_logo(version), collapse = "\n"))
   } else {
     packageStartupMessage(
@@ -117,4 +123,24 @@ utils::globalVariables(c(".SD", ".N", ".I", ".GRP", ".", ":="))
       "Forecasting and Warning Team"
     )
   }
+}
+
+#' Show the reach.hydro fact sheet
+#'
+#' Prints the sheet shown when the package is attached in an interactive session: the version,
+#' the engine and interface, how many capacity distributions, recharge schemes, routing schemes
+#' and presets the package holds, its capabilities and its status. Counts are read from the
+#' package, so the sheet always matches the installed version. Useful in a bug report, or to
+#' compare two installations.
+#'
+#' @param logo Print the river above the sheet, as at startup.
+#' @return The lines printed, invisibly.
+#' @examples
+#' reach_info()
+#' @export
+reach_info <- function(logo = FALSE) {
+  version <- utils::packageVersion("reach.hydro")
+  lines <- if (isTRUE(logo)) .reach_logo(version) else .reach_panel(version)
+  cat(lines, sep = "\n")
+  invisible(lines)
 }

@@ -17,7 +17,7 @@ and the Flood Studies Report (FSR).
 Build a model with \code{\link[=pdm_model]{pdm_model()}} or \code{\link[=pdm_presets]{pdm_presets()}}, run it with \code{\link[=sim_pdm]{sim_pdm()}},
 calibrate it with \code{\link[=calibrate_pdm_multi]{calibrate_pdm_multi()}} or \code{\link[=calibrate_project]{calibrate_project()}}, and update a
 forecast from observed flow with \code{\link[=update_forecast]{update_forecast()}}. Score forecasts by lead time
-with \code{\link[=hindcast_scores]{hindcast_scores()}}. Five capacity distributions, three recharge schemes,
+with \code{\link[=hindcast_scores]{hindcast_scores()}}. Five capacity distributions, four recharge schemes,
 reservoir routing and PACK snow processing are available.
 }
 
