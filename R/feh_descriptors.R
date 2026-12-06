@@ -18,6 +18,12 @@
 # methods that use them are written; each method checks the descriptors it needs. A descriptor
 # not in this table is refused unless the caller says it is allowed, so a misspelt name never
 # passes silently.
+#
+# Vintages are different quantities. SAAR is the 1961 to 1990 average, which UKCEH (2025) renames
+# SAAR6190 to remove the ambiguity. SAAR9120, FARL2015, URBEXT2015 and BFIHOST19SCALED are newer
+# descriptors, listed in "New FEH Catchment Descriptors 2025" (Vesuviano et al., issue 3.2,
+# 2025-07-08). The equations in this package were fitted with the older vintages and must not be
+# given the newer ones, so the catalogue keeps every name apart and never converts between them.
 .cd_catalogue <- function() {
   row <- function(name, unit, lower, upper, strict, what) {
     data.frame(name = name, unit = unit, lower = lower, upper = upper, strict = strict,
@@ -28,23 +34,31 @@
     row("ALTBAR", "m", -Inf, Inf, FALSE, "Mean catchment altitude"),
     row("ASPBAR", "degrees", 0, 360, FALSE, "Mean catchment aspect"),
     row("ASPVAR", "1", 0, 1, FALSE, "Invariability of catchment aspect"),
-    row("BFIHOST", "1", 0, 1, FALSE, "Baseflow index from HOST soil classes"),
+    row("BFIHOST", "1", 0, 1, FALSE, "Baseflow index from HOST soil classes (original)"),
+    row("BFIHOST19", "1", 0, 1, FALSE, "Baseflow index from HOST soil classes, revised 2019"),
+    row("BFIHOST19SCALED", "1", 0, 1, FALSE,
+        "BFIHOST19 from the 29 soil classes only, surface water removed and the rest rescaled"),
     row("DPLBAR", "km", 0, Inf, TRUE, "Mean drainage path length"),
     row("DPSBAR", "m/km", 0, Inf, FALSE, "Mean drainage path slope"),
-    row("FARL", "1", 0, 1, FALSE, "Flood attenuation by reservoirs and lakes"),
+    row("FARL", "1", 0, 1, FALSE, "Flood attenuation by reservoirs and lakes (original)"),
+    row("FARL2015", "1", 0, 1, FALSE,
+        "Flood attenuation by reservoirs and lakes, from 2014 to 2015 land cover data"),
     row("FPEXT", "1", 0, 1, FALSE, "Floodplain extent"),
     row("LDP", "km", 0, Inf, TRUE, "Longest drainage path"),
     row("PROPWET", "1", 0, 1, FALSE, "Proportion of time soils are wet"),
     row("RMED1H", "mm", 0, Inf, TRUE, "Median annual maximum 1-hour rainfall"),
     row("RMED1D", "mm", 0, Inf, TRUE, "Median annual maximum 1-day rainfall"),
     row("RMED2D", "mm", 0, Inf, TRUE, "Median annual maximum 2-day rainfall"),
-    row("SAAR", "mm", 0, Inf, TRUE, "Standard average annual rainfall"),
+    row("SAAR", "mm", 0, Inf, TRUE, "Standard average annual rainfall, 1961 to 1990 (SAAR6190)"),
     row("SAAR4170", "mm", 0, Inf, TRUE, "Standard average annual rainfall, 1941 to 1970"),
+    row("SAAR6190", "mm", 0, Inf, TRUE, "Standard average annual rainfall, 1961 to 1990 (the FEH's SAAR)"),
+    row("SAAR9120", "mm", 0, Inf, TRUE, "Average annual rainfall, 1991 to 2020"),
     row("SPRHOST", "%", 0, 100, FALSE, "Standard percentage runoff from HOST soil classes"),
     row("URBCONC1990", "1", 0, 1, FALSE, "Concentration of urban and suburban land cover, 1990"),
     row("URBCONC2000", "1", 0, 1, FALSE, "Concentration of urban and suburban land cover, 2000"),
     row("URBEXT1990", "1", 0, 1, FALSE, "Extent of urban and suburban land cover, 1990"),
     row("URBEXT2000", "1", 0, 1, FALSE, "Extent of urban and suburban land cover, 2000"),
+    row("URBEXT2015", "1", 0, 1, FALSE, "Extent of urban and suburban land cover, 2014 to 2015"),
     row("URBLOC1990", "1", 0, Inf, FALSE, "Location of urban and suburban land cover, 1990"),
     row("URBLOC2000", "1", 0, Inf, FALSE, "Location of urban and suburban land cover, 2000")
   )

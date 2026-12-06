@@ -31,8 +31,8 @@ test_that("every problem is reported together, by name", {
 
 test_that("a misspelt descriptor is refused unless unknown names are allowed", {
   expect_error(catchment_descriptors(AREA = 10, SARR = 900), "SARR")
-  x <- catchment_descriptors(AREA = 10, URBEXT2015 = 0.1, allow_unknown = TRUE)
-  expect_true("URBEXT2015" %in% names(x@values))
+  x <- catchment_descriptors(AREA = 10, MYDESC = 0.1, allow_unknown = TRUE)
+  expect_true("MYDESC" %in% names(x@values))
 })
 
 test_that("a strict bound excludes zero and a loose bound allows it", {
@@ -232,4 +232,24 @@ test_that("a coefficient file with code in it is refused", {
 test_that("the source helper names the source when a figure does not reproduce", {
   expect_reproduces_source(1.00000001, 1, "Table 1")
   expect_error(expect_reproduces_source(1.1, 1, "Table 1"), "Table 1")
+})
+
+test_that("the 2025 descriptor vintages are known, and kept apart from the originals", {
+  cat <- descriptor_catalogue()
+  newer <- c("SAAR9120", "FARL2015", "URBEXT2015", "BFIHOST19", "BFIHOST19SCALED", "SAAR6190")
+  expect_true(all(newer %in% cat$name))
+  expect_no_error(catchment_descriptors(AREA = 10, SAAR9120 = 900, FARL2015 = 0.98,
+                                        URBEXT2015 = 0.05, BFIHOST19SCALED = 0.5))
+  expect_error(catchment_descriptors(AREA = 10, URBEXT2015 = 1.2), "URBEXT2015")
+})
+
+test_that("QMED from descriptors says when only a different vintage was given", {
+  newer <- data.frame(AREA = 150, SAAR9120 = 600, FARL2015 = 0.99, BFIHOST19 = 0.5)
+  msg <- tryCatch(qmed_cds(newer), error = conditionMessage)
+  expect_match(msg, "SAAR9120 is the 1991 to 2020 average", fixed = TRUE)
+  expect_match(msg, "FARL2015 is a different quantity", fixed = TRUE)
+  expect_match(msg, "BFIHOST19 and BFIHOST19SCALED are different", fixed = TRUE)
+  expect_match(msg, "No conversion is made", fixed = TRUE)
+  same <- data.frame(AREA = 150, SAAR6190 = 600, FARL = 0.99, BFIHOST = 0.5)
+  expect_match(tryCatch(qmed_cds(same), error = conditionMessage), "rename it to SAAR", fixed = TRUE)
 })

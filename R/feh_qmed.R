@@ -17,6 +17,26 @@
 # there, so they are refused and not interpolated.
 .qmed_levels <- c("0.68" = 1, "0.95" = 2)
 
+# When a needed descriptor is missing but another vintage of it is present, say so. SAAR6190 is the
+# same quantity as SAAR (UKCEH, 2025). The newer vintages are different quantities, and the
+# package does not convert between them.
+.cd_vintage_hint <- function(present, absent) {
+  hints <- character(0)
+  if ("SAAR" %in% absent && "SAAR6190" %in% present) {
+    hints <- c(hints, "SAAR6190 is the same quantity as SAAR: rename it to SAAR.")
+  }
+  if ("SAAR" %in% absent && "SAAR9120" %in% present) {
+    hints <- c(hints, "SAAR9120 is the 1991 to 2020 average, not the SAAR (1961 to 1990).")
+  }
+  if ("FARL" %in% absent && "FARL2015" %in% present) {
+    hints <- c(hints, "FARL2015 is a different quantity from FARL.")
+  }
+  if ("BFIHOST" %in% absent && any(c("BFIHOST19", "BFIHOST19SCALED") %in% present)) {
+    hints <- c(hints, "BFIHOST19 and BFIHOST19SCALED are different quantities from BFIHOST.")
+  }
+  if (length(hints)) paste0(" ", paste(hints, collapse = " "), " No conversion is made.") else ""
+}
+
 .qmed_site_table <- function(cds) {
   need <- c("AREA", "SAAR", "FARL", "BFIHOST")
   if (S7::S7_inherits(cds, CatchmentDescriptors)) {
@@ -34,7 +54,8 @@
   absent <- setdiff(need, names(tab))
   if (length(absent)) {
     stop("QMED from catchment descriptors needs ", paste(need, collapse = ", "),
-         ". Missing: ", paste(absent, collapse = ", "), ".", call. = FALSE)
+         ". Missing: ", paste(absent, collapse = ", "), ".", .cd_vintage_hint(names(tab), absent),
+         call. = FALSE)
   }
   catalogue <- .cd_catalogue()
   problems <- character(0)
@@ -59,6 +80,13 @@
 #' warning, and [qmed_urban()] adjusts it. The coefficients are read from
 #' a file in `inst/feh` that names the source and the worked example they reproduce. See
 #' [feh_sources()].
+#'
+#' **Descriptor vintages.** The equation was fitted with SAAR (1961 to 1990, also called
+#' SAAR6190), FARL and BFIHOST as they stood in 2008. The newer `SAAR9120`, `FARL2015`,
+#' `URBEXT2015`, `BFIHOST19` and `BFIHOST19SCALED` (UKCEH, 2025) are different quantities, and
+#' the package does not convert between them. Passing a newer vintage as if it were the old one
+#' gives a different answer, and the report's own worked example uses the older values. New QMED
+#' and pooling equations for the newer descriptors are due with WINFAP 6 and are not implemented.
 #'
 #' The interval is QMED divided and multiplied by the factorial standard error raised to the
 #' power 1 for 68 per cent and 2 for 95 per cent, as the report defines them (section 4.6.2). The

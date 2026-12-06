@@ -31,6 +31,13 @@ a file in \code{inst/feh} that names the source and the worked example they repr
 \code{\link[=feh_sources]{feh_sources()}}.
 }
 \details{
+\strong{Descriptor vintages.} The equation was fitted with SAAR (1961 to 1990, also called
+SAAR6190), FARL and BFIHOST as they stood in 2008. The newer \code{SAAR9120}, \code{FARL2015},
+\code{URBEXT2015}, \code{BFIHOST19} and \code{BFIHOST19SCALED} (UKCEH, 2025) are different quantities, and
+the package does not convert between them. Passing a newer vintage as if it were the old one
+gives a different answer, and the report's own worked example uses the older values. New QMED
+and pooling equations for the newer descriptors are due with WINFAP 6 and are not implemented.
+
 The interval is QMED divided and multiplied by the factorial standard error raised to the
 power 1 for 68 per cent and 2 for 95 per cent, as the report defines them (section 4.6.2). The
 factorial standard error is 1.431.
