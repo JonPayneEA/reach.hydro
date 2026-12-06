@@ -14,6 +14,7 @@
 # ============================================================ #
 
 .pool_descriptors <- c("AREA", "SAAR", "FARL", "FPEXT")
+.pool_descriptors_2025 <- c("AREA", "SAAR9120", "FARL2015", "FPEXT", "BFIHOST19SCALED")
 
 #' Similarity distance between a subject site and gauged stations
 #'
@@ -26,6 +27,12 @@
 #'
 #' @param subject A [catchment_descriptors()] object with `AREA`, `SAAR`, `FARL` and `FPEXT`.
 #' @param stations A [gauged_stations()] object, or a data frame with those four columns.
+#' @param generation `"2008"`, the distance above, or `"2025"`, SDM5 of the FEH 2025 statistical
+#'   method update (UKCEH, 2025, section 6):
+#'   \deqn{\sqrt{1.74\left(\frac{\Delta\ln A}{1.3207}\right)^2 + 1.63\left(\frac{\Delta(1000/S)}{0.3566}\right)^2 + 0.26\left(\frac{\Delta F^2}{0.0976}\right)^2 + 0.55\left(\frac{\Delta E}{0.0439}\right)^2 + 0.82\left(\frac{\Delta(1/B)}{0.661}\right)^2}}
+#'   on `AREA`, `SAAR9120`, `FARL2015`, `FPEXT` and `BFIHOST19SCALED` (the vintages are different
+#'   quantities from the 2008 descriptors, and are never converted). The report prints no
+#'   descriptors for its pooled stations, so SDM5 is checked by hand arithmetic only.
 #' @return A numeric vector with one distance per station. It is `NA` for a station that lacks a
 #'   descriptor. Named by station `id` when there is one.
 #' @examples
@@ -34,43 +41,63 @@
 #'                        FARL = c(0.982, 0.974), FPEXT = c(0.0659, 0.0851))
 #' similarity_distance(subject, stations)
 #' @export
-similarity_distance <- function(subject, stations) {
+similarity_distance <- function(subject, stations, generation = c("2008", "2025")) {
+  generation <- match.arg(generation)
   .check(S7::S7_inherits(subject, CatchmentDescriptors), "subject must be a catchment_descriptors() object")
   tab <- if (S7::S7_inherits(stations, GaugedStations)) stations@stations else stations
   .check(is.data.frame(tab), "stations must be a gauged_stations() object or a data frame")
   names(tab) <- .cd_normalise(names(tab))
-  absent <- setdiff(.pool_descriptors, names(subject@values))
+  need <- if (generation == "2025") .pool_descriptors_2025 else .pool_descriptors
+  absent <- setdiff(need, names(subject@values))
   if (length(absent)) {
-    stop("The similarity distance needs ", paste(.pool_descriptors, collapse = ", "),
-         " for the subject. Missing: ", paste(absent, collapse = ", "), ".", call. = FALSE)
+    stop("The similarity distance needs ", paste(need, collapse = ", "),
+         " for the subject. Missing: ", paste(absent, collapse = ", "), ".",
+         .cd_vintage_hint(names(subject@values), absent, generation), call. = FALSE)
   }
-  absent <- setdiff(.pool_descriptors, names(tab))
+  absent <- setdiff(need, names(tab))
   if (length(absent)) {
-    stop("The stations lack the descriptor(s): ", paste(absent, collapse = ", "), ".", call. = FALSE)
+    stop("The stations lack the descriptor(s): ", paste(absent, collapse = ", "), ".",
+         call. = FALSE)
   }
-  v <- .feh_coef("pooling_2008")$values$sdm
   s <- subject@values
-  d <- sqrt(v$area_weight * ((log(s[["AREA"]]) - log(tab$AREA)) / v$area_scale)^2 +
-              v$saar_weight * ((log(s[["SAAR"]]) - log(tab$SAAR)) / v$saar_scale)^2 +
-              v$farl_weight * ((s[["FARL"]] - tab$FARL) / v$farl_scale)^2 +
-              v$fpext_weight * ((s[["FPEXT"]] - tab$FPEXT) / v$fpext_scale)^2)
+  if (generation == "2025") {
+    v <- .feh_coef("pooling_2025")$values$sdm
+    d <- sqrt(v$area_weight * ((log(s[["AREA"]]) - log(tab$AREA)) / v$area_scale)^2 +
+                v$saar_weight * ((1000 / s[["SAAR9120"]] - 1000 / tab$SAAR9120) / v$saar_scale)^2 +
+                v$farl_weight * ((s[["FARL2015"]]^2 - tab$FARL2015^2) / v$farl_scale)^2 +
+                v$fpext_weight * ((s[["FPEXT"]] - tab$FPEXT) / v$fpext_scale)^2 +
+                v$bfihost_weight * ((1 / s[["BFIHOST19SCALED"]] - 1 / tab$BFIHOST19SCALED) /
+                                      v$bfihost_scale)^2)
+  } else {
+    v <- .feh_coef("pooling_2008")$values$sdm
+    d <- sqrt(v$area_weight * ((log(s[["AREA"]]) - log(tab$AREA)) / v$area_scale)^2 +
+                v$saar_weight * ((log(s[["SAAR"]]) - log(tab$SAAR)) / v$saar_scale)^2 +
+                v$farl_weight * ((s[["FARL"]] - tab$FARL) / v$farl_scale)^2 +
+                v$fpext_weight * ((s[["FPEXT"]] - tab$FPEXT) / v$fpext_scale)^2)
+  }
   if ("ID" %in% names(tab)) names(d) <- tab$ID
   d
 }
 
 # The weights of equations 8.7 to 8.15 for a group with columns n and sdm. The first row is the
 # target when the site is gauged.
-.pool_weights <- function(members, gauged, v) {
+.pool_weights <- function(members, gauged, v, generation = "2008") {
   n <- members$n
   sdm <- members$sdm
-  b_cv <- v$l_cv$b_sqrt * sqrt(sdm) + v$l_cv$b_const / v$l_cv$b_const_divisor
+  b_cv <- if (generation == "2025") {
+    v$l_cv$b_scale * (1 - exp(-sdm / v$l_cv$b_range))
+  } else {
+    v$l_cv$b_sqrt * sqrt(sdm) + v$l_cv$b_const / v$l_cv$b_const_divisor
+  }
   c_cv <- v$l_cv$c_numerator / (n - v$l_cv$c_offset)
   b_sk <- v$l_skew$b_scale * (1 - exp(-sdm / v$l_skew$b_range))
   c_sk <- v$l_skew$c_numerator / (n - v$l_skew$c_offset)
   inv_cv <- 1 / (c_cv + b_cv)
   inv_sk <- 1 / (c_sk + b_sk)
   w_sk <- inv_sk / sum(inv_sk)
-  if (gauged) {
+  # The 2025 update does not enhance the at-site weight: a station's weight is the same function
+  # of its record length and distance whether or not it is the subject's own.
+  if (gauged && generation != "2025") {
     total <- sum(inv_cv)
     w_cv <- c_cv[1L] * (1 / (c_cv[1L] + b_cv[1L])) * inv_cv / total
     w_cv[1L] <- b_cv[1L] / (c_cv[1L] + b_cv[1L]) + c_cv[1L] * (c_cv[1L] + b_cv[1L])^-2 / total
@@ -97,7 +124,8 @@ similarity_distance <- function(subject, stations) {
 PoolingGroup <- S7::new_class(
   "PoolingGroup", package = "reach.hydro",
   properties = list(members = S7::class_data.frame, subject = S7::class_any,
-                    gauged = S7::class_logical, provenance = S7::class_any),
+                    gauged = S7::class_logical, provenance = S7::class_any,
+                    generation = S7::new_property(S7::class_character, default = "2008")),
   validator = function(self) {
     m <- self@members
     if (!all(c("id", "n", "sdm", "t2", "t3") %in% names(m))) {
@@ -111,6 +139,9 @@ PoolingGroup <- S7::new_class(
       return("provenance must be a feh_provenance record")
     }
     if (length(self@gauged) != 1L || is.na(self@gauged)) return("gauged must be TRUE or FALSE")
+    if (length(self@generation) != 1L || !self@generation %in% c("2008", "2025")) {
+      return("generation must be \"2008\" or \"2025\"")
+    }
     NULL
   }
 )
@@ -149,7 +180,11 @@ S7::method(print, PoolingGroup) <- function(x, ...) {
 #' @param subject The subject's [catchment_descriptors()], with `AREA`, `SAAR`, `FARL` and `FPEXT`.
 #' @param stations A [gauged_stations()] object.
 #' @param gauged_id The `id` of the subject's own station if it is gauged, otherwise `NULL`.
-#' @param min_years The least number of station-years. The default is the report's 500.
+#' @param min_years The least number of station-years. The default is the report's 500, or 800
+#'   for `generation = "2025"`.
+#' @param generation `"2008"` or `"2025"`. For 2025, urban stations are allowed (each L-CV is
+#'   de-urbanised with `URBEXT2015`, which the station table must hold), the distance is SDM5,
+#'   and the group holds 800 station-years.
 #' @return A [PoolingGroup] object.
 #' @examples
 #' \dontrun{
@@ -158,9 +193,11 @@ S7::method(print, PoolingGroup) <- function(x, ...) {
 #' pooling_group(subject, stations, gauged_id = "37017")
 #' }
 #' @export
-pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL) {
+pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
+                          generation = c("2008", "2025")) {
+  generation <- match.arg(generation)
   .check(S7::S7_inherits(stations, GaugedStations), "stations must be a gauged_stations() object")
-  co <- .feh_coef("pooling_2008")
+  co <- .feh_coef(if (generation == "2025") "pooling_2025" else "pooling_2008")
   v <- co$values
   min_years <- if (is.null(min_years)) v$min_years else min_years
   .check(is.numeric(min_years) && length(min_years) == 1L && min_years > 0,
@@ -171,7 +208,7 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL)
     .check(is.character(gauged_id) && length(gauged_id) == 1L && gauged_id %in% tab$ID,
            "gauged_id must be the id of one station in stations")
   }
-  d <- similarity_distance(subject, stations)
+  d <- similarity_distance(subject, stations, generation)
   n <- record_length(stations)[tab$ID]
   ok <- !is.na(d) & n >= 4L
   skipped <- character(0)
@@ -186,7 +223,14 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL)
     note("not suitable for pooling", ok & !suitable)
     ok <- ok & suitable
   }
-  if ("URBEXT2000" %in% names(tab)) {
+  if (generation == "2025") {
+    # Urban stations are allowed: their L-CV is de-urbanised. A station without URBEXT2015 cannot be.
+    .check("URBEXT2015" %in% names(tab),
+           "The 2025 pooling group needs URBEXT2015 in the station table, to de-urbanise each L-CV")
+    flag <- ok & (is.na(tab$URBEXT2015) | tab$URBEXT2015 < 0)
+    note("lacked URBEXT2015", flag)
+    ok <- ok & !flag
+  } else if ("URBEXT2000" %in% names(tab)) {
     flag <- ok & (is.na(tab$URBEXT2000) | tab$URBEXT2000 >= v$rural_urbext2000_max)
     note("not rural (URBEXT2000 of 0.030 or more, or missing)", flag)
     ok <- ok & !(is.na(tab$URBEXT2000) | tab$URBEXT2000 >= v$rural_urbext2000_max)
@@ -217,18 +261,29 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL)
   members <- data.frame(id = tab$ID[take], n = as.integer(n[take]), sdm = unname(sdm),
                         t2 = vapply(lm, `[[`, numeric(1), "t2"),
                         t3 = vapply(lm, `[[`, numeric(1), "t3"), stringsAsFactors = FALSE)
-  p <- feh_provenance("Pooling group", "FEH 2008 (SC050050)",
+  if (generation == "2025") {
+    members$urbext <- tab$URBEXT2015[take]
+    members$t2_gauged <- members$t2
+    members$t2 <- members$t2_gauged / v$lcv_urban_base^members$urbext
+  }
+  p <- feh_provenance("Pooling group", if (generation == "2025") "FEH 2025 (UKCEH, 2025)" else
+                        "FEH 2008 (SC050050)",
                       inputs = list(subject = as.list(subject@values), min_years = min_years,
                                     stations = members$id, release = stations@release),
                       sources = co$id)
-  p <- feh_step(p, "candidates", paste0("Stations ranked by the similarity distance (equation ",
-                                        "8.3) and added nearest first to ", min_years,
+  p <- feh_step(p, "candidates", paste0("Stations ranked by the similarity distance (",
+                                        if (generation == "2025") "SDM5" else "equation 8.3",
+                                        ") and added nearest first to ", min_years,
                                         " station-years"), value = nrow(members))
+  if (generation == "2025") {
+    p <- feh_step(p, "de-urbanise", paste0("Each station's L-CV divided by ", v$lcv_urban_base,
+                                           " to the power of its URBEXT2015"))
+  }
   p <- feh_step(p, "data", paste0("Station data: ", if (is.na(stations@release)) "release not stated"
                                   else stations@release))
   for (s in skipped) p <- feh_step(p, "excluded", s)
   PoolingGroup(members = members, subject = subject, gauged = length(target) == 1L,
-               provenance = p)
+               provenance = p, generation = generation)
 }
 
 #' The pooled growth curve
@@ -250,6 +305,11 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL)
 #' Only the GLO distribution is implemented.
 #'
 #' @param group A [PoolingGroup] from [pooling_group()].
+#' @param urban For a 2025 group, whether to apply the urban adjustment of L-CV,
+#'   `0.5269^URBEXT2015` times the pooled value, with the subject's `URBEXT2015`. The report
+#'   recommends it for every catchment. The 2025 weights carry no enhancement of the at-site
+#'   record, gauged or not; the worked example of Table 12 reproduces (weights to three
+#'   decimals, pooled L-CV 0.280 and L-skew 0.134). Ignored for 2008.
 #' @return A `PooledGrowthCurve` object. `x@weights` is the table of weights, `x@t2` and `x@t3`
 #'   the pooled L-moment ratios, `x@kappa` and `x@beta` the GLO parameters. Evaluate it with
 #'   [growth_factor()].
@@ -260,13 +320,22 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL)
 #' growth_factor(curve, c(10, 100))
 #' }
 #' @export
-pooled_growth_curve <- function(group) {
+pooled_growth_curve <- function(group, urban = TRUE) {
   .check(S7::S7_inherits(group, PoolingGroup), "group must be a PoolingGroup")
-  co <- .feh_coef("pooling_2008")
+  y25 <- identical(group@generation, "2025")
+  co <- .feh_coef(if (y25) "pooling_2025" else "pooling_2008")
   m <- group@members
-  w <- .pool_weights(m, group@gauged, co$values)
+  w <- .pool_weights(m, group@gauged, co$values, group@generation)
   t2 <- sum(w$w_cv * m$t2)
   t3 <- sum(w$w_skew * m$t3)
+  t2_pooled <- t2
+  if (y25 && isTRUE(urban)) {
+    s <- group@subject@values
+    .check("URBEXT2015" %in% names(s),
+           paste0("The 2025 urban adjustment of L-CV needs URBEXT2015 for the subject.",
+                  .cd_vintage_hint(names(s), "URBEXT2015", "2025")))
+    t2 <- t2 * co$values$lcv_urban_base^s[["URBEXT2015"]]
+  }
   .check(is.finite(t2) && t2 > 0, "The pooled L-CV is not positive")
   .check(is.finite(t3) && abs(t3) < 1, "The pooled L-skew is outside -1 to 1 and has no GLO fit")
   kappa <- -t3
@@ -279,17 +348,28 @@ pooled_growth_curve <- function(group) {
   p$method <- "Pooled growth curve"
   p$sources <- unique(c(p$sources, co$id))
   p <- feh_step(p, "weights", paste0("L-CV and L-skew weighted by distance and record length ",
-                                     "(equations 8.7 to 8.15), ",
+                                     if (y25) "(2025 update, no at-site enhancement), "
+                                     else "(equations 8.7 to 8.15), ",
                                      if (group@gauged) "gauged subject" else "ungauged subject"),
                 value = c(w_cv_first = w$w_cv[1L], w_skew_first = w$w_skew[1L]))
   p <- feh_step(p, "pooled L-moments", "Weighted averages of the stations' L-CV and L-skew (equation 8.6)",
                 value = c(t2 = t2, t3 = t3))
   p <- feh_step(p, "GLO", "Parameters from the pooled ratios (equation 8.5, FEH Volume 3 equation 15.8)",
                 value = c(kappa = kappa, beta = beta))
+  if (y25) {
+    p <- feh_step(p, "urban L-CV", paste0("Pooled L-CV times ", co$values$lcv_urban_base,
+                                          " to the power of the subject's URBEXT2015; ",
+                                          "L-skew is not adjusted"),
+                  value = c(rural = t2_pooled, urban = t2))
+    p <- feh_warning(p, paste0("The 2025 curve already carries the urban adjustment of L-CV. ",
+                               "Multiply it by the urban QMED, with no further growth-curve ",
+                               "adjustment (do not pass uaf to flood_quantile())."))
+  }
   p <- feh_warning(p, paste0("Equation 8.4 of SC050050 omits a minus in the exponent. The Volume 3 ",
                              "form (equation 15.6), which returns the fitted L-moments, is used."))
   p <- feh_warning(p, "Only the GLO distribution is implemented.")
-  PooledGrowthCurve(weights = w, t2 = t2, t3 = t3, kappa = kappa, beta = beta, provenance = p)
+  PooledGrowthCurve(weights = w, t2 = t2, t3 = t3, kappa = kappa, beta = beta, provenance = p,
+                    t2_pooled = t2_pooled)
 }
 
 #' @rdname pooled_growth_curve
@@ -298,7 +378,8 @@ PooledGrowthCurve <- S7::new_class(
   "PooledGrowthCurve", package = "reach.hydro",
   properties = list(weights = S7::class_data.frame, t2 = S7::class_numeric,
                     t3 = S7::class_numeric, kappa = S7::class_numeric, beta = S7::class_numeric,
-                    provenance = S7::class_any),
+                    provenance = S7::class_any,
+                    t2_pooled = S7::new_property(S7::class_numeric, default = numeric(0))),
   validator = function(self) {
     if (!inherits(self@provenance, "feh_provenance")) {
       return("provenance must be a feh_provenance record")

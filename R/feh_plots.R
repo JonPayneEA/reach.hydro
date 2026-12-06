@@ -89,11 +89,15 @@ NULL
   )
   if (!is.null(curve)) {
     .check(S7::S7_inherits(curve, PooledGrowthCurve), "curve must be a pooled_growth_curve()")
-    series <- rbind(series, .layer(curve@t3, curve@t2, "Pooled (weighted)",
+    series <- rbind(series, .layer(curve@t3, if (length(curve@t2_pooled)) curve@t2_pooled else curve@t2,
+                                   "Pooled (weighted)",
                                    .pdm_roles[["observed"]], "open", lwd = 5))
   }
   list(series = series, xlab = "L-skew", ylab = "L-CV",
-       title = "Pooling group: L-moment ratios", zero = FALSE)
+       title = "Pooling group: L-moment ratios",
+       subtitle = if (identical(x@generation, "2025")) {
+         "2025: station L-CV de-urbanised, pooled value before the urban adjustment"
+       }, zero = FALSE)
 }
 
 #' Plot a pooled growth curve

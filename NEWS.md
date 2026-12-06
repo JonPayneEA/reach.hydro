@@ -1,5 +1,15 @@
 # reach.hydro (development version)
 
+- **2025 pooling.** `pooling_group(generation = "2025")` and `similarity_distance(generation = "2025")`
+  use SDM5 (AREA, SAAR9120, FARL2015, FPEXT, BFIHOST19SCALED), a group of 800 station-years, and
+  allow urban stations by de-urbanising each L-CV with `0.5269^URBEXT2015`.
+  `pooled_growth_curve()` then weights with the 2025 structural variances, with no enhancement of
+  the at-site record, and applies the urban L-CV adjustment (`urban = TRUE`). The weights of the
+  report's Table 12 (Dover Beck) and Table 13 (Avon Water) reproduce, as do the pooled L-CV and
+  L-skew (0.280 and 0.134) and the quantiles of the worked example within rounding. A `PoolingGroup`
+  now records its `generation`, and a `PooledGrowthCurve` keeps `t2_pooled`, the L-CV before the
+  urban adjustment. For 2025 multiply the curve by the urban QMED and pass no `uaf`.
+
 - **Donor transfer from several donors (2025).** `qmed_donor_transfer()` implements the
   multiple-donor procedure of the FEH 2025 statistical method update: weights `alpha = solve(Omega, b)`
   from the model error correlation, eight donors recommended. The weights reproduce Table 11 of the

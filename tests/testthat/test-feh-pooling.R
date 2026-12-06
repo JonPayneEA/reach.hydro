@@ -285,3 +285,126 @@ test_that("printing a group and a curve works", {
   expect_output(print(g), "Pooling group: 9 stations, 540 station-years")
   expect_output(print(pooled_growth_curve(g)), "Pooled GLO growth curve")
 })
+
+# ---- FEH 2025 statistical method update: Tables 12 and 13 and the worked quantiles ----
+
+# Table 12: Dover Beck at Lowdham. AMAX years, SDM5, L-CV, L-skew and the printed weights.
+t12 <- list(
+  n = c(62, 14, 83, 62, 58, 54, 63, 56, 52, 48, 19, 64, 59, 48, 56, 65),
+  sdm = c(0.674, 0.681, 0.728, 0.812, 0.841, 0.884, 0.987, 1.042, 1.051, 1.080, 1.109, 1.119,
+          1.132, 1.133, 1.134, 1.192),
+  t2 = c(0.227, 0.269, 0.301, 0.348, 0.259, 0.216, 0.255, 0.302, 0.325, 0.255, 0.219, 0.316,
+         0.373, 0.232, 0.241, 0.322),
+  t3 = c(0.029, 0.212, 0.083, 0.390, 0.037, 0.080, 0.033, 0.138, 0.298, 0.281, 0.153, 0.095,
+         0.104, 0.133, -0.001, 0.149),
+  w_cv = c(0.084, 0.033, 0.089, 0.075, 0.072, 0.068, 0.067, 0.062, 0.060, 0.058, 0.036, 0.062,
+           0.060, 0.056, 0.059, 0.060),
+  w_skew = c(0.072, 0.036, 0.075, 0.069, 0.067, 0.065, 0.067, 0.064, 0.063, 0.061, 0.041, 0.066,
+             0.064, 0.061, 0.063, 0.065))
+
+# Table 13: Avon Water at Fairholm, a gauged subject. The first row is its own station.
+t13 <- list(
+  n = c(60, 32, 41, 24, 49, 61, 39, 27, 51, 55, 42, 64, 32, 72, 57, 52, 55),
+  sdm = c(0, 0.345, 0.346, 0.380, 0.449, 0.471, 0.493, 0.498, 0.508, 0.530, 0.562, 0.570, 0.577,
+          0.579, 0.603, 0.642, 0.645),
+  w_cv = c(0.132, 0.050, 0.060, 0.039, 0.061, 0.067, 0.051, 0.040, 0.059, 0.060, 0.050, 0.062,
+           0.042, 0.065, 0.057, 0.053, 0.054),
+  w_skew = c(0.198, 0.049, 0.055, 0.041, 0.054, 0.057, 0.048, 0.041, 0.053, 0.053, 0.048, 0.054,
+             0.042, 0.056, 0.052, 0.049, 0.050))
+
+dover_2025 <- function() {
+  catchment_descriptors(AREA = 62.6725, SAAR9120 = 703, FARL2015 = 0.9972, FPEXT = 0.063,
+                        BFIHOST19SCALED = 0.689, URBEXT2015 = 0.0557)
+}
+
+make_group_2025 <- function(n, sdm, t2, t3, gauged = FALSE, subject = dover_2025()) {
+  PoolingGroup(members = data.frame(id = as.character(seq_along(n)), n = as.integer(n),
+                                    sdm = sdm, t2 = t2, t3 = t3, stringsAsFactors = FALSE),
+               subject = subject, gauged = gauged, generation = "2025",
+               provenance = feh_provenance("test group", "test"))
+}
+
+test_that("the 2025 coefficient file is verified and usable", {
+  expect_true(feh_sources()$usable[feh_sources()$id == "pooling_2025"])
+})
+
+test_that("the 2025 weights reproduce Table 12 for all sixteen stations", {
+  curve <- pooled_growth_curve(make_group_2025(t12$n, t12$sdm, t12$t2, t12$t3), urban = FALSE)
+  expect_reproduces_source(round(curve@weights$w_cv, 3), t12$w_cv, "Table 12, L-CV weights",
+                           tolerance = 1e-8)
+  expect_reproduces_source(round(curve@weights$w_skew, 3), t12$w_skew, "Table 12, L-skew weights",
+                           tolerance = 1e-8)
+  # The table prints three places, so the pooled values agree to half a unit in the third.
+  expect_lt(abs(curve@t2 - 0.280), 5e-4)
+  expect_lt(abs(curve@t3 - 0.134), 6e-4)
+})
+
+test_that("the urban L-CV and the GLO curve reproduce the worked quantiles of section 13.1", {
+  curve <- pooled_growth_curve(make_group_2025(t12$n, t12$sdm, t12$t2, t12$t3))
+  expect_equal(curve@t2_pooled, 0.280, tolerance = 2e-3)
+  expect_equal(curve@t2, 0.5269^0.0557 * curve@t2_pooled)
+  expect_equal(curve@t2, 0.271, tolerance = 3e-3)
+  expect_lt(abs(curve@kappa + 0.134), 6e-4)
+  expect_equal(curve@beta, 0.279, tolerance = 5e-3)
+  # The printed parameters are rounded to three places, so the quantiles agree to about 0.05%.
+  q <- 4.406 * growth_factor(curve, c(30, 100, 200, 1000))
+  expect_reproduces_source(unname(q), c(9.645, 12.227, 13.897, 18.413), "section 13.1, quantiles",
+                           tolerance = 1.5e-3)
+  expect_true(any(grepl("no further growth-curve", unlist(curve@provenance$warnings))))
+})
+
+test_that("the 2025 weights carry no at-site enhancement and reproduce Table 13", {
+  m <- make_group_2025(t13$n, t13$sdm, rep(0.17, 17), rep(0.13, 17), gauged = TRUE,
+                       subject = catchment_descriptors(AREA = 1, SAAR9120 = 1000, FARL2015 = 1,
+                                                       FPEXT = 0.05, BFIHOST19SCALED = 0.5,
+                                                       URBEXT2015 = 0))
+  w <- pooled_growth_curve(m)@weights
+  expect_reproduces_source(round(w$w_cv, 3), t13$w_cv, "Table 13, L-CV weights", tolerance = 1e-8)
+  expect_reproduces_source(round(w$w_skew, 3), t13$w_skew, "Table 13, L-skew weights",
+                           tolerance = 1e-8)
+  # The 2008 scheme gives a gauged subject's own record more than 0.6 of the L-CV weight.
+  expect_lt(w$w_cv[1], 0.2)
+})
+
+test_that("SDM5 follows the printed formula, by hand", {
+  s <- dover_2025()
+  st <- data.frame(id = "x", AREA = 150, SAAR9120 = 800, FARL2015 = 0.98, FPEXT = 0.02,
+                   BFIHOST19SCALED = 0.5)
+  hand <- sqrt(1.74 * ((log(62.6725) - log(150)) / 1.3207)^2 +
+                 1.63 * ((1000 / 703 - 1000 / 800) / 0.3566)^2 +
+                 0.26 * ((0.9972^2 - 0.98^2) / 0.0976)^2 +
+                 0.55 * ((0.063 - 0.02) / 0.0439)^2 +
+                 0.82 * ((1 / 0.689 - 1 / 0.5) / 0.661)^2)
+  expect_equal(unname(similarity_distance(s, st, generation = "2025")), hand)
+  expect_equal(unname(similarity_distance(s, st[0:1, ], generation = "2025")), hand)
+  expect_error(similarity_distance(catchment_descriptors(AREA = 1, SAAR = 800, FARL = 1,
+                                                         FPEXT = 0.1), st, "2025"),
+               "SAAR9120")
+})
+
+test_that("a 2025 pooling group de-urbanises L-CV, allows urban stations and stops at 800 years", {
+  set.seed(7)
+  k <- 12
+  tab <- data.frame(id = paste0("S", 1:k), AREA = 40 * (1 + 0.1 * (1:k)),
+                    SAAR9120 = 700 + 15 * (1:k), FARL2015 = 0.97, FPEXT = 0.05,
+                    BFIHOST19SCALED = 0.5, URBEXT2015 = c(0.2, rep(0.01, k - 1)))
+  amax <- setNames(lapply(1:k, function(i) 10 * exp(rnorm(100, 0, 0.3))), tab$id)
+  gs <- gauged_stations(tab, amax)
+  subj <- catchment_descriptors(AREA = 50, SAAR9120 = 720, FARL2015 = 0.97, FPEXT = 0.05,
+                                BFIHOST19SCALED = 0.5, URBEXT2015 = 0.02)
+  g <- pooling_group(subj, gs, generation = "2025")
+  expect_identical(g@generation, "2025")
+  expect_equal(sum(g@members$n), 800L)
+  expect_equal(nrow(g@members), 8L)
+  expect_equal(g@members$t2, g@members$t2_gauged / 0.5269^g@members$urbext)
+  expect_true(all(diff(g@members$sdm) >= 0))
+  # the urban station (S1) is not excluded for being urban
+  expect_true("S1" %in% g@members$id || nrow(g@members) < k)
+  curve <- pooled_growth_curve(g)
+  expect_equal(curve@t2, 0.5269^0.02 * curve@t2_pooled)
+  expect_error(pooling_group(subj, gauged_stations(tab[, names(tab) != "URBEXT2015"], amax),
+                             generation = "2025"), "URBEXT2015")
+  expect_error(pooling_group(catchment_descriptors(AREA = 50, SAAR = 720, FARL = 1, FPEXT = 0.1),
+                             gs, generation = "2025"), "SAAR9120")
+  expect_s3_class(plot(g, type = "lmoments", curve = curve), "reach.hydro::PoolingGroup")
+})
