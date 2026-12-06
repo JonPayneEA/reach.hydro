@@ -296,3 +296,51 @@ test_that("the 2025 urban adjustment refuses bad input and a missing BFIHOST19SC
   expect_error(urban_adjustment_factor(0.1, generation = "1999"), "sprhost")
   expect_error(urban_adjustment_factor(0.1, 30, generation = "2030"), "Not implemented")
 })
+
+# ---- 2025 donor transfer from several donors ----
+
+dover_donors <- function() {
+  data.frame(
+    id = c("28055", "28024", "28058", "30005", "31023", "28070", "28008", "28011"),
+    easting = c(428773, 476502, 422845, 490684, 495230, 426300, 412867, 418164),
+    northing = c(349408, 316706, 349881, 325071, 325298, 382090, 354823, 376340),
+    observed = c(14.400, 34.366, 10.600, 6.901, 1.778, 4.302, 86.869, 113.921),
+    cd = c(13.843, 47.473, 11.281, 5.008, 1.261, 4.633, 73.897, 123.835))
+}
+
+test_that("multi-donor weights reproduce Table 11 of the 2025 report", {
+  subject <- qmed_cds(dover_beck(), generation = "2025")
+  est <- suppressWarnings(qmed_donor_transfer(subject, dover_donors(), 460975, 351551))
+  w <- est@provenance$steps[[which(vapply(est@provenance$steps, function(s) s$step,
+                                          character(1)) == "weights")]]$value
+  expect_equal(round(w, 4), c(0.1068, 0.0896, 0.0556, 0.0677, 0.0506, 0.0558, 0.0246, 0.0314))
+  d <- est@provenance$steps[[which(vapply(est@provenance$steps, function(s) s$step,
+                                          character(1)) == "distance")]]$value
+  expect_equal(round(d, 1), c(32.3, 38.1, 38.2, 39.8, 43.2, 46.2, 48.2, 49.5))
+})
+
+test_that("the printed donor table does not give the report's 3.797, and the test says so", {
+  # The report prints 3.797 m3/s. Its own Table 11 gives 3.854 by the stated algebra, which UKFE
+  # shares. The cause is unknown. This pins what the code does, not what the report prints.
+  subject <- qmed_cds(dover_beck(), generation = "2025")
+  est <- suppressWarnings(qmed_donor_transfer(subject, dover_donors(), 460975, 351551))
+  expect_equal(est@value, 3.854, tolerance = 1e-3)
+  expect_false(isTRUE(all.equal(est@value, 3.797, tolerance = 1e-3)))
+  expect_true(any(grepl("does not reproduce", unlist(est@provenance$warnings))))
+})
+
+test_that("one donor gives the single-donor weight, and equal donors do not double count", {
+  subject <- qmed_cds(dover_beck(), generation = "2025")
+  one <- dover_donors()[1, ]
+  est <- suppressWarnings(qmed_donor_transfer(subject, one, 460975, 351551))
+  r <- 0.4814 * exp(-0.0333 * 32.3) + 0.5186 * exp(-0.4610 * 32.3)
+  expect_equal(est@value, subject@value * (14.4 / 13.843)^r, tolerance = 1e-3)
+})
+
+test_that("donor transfer checks its inputs", {
+  subject <- qmed_cds(dover_beck(), generation = "2025")
+  expect_error(qmed_donor_transfer(subject, dover_donors()[, 1:3], 1, 1), "columns")
+  expect_error(qmed_donor_transfer(subject, transform(dover_donors(), cd = -1), 1, 1), "positive")
+  expect_error(qmed_donor_transfer(1, dover_donors(), 1, 1), "subject")
+  expect_error(qmed_donor_transfer(subject, dover_donors(), NA, 1), "metres")
+})

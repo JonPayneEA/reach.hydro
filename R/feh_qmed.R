@@ -227,6 +227,80 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
   values$weight_1 * exp(-values$rate_1 * d) + (1 - values$weight_1) * exp(-values$rate_2 * d)
 }
 
+#' Donor transfer of QMED from several donors (2025)
+#'
+#' Adjusts a catchment-descriptor QMED with the observed QMED at several gauged donors, by the
+#' procedure of Kjeldsen, Jones and Morris (2014) as adopted in the FEH 2025 statistical method
+#' update (UKCEH, 2025, section 4). With donors `1..n` the adjusted value is
+#'
+#' `ln QMED = ln QMED_cd + sum(alpha_i * (ln QMED_gauged,i - ln QMED_cd,i))`
+#'
+#' with `alpha = solve(Omega, b)`. `b` holds the model error correlation between the subject and
+#' each donor, and `Omega` that between each pair of donors, 1 on the diagonal. The correlation is
+#' `0.4814 exp(-0.0333 d) + 0.5186 exp(-0.4610 d)`, with `d` the distance in km between centroids.
+#' The report recommends eight donors, chosen by centroid distance alone.
+#'
+#' The weights reproduce the report's Table 11 to four decimals. The adjusted QMED of its worked
+#' example does **not** reproduce from the printed table (3.854 against 3.797 m3/s), and the cause
+#' is not known. The tests record this. No interval is returned: the report gives a factorial
+#' standard error after transfer only for its worked example.
+#'
+#' The report says the donor step and the urban adjustment commute. A donor whose observed QMED
+#' is urban must have it de-urbanised first, with [qmed_urban()] inverted, which this function
+#' does not do: give rural values.
+#'
+#' @param subject A rural QMED [FloodEstimate] from [qmed_cds()] with `generation = "2025"`.
+#' @param donors A data frame with one row per donor and columns `easting` and `northing` (the
+#'   donor's centroid, metres), `observed` (gauged QMED, m3/s, rural) and `cd` (its
+#'   catchment-descriptor QMED, m3/s, 2025 equation). A column `id` is kept if present.
+#' @param easting,northing The subject's centroid, in metres.
+#' @return A [FloodEstimate] for QMED, with the weights in its provenance.
+#' @references UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update.
+#'   Kjeldsen, Jones and Morris (2014), Water Resources Research 50.
+#' @seealso [qmed_cds()], [qmed_donor_adjust()]
+#' @export
+qmed_donor_transfer <- function(subject, donors, easting, northing) {
+  .check(S7::S7_inherits(subject, FloodEstimate) && length(subject@value) == 1L &&
+           identical(subject@quantity, "QMED"), "subject must be one QMED estimate from qmed_cds()")
+  .check(is.data.frame(donors) && nrow(donors) >= 1L &&
+           all(c("easting", "northing", "observed", "cd") %in% names(donors)),
+         "donors must be a data frame with columns easting, northing, observed and cd")
+  num <- c("easting", "northing", "observed", "cd")
+  .check(all(vapply(donors[num], function(x) is.numeric(x) && all(is.finite(x)), logical(1))),
+         "donor columns easting, northing, observed and cd must be finite numbers")
+  .check(all(donors$observed > 0) && all(donors$cd > 0), "donor QMEDs must be positive")
+  .check(is.numeric(easting) && is.numeric(northing) && length(easting) == 1L &&
+           length(northing) == 1L && is.finite(easting) && is.finite(northing),
+         "easting and northing must be one number each, in metres")
+  co <- .feh_coef("qmed_donor_multi_2025")
+  n <- nrow(donors)
+  d0 <- sqrt((donors$easting - easting)^2 + (donors$northing - northing)^2) / 1000
+  dd <- sqrt(outer(donors$easting, donors$easting, "-")^2 +
+               outer(donors$northing, donors$northing, "-")^2) / 1000
+  omega <- .qmed_error_correlation(dd, co$values)
+  diag(omega) <- 1
+  alpha <- as.vector(solve(omega, .qmed_error_correlation(d0, co$values)))
+  shift <- sum(alpha * (log(donors$observed) - log(donors$cd)))
+  p <- feh_provenance("QMED donor transfer", "FEH 2025 (UKCEH, 2025)",
+                      inputs = list(subject = subject@value, donors = donors,
+                                    easting = easting, northing = northing),
+                      sources = unique(c(subject@provenance$sources, co$id)))
+  p <- feh_step(p, "distance", "Centroid distance from the subject to each donor (km)", value = d0)
+  p <- feh_step(p, "weights", "alpha = solve(Omega, b) from the model error correlation",
+                value = alpha)
+  p <- feh_step(p, "adjustment", "Subject QMED times exp(sum alpha (ln gauged - ln cd))",
+                value = exp(shift))
+  if (n != co$values$recommended_donors) {
+    p <- feh_warning(p, paste0("The report recommends ", co$values$recommended_donors,
+                               " donors; this uses ", n, "."))
+  }
+  p <- feh_warning(p, paste0("No interval is given: the report gives a factorial standard error ",
+                             "after transfer only for its worked example."))
+  p <- feh_warning(p, paste0("The worked example's adjusted QMED does not reproduce from the ",
+                             "report's printed donor table; the weights do."))
+  flood_estimate("QMED", subject@value * exp(shift), "m3/s", p)
+}
+
 #' Donor adjustment of QMED
 #'
 #' Adjusts a catchment-descriptor estimate of QMED at a subject site using a gauged donor site,
