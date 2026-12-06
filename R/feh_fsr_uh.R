@@ -11,7 +11,7 @@
 #              Parameters are estimated from FEH catchment descriptors via the
 #              FSR regression equations (NERC 1975) or FEH updates (IH 1999).
 #
-#              This method is largely superseded by ReFH2 but remains in
+#              This method is largely superseded by ReFH but remains in
 #              active use for smaller catchments and infrastructure design.
 #
 # Flode Module: reach.hydro

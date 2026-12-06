@@ -1,8 +1,8 @@
 # =============================================================================
-# Tool:        reach.hydro — FEH Vol 4 rainfall frequency (DDF / ReFH storm)
+# Tool:        reach.hydro — FEH Vol 4 rainfall frequency (DDF / design storm)
 # Description: Implements the FEH depth-duration-frequency (DDF) model and
-#              the ReFH design storm profile for use in the ReFH rainfall-
-#              runoff model (see feh_refh.R).
+#              the ReFH design storm profile, a rainfall input for a design-flood
+#              rainfall-runoff model.
 #
 #              The FEH DDF model (Reed et al. 1999 / Faulkner 1999) expresses
 #              rainfall depth as:
@@ -66,7 +66,7 @@
 #'         return_period = 100,
 #'         rmed_1h = 12, rmed_1d = 38, saar = 900)
 #'
-#' @seealso [feh_design_storm()], [refh_run()]
+#' @seealso [feh_design_storm()]
 #' @export
 feh_ddf <- function(duration_hr,
                     return_period,
@@ -140,7 +140,7 @@ feh_ddf <- function(duration_hr,
 #' Creates the dimensionless temporal profile for the ReFH design storm
 #' (Kjeldsen 2007), scaled to the T-year storm depth for a given duration.
 #' The profile uses the summer (default) or winter double-triangle distribution
-#' to produce a time-varying rainfall input for [refh_run()].
+#' to produce a time-varying rainfall input for a design-flood rainfall-runoff model.
 #'
 #' @param duration_hr     Storm duration \[hours\]. Typical values: 1, 2, 4, 8.
 #' @param return_period   Return period \[years\].
@@ -155,7 +155,7 @@ feh_ddf <- function(duration_hr,
 #' @return A `data.table` with columns `time_min`, `time_hr`, and
 #'   `rainfall_mm` (depth per timestep).
 #'
-#' @seealso [feh_ddf()], [refh_run()]
+#' @seealso [feh_ddf()]
 #' @export
 feh_design_storm <- function(duration_hr,
                               return_period,

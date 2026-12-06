@@ -2,7 +2,7 @@
 # Tool:        reach.hydro — flood_frequency.R
 # Description: Thin compatibility shim. The full flood frequency implementation
 #              is in feh_vol3_statistical.R (FEH Vol 3 statistical methods),
-#              feh_vol4_rainfall.R (DDF / design storm), feh_refh2.R (ReFH2),
+#              feh_vol4_rainfall.R (DDF / design storm),
 #              and feh_fsr_uh.R (FSR unit hydrograph method).
 #
 #              fit_gev() and fit_glo() are kept here as convenience wrappers

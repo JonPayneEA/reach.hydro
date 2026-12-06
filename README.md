@@ -451,7 +451,7 @@ completed local checks from outstanding human governance requirements.
 
 ## Design hydrology (secondary)
 
-The Flood Estimation Handbook, ReFH2 and FSR methods are useful, and they sit behind the PDM in
+The Flood Estimation Handbook and FSR methods are useful, and they sit behind the PDM in
 priority. Forecasting is the primary use of the package; these functions support design flood
 estimation. The same package also holds the flow and rainfall statistics (`flow_stats()`,
 `baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others), the goodness-of-fit
@@ -492,17 +492,6 @@ storm <- feh_design_storm(duration_hr = 4, return_period = 100,
                            dt_min = 15, season = "summer")
 ```
 
-### ReFH2
-
-```r
-# Derive parameters from catchment descriptors
-p <- ReFH_params(area = 250, bfihost = 0.45, saar = 850, farl = 0.98)
-
-# Run model on design storm
-res <- ReFH_run(storm, p)
-ReFH_summary(res, area_km2 = 250)
-```
-
 ### FSR/FEH unit hydrograph
 
 ```r
@@ -516,7 +505,6 @@ max(res$Q_mm)
 | `R/feh_lmoments.R` | L-moments engine: sample L-moments, GLO/GEV/GNO/PE3 fitting |
 | `R/feh_vol3_statistical.R` | FEH Vol 3: single-site, pooled, POT flood frequency |
 | `R/feh_vol4_rainfall.R` | FEH Vol 4: DDF model, design storm, M5 ratios, ARF |
-| `R/feh_refh2.R` | ReFH2: parameter estimation, model run, summary |
 | `R/feh_fsr_uh.R` | FSR/FEH: unit hydrograph, percentage runoff, full run |
 | `R/flood_frequency.R` | Convenience wrappers: `fit_glo()`, `fit_gev()`, `return_period_flow()` |
 | `R/flow_statistics.R` | `flow_stats()`, BFI, FDC, annual maxima, POT extraction |

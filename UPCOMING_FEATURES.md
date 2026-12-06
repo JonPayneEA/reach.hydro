@@ -35,7 +35,7 @@ operational and pre-operational forecasting workflows and are prioritised
 accordingly.
 
 **Secondary use: design hydrology.** Features in §6–§7 support design flood
-estimation (ReFH2, FSR, DDF) and are planned but lower priority.
+estimation (FSR, DDF, ReFH1) and are planned but lower priority.
 
 Items within each section run roughly top-to-bottom by priority.
 
@@ -319,18 +319,18 @@ Digital Asset Governance Framework.
 ## SECONDARY - Design Hydrology
 
 *Lower priority. These features support design flood estimation workflows
-(ReFH2, FSR, DDF) rather than operational forecasting.*
+(FSR, DDF, ReFH1) rather than operational forecasting.*
 
 ---
 
 ## 6. FEH Design Methods
 
-### 6.1 ReFH2 regression coefficient verification
+### 6.1 ReFH1 design hydrograph
 
-The ReFH2 regression coefficients in `feh_refh2.R` are currently flagged as
-AI-generated and unverified. Replace with values from the published ReFH2
-report (Kjeldsen et al., 2008) and add validation tests against the worked
-examples in that report. **Must be resolved before any design use.**
+The ReFH2 code was removed. Its regression coefficients were flagged as AI-generated and
+unverified, and the full ReFH2 equations are proprietary. ReFH1 (Kjeldsen 2007) is public. It will
+be written from that document, with every coefficient tied to its table or equation and tested
+against the worked examples in it. See the plan for the catchment-descriptor methods.
 
 ### 6.2 FEH DDF regional parameter sets
 
@@ -364,7 +364,7 @@ number. Primarily useful for design hydrology parameter derivation.
 
 ```r
 descs <- feh_descriptors(easting = 358000, northing = 387000)
-p <- refh2_params(descs)
+p <- refh_params(descs)   # ReFH1, once written from Kjeldsen (2007)
 ```
 
 ---
@@ -379,7 +379,7 @@ Priority order reflects the primary/secondary split above:
    calibration, validation via `reach.validate`, and ensemble uncertainty.
 2. **FEH Vol 3 flood frequency** - single-site and pooled analysis with
    HiFlows-UK data ingestion, for catchment verification.
-3. **Design flood estimation** *(secondary)* - ReFH2 and FSR with FEH Vol 4
+3. **Design flood estimation** *(secondary)* - ReFH1 and FSR with FEH Vol 4
    storms.
 
 ### 7.2 Expanded test coverage
