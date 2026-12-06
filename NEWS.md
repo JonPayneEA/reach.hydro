@@ -1,5 +1,19 @@
 # reach.hydro (development version)
 
+- **Pooling and the pooled growth curve (FEH 2008).** `similarity_distance()`, `pooling_group()`,
+  `pooled_growth_curve()`, `growth_factor()` and `flood_quantile()` follow Science Report SC050050:
+  the similarity distance, a group of the nearest rural stations holding 500 station-years, L-CV and
+  L-skew weighted by record length and distance (with the large at-site weight for a gauged subject),
+  and the pooled GLO curve. Every figure in the report's worked example reproduces: the distances
+  to four decimal places, and the pooled L-CV and L-skew for the gauged and ungauged cases. The
+  report prints the growth curve's exponent without its minus sign in equation 8.4. That form returns
+  the negatives of the L-moments it was fitted to, so the Volume 3 form (equation 15.6) is used,
+  and the provenance says so. Only the GLO distribution is implemented. There is no interval on a
+  flood quantile, because the sources held give none.
+- **`feh_pooled()` is deprecated, and it is not the FEH pooled method.** It stacks standardised
+  series and fits one distribution. The FEH weights each station's L-moment ratios by record length
+  and distance. The two give different growth curves. It warns on every call and still runs.
+
 - **`read_nrfa_peak_flows()` reads the NRFA Peak Flow Dataset.** Give it the folder the archive's
   zip unpacks to. It returns a `gauged_stations()` object with each station's descriptors, centroid
   and outlet grid references, and annual maxima by water year. It checks every file against the

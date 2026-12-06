@@ -27,3 +27,7 @@ Each coefficient arrives with the source document it comes from. Held so far:
   equation 4.15.
 - `urban_adjustment_1999`: the urban adjustment factor and the growth curve adjustment, from the
   FEH Volume 3 (Reed and Robson, 1999), Chapter 18. The equations were read from the printed page.
+- `pooling_2008`: the similarity distance, the weights of the pooled L-moments and the group
+  size, from SC050050 equations 8.3 and 8.5 to 8.15, with the GLO curve from FEH Volume 3
+  equations 15.6 and 15.8. Equation 8.4 of the report prints the growth curve's exponent without
+  its minus sign, and the Volume 3 form is used.

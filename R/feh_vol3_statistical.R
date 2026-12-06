@@ -120,7 +120,14 @@ feh_single_site <- function(amax,
 
 #' Pooled flood frequency analysis using the index flood method (FEH Vol 3)
 #'
-#' Implements the FEH pooling procedure:
+#' **Deprecated. This is not the FEH pooled method.** It stacks the donor series, each standardised
+#' by its own QMED, and fits one distribution to the stack. The FEH instead weights each station's
+#' L-moment ratios, by record length and by distance from the subject, and fits the growth curve to
+#' the weighted ratios. The two give different growth curves. Use [pooling_group()],
+#' [pooled_growth_curve()] and [flood_quantile()], which follow the 2008 procedure and are checked
+#' against its worked example. This function stays for the present so existing scripts run.
+#'
+#' What it does:
 #' 1. Standardise each donor AMAX series by its QMED (index flood).
 #' 2. Fit a regional GLO/GEV growth curve to the pooled standardised series.
 #' 3. Scale by the subject site's QMED (from gauged data or catchment
@@ -166,6 +173,10 @@ feh_pooled <- function(subject_amax   = NULL,
                        ci_level       = 0.90,
                        min_pooled_years = 500L) {
 
+  .Deprecated(msg = paste0(
+    "feh_pooled() is deprecated and is not the FEH pooled method. It stacks standardised series ",
+    "and fits one distribution, where the FEH weights each station's L-moment ratios by record ",
+    "length and distance. Use pooling_group(), pooled_growth_curve() and flood_quantile()."))
   dist <- match.arg(dist, c("glo", "gev"))
 
   # ---- resolve reach.io HydroData input ------------------------------------
