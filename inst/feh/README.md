@@ -19,4 +19,9 @@ values:
 There is no switch to load a file that lacks a field. A method whose coefficients are missing or
 unverified raises a not-implemented error. Never add a value from memory.
 
-No coefficient has been added yet. Each arrives with the source document it comes from.
+Each coefficient arrives with the source document it comes from. Held so far:
+
+- `qmed_cds_2008`: the rural QMED equation, from Science Report SC050050 (Kjeldsen, Jones and
+  Bayliss, 2008), Table 4.5.
+- `qmed_donor_2008`: the model error correlation behind the donor weight, from the same report,
+  equation 4.15.

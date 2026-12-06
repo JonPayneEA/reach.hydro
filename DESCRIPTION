@@ -55,7 +55,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'calib_checks.R' 'calib_calibrate.R' 'calib_diagnose.R' 'calib_uncertainty.R'
     'postproc_settings.R' 'postproc_core.R' 'postprocess_site.R'
     'postproc_diagnostics.R' 'catchment_aggregation.R' 'feh_descriptors.R'
-    'feh_stations.R' 'feh_provenance.R' 'feh_coefficients.R' 'feh_estimate.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
+    'feh_stations.R' 'feh_provenance.R' 'feh_coefficients.R' 'feh_estimate.R' 'feh_qmed.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
     'feh_vol3_statistical.R' 'feh_vol4_rainfall.R' 'flood_frequency.R'
     'flow_statistics.R' 'gof_metrics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
     'reach_io_compat.R' 'unit_conversions.R' 'responses.R'

@@ -1,5 +1,14 @@
 # reach.hydro (development version)
 
+- **QMED from catchment descriptors, and the donor adjustment.** `qmed_cds()` estimates QMED for
+  rural catchments from `AREA`, `SAAR`, `FARL` and `BFIHOST` with the equation of Science Report
+  SC050050 (2008), and returns the 68 or 95 per cent interval the report defines.
+  `qmed_donor_adjust()` applies the report's distance-weighted donor scheme, or the original FEH
+  ratio. Both reproduce the report's worked example (Tables 4.6 and 5.3). Not implemented, and
+  raising an error or a warning: the 1999 equation, the urban adjustment, other interval levels,
+  and the correction for a short donor record. Both return a `flood_estimate()` with its
+  provenance.
+
 - **Foundations for the catchment-descriptor (CD) methods of the FEH.** New typed inputs and outputs:
   `catchment_descriptors()`, `gauged_stations()`, `flood_estimate()` and a provenance record
   (`feh_provenance()`, `write_provenance()`, `read_provenance()`). Every coefficient will live in a
