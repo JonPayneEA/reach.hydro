@@ -1,5 +1,13 @@
 # reach.hydro (development version)
 
+- **The descriptor catalogue knows the 2025 vintages, and keeps them apart.** It now lists
+  `SAAR6190`, `SAAR9120`, `FARL2015`, `URBEXT2015`, `BFIHOST19` and `BFIHOST19SCALED`, from UKCEH's
+  "New FEH Catchment Descriptors 2025" (issue 3.2). They are different quantities from `SAAR`
+  (1961 to 1990, the same as `SAAR6190`), `FARL`, `URBEXT2000` and `BFIHOST`, and the package never
+  converts between them. `qmed_cds()` says so when it finds only a newer vintage. The 2008 equation
+  was fitted with the older ones. The new QMED and pooling equations are due with WINFAP 6 and are
+  not implemented.
+
 - **The donor adjustment now allows for a short donor record.** Give `qmed_donor_adjust()` the
   donor's `donor_years` and `donor_descriptors` and it scales the weight by
   sigma2 / (sigma2 + h), where h = 4 beta^2 / n is the sampling variance of the donor's log QMED
