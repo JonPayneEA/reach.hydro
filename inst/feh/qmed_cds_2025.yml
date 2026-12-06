@@ -1,0 +1,19 @@
+id: qmed_cds_2025
+title: QMED from catchment descriptors, rural catchments (FEH 2025 statistical method update)
+citation: Vesuviano, G. and Griffin, A. (2025). The FEH 2025 statistical method update, issue 1.4, 2025-10-29. UK Centre for Ecology and Hydrology.
+location: Table 3 (section 3.3, page 28), restated in the summary (page 9) and in the worked example of section 13.1 (page 86)
+verified: true
+verified_by: Claude Code, against the printed Table 3 and the worked example of section 13.1. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: Section 13.1, Dover Beck at Lowdham (28060). AREA 62.6725, SAAR9120 703, FARL2015 0.9972 and BFIHOST19SCALED 0.689 give a rural QMED of 3.823 m3/s, with a 95 per cent interval of 1.894 to 7.718 m3/s (QMED divided and multiplied by fse to the power 1.96).
+values:
+  # ln[QMED] = intercept + area * ln[AREA] + saar_inverse * (1000 / SAAR9120) + farl * ln[FARL2015] + bfihost_sq * BFIHOST19SCALED^2
+  intercept: 1.920553
+  area: 0.849896
+  saar_inverse: -1.725942
+  farl: 3.044989
+  bfihost_sq: -3.438080
+  # Model error variance of ln[QMED] (Table 3); fse = exp(sqrt(sigma2_eta)) = 1.4307
+  sigma2_eta: 0.1283
+  # The report fitted the equation to catchments with URBEXT of 0.03 or less (section 3).
+  rural_urbext_max: 0.03

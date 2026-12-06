@@ -17,28 +17,44 @@
 # there, so they are refused and not interpolated.
 .qmed_levels <- c("0.68" = 1, "0.95" = 2)
 
+# The 2025 report gives only the 95 per cent interval, as QMED divided and multiplied by fse to
+# the power 1.96 (section 13.1).
+.qmed_levels_2025 <- c("0.95" = 1.96)
+
 # When a needed descriptor is missing but another vintage of it is present, say so. SAAR6190 is the
 # same quantity as SAAR (UKCEH, 2025). The newer vintages are different quantities, and the
 # package does not convert between them.
-.cd_vintage_hint <- function(present, absent) {
+.cd_vintage_hint <- function(present, absent, generation = "2008") {
   hints <- character(0)
-  if ("SAAR" %in% absent && "SAAR6190" %in% present) {
-    hints <- c(hints, "SAAR6190 is the same quantity as SAAR: rename it to SAAR.")
-  }
-  if ("SAAR" %in% absent && "SAAR9120" %in% present) {
-    hints <- c(hints, "SAAR9120 is the 1991 to 2020 average, not the SAAR (1961 to 1990).")
-  }
-  if ("FARL" %in% absent && "FARL2015" %in% present) {
-    hints <- c(hints, "FARL2015 is a different quantity from FARL.")
-  }
-  if ("BFIHOST" %in% absent && any(c("BFIHOST19", "BFIHOST19SCALED") %in% present)) {
-    hints <- c(hints, "BFIHOST19 and BFIHOST19SCALED are different quantities from BFIHOST.")
+  if (generation == "2025") {
+    if ("SAAR9120" %in% absent && any(c("SAAR", "SAAR6190") %in% present)) {
+      hints <- c(hints, "SAAR is the 1961 to 1990 average, not SAAR9120.")
+    }
+    if ("FARL2015" %in% absent && "FARL" %in% present) {
+      hints <- c(hints, "FARL is a different quantity from FARL2015.")
+    }
+    if ("BFIHOST19SCALED" %in% absent && any(c("BFIHOST", "BFIHOST19") %in% present)) {
+      hints <- c(hints, "BFIHOST and BFIHOST19 are different quantities from BFIHOST19SCALED.")
+    }
+  } else {
+    if ("SAAR" %in% absent && "SAAR6190" %in% present) {
+      hints <- c(hints, "SAAR6190 is the same quantity as SAAR: rename it to SAAR.")
+    }
+    if ("SAAR" %in% absent && "SAAR9120" %in% present) {
+      hints <- c(hints, "SAAR9120 is the 1991 to 2020 average, not the SAAR (1961 to 1990).")
+    }
+    if ("FARL" %in% absent && "FARL2015" %in% present) {
+      hints <- c(hints, "FARL2015 is a different quantity from FARL.")
+    }
+    if ("BFIHOST" %in% absent && any(c("BFIHOST19", "BFIHOST19SCALED") %in% present)) {
+      hints <- c(hints, "BFIHOST19 and BFIHOST19SCALED are different quantities from BFIHOST.")
+    }
   }
   if (length(hints)) paste0(" ", paste(hints, collapse = " "), " No conversion is made.") else ""
 }
 
-.qmed_site_table <- function(cds) {
-  need <- c("AREA", "SAAR", "FARL", "BFIHOST")
+.qmed_site_table <- function(cds, need = c("AREA", "SAAR", "FARL", "BFIHOST"),
+                             generation = "2008") {
   if (S7::S7_inherits(cds, CatchmentDescriptors)) {
     tab <- as.data.frame(as.list(cds@values))
     id <- if (is.null(cds@site$id)) NA_character_ else cds@site$id
@@ -54,7 +70,7 @@
   absent <- setdiff(need, names(tab))
   if (length(absent)) {
     stop("QMED from catchment descriptors needs ", paste(need, collapse = ", "),
-         ". Missing: ", paste(absent, collapse = ", "), ".", .cd_vintage_hint(names(tab), absent),
+         ". Missing: ", paste(absent, collapse = ", "), ".", .cd_vintage_hint(names(tab), absent, generation),
          call. = FALSE)
   }
   catalogue <- .cd_catalogue()
@@ -81,23 +97,34 @@
 #' a file in `inst/feh` that names the source and the worked example they reproduce. See
 #' [feh_sources()].
 #'
-#' **Descriptor vintages.** The equation was fitted with SAAR (1961 to 1990, also called
-#' SAAR6190), FARL and BFIHOST as they stood in 2008. The newer `SAAR9120`, `FARL2015`,
-#' `URBEXT2015`, `BFIHOST19` and `BFIHOST19SCALED` (UKCEH, 2025) are different quantities, and
-#' the package does not convert between them. Passing a newer vintage as if it were the old one
-#' gives a different answer, and the report's own worked example uses the older values. New QMED
-#' and pooling equations for the newer descriptors are due with WINFAP 6 and are not implemented.
+#' **The 2025 equation.** With `generation = "2025"` the function uses the recalibrated
+#' equation of the FEH 2025 statistical method update (UKCEH, 2025, Table 3):
+#' \deqn{\ln \mathrm{QMED} = 1.920553 + 0.849896 \ln \mathrm{AREA} - 1.725942
+#' (1000/\mathrm{SAAR9120}) + 3.044989 \ln \mathrm{FARL2015} - 3.438080\,
+#' \mathrm{BFIHOST19SCALED}^2}
+#' It needs `SAAR9120`, `FARL2015` and `BFIHOST19SCALED`, the newer descriptors. Its only interval
+#' is the 95 per cent one, QMED divided and multiplied by the factorial standard error 1.4307 to the
+#' power 1.96. The report says the equation must never be used without donor transfer.
 #'
-#' The interval is QMED divided and multiplied by the factorial standard error raised to the
+#' **Descriptor vintages.** The 2008 equation was fitted with SAAR (1961 to 1990, also called
+#' SAAR6190), FARL and BFIHOST as they stood in 2008. The newer `SAAR9120`, `FARL2015`,
+#' `URBEXT2015`, `BFIHOST19` and `BFIHOST19SCALED` are different quantities, and the package does
+#' not convert between them. The 2025 report (section 3) says WINFAP 5 has used `BFIHOST19` in the
+#' 2008 equation in place of `BFIHOST`, although the equation was fitted with `BFIHOST`. This
+#' function takes `BFIHOST` for the 2008 equation, as the 2008 report's worked example does, and
+#' never `BFIHOST19`. Passing the wrong vintage gives a different answer.
+#'
+#' The 2008 interval is QMED divided and multiplied by the factorial standard error raised to the
 #' power 1 for 68 per cent and 2 for 95 per cent, as the report defines them (section 4.6.2). The
 #' factorial standard error is 1.431.
 #'
 #' @param cds A [catchment_descriptors()] object, or a data frame with one row per site and the
-#'   columns `AREA`, `SAAR`, `FARL` and `BFIHOST`.
-#' @param level The interval level, `0.68` or `0.95`. Other levels are not given in the report and
-#'   are refused.
-#' @param generation The method generation. Only `"2008"` is implemented. The original FEH
-#'   equation (1999) is not, because its coefficients are not verified here.
+#'   columns `AREA`, `SAAR`, `FARL` and `BFIHOST` (2008), or `AREA`, `SAAR9120`, `FARL2015` and
+#'   `BFIHOST19SCALED` (2025).
+#' @param level The interval level. `0.68` or `0.95` for 2008, `0.95` only for 2025. Other levels
+#'   are not given in the reports and are refused.
+#' @param generation The method generation, `"2008"` or `"2025"`. The original FEH equation (1999)
+#'   is not implemented, because its coefficients are not verified here.
 #' @return A [flood_estimate()] with the QMED in m3/s, its interval and its provenance.
 #' @examples
 #' cds <- catchment_descriptors(AREA = 150.95, SAAR = 578, FARL = 0.994, BFIHOST = 0.496)
@@ -105,15 +132,18 @@
 #' @export
 qmed_cds <- function(cds, level = 0.95, generation = "2008") {
   .check(is.character(generation) && length(generation) == 1L, "generation must be one name")
-  if (generation != "2008") {
+  if (!generation %in% c("2008", "2025")) {
     stop("Not implemented: QMED from catchment descriptors for generation '", generation,
-         "'. Only '2008' is verified against its source.", call. = FALSE)
+         "'. Only '2008' and '2025' are verified against their sources.", call. = FALSE)
   }
-  k <- unname(.qmed_levels[as.character(level)])
+  levels <- if (generation == "2025") .qmed_levels_2025 else .qmed_levels
+  k <- unname(levels[as.character(level)])
   if (length(level) != 1L || is.na(k)) {
-    stop("Not implemented: the 2008 report gives intervals at levels 0.68 and 0.95 only.",
+    stop("Not implemented: the ", generation, " report gives intervals at ",
+         if (generation == "2025") "level 0.95 only." else "levels 0.68 and 0.95 only.",
          call. = FALSE)
   }
+  if (generation == "2025") return(.qmed_cds_2025(cds, level, k))
   co <- .feh_coef("qmed_cds_2008")
   v <- co$values
   site <- .qmed_site_table(cds)
@@ -140,6 +170,36 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
     p <- feh_warning(p, paste0("URBEXT2000 was not given, so the catchment was not checked ",
                                "against the rural limit of ", limit, "."))
   }
+  flood_estimate("QMED", q, "m3/s", p, lower = q / fse^k, upper = q * fse^k, level = level)
+}
+
+# The 2025 equation (Table 3 of the FEH 2025 statistical method update): the same structure with
+# SAAR9120, FARL2015 and BFIHOST19SCALED.
+.qmed_cds_2025 <- function(cds, level, k) {
+  co <- .feh_coef("qmed_cds_2025")
+  v <- co$values
+  t <- .qmed_site_table(cds, c("AREA", "SAAR9120", "FARL2015", "BFIHOST19SCALED"), "2025")$tab
+  q <- exp(v$intercept + v$area * log(t$AREA) + v$saar_inverse * (1000 / t$SAAR9120) +
+             v$farl * log(t$FARL2015) + v$bfihost_sq * t$BFIHOST19SCALED^2)
+  fse <- exp(sqrt(v$sigma2_eta))
+  inputs <- list(AREA = t$AREA, SAAR9120 = t$SAAR9120, FARL2015 = t$FARL2015,
+                 BFIHOST19SCALED = t$BFIHOST19SCALED)
+  p <- feh_provenance("QMED from catchment descriptors, rural", "FEH 2025 (UKCEH, 2025)",
+                      inputs = inputs, sources = co$id)
+  p <- feh_step(p, "regression", paste0("Table 3 of ", co$source$citation), value = q)
+  p <- feh_step(p, "interval", paste0("QMED divided and multiplied by the factorial standard ",
+                                      "error ", format(fse, digits = 5), " to the power ", k,
+                                      " (section 13.1)"), value = fse^k)
+  urbext <- if ("URBEXT2015" %in% names(t)) t$URBEXT2015 else rep(NA_real_, nrow(t))
+  limit <- v$rural_urbext_max
+  if (any(urbext > limit, na.rm = TRUE)) {
+    p <- feh_warning(p, paste0("URBEXT2015 is above ", limit, " at ",
+                               sum(urbext > limit, na.rm = TRUE), " site(s). The equation is for ",
+                               "rural catchments. Adjust it with qmed_urban()."))
+  }
+  p <- feh_warning(p, paste0("The 2025 report says the equation must not be used without donor ",
+                             "transfer, and that the urban adjustment applies to every ",
+                             "catchment, not only to urban ones (sections 3.3 and 13.1)."))
   flood_estimate("QMED", q, "m3/s", p, lower = q / fse^k, upper = q * fse^k, level = level)
 }
 

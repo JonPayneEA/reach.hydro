@@ -212,3 +212,87 @@ test_that("short-record arguments are checked", {
   expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8,
                                  donor_descriptors = data.frame(AREA = 1)), "catchment_descriptors")
 })
+
+# ---- The 2025 method: Section 13.1 of the FEH 2025 statistical method update (UKCEH, 2025) ------
+# Dover Beck at Lowdham (28060). The report prints its constants to four decimal places and its
+# results to three, so comparisons allow for that.
+
+dover_beck <- function() {
+  catchment_descriptors(AREA = 62.6725, SAAR9120 = 703, FARL2015 = 0.9972, FPEXT = 0.063,
+                        BFIHOST19SCALED = 0.689, URBEXT2015 = 0.0557)
+}
+
+test_that("the 2025 coefficient files are verified and usable", {
+  s <- feh_sources()
+  expect_true(all(c("qmed_cds_2025", "urban_adjustment_2025") %in% s$id))
+  expect_true(all(s$usable))
+})
+
+test_that("the 2025 QMED equation gives the worked example's rural QMED and 95 per cent interval", {
+  e <- qmed_cds(dover_beck(), generation = "2025")
+  # The exact Table 3 coefficients give 3.825. The report's summary prints them to four decimals,
+  # and those give its 3.823 (see the next test).
+  expect_equal(e@value, 3.823, tolerance = 1e-3)
+  expect_equal(e@lower, 1.894, tolerance = 1e-3)
+  expect_equal(e@upper, 7.718, tolerance = 1e-3)
+  expect_equal(e@level, 0.95)
+  expect_equal(exp(sqrt(0.1283)), 1.4307, tolerance = 1e-4)
+})
+
+test_that("the printed four-decimal summary equation gives the worked example's 3.823 exactly", {
+  by_hand <- 6.8247 * 62.6725^0.8499 * 0.1780^(1000 / 703) * 0.9972^3.0450 * 0.0321^(0.689^2)
+  expect_reproduces_source(round(by_hand, 3), 3.823, "Section 13.1, QMED rural")
+})
+
+test_that("the printed summary equation is Table 3's with the constants exponentiated", {
+  expect_equal(exp(1.920553), 6.8247, tolerance = 1e-4)
+  expect_equal(exp(-1.725942), 0.1780, tolerance = 1e-3)
+  expect_equal(exp(-3.438080), 0.0321, tolerance = 2e-2)
+})
+
+test_that("the 2025 equation asks only for the 2025 descriptors, and names a mismatch", {
+  old <- data.frame(AREA = 62.7, SAAR = 703, FARL = 0.997, BFIHOST = 0.689)
+  msg <- tryCatch(qmed_cds(old, generation = "2025"), error = conditionMessage)
+  expect_match(msg, "SAAR9120", fixed = TRUE)
+  expect_match(msg, "SAAR is the 1961 to 1990 average, not SAAR9120", fixed = TRUE)
+  expect_match(msg, "No conversion is made", fixed = TRUE)
+  expect_error(qmed_cds(dover_beck(), level = 0.68, generation = "2025"), "level 0.95 only")
+  expect_error(qmed_cds(dover_beck(), generation = "2030"), "Not implemented")
+})
+
+test_that("the 2025 estimate says it needs donor transfer, and warns above the rural limit", {
+  e <- qmed_cds(dover_beck(), generation = "2025")
+  expect_true(any(grepl("donor transfer", e@provenance$warnings)))
+  expect_true(any(grepl("URBEXT2015 is above", e@provenance$warnings)))
+  expect_identical(e@provenance$generation, "FEH 2025 (UKCEH, 2025)")
+})
+
+test_that("the 2025 urban adjustment takes the donor-adjusted QMED to the worked example's", {
+  donor_adjusted <- flood_estimate("QMED", 3.797, "m3/s", feh_provenance("donor", "FEH 2025 (UKCEH, 2025)"))
+  u <- qmed_urban(donor_adjusted, urbext = 0.0557, generation = "2025", bfihost = 0.689)
+  # The report prints 4.406. Its four-decimal constants give 4.408 here.
+  expect_equal(u@value, 4.406, tolerance = 1e-3)
+  uaf <- urban_adjustment_factor(0.0557, generation = "2025", bfihost = 0.689)
+  expect_equal(uaf, 4.406 / 3.797, tolerance = 1e-3)
+})
+
+test_that("the 2025 urban factor is 1 for no urbanisation, rises with it, and is capped at 10", {
+  expect_equal(urban_adjustment_factor(0, generation = "2025", bfihost = 0.5), 1)
+  u <- urban_adjustment_factor(c(0.05, 0.2, 0.5), generation = "2025", bfihost = 0.5)
+  expect_true(all(diff(u) > 0))
+  big <- urban_adjustment_factor(1, generation = "2025", bfihost = 0.95)
+  expect_equal(big, 10)
+  rural <- flood_estimate("QMED", 5, "m3/s", feh_provenance("r", "FEH 2025 (UKCEH, 2025)"))
+  capped <- qmed_urban(rural, 1, generation = "2025", bfihost = 0.95)
+  expect_equal(capped@value, 50)
+  expect_true(any(grepl("above the cap", capped@provenance$warnings)))
+})
+
+test_that("the 2025 urban adjustment refuses bad input and a missing BFIHOST19SCALED", {
+  rural <- flood_estimate("QMED", 5, "m3/s", feh_provenance("r", "FEH 2025 (UKCEH, 2025)"))
+  expect_error(qmed_urban(rural, 0.1, generation = "2025"), "bfihost")
+  expect_error(qmed_urban(rural, 1.5, generation = "2025", bfihost = 0.5), "urbext")
+  expect_error(urban_adjustment_factor(0.1, generation = "2025", bfihost = 1.2), "bfihost")
+  expect_error(urban_adjustment_factor(0.1, generation = "1999"), "sprhost")
+  expect_error(urban_adjustment_factor(0.1, 30, generation = "2030"), "Not implemented")
+})

@@ -4,14 +4,26 @@
 \alias{urban_adjustment_factor}
 \title{Urban adjustment factor}
 \usage{
-urban_adjustment_factor(urbext, sprhost, generation = "1999")
+urban_adjustment_factor(
+  urbext,
+  sprhost = NULL,
+  generation = "1999",
+  bfihost = NULL,
+  primp = 70
+)
 }
 \arguments{
-\item{urbext}{Urban extent, a proportion from 0 to 1.}
+\item{urbext}{Urban extent, a proportion from 0 to 1. \code{URBEXT2015} for the 2025 generation.}
 
-\item{sprhost}{Standard percentage runoff from HOST soils, in per cent, above 0 and up to 100.}
+\item{sprhost}{Standard percentage runoff from HOST soils, in per cent, above 0 and up to 100.
+For \code{"1999"} only.}
 
-\item{generation}{\code{"1999"}. Any other generation is not implemented.}
+\item{generation}{\code{"1999"} or \code{"2025"}. Any other generation is not implemented.}
+
+\item{bfihost}{\code{BFIHOST19SCALED}, from 0 to 1. For \code{"2025"} only.}
+
+\item{primp}{The percentage runoff of impervious surfaces. For \code{"2025"} only. The report
+recommends 70.}
 }
 \value{
 A numeric vector of factors, one per site.
@@ -30,6 +42,15 @@ implemented.
 The model was calibrated on 115 catchments with \code{URBEXT} of 0.05 or more. It is not verified
 here for the update that uses \code{URBEXT2000} (Bayliss et al., 2006), and asking for it is an
 error.
+
+With \code{generation = "2025"} the factor is the recalibrated one of the FEH 2025 statistical method
+update (UKCEH, 2025, section 5.1 and Table 5), which uses \code{URBEXT2015} and \code{BFIHOST19SCALED}
+and applies to every catchment, not only to urban ones:
+\deqn{\mathrm{UAF} = (1 + 0.3\,\mathrm{URBEXT2015})^{1.8838}
+\left(1 + 0.3\,\mathrm{URBEXT2015}\left(\frac{\mathrm{PRIMP}}
+{67.0674 - 63.82\,\mathrm{BFIHOST19SCALED}} - 1\right)\right)^{3.52}}
+with \code{PRIMP} 70, capped at 10 as the report says WINFAP 5.3 does. It is a different quantity
+from the 1999 factor, and the two are not interchangeable.
 }
 \examples{
 # Example 9.1 of the FEH Volume 3: the Tawd at Skelmersdale

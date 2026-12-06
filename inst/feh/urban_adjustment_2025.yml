@@ -1,0 +1,21 @@
+id: urban_adjustment_2025
+title: Urban adjustment factor for QMED (FEH 2025 statistical method update)
+citation: Vesuviano, G. and Griffin, A. (2025). The FEH 2025 statistical method update, issue 1.4, 2025-10-29. UK Centre for Ecology and Hydrology.
+location: Section 5.1 and Table 5 (pages 42 to 44), restated in the summary (page 9) and in the worked example of section 13.1 (page 88)
+verified: true
+verified_by: Claude Code, against the printed equation, Table 5 and the worked example of section 13.1. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: Section 13.1, Dover Beck at Lowdham. URBEXT2015 0.0557, BFIHOST19SCALED 0.689 and PRIMP 70 take the donor-adjusted QMED of 3.797 m3/s to 4.406 m3/s. The report prints the constants to four decimal places, so a product of them can differ from the printed result in the last digit.
+values:
+  # UAF = (1 + urbext_scale * URBEXT2015)^first_exponent *
+  #       (1 + urbext_scale * URBEXT2015 * (PRIMP / (sprhost_intercept - sprhost_slope * BFIHOST19SCALED) - 1))^second_exponent
+  urbext_scale: 0.3
+  # Table 5 prints the exponents to six decimal places (1.883802 and 3.519960).
+  first_exponent: 1.883802
+  second_exponent: 3.519960
+  sprhost_intercept: 67.0674
+  sprhost_slope: 63.8200
+  # The report recommends PRIMP = 70 (section 13.1).
+  primp_default: 70
+  # "In practice, UAF values should be capped at 10 - WINFAP 5.3 implements this" (section 5.1).
+  uaf_cap: 10

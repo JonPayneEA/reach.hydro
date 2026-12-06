@@ -4,15 +4,25 @@
 \alias{qmed_urban}
 \title{Urban adjustment of QMED}
 \usage{
-qmed_urban(qmed_rural, urbext, sprhost, generation = "1999")
+qmed_urban(
+  qmed_rural,
+  urbext,
+  sprhost = NULL,
+  generation = "1999",
+  bfihost = NULL,
+  primp = 70
+)
 }
 \arguments{
 \item{qmed_rural}{A one-site QMED estimate from \code{\link[=qmed_cds]{qmed_cds()}} or \code{\link[=qmed_donor_adjust]{qmed_donor_adjust()}}. It must
 be the as-rural value.}
 
-\item{urbext, sprhost}{See \code{\link[=urban_adjustment_factor]{urban_adjustment_factor()}}.}
+\item{urbext, sprhost, bfihost, primp}{See \code{\link[=urban_adjustment_factor]{urban_adjustment_factor()}}.}
 
-\item{generation}{\code{"1999"}.}
+\item{generation}{\code{"1999"} or \code{"2025"}. For \code{"2025"} give \code{bfihost} (\code{BFIHOST19SCALED}) and
+\code{urbext} (\code{URBEXT2015}) and leave \code{sprhost} out. The 2025 report applies the adjustment to
+every catchment, including essentially rural ones, and it is applied to a donor-adjusted
+estimate: donor transfer and urbanisation give the same result in either order.}
 }
 \value{
 A \code{\link[=flood_estimate]{flood_estimate()}} for the urban QMED, in m3/s, without an interval.
