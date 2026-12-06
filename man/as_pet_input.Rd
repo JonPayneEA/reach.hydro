@@ -2,7 +2,7 @@
 % Please edit documentation in R/reach_io_compat.R
 \name{as_pet_input}
 \alias{as_pet_input}
-\title{Coerce a Flow or Level HydroData object to a PET proxy vector for the PDM}
+\title{Coerce a PET or proxy HydroData object to a vector for the PDM}
 \usage{
 as_pet_input(x, na_quality = c("Missing", "Suspect"))
 }
@@ -15,8 +15,9 @@ as_pet_input(x, na_quality = c("Missing", "Suspect"))
 Numeric vector [mm/timestep].
 }
 \description{
-Intended for cases where PET is stored as a Level or Flow series in
-reach.io (e.g. gridded PET imported as a flow-unit series). For the
+Takes a reach.io potential evaporation object (\code{FlodePotEvap_Daily},
+\code{FlodePotEvap_15min}), or a Level or Flow series holding PET (e.g. gridded PET
+imported as a flow-unit series). For the
 common case of estimating PET from temperature, use a separate PET
 estimation function and pass the result directly to \code{\link[=sim_pdm]{sim_pdm()}}.
 }

@@ -20,7 +20,7 @@ Imports: S7 (>= 0.2.0), data.table (>= 1.15.0), yaml (>= 2.3.0), logger (>= 0.3.
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
     nanoparquet, knitr, markdown, shiny, ncdf4, ggplot2, sf, reach.postproc (>= 0.13.0),
-    rmarkdown
+    reach.io, rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
@@ -58,4 +58,5 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'feh_refh2.R' 'feh_vol3_statistical.R' 'feh_vol4_rainfall.R' 'flood_frequency.R'
     'flow_statistics.R' 'gof_metrics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
     'reach_io_compat.R' 'unit_conversions.R'
-Remotes: JonPayneEA/reach.postproc
+Remotes: JonPayneEA/reach.postproc,
+    JonPayneEA/reach.io

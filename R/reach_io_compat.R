@@ -17,22 +17,22 @@
 #              pass HydroData objects without reach.io installed receive a
 #              clear error message.
 #
-#              reach.io S7 class hierarchy (from reach.io documentation):
-#                Abstract parent : HydroData
-#                  Slots: readings (data.table), parameter (chr),
-#                         period_name (chr), from_date (chr), to_date (chr),
-#                         n_measures (int), n_rows (int), downloaded_at (POSIXct)
-#                Concrete classes (all inherit HydroData):
-#                  Rainfall_Daily, Rainfall_15min,
-#                  Flow_Daily,    Flow_15min,
-#                  Level_Daily,   Level_15min
+#              reach.io S7 class hierarchy (reach.io 's classes.R):
+#                Abstract parents : FlodeHydroData, FlodePotEvapData
+#                Concrete classes, whose class vector carries the package
+#                ("reach.io::FlodeFlow_Daily"):
+#                  FlodeRainfall_Daily, FlodeRainfall_15min,
+#                  FlodeFlow_Daily,     FlodeFlow_15min,
+#                  FlodeLevel_Daily,    FlodeLevel_15min,
+#                  FlodePotEvap_Daily,  FlodePotEvap_Hourly, FlodePotEvap_15min
+#                The unprefixed names (Flow_Daily, HydroData) are still
+#                accepted, so plain test doubles work.
 #                readings schema:
 #                  dateTime (POSIXct), date (Date), value (numeric),
 #                  measure_notation (chr), quality (chr, optional),
 #                  completeness (numeric, optional)
 #                Generics:
 #                  as_data_table(x) -> x@readings
-#                  as_long(x)       -> readings + parameter column
 #
 # Flode Module: reach.hydro
 # Author:      Forecasting and Warning Team
@@ -52,31 +52,72 @@
   requireNamespace("reach.io", quietly = TRUE)
 }
 
-# Check whether an object is any HydroData subclass
+# reach.io's S7 classes carry the package in their class vector, for example
+# c("reach.io::FlodeFlow_Daily", "reach.io::FlodeHydroData", "S7_object"). The
+# unprefixed names (Flow_Daily, HydroData) are what this layer was first written
+# against and are still accepted, so plain test doubles keep working.
+.hydro_class <- function(x, bases) {
+  inherits(x, c(bases, paste0("reach.io::Flode", bases)))
+}
+
+# Check whether an object is any reach.io data object: rainfall, flow, level or
+# potential evaporation.
 .is_hydrodata <- function(x) {
-  if (!.reach_io_available()) return(FALSE)
-  inherits(x, "HydroData")
+  # The class test comes first, so plain vectors never pay for the package lookup.
+  if (!inherits(x, c("HydroData", "reach.io::FlodeHydroData", "reach.io::FlodePotEvapData")))
+    return(FALSE)
+  .reach_io_available()
 }
 
 # Check for a specific concrete class or group
 .is_rainfall <- function(x) {
-  inherits(x, c("Rainfall_Daily", "Rainfall_15min"))
+  .hydro_class(x, c("Rainfall_Daily", "Rainfall_15min"))
 }
 
 .is_flow <- function(x) {
-  inherits(x, c("Flow_Daily", "Flow_15min"))
+  .hydro_class(x, c("Flow_Daily", "Flow_15min"))
 }
 
 .is_level <- function(x) {
-  inherits(x, c("Level_Daily", "Level_15min"))
+  .hydro_class(x, c("Level_Daily", "Level_15min"))
+}
+
+.is_potevap <- function(x) {
+  .hydro_class(x, c("PotEvap_Daily", "PotEvap_Hourly", "PotEvap_15min"))
 }
 
 .is_daily <- function(x) {
-  inherits(x, c("Rainfall_Daily", "Flow_Daily", "Level_Daily"))
+  .hydro_class(x, c("Rainfall_Daily", "Flow_Daily", "Level_Daily", "PotEvap_Daily"))
+}
+
+.is_hourly <- function(x) {
+  .hydro_class(x, "PotEvap_Hourly")
 }
 
 .is_15min <- function(x) {
-  inherits(x, c("Rainfall_15min", "Flow_15min", "Level_15min"))
+  .hydro_class(x, c("Rainfall_15min", "Flow_15min", "Level_15min", "PotEvap_15min"))
+}
+
+# The timestep of a reach.io object in minutes: 1440, 60 or 15; NA if unknown.
+.timestep_min <- function(x) {
+  if (.is_daily(x)) 1440L else if (.is_hourly(x)) 60L else if (.is_15min(x)) 15L else NA_integer_
+}
+
+.step_label <- function(minutes) {
+  switch(as.character(minutes), "1440" = "daily", "60" = "hourly", "15" = "15-minute",
+         "of unknown timestep")
+}
+
+# Read a property of a reach.io object, or NA when the class does not have it
+# (a potential evaporation object has no `parameter`, for example). Plain lists
+# are read by name, so test doubles work.
+.prop <- function(x, name) {
+  v <- if (S7::S7_inherits(x)) {
+    if (name %in% S7::prop_names(x)) S7::prop(x, name) else NULL
+  } else {
+    x[[name]]
+  }
+  if (is.null(v) || length(v) == 0L) NA else v
 }
 
 # =============================================================================
@@ -93,9 +134,9 @@
 #' @keywords internal
 .assert_hydrodata <- function(x, arg_name = deparse(substitute(x))) {
   if (!.reach_io_available())
-    stop(sprintf(
+    stop(sprintf(paste0(
       "%s: object appears to be a reach.io HydroData but reach.io is not ",
-      "installed. Install reach.io or supply a plain numeric vector instead.",
+      "installed. Install reach.io or supply a plain numeric vector instead."),
       arg_name), call. = FALSE)
   if (!.is_hydrodata(x))
     stop(sprintf(
@@ -112,9 +153,9 @@
 .assert_rainfall <- function(x, arg_name = deparse(substitute(x))) {
   .assert_hydrodata(x, arg_name)
   if (!.is_rainfall(x))
-    stop(sprintf(
+    stop(sprintf(paste0(
       "%s: expected a Rainfall_Daily or Rainfall_15min object; got %s. ",
-      "Check you have passed the rainfall series, not the flow series.",
+      "Check you have passed the rainfall series, not the flow series."),
       arg_name, paste(class(x), collapse = "/")), call. = FALSE)
   invisible(x)
 }
@@ -127,28 +168,29 @@
 .assert_flow <- function(x, arg_name = deparse(substitute(x))) {
   .assert_hydrodata(x, arg_name)
   if (!.is_flow(x))
-    stop(sprintf(
+    stop(sprintf(paste0(
       "%s: expected a Flow_Daily or Flow_15min object; got %s. ",
-      "Check you have passed the flow series, not the rainfall series.",
+      "Check you have passed the flow series, not the rainfall series."),
       arg_name, paste(class(x), collapse = "/")), call. = FALSE)
   invisible(x)
 }
 
-#' Validate that two HydroData objects share the same timestep class
+#' Validate that two HydroData objects share the same timestep
 #'
-#' Stops if one is daily and the other is 15-minute, since mismatched
-#' timesteps will silently produce wrong model outputs.
+#' Stops if the two series have different timesteps (daily, hourly or
+#' 15-minute), since mismatched timesteps will silently produce wrong model
+#' outputs.
 #'
 #' @param x,y  Two HydroData objects.
 #' @keywords internal
 .assert_same_timestep <- function(x, y) {
-  x_daily <- .is_daily(x)
-  y_daily <- .is_daily(y)
-  if (x_daily != y_daily)
-    stop(
-      "reach.io timestep mismatch: one series is daily and the other is ",
-      "15-minute. Both inputs to the PDM must use the same timestep.",
-      call. = FALSE)
+  tx <- .timestep_min(x)
+  ty <- .timestep_min(y)
+  if (is.na(tx) || is.na(ty) || tx != ty)
+    stop(sprintf(paste0(
+      "reach.io timestep mismatch: one series is %s and the other is %s. ",
+      "Both inputs to the PDM must use the same timestep."),
+      .step_label(tx), .step_label(ty)), call. = FALSE)
   invisible(TRUE)
 }
 
@@ -220,10 +262,11 @@ as_rain_input <- function(x, na_quality = c("Missing", "Suspect")) {
   hydrodata_values(x, na_quality)
 }
 
-#' Coerce a Flow or Level HydroData object to a PET proxy vector for the PDM
+#' Coerce a PET or proxy HydroData object to a vector for the PDM
 #'
-#' Intended for cases where PET is stored as a Level or Flow series in
-#' reach.io (e.g. gridded PET imported as a flow-unit series). For the
+#' Takes a reach.io potential evaporation object (`FlodePotEvap_Daily`,
+#' `FlodePotEvap_15min`), or a Level or Flow series holding PET (e.g. gridded PET
+#' imported as a flow-unit series). For the
 #' common case of estimating PET from temperature, use a separate PET
 #' estimation function and pass the result directly to [sim_pdm()].
 #'
@@ -285,14 +328,25 @@ as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
   rain_dt <- reach.io::as_data_table(rainfall)
   pet_dt  <- reach.io::as_data_table(pet)
 
-  # Align by dateTime — inner join to keep only overlapping period
-  merged <- merge(
-    rain_dt[, .(dateTime, date, rain = value,
-                rain_quality = if ("quality" %in% names(rain_dt)) quality else NA_character_)],
-    pet_dt[ , .(dateTime,       pet  = value,
-                pet_quality  = if ("quality" %in% names(pet_dt))  quality else NA_character_)],
-    by = "dateTime"
+  # Daily series are matched on the calendar date, so a PET series stamped at a
+  # different hour of the day still lines up. Sub-daily series match on dateTime.
+  key <- if (.is_daily(rainfall)) "date" else "dateTime"
+  .stop_on_repeated_steps(rain_dt[[key]], "rainfall")
+  .stop_on_repeated_steps(pet_dt[[key]], "pet")
+
+  rain_sel <- data.table::data.table(
+    dateTime     = rain_dt$dateTime,
+    date         = rain_dt$date,
+    rain         = rain_dt$value,
+    rain_quality = if ("quality" %in% names(rain_dt)) rain_dt$quality else NA_character_
   )
+  pet_sel <- data.table::data.table(
+    step        = pet_dt[[key]],
+    pet         = pet_dt$value,
+    pet_quality = if ("quality" %in% names(pet_dt)) pet_dt$quality else NA_character_
+  )
+  data.table::setnames(pet_sel, "step", key)
+  merged <- merge(rain_sel, pet_sel, by = key)
 
   if (nrow(merged) == 0L)
     stop("as_pdm_input: no overlapping timesteps between rainfall and pet series.",
@@ -312,10 +366,21 @@ as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
     dates        = merged$date,
     datetimes    = merged$dateTime,
     n            = nrow(merged),
-    timestep_min = if (.is_daily(rainfall)) 1440L else 15L,
+    timestep_min = .timestep_min(rainfall),
     forcing      = data.frame(rain = merged$rain, pet = merged$pet,
                               time = merged$dateTime)
   )
+}
+
+# A reach.io object can hold several measures. Two readings for one timestep would
+# multiply rows in the join, so stop and ask for one measure.
+.stop_on_repeated_steps <- function(steps, what) {
+  if (anyDuplicated(steps))
+    stop(sprintf(paste0(
+      "as_pdm_input: the %s series has more than one reading for some timesteps, ",
+      "which happens when the object holds several measures. Keep one measure ",
+      "(for example one gauge) and try again."), what), call. = FALSE)
+  invisible(TRUE)
 }
 
 # Stop, naming the gaps, when rainfall or PET has NA left after quality filtering.
@@ -467,6 +532,71 @@ as_obs_flow <- function(x, datetimes, na_quality = c("Missing", "Suspect")) {
   merged$value
 }
 
+#' Turn PDM output into a reach.io flow object
+#'
+#' Wraps the simulated flow from [sim_pdm()] in a `FlodeFlow_Daily` or
+#' `FlodeFlow_15min` object, so it can be stored and read back through reach.io
+#' and passed to the flow statistics (`flow_stats()`, `baseflow_separate()` and
+#' others) like observed flow. The class follows the timestep of the simulation:
+#' 1440 minutes gives daily, 15 minutes gives 15-minute. Other timesteps have no
+#' reach.io class and stop with an error.
+#'
+#' The simulation needs timestamps. Run [sim_pdm()] with `datetime`, or pass it
+#' reach.io inputs, which supply them. The `date` column holds the UTC calendar
+#' date of each timestamp. No `quality` column is written, so
+#' simulated values are never mistaken for flagged observations.
+#'
+#' @param sim  The data.table returned by [sim_pdm()].
+#' @param flow Which flow column to use: `"qsim_cms"` (mean flow over the
+#'   interval) or `"qsim_end_cms"` (flow at the end of the interval).
+#' @param measure_notation Label for the series in the `measure_notation`
+#'   column. Default `"pdm_sim"`.
+#'
+#' @return A reach.io `FlodeFlow_Daily` or `FlodeFlow_15min` object.
+#'
+#' @examples
+#' \dontrun{
+#' inputs <- as_pdm_input(rainfall_obj, pet_obj)
+#' sim <- sim_pdm(inputs$rain, inputs$pet, pdm_presets("standard"),
+#'                inputs$timestep_min, datetime = inputs$datetimes)
+#' sim_flow <- pdm_to_hydrodata(sim)
+#' flow_stats(sim_flow)
+#' }
+#'
+#' @seealso [sim_pdm()], [as_pdm_input()], [as_obs_flow()]
+#' @export
+pdm_to_hydrodata <- function(sim, flow = c("qsim_cms", "qsim_end_cms"),
+                             measure_notation = "pdm_sim") {
+  flow <- match.arg(flow)
+  if (!.reach_io_available())
+    stop("pdm_to_hydrodata: reach.io is not installed.", call. = FALSE)
+  if (!is.data.frame(sim) || !all(c("datetime", flow) %in% names(sim)))
+    stop("pdm_to_hydrodata: sim must be the output of sim_pdm(), with a datetime ",
+         "column and a ", flow, " column.", call. = FALSE)
+  dt <- sim$datetime
+  if (anyNA(dt))
+    stop("pdm_to_hydrodata: the simulation has no timestamps. Run sim_pdm() with ",
+         "datetime = ..., or give it reach.io inputs, which supply them.", call. = FALSE)
+  if (length(dt) < 2L)
+    stop("pdm_to_hydrodata: need at least two timesteps to find the timestep.", call. = FALSE)
+  step <- stats::median(diff(as.numeric(dt))) / 60
+  cls <- if (isTRUE(all.equal(step, 1440))) "FlodeFlow_Daily"
+         else if (isTRUE(all.equal(step, 15))) "FlodeFlow_15min"
+         else stop(sprintf(paste0(
+           "pdm_to_hydrodata: a timestep of %g minutes has no reach.io class. ",
+           "reach.io holds daily (1440) and 15-minute data."), step), call. = FALSE)
+  readings <- data.table::data.table(
+    dateTime         = dt,
+    date             = as.Date(dt, tz = "UTC"),
+    value            = sim[[flow]],
+    measure_notation = measure_notation
+  )
+  make <- getExportedValue("reach.io", cls)
+  make(readings = readings,
+       from_date = format(as.Date(min(dt), tz = "UTC")),
+       to_date   = format(as.Date(max(dt), tz = "UTC")))
+}
+
 # =============================================================================
 # SECTION 5 : HYDRODATA METADATA HELPERS
 # =============================================================================
@@ -482,14 +612,16 @@ as_obs_flow <- function(x, datetimes, na_quality = c("Missing", "Suspect")) {
 #' @export
 hydrodata_provenance <- function(x) {
   .assert_hydrodata(x, "x")
+  downloaded <- .prop(x, "downloaded_at")
+  if (length(downloaded) == 1L && is.na(downloaded)) downloaded <- .prop(x, "created_at")
   list(
-    class        = class(x)[1],
-    parameter    = x@parameter,
-    period_name  = x@period_name,
-    from_date    = x@from_date,
-    to_date      = x@to_date,
-    n_rows       = x@n_rows,
-    n_measures   = x@n_measures,
-    downloaded_at = x@downloaded_at
+    class         = class(x)[1],
+    parameter     = .prop(x, "parameter"),
+    period_name   = .prop(x, "period_name"),
+    from_date     = .prop(x, "from_date"),
+    to_date       = .prop(x, "to_date"),
+    n_rows        = .prop(x, "n_rows"),
+    n_measures    = .prop(x, "n_measures"),
+    downloaded_at = downloaded
   )
 }

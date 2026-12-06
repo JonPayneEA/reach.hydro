@@ -19,14 +19,19 @@
 #' coefficients.
 #'
 #' @param rainfall_mm Non-empty finite nonnegative numeric rainfall depths in mm per interval.
+#' Or a reach.io rainfall object (`FlodeRainfall_Daily` or `FlodeRainfall_15min`), in which
+#' case `pet_mm` must be a reach.io object too. See [as_pdm_input()] for how the two are
+#' aligned and for what happens to flagged readings and gaps.
 #' @param pet_mm Finite numeric PET depths in mm per interval, equal length to rainfall_mm;
-#' negative values are condensation.
+#' negative values are condensation. Or a reach.io object holding PET.
 #' @param params A named configuration list or FlodePdmModel. For a list, timestep_min sets dt.
 #' @param timestep_min Positive integer-valued interval in minutes; must match a supplied model.
+#' With reach.io inputs it is taken from the data (1440 or 15) and may be left out.
 #' @param warmup_steps Nonnegative integer number of rows flagged is_warmup, less than the
 #' forcing length.
 #' @param datetime Optional aligned POSIXct interval-end timestamps. Converted to UTC without
-#' changing instants.
+#' changing instants. With reach.io inputs the `dateTime` of the data is used, unchanged,
+#' unless this is given.
 #' @param state A compatible FlodePdmState; NULL in sim_pdm initializes the model.
 #'
 #' @return A data.table containing datetime (UTC), qsim_cms, qsim_end_cms, soil_moisture_mm,
@@ -42,8 +47,25 @@
 # (qsim_cms, qsim_end_cms, soil_moisture_mm), flags warm-up rows, and attaches the final state,
 # the model and the water balance as attributes.
 sim_pdm <- function(
-  rainfall_mm, pet_mm, params, timestep_min, warmup_steps = 0L, datetime = NULL, state = NULL
+  rainfall_mm, pet_mm, params, timestep_min = NULL, warmup_steps = 0L, datetime = NULL,
+  state = NULL
 ) {
+  # reach.io objects are turned into plain vectors first; everything below is unchanged.
+  if (.is_hydrodata(rainfall_mm) || .is_hydrodata(pet_mm)) {
+    .check(
+      .is_hydrodata(rainfall_mm) && .is_hydrodata(pet_mm),
+      "rainfall_mm and pet_mm must both be reach.io objects, or both plain vectors"
+    )
+    inputs <- as_pdm_input(rainfall_mm, pet_mm)
+    .check(
+      is.null(timestep_min) || identical(as.integer(timestep_min), inputs$timestep_min),
+      "timestep_min does not match the reach.io series; leave it out to take it from the data"
+    )
+    rainfall_mm <- inputs$rain
+    pet_mm <- inputs$pet
+    timestep_min <- inputs$timestep_min
+    if (is.null(datetime)) datetime <- inputs$datetimes
+  }
   .check(
     length(rainfall_mm) > 0L, "rainfall_mm must be non-empty"
   )

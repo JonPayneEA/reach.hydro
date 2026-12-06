@@ -12,6 +12,17 @@
   `calibrate_pdm(config, inputs$forcing, observed, lower, upper)` take them directly. The PDM cannot
   run with gaps in its forcing, so `as_pdm_input()` now stops when rainfall or PET has `NA` left
   after the quality flags, and names the gaps. It used to message and carry on. Nothing is filled in.
+- **`sim_pdm()` takes reach.io objects and returns one.** Pass a rainfall object and a potential
+  evaporation object in place of the two vectors. `timestep_min` and `datetime` then come from the
+  series. Both arguments must be reach.io objects, or both must be vectors. The new
+  `pdm_to_hydrodata()` turns the output into a `Flow_Daily` or `Flow_15min` object, so the flow
+  statistics run on simulated flow. Other timesteps stop with a message, because reach.io has no
+  class for them. `sim_pdm()` stamps each row with the interval end. Check that against reach.io's
+  `dateTime` convention before comparing with gauged flow from another source.
+- **The adapters read the real reach.io class names.** They now recognise `reach.io::Flode*`
+  objects, including `FlodePotEvap_*`. Daily series join on the date and sub-daily series on the
+  time. An object that holds several readings per step stops with a message. The reach.io tests need
+  reach.io, so it is now in Suggests and Remotes, and they skip without it.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
   a CI job must change. The old names are not read.
   - R options:

@@ -456,6 +456,7 @@ reference:
   - as_pet_input
   - as_pdm_input
   - as_obs_flow
+  - pdm_to_hydrodata
   - as_amax
   - as_pot
 - title: Design hydrology (secondary to the PDM)
