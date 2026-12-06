@@ -2,7 +2,7 @@
 % Please edit documentation in R/reach_io_compat.R
 \name{as_rain_input}
 \alias{as_rain_input}
-\title{Coerce a Rainfall HydroData object to a numeric vector for pdm()}
+\title{Coerce a Rainfall HydroData object to a numeric vector for the PDM}
 \usage{
 as_rain_input(x, na_quality = c("Missing", "Suspect"))
 }
@@ -18,8 +18,8 @@ Numeric vector of rainfall depths [mm/timestep].
 \description{
 Extracts rainfall depths, applies quality filtering, and aligns the series
 to a regular time grid. Returns a plain numeric vector in mm/timestep,
-ready to pass as \code{rain} to \code{\link[=pdm]{pdm()}}.
+ready to pass as \code{rainfall_mm} to \code{\link[=sim_pdm]{sim_pdm()}}.
 }
 \seealso{
-\code{\link[=as_pet_input]{as_pet_input()}}, \code{\link[=as_pdm_input]{as_pdm_input()}}, \code{\link[=pdm]{pdm()}}
+\code{\link[=as_pet_input]{as_pet_input()}}, \code{\link[=as_pdm_input]{as_pdm_input()}}, \code{\link[=sim_pdm]{sim_pdm()}}
 }

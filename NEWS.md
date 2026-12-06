@@ -5,9 +5,13 @@
   called pdmS7. Read `pdmS7::` in them as `reach.hydro::`.
 - **The original reach.hydro PDM is replaced.** These functions are gone: `capacity_cstar()`, `capacity_runoff()`, `capacity_smax()`, `compare_distributions()`, `pdm()`, `pdm_params()`, `pdm_validate_params()`, `update_pdm_states()`.
   `calibrate_pdm()` and `capacity_cdf()` are pdmS7's. The flow and rainfall statistics, the
-  goodness-of-fit metrics, the `reach.io` adapters and the FEH, ReFH2 and FSR code are unchanged.
-  The adapters (`as_pdm_input()` and others) no longer have a `pdm()` to feed. Wiring them to
-  `sim_pdm()` and the calibration functions is the next step.
+  goodness-of-fit metrics and the FEH, ReFH2 and FSR code are unchanged.
+- **The `reach.io` adapters now feed the new PDM.** `as_pdm_input()` also returns `timestep_min`
+  (1440 for daily data, 15 for 15-minute data) and a `forcing` table with `rain`, `pet` and `time`.
+  `sim_pdm(inputs$rain, inputs$pet, model, inputs$timestep_min, datetime = inputs$datetimes)` and
+  `calibrate_pdm(config, inputs$forcing, observed, lower, upper)` take them directly. The PDM cannot
+  run with gaps in its forcing, so `as_pdm_input()` now stops when rainfall or PET has `NA` left
+  after the quality flags, and names the gaps. It used to message and carry on. Nothing is filled in.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
   a CI job must change. The old names are not read.
   - R options:

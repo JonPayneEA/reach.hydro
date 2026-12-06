@@ -7,7 +7,8 @@
 #                - Extractors: pull the value vector out of a HydroData object
 #                  with consistent NA handling and unit checking
 #                - Coercers: convert HydroData pairs (Rainfall + Flow) into
-#                  the flat vectors that pdm() and FEH functions expect
+#                  the flat vectors and forcing tables that sim_pdm(), the
+#                  calibration functions and the FEH functions expect
 #
 #              Design principle: reach.hydro does NOT depend on reach.io at
 #              build time (reach.io is in Suggests, not Imports). All
@@ -42,10 +43,6 @@
 # Outputs:     Numeric vectors; data.tables; validated inputs for model fns
 # Dependencies: data.table (Imports); reach.io (Suggests)
 # =============================================================================
-# NOTE (package merge): the adapters below were written for the original
-# pdm(), which is retired. They still return plain vectors and lists. Wiring
-# them to the new entry points is the follow-up to the import.
-
 # =============================================================================
 # SECTION 1 : INTERNAL CLASS DETECTION HELPERS
 # =============================================================================
@@ -150,7 +147,7 @@
   if (x_daily != y_daily)
     stop(
       "reach.io timestep mismatch: one series is daily and the other is ",
-      "15-minute. Both inputs to pdm() must use the same timestep.",
+      "15-minute. Both inputs to the PDM must use the same timestep.",
       call. = FALSE)
   invisible(TRUE)
 }
@@ -205,30 +202,30 @@ hydrodata_dates <- function(x) {
 # SECTION 4 : COERCERS — convert HydroData inputs to model-ready vectors
 # =============================================================================
 
-#' Coerce a Rainfall HydroData object to a numeric vector for pdm()
+#' Coerce a Rainfall HydroData object to a numeric vector for the PDM
 #'
 #' Extracts rainfall depths, applies quality filtering, and aligns the series
 #' to a regular time grid. Returns a plain numeric vector in mm/timestep,
-#' ready to pass as `rain` to `pdm()`.
+#' ready to pass as `rainfall_mm` to [sim_pdm()].
 #'
 #' @param x          A `Rainfall_Daily` or `Rainfall_15min` object.
 #' @param na_quality Quality flags to replace with `NA`. Default
 #'                   `c("Missing", "Suspect")`.
 #'
 #' @return Numeric vector of rainfall depths \[mm/timestep\].
-#' @seealso [as_pet_input()], [as_pdm_input()], `pdm()`
+#' @seealso [as_pet_input()], [as_pdm_input()], [sim_pdm()]
 #' @export
 as_rain_input <- function(x, na_quality = c("Missing", "Suspect")) {
   .assert_rainfall(x, "x")
   hydrodata_values(x, na_quality)
 }
 
-#' Coerce a Flow or Level HydroData object to a PET proxy vector for pdm()
+#' Coerce a Flow or Level HydroData object to a PET proxy vector for the PDM
 #'
 #' Intended for cases where PET is stored as a Level or Flow series in
 #' reach.io (e.g. gridded PET imported as a flow-unit series). For the
 #' common case of estimating PET from temperature, use a separate PET
-#' estimation function and pass the result directly to `pdm()`.
+#' estimation function and pass the result directly to [sim_pdm()].
 #'
 #' @param x          A HydroData object containing PET values \[mm/timestep\].
 #' @param na_quality Quality flags to replace with `NA`.
@@ -241,26 +238,44 @@ as_pet_input <- function(x, na_quality = c("Missing", "Suspect")) {
   hydrodata_values(x, na_quality)
 }
 
-#' Coerce a paired Rainfall + PET HydroData to a list ready for pdm()
+#' Coerce a paired Rainfall + PET HydroData to inputs for the PDM
 #'
 #' Validates both objects, checks they share the same timestep class, aligns
-#' them by dateTime (inner join), and returns a named list with `rain`, `pet`,
-#' and `dates` vectors — all the same length.
+#' them by dateTime (inner join), applies the quality flags, and returns what
+#' [sim_pdm()] and the calibration functions take: the `rain` and `pet` vectors,
+#' the timestep in minutes, and a `forcing` table.
+#'
+#' The PDM cannot run with gaps in its forcing. If any rainfall or PET value is
+#' `NA` after the quality flags are applied, the function stops and says where
+#' the gaps are. Nothing is filled in. Fill the gaps deliberately, for example
+#' from another gauge, and run again.
+#'
+#' The `datetimes` are the HydroData `dateTime` values, unchanged. [sim_pdm()]
+#' labels its rows with interval-end times, so check that the reach.io
+#' convention matches before comparing output with other series. [as_obs_flow()]
+#' aligns to the same values, so the pair stays consistent.
 #'
 #' @param rainfall  A `Rainfall_Daily` or `Rainfall_15min` object.
-#' @param pet       A HydroData object containing PET \[mm/timestep\].
+#' @param pet       A HydroData object containing PET [mm/timestep].
 #' @param na_quality Quality flags to replace with `NA`.
 #'
 #' @return A named list: `rain` (numeric), `pet` (numeric), `dates` (Date),
-#'   `datetimes` (POSIXct), `n` (integer).
+#'   `datetimes` (POSIXct), `n` (integer), `timestep_min` (integer, 1440 for
+#'   daily and 15 for 15-minute data) and `forcing` (a data.frame with columns
+#'   `rain`, `pet` and `time`, for [calibrate_pdm()] and [run_pdm()]).
 #'
 #' @examples
 #' \dontrun{
 #' inputs <- as_pdm_input(rainfall_obj, pet_obj)
-#' res <- pdm(inputs$rain, inputs$pet, params = p)
+#' res <- sim_pdm(inputs$rain, inputs$pet, pdm_presets("standard"),
+#'                inputs$timestep_min, datetime = inputs$datetimes)
+#'
+#' # Calibration: observed flow on the same timesteps
+#' obs <- as_obs_flow(flow_obj, inputs$datetimes)
+#' cal <- calibrate_pdm(config, inputs$forcing, obs, lower, upper)
 #' }
 #'
-#' @seealso `pdm()`, [as_rain_input()]
+#' @seealso [sim_pdm()], [as_rain_input()], [as_obs_flow()]
 #' @export
 as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
   .assert_rainfall(rainfall, "rainfall")
@@ -289,22 +304,42 @@ as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
     merged[pet_quality  %in% na_quality, pet  := NA_real_]
   }
 
-  n_na_rain <- sum(is.na(merged$rain))
-  n_na_pet  <- sum(is.na(merged$pet))
-  if (n_na_rain > 0)
-    message(sprintf("as_pdm_input: %d NA rainfall values after quality filtering.",
-                    n_na_rain))
-  if (n_na_pet > 0)
-    message(sprintf("as_pdm_input: %d NA PET values after quality filtering.",
-                    n_na_pet))
+  .stop_on_forcing_gaps(merged)
 
   list(
-    rain      = merged$rain,
-    pet       = merged$pet,
-    dates     = merged$date,
-    datetimes = merged$dateTime,
-    n         = nrow(merged)
+    rain         = merged$rain,
+    pet          = merged$pet,
+    dates        = merged$date,
+    datetimes    = merged$dateTime,
+    n            = nrow(merged),
+    timestep_min = if (.is_daily(rainfall)) 1440L else 15L,
+    forcing      = data.frame(rain = merged$rain, pet = merged$pet,
+                              time = merged$dateTime)
   )
+}
+
+# Stop, naming the gaps, when rainfall or PET has NA left after quality filtering.
+# The PDM engine rejects NA, and filling would put invented rainfall into a
+# calibration, so the caller fills gaps on purpose.
+.stop_on_forcing_gaps <- function(merged) {
+  bad <- is.na(merged$rain) | is.na(merged$pet)
+  if (!any(bad)) return(invisible(TRUE))
+  runs  <- rle(bad)
+  ends  <- cumsum(runs$lengths)
+  start <- ends - runs$lengths + 1L
+  gap   <- which(runs$values)
+  first <- gap[1L]
+  long  <- gap[which.max(runs$lengths[gap])]
+  stamp <- function(i) format(merged$dateTime[i], "%Y-%m-%d %H:%M")
+  stop(sprintf(paste0(
+    "as_pdm_input: the PDM cannot run with gaps in its forcing. After quality ",
+    "filtering, rainfall has %d NA and PET has %d NA, out of %d timesteps, in %d gap(s). ",
+    "First gap: %s to %s (%d steps). Longest gap: %s to %s (%d steps). ",
+    "Fill the gaps deliberately, for example from another gauge, then run again."),
+    sum(is.na(merged$rain)), sum(is.na(merged$pet)), nrow(merged), length(gap),
+    stamp(start[first]), stamp(ends[first]), runs$lengths[first],
+    stamp(start[long]), stamp(ends[long]), runs$lengths[long]),
+    call. = FALSE)
 }
 
 #' Coerce a Flow HydroData object to an AMAX series for FEH methods
@@ -401,10 +436,13 @@ as_pot <- function(x, threshold, min_sep = 3L,
   peaks
 }
 
-#' Coerce a Flow HydroData object to an observed flow vector for pdm calibration
+#' Coerce a Flow HydroData object to an observed flow vector for PDM calibration
 #'
 #' Extracts the value vector from a Flow object, aligning to a supplied date
-#' vector so the observed series lines up with model output from `pdm()`.
+#' vector so the observed series lines up with model output from [sim_pdm()]
+#' and with the `forcing` from [as_pdm_input()]. Unlike the forcing, observed
+#' flow may hold `NA`: the calibration functions leave those steps out of the
+#' score.
 #'
 #' @param x          A `Flow_Daily` or `Flow_15min` object.
 #' @param datetimes  POSIXct vector of model timesteps (from [as_pdm_input()]).

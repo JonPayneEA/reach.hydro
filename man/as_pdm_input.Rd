@@ -2,7 +2,7 @@
 % Please edit documentation in R/reach_io_compat.R
 \name{as_pdm_input}
 \alias{as_pdm_input}
-\title{Coerce a paired Rainfall + PET HydroData to a list ready for pdm()}
+\title{Coerce a paired Rainfall + PET HydroData to inputs for the PDM}
 \usage{
 as_pdm_input(rainfall, pet, na_quality = c("Missing", "Suspect"))
 }
@@ -15,20 +15,39 @@ as_pdm_input(rainfall, pet, na_quality = c("Missing", "Suspect"))
 }
 \value{
 A named list: \code{rain} (numeric), \code{pet} (numeric), \code{dates} (Date),
-\code{datetimes} (POSIXct), \code{n} (integer).
+\code{datetimes} (POSIXct), \code{n} (integer), \code{timestep_min} (integer, 1440 for
+daily and 15 for 15-minute data) and \code{forcing} (a data.frame with columns
+\code{rain}, \code{pet} and \code{time}, for \code{\link[=calibrate_pdm]{calibrate_pdm()}} and \code{\link[=run_pdm]{run_pdm()}}).
 }
 \description{
 Validates both objects, checks they share the same timestep class, aligns
-them by dateTime (inner join), and returns a named list with \code{rain}, \code{pet},
-and \code{dates} vectors — all the same length.
+them by dateTime (inner join), applies the quality flags, and returns what
+\code{\link[=sim_pdm]{sim_pdm()}} and the calibration functions take: the \code{rain} and \code{pet} vectors,
+the timestep in minutes, and a \code{forcing} table.
+}
+\details{
+The PDM cannot run with gaps in its forcing. If any rainfall or PET value is
+\code{NA} after the quality flags are applied, the function stops and says where
+the gaps are. Nothing is filled in. Fill the gaps deliberately, for example
+from another gauge, and run again.
+
+The \code{datetimes} are the HydroData \code{dateTime} values, unchanged. \code{\link[=sim_pdm]{sim_pdm()}}
+labels its rows with interval-end times, so check that the reach.io
+convention matches before comparing output with other series. \code{\link[=as_obs_flow]{as_obs_flow()}}
+aligns to the same values, so the pair stays consistent.
 }
 \examples{
 \dontrun{
 inputs <- as_pdm_input(rainfall_obj, pet_obj)
-res <- pdm(inputs$rain, inputs$pet, params = p)
+res <- sim_pdm(inputs$rain, inputs$pet, pdm_presets("standard"),
+               inputs$timestep_min, datetime = inputs$datetimes)
+
+# Calibration: observed flow on the same timesteps
+obs <- as_obs_flow(flow_obj, inputs$datetimes)
+cal <- calibrate_pdm(config, inputs$forcing, obs, lower, upper)
 }
 
 }
 \seealso{
-\code{\link[=pdm]{pdm()}}, \code{\link[=as_rain_input]{as_rain_input()}}
+\code{\link[=sim_pdm]{sim_pdm()}}, \code{\link[=as_rain_input]{as_rain_input()}}, \code{\link[=as_obs_flow]{as_obs_flow()}}
 }

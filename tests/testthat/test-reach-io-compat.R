@@ -114,9 +114,72 @@ test_that("as_pdm_input aligns series and returns correct structure", {
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 100L)
   pet  <- .make_mock_hydrodata("Flow_Daily",     n = 100L)  # PET as flow proxy
   inp  <- as_pdm_input(rain, pet, na_quality = character(0))
-  expect_named(inp, c("rain", "pet", "dates", "datetimes", "n"))
+  expect_named(inp, c("rain", "pet", "dates", "datetimes", "n", "timestep_min", "forcing"))
   expect_equal(inp$n, 100L)
   expect_equal(length(inp$rain), length(inp$pet))
+})
+
+test_that("as_pdm_input gives the timestep in minutes and a forcing table", {
+  skip_if_not_installed()
+  rain <- .make_mock_hydrodata("Rainfall_Daily", n = 50L)
+  pet  <- .make_mock_hydrodata("Flow_Daily",     n = 50L)
+  inp  <- as_pdm_input(rain, pet, na_quality = character(0))
+  expect_identical(inp$timestep_min, 1440L)
+  expect_s3_class(inp$forcing, "data.frame")
+  expect_named(inp$forcing, c("rain", "pet", "time"))
+  expect_equal(inp$forcing$rain, inp$rain)
+  expect_equal(inp$forcing$pet, inp$pet)
+  expect_equal(inp$forcing$time, inp$datetimes)
+})
+
+test_that("as_pdm_input stops, naming the gaps, when NA is left in the forcing", {
+  skip_if_not_installed()
+  set.seed(3)
+  rain <- .make_mock_hydrodata("Rainfall_Daily", n = 100L)
+  pet  <- .make_mock_hydrodata("Flow_Daily",     n = 100L)
+  rain$readings[c(3:5, 20L), value := NA_real_]
+  expect_error(as_pdm_input(rain, pet, na_quality = character(0)),
+               "gaps in its forcing")
+  expect_error(as_pdm_input(rain, pet, na_quality = character(0)),
+               "rainfall has 4 NA and PET has 0 NA")
+  expect_error(as_pdm_input(rain, pet, na_quality = character(0)),
+               "Longest gap: .*\\(3 steps\\)")
+})
+
+test_that("as_pdm_input stops when the quality flags leave gaps", {
+  skip_if_not_installed()
+  set.seed(4)
+  rain <- .make_mock_hydrodata("Rainfall_Daily", n = 100L)
+  pet  <- .make_mock_hydrodata("Flow_Daily",     n = 100L)
+  # The mock flags about 15 per cent of values as Suspect or Missing.
+  expect_error(as_pdm_input(rain, pet), "gaps in its forcing")
+})
+
+test_that("as_pdm_input output runs through sim_pdm", {
+  skip_if_not_installed()
+  set.seed(5)
+  rain <- .make_mock_hydrodata("Rainfall_Daily", n = 200L)
+  pet  <- .make_mock_hydrodata("Flow_Daily",     n = 200L)
+  inp  <- as_pdm_input(rain, pet, na_quality = character(0))
+  res  <- sim_pdm(inp$rain, inp$pet, pdm_presets("standard"), inp$timestep_min,
+                  datetime = inp$datetimes)
+  expect_equal(nrow(res), 200L)
+  expect_true(all(is.finite(res$qsim_cms)))
+})
+
+test_that(".stop_on_forcing_gaps passes complete forcing and names the gaps otherwise", {
+  merged <- data.frame(
+    dateTime = as.POSIXct("2020-01-01", tz = "UTC") + 86400 * (0:9),
+    rain     = c(1, 2, NA, NA, NA, 3, 4, NA, 5, 6),
+    pet      = rep(2, 10)
+  )
+  expect_error(reach.hydro:::.stop_on_forcing_gaps(merged), "gaps in its forcing")
+  expect_error(reach.hydro:::.stop_on_forcing_gaps(merged), "rainfall has 4 NA and PET has 0 NA")
+  expect_error(reach.hydro:::.stop_on_forcing_gaps(merged), "in 2 gap\\(s\\)")
+  expect_error(reach.hydro:::.stop_on_forcing_gaps(merged),
+               "First gap: 2020-01-03 00:00 to 2020-01-05 00:00 \\(3 steps\\)")
+  merged$rain[is.na(merged$rain)] <- 0
+  expect_true(reach.hydro:::.stop_on_forcing_gaps(merged))
 })
 
 test_that("as_pdm_input errors on timestep mismatch", {

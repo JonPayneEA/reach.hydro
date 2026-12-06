@@ -19,7 +19,7 @@ records what became of each planned item.
 | 4 `reach.validate` integration | Open, unchanged. |
 | 5.1 Compiled-code package structure | Delivered by the import. |
 | 5.2 S7 class migration | Delivered by the import. |
-| 5.3 HydroData round-trip for PDM output | Open. The follow-up to the import wires the adapters to the new entry points. |
+| 5.3 HydroData round-trip for PDM output | Input side delivered: `as_pdm_input()` feeds `sim_pdm()` and the calibration functions. Open: turning `sim_pdm()` output back into a `Flow_Daily` or `Flow_15min` object. |
 | 5.4 Thiessen polygon weights | Open, unchanged. |
 | 5.5 PDM run storage | To review against reach.hydro's project log and calibration log before building anything. |
 | 6, 7 Design hydrology and documentation | Open, unchanged. Secondary to the PDM. |
