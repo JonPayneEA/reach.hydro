@@ -5,7 +5,7 @@
 \alias{PooledGrowthCurve}
 \title{The pooled growth curve}
 \usage{
-pooled_growth_curve(group)
+pooled_growth_curve(group, urban = TRUE)
 
 PooledGrowthCurve(
   weights = data.frame(),
@@ -13,11 +13,18 @@ PooledGrowthCurve(
   t3 = integer(0),
   kappa = integer(0),
   beta = integer(0),
-  provenance = NULL
+  provenance = NULL,
+  t2_pooled = numeric(0)
 )
 }
 \arguments{
 \item{group}{A \link{PoolingGroup} from \code{\link[=pooling_group]{pooling_group()}}.}
+
+\item{urban}{For a 2025 group, whether to apply the urban adjustment of L-CV,
+\code{0.5269^URBEXT2015} times the pooled value, with the subject's \code{URBEXT2015}. The report
+recommends it for every catchment. The 2025 weights carry no enhancement of the at-site
+record, gauged or not; the worked example of Table 12 reproduces (weights to three
+decimals, pooled L-CV 0.280 and L-skew 0.134). Ignored for 2008.}
 }
 \value{
 A \code{PooledGrowthCurve} object. \code{x@weights} is the table of weights, \code{x@t2} and \code{x@t3}

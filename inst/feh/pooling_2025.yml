@@ -1,0 +1,38 @@
+id: pooling_2025
+title: Pooling group selection and weighting, and L-CV urban adjustment (FEH 2025 statistical method update)
+citation: UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update, issue 1.4, section 6 and the worked examples of sections 13.1 and 13.3.
+location: SDM5 (section 6 and section 13.1); pooled L-moment weights and structural error variances (section 13.1); the 800 station-year group (section 13.1); L-CV urban adjustment (section 7 and section 13.1)
+verified: true
+verified_by: Claude Code, against Table 12 (Dover Beck) and Table 13 (Avon Water). Not yet reviewed by a second person. SDM5 is checked by hand arithmetic in the tests. The report prints no descriptors for its pooled stations, so a one-off local comparison used the station descriptors held in UKFE 2.15.1 (nothing from it is bundled): Dover Beck against stations 30004, 38002 and 39033 gives 0.674, 0.728 and 0.812, as in Table 12, and against 38004 gives 1.194 against the printed 1.192, which the rounding of the subject's descriptors can explain.
+verified_on: "2026-12-06"
+worked_example: Table 12, Dover Beck at Lowdham, sixteen stations. The L-CV and L-skew weights reproduce the printed weights to three decimals for all sixteen. The weighted L-CV and L-skew are 0.2804 and 0.1345, against the printed 0.280 and 0.134. L-CV urban 0.271 (0.5269 to the power URBEXT2015 of 0.0557 times 0.280). The GLO curve with kappa -0.134 and beta 0.279 gives Q30 9.645, Q100 12.227, Q200 13.897 and Q1000 18.413 m3/s from an urban QMED of 4.406; rounded parameters give values within 0.05 per cent. Table 13, Avon Water, is a gauged subject with no enhancement of the at-site weight.
+values:
+  # SDM5 = sqrt( sum of weight * ((x_i - x_j) / scale)^2 ) on ln AREA, 1000/SAAR9120, FARL2015^2,
+  # FPEXT and 1/BFIHOST19SCALED
+  sdm:
+    area_weight: 1.74
+    area_scale: 1.3207
+    saar_weight: 1.63
+    saar_scale: 0.3566
+    farl_weight: 0.26
+    farl_scale: 0.0976
+    fpext_weight: 0.55
+    fpext_scale: 0.0439
+    bfihost_weight: 0.82
+    bfihost_scale: 0.661
+  # L-CV:   c = c_numerator / (n - 1) ; b = b_scale * (1 - exp(-SDM / b_range))
+  l_cv:
+    b_scale: 0.020995
+    b_range: 9.6966
+    c_numerator: 0.05932
+    c_offset: 1
+  # L-skew: c = c_numerator / (n - 2) ; b = b_scale * (1 - exp(-SDM / b_range))
+  l_skew:
+    b_scale: 0.023184
+    b_range: 0.3772
+    c_numerator: 0.3844
+    c_offset: 2
+  # Weight of a station is (c + b)^-1 over the sum, for gauged and ungauged subjects alike.
+  min_years: 800
+  # L-CV urban = lcv_urban_base ^ URBEXT2015 * L-CV pooled; the pooled stations are de-urbanised by the same factor.
+  lcv_urban_base: 0.5269

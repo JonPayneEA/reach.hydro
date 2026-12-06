@@ -9,10 +9,17 @@ PoolingGroup(
   members = data.frame(),
   subject = NULL,
   gauged = logical(0),
-  provenance = NULL
+  provenance = NULL,
+  generation = "2008"
 )
 
-pooling_group(subject, stations, gauged_id = NULL, min_years = NULL)
+pooling_group(
+  subject,
+  stations,
+  gauged_id = NULL,
+  min_years = NULL,
+  generation = c("2008", "2025")
+)
 }
 \arguments{
 \item{members}{A data frame with \code{id}, \code{n}, \code{sdm}, \code{t2} and \code{t3}, one row per station. For a
@@ -24,11 +31,16 @@ gauged subject the first row is the subject's own station.}
 
 \item{provenance}{A \code{\link[=feh_provenance]{feh_provenance()}} record.}
 
+\item{generation}{\code{"2008"} or \code{"2025"}. For 2025, urban stations are allowed (each L-CV is
+de-urbanised with \code{URBEXT2015}, which the station table must hold), the distance is SDM5,
+and the group holds 800 station-years.}
+
 \item{stations}{A \code{\link[=gauged_stations]{gauged_stations()}} object.}
 
 \item{gauged_id}{The \code{id} of the subject's own station if it is gauged, otherwise \code{NULL}.}
 
-\item{min_years}{The least number of station-years. The default is the report's 500.}
+\item{min_years}{The least number of station-years. The default is the report's 500, or 800
+for \code{generation = "2025"}.}
 }
 \value{
 A \code{PoolingGroup} object.

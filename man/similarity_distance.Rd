@@ -4,12 +4,19 @@
 \alias{similarity_distance}
 \title{Similarity distance between a subject site and gauged stations}
 \usage{
-similarity_distance(subject, stations)
+similarity_distance(subject, stations, generation = c("2008", "2025"))
 }
 \arguments{
 \item{subject}{A \code{\link[=catchment_descriptors]{catchment_descriptors()}} object with \code{AREA}, \code{SAAR}, \code{FARL} and \code{FPEXT}.}
 
 \item{stations}{A \code{\link[=gauged_stations]{gauged_stations()}} object, or a data frame with those four columns.}
+
+\item{generation}{\code{"2008"}, the distance above, or \code{"2025"}, SDM5 of the FEH 2025 statistical
+method update (UKCEH, 2025, section 6):
+\deqn{\sqrt{1.74\left(\frac{\Delta\ln A}{1.3207}\right)^2 + 1.63\left(\frac{\Delta(1000/S)}{0.3566}\right)^2 + 0.26\left(\frac{\Delta F^2}{0.0976}\right)^2 + 0.55\left(\frac{\Delta E}{0.0439}\right)^2 + 0.82\left(\frac{\Delta(1/B)}{0.661}\right)^2}}
+on \code{AREA}, \code{SAAR9120}, \code{FARL2015}, \code{FPEXT} and \code{BFIHOST19SCALED} (the vintages are different
+quantities from the 2008 descriptors, and are never converted). The report prints no
+descriptors for its pooled stations, so SDM5 is checked by hand arithmetic only.}
 }
 \value{
 A numeric vector with one distance per station. It is \code{NA} for a station that lacks a
