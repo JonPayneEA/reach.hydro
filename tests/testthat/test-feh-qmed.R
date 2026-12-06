@@ -133,3 +133,82 @@ test_that("the estimate is repeatable and its provenance round-trips", {
   write_provenance(a@provenance, path)
   expect_identical(read_provenance(path)$inputs_md5, a@provenance$inputs_md5)
 })
+
+# ---- Short donor record: equations 4.6, 4.8 and 5.3 and Table 4.2 -------------------------------
+# The report prints no worked example for a short record. The tests below reproduce Table 5.3 in
+# the long-record limit and check the weight against arithmetic done by hand from the equations.
+
+donor_cds_37017 <- function() {
+  catchment_descriptors(AREA = 140.38, SAAR = 579, FARL = 0.994, BFIHOST = 0.493)
+}
+
+test_that("with a very long record the short-record weight is Table 5.3's distance weight", {
+  subject <- qmed_cds(subject_cds())
+  for (i in seq_len(nrow(donors))) {
+    d <- donors[i, ]
+    desc <- catchment_descriptors(AREA = d$AREA, SAAR = d$SAAR, FARL = d$FARL, BFIHOST = d$BFIHOST)
+    donor <- qmed_cds(desc)
+    long <- qmed_donor_adjust(subject, d$obs, donor, d$dist, donor_years = 1e9,
+                              donor_descriptors = desc)
+    plain <- qmed_donor_adjust(subject, d$obs, donor, d$dist)
+    expect_equal(long@value, plain@value, tolerance = 1e-6)
+    expect_reproduces_source(round(long@value, 1), d$new, paste("Table 5.3 donor", d$id))
+  }
+})
+
+test_that("the sampling variance follows equations 4.6 and 4.8 with Table 4.2's coefficients", {
+  # By hand: ln beta = -1.1221 - 0.0816 ln(140.38) - 0.4580 ln(0.579) + 0.1065 ln(0.493)
+  ln_beta <- -1.1221 - 0.0816 * log(140.38) - 0.4580 * log(0.579) + 0.1065 * log(0.493)
+  expect_equal(ln_beta, -1.3506, tolerance = 1e-4)
+  h <- .qmed_donor_sampling_variance(donor_cds_37017(), 10)
+  expect_equal(h, 4 * exp(ln_beta)^2 / 10, tolerance = 1e-10)
+  expect_equal(h, 0.02685, tolerance = 1e-3)
+  expect_equal(.qmed_donor_sampling_variance(donor_cds_37017(), 20), h / 2)
+})
+
+test_that("a short record lowers the weight by sigma2 / (sigma2 + h) and moves QMED less", {
+  subject <- qmed_cds(subject_cds())
+  desc <- donor_cds_37017()
+  donor <- qmed_cds(desc)
+  full <- qmed_donor_adjust(subject, 13.8, donor, 1.6)
+  short <- qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 5, donor_descriptors = desc)
+  r <- 0.4598 * exp(-0.0200 * 1.6) + 0.5402 * exp(-0.4785 * 1.6)
+  h <- .qmed_donor_sampling_variance(desc, 5)
+  a <- r * 0.1286 / (0.1286 + h)
+  step <- function(e, name) Filter(function(s) s$step == name, e@provenance$steps)[[1]]$value
+  expect_equal(unname(step(short, "short record")["weight"]), a, tolerance = 1e-10)
+  expect_lt(a, r)
+  expect_equal(short@value, subject@value * (13.8 / donor@value)^a, tolerance = 1e-10)
+  expect_lt(abs(log(short@value / subject@value)), abs(log(full@value / subject@value)))
+  expect_false(any(grepl("short donor record", short@provenance$warnings)))
+  expect_true(all(c("qmed_donor_short_2008", "qmed_cds_2008") %in% short@provenance$sources))
+})
+
+test_that("the weight rises towards the distance weight as the record lengthens", {
+  subject <- qmed_cds(subject_cds())
+  desc <- donor_cds_37017()
+  donor <- qmed_cds(desc)
+  w <- vapply(c(2, 5, 14, 40, 200), function(n) {
+    e <- qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = n, donor_descriptors = desc)
+    unname(Filter(function(s) s$step == "short record", e@provenance$steps)[[1]]$value["weight"])
+  }, numeric(1))
+  expect_true(all(diff(w) > 0))
+})
+
+test_that("short-record arguments are checked", {
+  subject <- qmed_cds(subject_cds())
+  desc <- donor_cds_37017()
+  donor <- qmed_cds(desc)
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8), "donor_descriptors")
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 0,
+                                 donor_descriptors = desc), "donor_years")
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8.5,
+                                 donor_descriptors = desc), "whole number")
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8,
+                                 donor_descriptors = desc, scheme = "feh"), "2008 scheme")
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8,
+                                 donor_descriptors = catchment_descriptors(AREA = 100, SAAR = 600)),
+               "BFIHOST")
+  expect_error(qmed_donor_adjust(subject, 13.8, donor, 1.6, donor_years = 8,
+                                 donor_descriptors = data.frame(AREA = 1)), "catchment_descriptors")
+})

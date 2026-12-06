@@ -9,6 +9,8 @@ qmed_donor_adjust(
   donor_observed,
   donor_cds,
   distance_km,
+  donor_years = NULL,
+  donor_descriptors = NULL,
   scheme = c("2008", "feh")
 )
 }
@@ -20,6 +22,13 @@ qmed_donor_adjust(
 \item{donor_cds}{The donor's QMED from catchment descriptors, from \code{\link[=qmed_cds]{qmed_cds()}}, one site.}
 
 \item{distance_km}{The distance between the two catchment centroids, in km.}
+
+\item{donor_years}{The number of annual maxima in the donor's record. Optional. With it, the
+weight allows for the sampling variance of the donor's QMED. Without it, the weight assumes a
+long record, and the estimate says so. Only for \code{scheme = "2008"}.}
+
+\item{donor_descriptors}{The donor's \code{\link[=catchment_descriptors]{catchment_descriptors()}}, with \code{AREA}, \code{SAAR} and
+\code{BFIHOST}. Needed with \code{donor_years}.}
 
 \item{scheme}{\code{"2008"}, the distance-weighted scheme of equation 5.2, or \code{"feh"}, the original
 unweighted ratio of equation 5.1.}
@@ -36,8 +45,17 @@ by the 2008 scheme (Science Report SC050050, equations 5.2 and 8.2):
 with \eqn{a = 0.4598 e^{-0.0200 d} + 0.5402 e^{-0.4785 d}} and \code{d} the distance in km between
 the two catchment centroids. The weight falls with distance, so a far donor changes little.
 The report notes that \code{a} reduces to this when the donor's record is reasonably long, because
-the sampling variance of the donor's QMED is then small against the model error. The
-correction for a short record is not implemented, and the estimate says so.
+the sampling variance of the donor's QMED is then small against the model error. For a short
+record the weight is smaller (section 5.2, equation 5.3):
+\deqn{a = r_{\eta,sg} \frac{\sigma_\eta^2}{\sigma_\eta^2 + h_{gg}}}
+where \eqn{r_{\eta,sg}} is the distance weight above, \eqn{\sigma_\eta^2 = 0.1286} is the model
+error variance of the QMED equation, and \eqn{h_{gg} = 4\beta^2 / n} is the sampling variance
+of the donor's log QMED (equation 4.6). The report replaces the donor's own scale parameter
+\eqn{\beta} by its regression on AREA, SAAR and BFIHOST (equation 4.8, Table 4.2), to remove
+noise. Give \code{donor_years} and \code{donor_descriptors} to apply it. The report says "short" means
+fewer than 14 years in the QMED context (section 2), but the weight is defined for any record
+length and is applied to whatever \code{donor_years} you give. The report prints no worked example
+of it.
 }
 \details{
 The report gives no interval for the adjusted value, so none is returned. Quoting the

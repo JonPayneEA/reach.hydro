@@ -1,0 +1,18 @@
+id: qmed_donor_short_2008
+title: Sampling variance of a donor's QMED, for donors with a short record (FEH statistical procedures update, 2008)
+citation: Kjeldsen, T.R., Jones, D.A. and Bayliss, A.C. (2008). Improving the FEH statistical procedures for flood frequency estimation. Science Report SC050050, Environment Agency.
+location: Equation 4.6 (diagonal), equation 4.8 and Table 4.2 (section 4.4, pages 27 to 29 of the report), and equation 5.3 with the paragraph after it (section 5.2)
+verified: true
+verified_by: Claude Code, against the printed equations and Table 4.2, read from the page images. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: The report prints none for a short donor record. The tests reproduce Table 5.3 in the long-record limit, where the sampling variance vanishes and equation 5.3 reduces to the distance weight, and check the short-record weight against a hand calculation from the printed equations.
+values:
+  # ln[beta] = intercept + area * ln[AREA] + saar * ln[SAAR / 1000] + bfihost * ln[BFIHOST] (equation 4.8)
+  # beta is the GLO scale parameter standardised to unit median. AREA in km2, SAAR in mm.
+  intercept: -1.1221
+  area: -0.0816
+  saar: -0.4580
+  bfihost: 0.1065
+  # Sampling variance of ln[QMED] at a site with n years of data: h = variance_factor * beta^2 / n
+  # (equation 4.6, diagonal, 4 beta^2 / n)
+  variance_factor: 4

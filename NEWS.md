@@ -1,5 +1,13 @@
 # reach.hydro (development version)
 
+- **The donor adjustment now allows for a short donor record.** Give `qmed_donor_adjust()` the
+  donor's `donor_years` and `donor_descriptors` and it scales the weight by
+  sigma2 / (sigma2 + h), where h = 4 beta^2 / n is the sampling variance of the donor's log QMED
+  (Science Report SC050050, equations 4.6, 4.8 and 5.3, Table 4.2). A short record moves the
+  subject's QMED less. The report prints no worked example of this. The tests reproduce Table 5.3
+  in the long-record limit and check the weight against hand arithmetic from the equations. With
+  no `donor_years` the weight assumes a long record, and the estimate warns.
+
 - **Plots for the pooling workflow.** `plot()` and `autoplot()` now work on a `PoolingGroup`
   (distance from the subject, and L-CV against L-skew with the pooled point) and on a
   `PooledGrowthCurve` (the growth curve, the weights each station carries, and the flood frequency
@@ -47,8 +55,7 @@
   SC050050 (2008), and returns the 68 or 95 per cent interval the report defines.
   `qmed_donor_adjust()` applies the report's distance-weighted donor scheme, or the original FEH
   ratio. Both reproduce the report's worked example (Tables 4.6 and 5.3). Not implemented, and
-  raising an error or a warning: the 1999 equation, other interval levels, and the correction for
-  a short donor record. Both return a `flood_estimate()` with its
+  raising an error or a warning: the 1999 equation, and other interval levels. Both return a `flood_estimate()` with its
   provenance.
 
 - **Foundations for the catchment-descriptor (CD) methods of the FEH.** New typed inputs and outputs:

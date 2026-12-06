@@ -115,6 +115,25 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
   flood_estimate("QMED", q, "m3/s", p, lower = q / fse^k, upper = q * fse^k, level = level)
 }
 
+# The sampling variance of ln QMED at a donor with n years of data: 4 beta^2 / n (equation 4.6),
+# with beta from its regression on descriptors (equation 4.8, Table 4.2).
+.qmed_donor_sampling_variance <- function(descriptors, n) {
+  v <- .feh_coef("qmed_donor_short_2008")$values
+  .check(S7::S7_inherits(descriptors, CatchmentDescriptors),
+         "donor_descriptors must be a catchment_descriptors() object for one site")
+  t <- as.list(descriptors@values)
+  absent <- setdiff(c("AREA", "SAAR", "BFIHOST"), names(t))
+  if (length(absent)) {
+    stop("The donor's sampling variance needs AREA, SAAR and BFIHOST. Missing: ",
+         paste(absent, collapse = ", "), ".", call. = FALSE)
+  }
+  .check(all(vapply(t[c("AREA", "SAAR", "BFIHOST")], function(x) is.finite(x) && x > 0, logical(1))),
+         "AREA, SAAR and BFIHOST must be positive for the donor")
+  ln_beta <- v$intercept + v$area * log(t$AREA) + v$saar * log(t$SAAR / 1000) +
+    v$bfihost * log(t$BFIHOST)
+  v$variance_factor * exp(ln_beta)^2 / n
+}
+
 # The model error correlation between two sites a distance d km apart (equation 4.15).
 .qmed_error_correlation <- function(d, values) {
   values$weight_1 * exp(-values$rate_1 * d) + (1 - values$weight_1) * exp(-values$rate_2 * d)
@@ -129,8 +148,17 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
 #' with \eqn{a = 0.4598 e^{-0.0200 d} + 0.5402 e^{-0.4785 d}} and `d` the distance in km between
 #' the two catchment centroids. The weight falls with distance, so a far donor changes little.
 #' The report notes that `a` reduces to this when the donor's record is reasonably long, because
-#' the sampling variance of the donor's QMED is then small against the model error. The
-#' correction for a short record is not implemented, and the estimate says so.
+#' the sampling variance of the donor's QMED is then small against the model error. For a short
+#' record the weight is smaller (section 5.2, equation 5.3):
+#' \deqn{a = r_{\eta,sg} \frac{\sigma_\eta^2}{\sigma_\eta^2 + h_{gg}}}
+#' where \eqn{r_{\eta,sg}} is the distance weight above, \eqn{\sigma_\eta^2 = 0.1286} is the model
+#' error variance of the QMED equation, and \eqn{h_{gg} = 4\beta^2 / n} is the sampling variance
+#' of the donor's log QMED (equation 4.6). The report replaces the donor's own scale parameter
+#' \eqn{\beta} by its regression on AREA, SAAR and BFIHOST (equation 4.8, Table 4.2), to remove
+#' noise. Give `donor_years` and `donor_descriptors` to apply it. The report says "short" means
+#' fewer than 14 years in the QMED context (section 2), but the weight is defined for any record
+#' length and is applied to whatever `donor_years` you give. The report prints no worked example
+#' of it.
 #'
 #' The report gives no interval for the adjusted value, so none is returned. Quoting the
 #' catchment-descriptor interval would overstate the uncertainty, and narrowing it would need a
@@ -140,6 +168,11 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
 #' @param donor_observed The donor's QMED from its annual maxima, in m3/s.
 #' @param donor_cds The donor's QMED from catchment descriptors, from [qmed_cds()], one site.
 #' @param distance_km The distance between the two catchment centroids, in km.
+#' @param donor_years The number of annual maxima in the donor's record. Optional. With it, the
+#'   weight allows for the sampling variance of the donor's QMED. Without it, the weight assumes a
+#'   long record, and the estimate says so. Only for `scheme = "2008"`.
+#' @param donor_descriptors The donor's [catchment_descriptors()], with `AREA`, `SAAR` and
+#'   `BFIHOST`. Needed with `donor_years`.
 #' @param scheme `"2008"`, the distance-weighted scheme of equation 5.2, or `"feh"`, the original
 #'   unweighted ratio of equation 5.1.
 #' @return A [flood_estimate()] for the adjusted QMED, without an interval, with the weight and the
@@ -152,6 +185,7 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
 #' qmed_donor_adjust(subject, donor_observed = 13.8, donor_cds = donor, distance_km = 1.6)
 #' @export
 qmed_donor_adjust <- function(subject, donor_observed, donor_cds, distance_km,
+                              donor_years = NULL, donor_descriptors = NULL,
                               scheme = c("2008", "feh")) {
   scheme <- match.arg(scheme)
   .check(S7::S7_inherits(subject, FloodEstimate) && length(subject@value) == 1L &&
@@ -163,9 +197,23 @@ qmed_donor_adjust <- function(subject, donor_observed, donor_cds, distance_km,
            donor_observed > 0, "donor_observed must be one positive number")
   .check(is.numeric(distance_km) && length(distance_km) == 1L && is.finite(distance_km) &&
            distance_km >= 0, "distance_km must be one number, zero or more")
+  if (!is.null(donor_years)) {
+    .check(scheme == "2008", "donor_years applies to the 2008 scheme only")
+    .check(is.numeric(donor_years) && length(donor_years) == 1L && is.finite(donor_years) &&
+             donor_years >= 1 && donor_years == round(donor_years),
+           "donor_years must be one whole number of years, 1 or more")
+    .check(!is.null(donor_descriptors), "donor_years needs donor_descriptors: AREA, SAAR and BFIHOST")
+  }
   co <- .feh_coef("qmed_donor_2008")
   ratio <- donor_observed / donor_cds@value
-  a <- if (scheme == "2008") .qmed_error_correlation(distance_km, co$values) else 1
+  r <- if (scheme == "2008") .qmed_error_correlation(distance_km, co$values) else 1
+  a <- r
+  h <- NA_real_
+  if (!is.null(donor_years)) {
+    h <- .qmed_donor_sampling_variance(donor_descriptors, donor_years)
+    sigma2 <- .feh_coef("qmed_cds_2008")$values$sigma2_eta
+    a <- r * sigma2 / (sigma2 + h)
+  }
   factor <- ratio^a
   adjusted <- subject@value * factor
   p <- feh_provenance("QMED donor adjustment", if (scheme == "2008") "FEH 2008 (SC050050)" else
@@ -180,11 +228,19 @@ qmed_donor_adjust <- function(subject, donor_observed, donor_cds, distance_km,
                 } else {
                   "The original scheme uses no weight, so a is 1 (equation 5.1)"
                 }, value = a)
+  if (!is.na(h)) {
+    p <- feh_step(p, "short record",
+                  paste0("The weight is scaled by sigma2 / (sigma2 + h), with h = 4 beta^2 / n the ",
+                         "sampling variance of the donor's log QMED (equations 4.6, 4.8 and 5.3). ",
+                         "The distance weight alone was ", format(r, digits = 4), "."),
+                  value = c(distance_weight = r, sampling_variance = h, weight = a))
+    p$sources <- unique(c(p$sources, "qmed_donor_short_2008", "qmed_cds_2008"))
+  }
   p <- feh_step(p, "adjustment", "Subject QMED multiplied by the ratio to the power a",
                 value = factor)
-  if (scheme == "2008") {
+  if (scheme == "2008" && is.null(donor_years)) {
     p <- feh_warning(p, paste0("The weight assumes the donor's QMED has a small sampling variance. ",
-                               "The correction for a short donor record is not implemented ",
+                               "For a short donor record give donor_years and donor_descriptors ",
                                "(section 5.2)."))
   }
   p <- feh_warning(p, "No interval is given: the report gives none for an adjusted estimate.")
