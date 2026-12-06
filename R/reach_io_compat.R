@@ -536,8 +536,9 @@ as_obs_flow <- function(x, datetimes, na_quality = c("Missing", "Suspect")) {
 #'
 #' Wraps the simulated flow from [sim_pdm()] in a `FlodeFlow_Daily` or
 #' `FlodeFlow_15min` object, so it can be stored and read back through reach.io
-#' and passed to the flow statistics (`flow_stats()`, `baseflow_separate()` and
-#' others) like observed flow. The class follows the timestep of the simulation:
+#' and passed to the flow functions that take reach.io objects
+#' (`monthly_flow_stats()`, `baseflow_separate()`, `q_n_day()` and others) like
+#' observed flow. `flow_stats()` takes plain numbers only. The class follows the timestep of the simulation:
 #' 1440 minutes gives daily, 15 minutes gives 15-minute. Other timesteps have no
 #' reach.io class and stop with an error.
 #'
@@ -560,7 +561,7 @@ as_obs_flow <- function(x, datetimes, na_quality = c("Missing", "Suspect")) {
 #' sim <- sim_pdm(inputs$rain, inputs$pet, pdm_presets("standard"),
 #'                inputs$timestep_min, datetime = inputs$datetimes)
 #' sim_flow <- pdm_to_hydrodata(sim)
-#' flow_stats(sim_flow)
+#' monthly_flow_stats(sim_flow)
 #' }
 #'
 #' @seealso [sim_pdm()], [as_pdm_input()], [as_obs_flow()]

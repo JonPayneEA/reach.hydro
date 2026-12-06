@@ -16,8 +16,8 @@
   evaporation object in place of the two vectors. `timestep_min` and `datetime` then come from the
   series. Both arguments must be reach.io objects, or both must be vectors. The new
   `pdm_to_hydrodata()` turns the output into a `Flow_Daily` or `Flow_15min` object, so the flow
-  statistics run on simulated flow. Other timesteps stop with a message, because reach.io has no
-  class for them. `sim_pdm()` stamps each row with the interval end. Check that against reach.io's
+  functions that take HydroData objects, such as `monthly_flow_stats()`, run on simulated flow.
+  Other timesteps stop with a message, because reach.io has no class for them. `sim_pdm()` stamps each row with the interval end. Check that against reach.io's
   `dateTime` convention before comparing with gauged flow from another source.
 - **The adapters read the real reach.io class names.** They now recognise `reach.io::Flode*`
   objects, including `FlodePotEvap_*`. Daily series join on the date and sub-daily series on the

@@ -36,9 +36,11 @@
   )
   if (requireNamespace("reach.io", quietly = TRUE)) {
     make <- getExportedValue("reach.io", paste0("Flode", class_name))
-    return(make(readings  = readings,
-                from_date = format(min(dates)),
-                to_date   = format(max(dates))))
+    args <- list(readings = readings, from_date = format(min(dates)),
+                 to_date = format(max(dates)))
+    # reach.io's 15-minute PET class is calculated by disaggregation and must say how.
+    if (class_name == "PotEvap_15min") args$disagg_method <- "uniform_hourly"
+    return(do.call(make, args))
   }
   structure(
     list(

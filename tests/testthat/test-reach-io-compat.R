@@ -336,7 +336,7 @@ test_that("sim_pdm refuses one reach.io object and one plain vector", {
   skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 20L, quality = "Good")
   expect_error(sim_pdm(rain, rep(2, 20L), pdm_presets("standard"), 1440L),
-               "both reach.io objects")
+               "must both be reach.io objects")
 })
 
 test_that("sim_pdm refuses a timestep_min that disagrees with the reach.io series", {
@@ -374,14 +374,15 @@ test_that("pdm_to_hydrodata returns a daily flow object with the simulated value
   expect_equal(unique(reach.io::as_data_table(end)$measure_notation), "run_1")
 })
 
-test_that("pdm_to_hydrodata output goes through the flow statistics", {
+test_that("pdm_to_hydrodata output goes through the HydroData flow functions", {
   skip_if_no_reach_io()
   set.seed(9)
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 400L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 400L, quality = "Good")
   sim  <- sim_pdm(rain, pet, pdm_presets("standard"))
-  stats <- flow_stats(pdm_to_hydrodata(sim))
+  stats <- monthly_flow_stats(pdm_to_hydrodata(sim))
   expect_true(data.table::is.data.table(stats))
+  expect_equal(nrow(stats), 12L)
 })
 
 test_that("pdm_to_hydrodata stops when the simulation has no timestamps", {

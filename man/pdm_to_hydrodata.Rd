@@ -25,8 +25,9 @@ A reach.io \code{FlodeFlow_Daily} or \code{FlodeFlow_15min} object.
 \description{
 Wraps the simulated flow from \code{\link[=sim_pdm]{sim_pdm()}} in a \code{FlodeFlow_Daily} or
 \code{FlodeFlow_15min} object, so it can be stored and read back through reach.io
-and passed to the flow statistics (\code{flow_stats()}, \code{baseflow_separate()} and
-others) like observed flow. The class follows the timestep of the simulation:
+and passed to the flow functions that take reach.io objects
+(\code{monthly_flow_stats()}, \code{baseflow_separate()}, \code{q_n_day()} and others) like
+observed flow. \code{flow_stats()} takes plain numbers only. The class follows the timestep of the simulation:
 1440 minutes gives daily, 15 minutes gives 15-minute. Other timesteps have no
 reach.io class and stop with an error.
 }
@@ -42,7 +43,7 @@ inputs <- as_pdm_input(rainfall_obj, pet_obj)
 sim <- sim_pdm(inputs$rain, inputs$pet, pdm_presets("standard"),
                inputs$timestep_min, datetime = inputs$datetimes)
 sim_flow <- pdm_to_hydrodata(sim)
-flow_stats(sim_flow)
+monthly_flow_stats(sim_flow)
 }
 
 }
