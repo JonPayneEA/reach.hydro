@@ -25,6 +25,8 @@ Each coefficient arrives with the source document it comes from. Held so far:
   Bayliss, 2008), Table 4.5.
 - `qmed_donor_2008`: the model error correlation behind the donor weight, from the same report,
   equation 4.15.
+- `qmed_donor_short_2008`: the sampling variance of a donor's QMED, for donors with a short
+  record, from SC050050 equations 4.6 and 4.8, Table 4.2 and equation 5.3.
 - `urban_adjustment_1999`: the urban adjustment factor and the growth curve adjustment, from the
   FEH Volume 3 (Reed and Robson, 1999), Chapter 18. The equations were read from the printed page.
 - `pooling_2008`: the similarity distance, the weights of the pooled L-moments and the group
