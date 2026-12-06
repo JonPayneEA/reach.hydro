@@ -10,3 +10,6 @@
 ^pilot_results$
 ^tools$
 ^pkgdown$
+^reach\.hydro\.Rproj$
+^UPCOMING_FEATURES\.md$
+^data-raw$
