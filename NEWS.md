@@ -38,6 +38,9 @@
 - **Responses on the hydrograph.** `pdm_series(responses = )` takes the output of `split_responses()`,
   and `plot()` then shades each DMCA episode and each response's evaluation window on the
   hydrograph and marks the principal peaks, in the style of `plot_episode()`.
+- **Fixes to the FEH code and its tests.** `feh_single_site()` bootstrap bounds (`ci_lo`, `ci_hi`)
+  were growth factors beside a `flow` column in m3/s; they are now flows, as in `feh_pooled()`. The
+  ReFH tests called `refh2_*` functions that do not exist and now call `ReFH_*`.
 - **Dependencies declared.** `checkmate` and `collapse` are used throughout the package and are
   now in Imports; `remotes` is in Suggests. They were missing from DESCRIPTION.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
