@@ -100,8 +100,9 @@ feh_single_site <- function(amax,
   if (n_boot > 0L) {
     boot_mat <- .bootstrap_gc(amax, dist, return_periods, n_boot)
     alpha_ci <- (1 - ci_level) / 2
-    gc[, ci_lo := apply(boot_mat, 2, stats::quantile, probs = alpha_ci)]
-    gc[, ci_hi := apply(boot_mat, 2, stats::quantile, probs = 1 - alpha_ci)]
+    # Bootstrap growth factors scaled by QMED, so the bounds are flows like `flow`.
+    gc[, ci_lo := apply(boot_mat, 2, stats::quantile, probs = alpha_ci) * qmed]
+    gc[, ci_hi := apply(boot_mat, 2, stats::quantile, probs = 1 - alpha_ci) * qmed]
   }
 
   structure(

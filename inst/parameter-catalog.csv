@@ -1,0 +1,67 @@
+component,parameter,paper_symbol,units,domain,example,reference,provenance
+model,fc,fc,1,>=0,1,Table 1,illustrative
+model,td,td,h,>=0,0,Table 1; output-lag convention in source notes,illustrative
+model,qc,qc,m3/s,finite signed,0,Table 1,illustrative
+model,area_km2,A,km2,>0,1,Eq 3; unit conversion,user supplied
+model,dt,Delta t,h,>0,1,Eq 5; constant interval,user supplied
+model,be,be,1,>0,1,Eq 8; usual values 1 and 2,paper common choice
+pareto,cmin,cmin,mm,0<=cmin<cmax,0,Appendix A; Figure 5,paper Figure 5
+pareto,cmax,cmax,mm,>cmin,300,Appendix A; Figure 5 uses 140,illustrative lowland default
+pareto,b,b,1,>=0,0.4,Eq 18-20; Figure 5,paper Figure 5
+rectangular,cmin,cmin,mm,0<=cmin<cmax,0,Appendix A; corrected uniform law,illustrative
+rectangular,cmax,cmax,mm,>cmin,200,Appendix A; corrected uniform law,illustrative
+triangular,cmin,cmin,mm,0<=cmin<cmax,0,Appendix A; symmetric triangular,illustrative
+triangular,cmax,cmax,mm,>cmin,200,Appendix A,illustrative
+exponential_capacity,mean,cbar,mm,>0,100,Appendix A,illustrative
+lognormal,meanlog,zeta,log(mm),finite,4.105170186,Appendix A,illustrative
+lognormal,sdlog,sigma,1,>0; finite positive implied mean,1,Appendix A,illustrative
+standard_recharge,kg,kg,h mm^(bg-1),>0,4000,Eq 10,illustrative lowland default
+standard_recharge,bg,bg,1,>0,1,Eq 10; usually 1,paper common choice
+standard_recharge,st,St,mm,0<=st<=Smax,0,Eq 10,illustrative
+demand_recharge,alpha,alpha,1,0<alpha<=1,0.5,Eq 11-13,illustrative
+demand_recharge,beta,beta,1,>0,1,Eq 12,illustrative
+demand_recharge,qsat,qsat,mm/h,>0; qsat*dt<=Smax; Sgmax>0,1,Eq 13; Sgmax derived from routing,illustrative
+split_recharge,alpha,alpha,1,0<=alpha<=1,0.7,p486 split of direct runoff,illustrative
+unrestricted_split_recharge,alpha,alpha_r,1,0<=alpha<=1,0.7,PDM for PCs manual section 3.6 (runoff model 2),illustrative
+unrestricted_split_recharge,beta,beta_r,1,>=0,0.3,PDM for PCs manual section 3.6 (runoff model 2),illustrative
+cascade,k1,k1,h,>0,2,Eq 26-27,illustrative
+cascade,k2,k2,h,>0,4,Eq 26-27,illustrative
+power,k,k,mm^(1-m)/h,>0,0.0001,Eq 23; k=1/kb,illustrative
+power,m,m,1,>0,3,Eq 23; 1 linear / 2 quadratic / 3 cubic,paper common choice
+power,kb,kb,h mm^(m-1),>0,10000,Table 1; convenience constructor maps to k=1/kb,illustrative
+power,solver,NA,choice,adaptive or smith; smith requires m=3,adaptive,Eq 24 for smith; numerical integration otherwise,implementation choice
+power,rtol,NA,1,>0,1e-8,Adaptive RK4 step doubling,implementation choice
+power,atol,NA,mm,>0,1e-10,Adaptive RK4 step doubling,implementation choice
+exponential_routing,a,a,1/mm,>0,0.05,Moore and Bell 2002 Appendix A.6-A.7,illustrative
+exponential_routing,gamma,gamma,log(mm/h),finite,-5,Moore and Bell 2002 Appendix A.6-A.7,illustrative
+state_updating,gb,gb,1,>=0,1,Eq 28a,exact-correction gain
+state_updating,gs,gs,1,>=0,1,Eq 28b,exact-correction gain
+state_updating,gg,gg,h,>=0,0,Eq 28c; epsilon internally mm/h,illustrative disabled soil correction
+state_updating,beta1,beta1,1,>0,10,Eq 30,paper suggested
+state_updating,beta2,beta2,1,>=1,1.1,Eq 30,paper suggested
+state_updating,scheme,NA,choice,proportional / super_proportional / non_proportional,proportional,Eq 28-30,paper option
+state_updating,soil_proportional,NA,logical,TRUE or FALSE,TRUE,Eq 28c; FALSE sets weight to 1,paper option
+error_updating,ar,-phi,1,finite vector,0.7,Eq 35-40; R sign convention,illustrative
+error_updating,ma,theta,1,finite vector,empty,Eq 36-40,illustrative
+error_updating,scale,NA,choice,additive or log,additive,Eq 31-42,paper option
+error_updating,offset,NA,m3/s,>=0; positive transformed log flows,0,Optional extension; zero matches paper,implementation choice
+snow,precipitation_factor,c,1,>=0,1,PACK input transformation,user image
+snow,lower_rate_h,k1,h^-1,>=0,0.00677,PACK Eq 2.4-2.6,user image; hourly units assumed
+snow,upper_rate_h,k2,h^-1,>=0,0.27095,PACK Eq 2.4-2.6,user image; hourly units assumed
+snow,retention_fraction,Sc_star,1,>=0 and <1,0.04,PACK Eq 2.5,user image
+snow,melt_factor_mmh_c,f,mm/h/C,>=0,0.16667,PACK Eq 2.1,user image; hourly units assumed
+snow,adc_alpha,alpha,1,>0 and <=1,0.25,PACK Figure 2.2,user image
+snow,adc_depth_mm,theta_c,mm,>0,100,PACK Eq 2.8,user image
+snow,melt_threshold_c,Tm,C,finite,1,PACK Eq 2.1,user image; differs from report typical
+snow,snow_threshold_c,Ts,C,finite,0,PACK input transformation,user image; differs from report typical
+snow,drain_threshold_c,Tc,C,finite,0,PACK cold-period rule,report fixed value; configurable extension
+snow,areal_depletion,F,logical,TRUE or FALSE,TRUE,PACK Eq 2.8,implementation switch
+snow,max_step_min,NA,min,>0,60,Conservative internal accounting,implementation control
+groundwater_extension,ku,ku,h,>0 or Inf,12683.8,Moore & Bell (2002) Eq 17; UKCEH (2022) scientific guide Eq 10 and Table 2,UKCEH (2022) Table 3
+groundwater_extension,dbu,Dbu,mm,>=0,408.8,UKCEH (2022) scientific guide section 3.4 (Dbu = Du - Smax_b),UKCEH (2022) Table 3
+groundwater_extension,alpha_b,alpha_b,1,<1,0,UKCEH (2022) scientific guide section 3.4 and Table 2,UKCEH (2022) Table 3
+groundwater_extension,ca,cA,mm/h,real,0,UKCEH (2022) scientific guide Eq 9,UKCEH (2022) Table 3
+groundwater_extension,fa,fA,1,>=0,1,UKCEH (2022) scientific guide Eq 9,UKCEH (2022) Table 3
+groundwater_extension,smax_b,Smax_b,mm,>=0,1641,UKCEH (2022) scientific guide Eq 8,UKCEH (2022) Table 3
+groundwater_extension,ys,Ys,m/mm,>=0,0.0204,UKCEH (2022) scientific guide Eq 11,UKCEH (2022) Table 3
+groundwater_extension,hw,hw,m,real,83.76,UKCEH (2022) scientific guide section 3.5,UKCEH (2022) Table 3

@@ -1,2 +1,15 @@
-^reach\.hydro\.Rproj$
+^docs$
+^renv$
+^renv\.lock$
+^\.Rprofile$
+^\.lintr$
+^\.github$
+^.*\.Rproj$
 ^\.Rproj\.user$
+^pilot_data$
+^pilot_results$
+^tools$
+^pkgdown$
+^reach\.hydro\.Rproj$
+^UPCOMING_FEATURES\.md$
+^data-raw$

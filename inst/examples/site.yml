@@ -1,0 +1,153 @@
+# ============================================================
+# Settings for calibrating one site with reach.hydro
+#
+# How to use this file
+#   1. new_site("My_River") in R makes a folder with this file in it and a data folder;
+#      put your CSV files in the data folder. (new_site("Practice", practice = TRUE) makes
+#      one with made-up data, ready to run.)
+#   2. Fill in the section "1. Fill these in". Leave the rest as it is to begin with.
+#   3. In R:
+#        library(reach.hydro)
+#        settings <- read_site_settings("my_site.yml")   # reads and checks this file
+#        settings                                         # shows what will be run
+#        source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
+#      Any setting can be changed in R before running, e.g. settings$effort <- "quick".
+#   4. The first run stops after checking the data (stop_after_checks: true). Read
+#      3_checks/report.html, then set stop_after_checks: false (in this file, or
+#      settings$stop_after_checks <- FALSE in R) and run again. The script calls
+#      check_record(), calibrate_site(), diagnose_site() and input_uncertainty(), each of
+#      which can be run alone on this file.
+#
+# Paths can be absolute, or relative to the folder this file is in.
+# Lines starting with # are comments and are ignored.
+# ============================================================
+
+# ---- 1. Fill these in ------------------------------------------------------------------
+
+site:
+  name: My River at My Gauge     # used in titles and file names
+  gauge: "12345"                 # the gauging station's number
+  area_km2: 36.7                 # catchment area in square kilometres
+
+data:
+  folder: data                   # the folder holding the CSV files below
+  step_hours: 0.25               # time step of the data: 0.25 for 15-minute, 1 for hourly
+  # Each file is a CSV with a date-time column and a value column. reach.hydro finds the columns
+  # and the date format itself. Flow in m3/s; rain and potential evaporation in mm per step.
+  flow: flow.csv
+  pet: pet.csv
+  # One rain file, or several to compare (named; the first is used to calibrate), e.g.
+  # rain:
+  #   thiessen: rain_thiessen.csv
+  #   nearest_gauge: rain_gauge_A.csv
+  rain: rain.csv
+  # Optional: the single rain gauges the catchment rain is built from, one file each, named.
+  # They are checked against the river: which gauge the floods answer to, and which miss storms.
+  # rain_gauges:
+  #   Gauge A: gauge_a.csv
+  #   Gauge B: gauge_b.csv
+
+# Calibrate on one run of years, check on a later one. Use whole water years (1 October) and
+# leave at least a year before the calibration window for the model to warm up.
+calibration: ["2010-10-01", "2019-09-30 23:45"]
+validation: ["2019-10-01", "2024-09-30 23:45"]
+
+# ---- 2. Optional: change these once you have a first result -----------------------------
+
+output: "."                      # where the modules go: "." beside this file, as in a
+                                 # catchment's folder; or a folder of their own
+stop_after_checks: true          # true: check the data, write the summary, and stop
+
+# Who calibrates. auto: calibrate_site() searches and proposes the candidate. manual: it
+# registers the data and stops, ready for calibration_app() on this folder, where each trial is
+# logged with its reasoning. both: the search, then the app to refine the candidate. Either way
+# the trials go in the one log, 4_calibration/project; run calibrate_site() again after the app
+# to validate the candidate and bring 4_calibration up to date.
+calibration_mode: auto
+
+# How hard to search. quick: about 20 minutes on 15-minute data, for a first look.
+# standard: an hour or two, with the checks most people want. thorough: several hours, adds
+# the stress tests.
+effort: standard
+# With effort thorough, a Bayesian calibration runs this many generations (three chains):
+# 2000 takes about half an hour on ten years of 15-minute data.
+bayes_generations: 2000
+
+# Rainfall. The rainfall factor scales all the rain. fixed: held at 1. A range, e.g. [0.9, 1.3]:
+# searched over it. auto: the rain comparison's decision (section 3), from the water balance
+# and the rain evidence: searched only where the rain is at fault, and only as far as the
+# evidence allows. null: fixed, or auto under choices: auto.
+rainfall_factor: null
+
+# How far a storm's rain is typically out, as a fraction: 0.15 means 15%. Used to draw the
+# band of flows the rain's errors allow. 0.1 to 0.2 suits a catchment with several gauges; a
+# single gauge or radar alone may be out by more. null takes the rain comparison's (section
+# 3), or 0.15 without one.
+rain_error: null
+
+# Snow. If a fair share of the precipitation falls as snow (5% or more), give a temperature
+# file (deg C, any step up to daily) and set snow: true. PACK then turns precipitation into
+# rain and melt before the PDM sees it.
+snow: false
+temperature: null                # e.g. temperature.csv
+
+# Flood thresholds to score against, in m3/s, e.g.
+# thresholds:
+#   - {name: Flood Alert, value: 12}
+#   - {name: Flood Warning, value: 20}
+thresholds: []
+highest_gauged_m3s: null         # the highest flow ever gauged; peaks above it are flagged
+
+# Compare with an existing model on the same data (optional).
+pdm_for_pcs_inp: null            # a PDM for PCs input file
+previous_project: null           # a reach.hydro project folder from an earlier run
+
+# The CAMELS-GB bulk calibration's results.csv (optional). The site is then set beside the
+# catchments with the most similar water balance: their structures, scores and parameters.
+regional_results: null
+
+# Who is responsible, recorded in the calibration log.
+owner: Not recorded
+steward: Not recorded
+
+# ---- 3. From the rain comparison ---------------------------------------------------------
+
+# auto: take every automatic choice a setting here leaves unset (null), each recorded with its
+# reason, and the run marked for review where one wants a person's eye (review_calibration()).
+# manual: each setting at its own default. A setting you give wins either way, so a run can be
+# reviewed, a choice overridden, and the site run again.
+choices: manual
+
+# The output folder of compare_rain(), which writes handoff.yml there. Given it, the rain
+# comes from the comparison: the series it recommends, the first to calibrate on, with its
+# rain error and its warnings, which the run repeats at its start. Delete the rain: line
+# under data: then, as the rain is given one way or the other, not both. Left null, with no
+# rain: line, the rain comes from 1_rain beside this file, as in a folder new_catchment() made.
+rain_comparison: null            # e.g. ../Other_River/1_rain
+
+# How the forecasts will be used. It is recorded now, and will set how calibration treats the
+# floods' peaks, where a rating is least sure.
+#   stage               the PDM forecasts flow, turned to stage through the same rating it was
+#                       calibrated on: errors in the rating at the peaks largely cancel
+#   hydrodynamic_rated  the flow goes into a hydrodynamic model that is itself fitted to the
+#                       rated flow
+#   hydrodynamic_own    the flow goes into a hydrodynamic model with its own hydraulics, which
+#                       needs the flow right in its own terms, peaks included
+forecast_use: stage
+
+# How calibration scores the peaks, where the rating is least sure. auto: no tolerance for stage
+# and hydrodynamic_rated, as the rating's error cancels downstream; for hydrodynamic_own, half
+# the rating's 95% band (about one standard error), so a simulated peak within it counts as a
+# perfect fit. 0 for none, or a multiple of the band (0.5, 1, 2) to see how much the peaks
+# drive the calibration. The band comes from the rain comparison and needs its gaugings. The
+# factor, the band's source and the reason are recorded with every run.
+peak_tolerance: auto
+peak_tolerance_cap: 0.5          # the most the tolerance may be, as a share of the flow
+
+# Flow known to be wrong, left out of calibration's scores (never a flow for being high). The
+# rain comparison's periods (events its first series missed, flow off the applied rating) are
+# left out already. Add quality codes to leave out, from the flow file's quality column, and
+# periods of your own.
+mask_quality: []                 # e.g. [Suspect, Estimated]
+mask_periods: []                 # e.g. [{from: "2015-12-05 06:00", to: "2015-12-07 18:00",
+                                 #        reason: "gauge drowned out"}]

@@ -1,0 +1,1066 @@
+# pdmS7: configurable PDM for Flode conventions
+
+pdmS7 is a probability-distributed rainfall-runoff model (Moore, 2007)
+built to calibrate conceptual models fairly, record each calibration so
+it can be defended, and compare the result with machine-learning models
+on equal terms. **New here?** Start with [Where to
+start](https://jonpayneea.github.io/PDMS7/articles/reading-paths.html),
+which gives a reading order for modellers, Stewards, Owners, forecasters
+and the LSTM team.
+
+pdmS7 is **Tier 1 (experimental)** under the Flode governance tiers.
+Each pull request runs the test suite on Ubuntu (`tests.yaml`). The full
+Flode checks, R CMD check with the articles on Windows and Ubuntu plus
+lint and coverage, run by hand from the Actions tab
+(`full-checks.yaml`). It remains a standalone package, with
+`reach.hydro` as its proposed Flode home. Human maintainer attribution,
+independent review and catchment validation are outstanding; this is not
+a declaration of operational approval.
+
+The model implements Moore (2007),
+[doi:10.5194/hess-11-483-2007](https://doi.org/10.5194/hess-11-483-2007),
+with all five Appendix A capacity distributions, three recharge schemes,
+six routing choices, calibration, restartable states, and forecast
+updating.
+
+## Install
+
+R \>= 4.3 is required. For users of the installable source archive:
+
+``` r
+install.packages(c("S7", "data.table", "yaml", "logger"))
+install.packages("pdmS7_0.4.0.tar.gz", repos = NULL, type = "source")
+```
+
+The package contains compiled code (the model core in C, with a thin C++
+wrapper for R), so installing from source needs a compiler: Rtools on
+Windows, the Xcode command line tools on macOS, or the usual build tools
+on Linux. The cpp11 package is needed at build time only.
+
+For developers, extract the full project, open R in `pdmS7/`, and use
+[`renv::restore()`](https://rdrr.io/pkg/renv/man/restore.html). The
+lockfile also records the testing and documentation tools. Do not copy
+the previous machine’s `renv/library` directory.
+
+## Articles
+
+The [package website](https://jonpayneea.github.io/PDMS7/) carries
+illustrated articles, each built from a vignette in `vignettes/` with
+live examples and plots.
+
+Getting started:
+
+- [Where to
+  start](https://jonpayneea.github.io/PDMS7/articles/reading-paths.html):
+  a reading order for each role
+- [Preparing your
+  data](https://jonpayneea.github.io/PDMS7/articles/data-preparation.html):
+  from EA sources, through reach.io, to model files, with a checklist
+- [Your first model
+  run](https://jonpayneea.github.io/PDMS7/articles/example-workflow.html):
+  from your own data files to a scored, calibrated and saved model
+- [Synthetic rivers: try everything on a known
+  answer](https://jonpayneea.github.io/PDMS7/articles/synthetic-rivers.html):
+  stochastic rain, a known model and a realistic gauge, with no data
+  needed
+
+How the model works:
+
+- [How the PDM
+  works](https://jonpayneea.github.io/PDMS7/articles/pdm-explained.html):
+  the model in plain English, with pictures of it running and what each
+  setting does
+- [How the snow model
+  works](https://jonpayneea.github.io/PDMS7/articles/snowpack-explained.html):
+  a winter of the PACK snow model, rain on snow, and what each setting
+  does
+- [Model
+  equations](https://jonpayneea.github.io/PDMS7/articles/model-equations.html):
+  every equation, with Moore (2007) numbering and implementation notes
+
+Model options:
+
+- [Choosing model
+  components](https://jonpayneea.github.io/PDMS7/articles/model-options.html):
+  the five capacity distributions, three recharge rules, routing forms
+  and the solver
+- [Reading the
+  response](https://jonpayneea.github.io/PDMS7/articles/reading-responses.html):
+  a training guide to what each soil store, recharge rule and
+  groundwater store does to the flow, and what to look for in a river’s
+  record
+- [Using the groundwater
+  extension](https://jonpayneea.github.io/PDMS7/articles/groundwater-extension.html):
+  abstraction, losses below the gauge, springs and well levels:
+  preparing the data, calibrating and checking
+- [The two-zone
+  PDM](https://jonpayneea.github.io/PDMS7/articles/two-zone-pdm.html): a
+  small fast zone for catchments with a sharp spike, and how to tell
+  whether it earns its place
+- [Starting a run: cold, warm and
+  hot](https://jonpayneea.github.io/PDMS7/articles/starting-states.html)
+
+Calibration:
+
+- [Calibrating a catchment from start to
+  finish](https://jonpayneea.github.io/PDMS7/articles/calibration-journey.html):
+  the whole journey in plain English, from the data to sign-off, with
+  flow diagrams of each step and a small calibration run live
+- [How automatic calibration
+  works](https://jonpayneea.github.io/PDMS7/articles/auto-calibration.html):
+  bounds and locked parameters, search scales, the three search methods,
+  several starts and their cost, the objectives (weighted scores and the
+  multi-objective trade-off), staged calibration, calibrating for
+  floods, and how the candidate is chosen
+- [How the model structure is
+  chosen](https://jonpayneea.github.io/PDMS7/articles/choosing-structure.html):
+  the recharge rule, soil store and groundwater store, one at a time, by
+  a stated rule, then a full comparison carried through validation and a
+  final test
+- [Getting the floods
+  right](https://jonpayneea.github.io/PDMS7/articles/floods.html): why a
+  good score can hide bad floods; finding, checking and choosing the
+  events, by share or by a flow such as half QMED; calibrating and
+  inspecting them; the structure question
+- [Tailoring calibration to the largest events in the
+  app](https://jonpayneea.github.io/PDMS7/articles/app-events.html)
+- [Checking the data and the
+  events](https://jonpayneea.github.io/PDMS7/articles/checks.html):
+  every check before and after calibrating, in the order to run them
+- [Catchment rainfall from gauges and
+  radar](https://jonpayneea.github.io/PDMS7/articles/rainfall.html):
+  Thiessen polygons, multiquadric surfaces and conditional merging of
+  gauges with radar
+- [Scoring a
+  simulation](https://jonpayneea.github.io/PDMS7/articles/scoring.html):
+  NSE, KGE, flow-duration signatures, POD, FAR and CSI at warning
+  thresholds, and thresholds from the record (QMED, Q1, Q5)
+- [Comparing calibrations and PDM for PCs
+  files](https://jonpayneea.github.io/PDMS7/articles/comparing-calibrations.html):
+  reading and writing `*.inp` files, and setting two calibrations side
+  by side
+- [Larger floods: extrapolation and the
+  rating](https://jonpayneea.github.io/PDMS7/articles/extrapolation.html):
+  the wettest years held back, the spread of equally good fits, and
+  flows above the highest gauging
+- [Calibrating many
+  catchments](https://jonpayneea.github.io/PDMS7/articles/many-catchments.html):
+  a step-by-step guide to
+  [`calibrate_batch()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_batch.md)
+- [Many catchments: what automatic calibration recovers, and what limits
+  it](https://jonpayneea.github.io/PDMS7/articles/large-sample.html): 30
+  synthetic catchments with known truths; which parameters a record pins
+  down, the search or the record as the limit, and events scored across
+  a batch
+
+Records and review:
+
+- [Calibration
+  records](https://jonpayneea.github.io/PDMS7/articles/calibration-log.html):
+  the audit trail from project start to sign-off, the report, tracing
+  operational runs, and inside the logs: the folders, entries, checksum
+  chain and run log
+- [Reviewing a calibration: a Steward’s
+  guide](https://jonpayneea.github.io/PDMS7/articles/steward-guide.html):
+  what to check in the report, warning signs, and what signing off means
+
+Forecasting:
+
+- [Forecast
+  updating](https://jonpayneea.github.io/PDMS7/articles/forecast-updating.html):
+  state correction and ARMA error prediction
+- [AR and ARMA error correction,
+  explained](https://jonpayneea.github.io/PDMS7/articles/ar-error-correction.html):
+  what the coefficients mean, the EA 2024 default and its family, roots,
+  sign conventions, fitting, and where the method stops working
+- [Testing forecasts with
+  hindcasts](https://jonpayneea.github.io/PDMS7/articles/hindcasts.html):
+  the model’s response time, IMFS-style AR post-processing, and skill
+  against persistence at every lead time
+
+Under the bonnet:
+
+- [The C core: speed, equivalence and other
+  languages](https://jonpayneea.github.io/PDMS7/articles/compiled-core.html)
+
+Help:
+
+- [Glossary](https://jonpayneea.github.io/PDMS7/articles/glossary.html):
+  every term the articles use, in plain English
+- [Troubleshooting](https://jonpayneea.github.io/PDMS7/articles/troubleshooting.html):
+  common errors and what to do
+- [Further
+  reading](https://jonpayneea.github.io/PDMS7/articles/further-reading.html):
+  the literature behind the model, the scores and the benchmark
+
+The PACK implementation is in `R/pack_model.R`, `R/pack_step.R` and
+`R/sim_pack.R`, with defaults in `inst/config/pack.yml`.
+
+The source archive includes built HTML vignettes. After installation:
+
+``` r
+browseVignettes("pdmS7")
+vignette("pdm-explained", package = "pdmS7")
+vignette("snowpack-explained", package = "pdmS7")
+vignette("example-workflow", package = "pdmS7")
+```
+
+Editable R Markdown sources live in `vignettes/`. They explain the
+equations, component functions, units and assumptions in plain English,
+with process diagrams and executable examples. The workflow uses
+synthetic forcing and observations; it demonstrates calibration,
+held-out validation and checkpoint restart, not field performance.
+Rebuild with `R CMD build pdmS7` after restoring development
+dependencies. No numerical APIs changed in this documentation release.
+
+The full project download also provides standalone HTML readers in
+`read-vignettes/`, with embedded figures and native MathML for modern
+browsers. These readers work offline. The normal knitr-built package
+pages use the markdown renderer’s online KaTeX assets for maths display.
+
+## Quick start
+
+``` r
+library(pdmS7)
+
+config <- read_pdm_config(
+  system.file("config", "standard.yml", package = "pdmS7")
+)
+config$area_km2 <- 44  # supply your catchment area
+
+datetime <- seq(
+  as.POSIXct("2026-10-01 00:00:00", tz = "UTC"),
+  by = "hour", length.out = 4
+)
+flow_dt <- sim_pdm(
+  rainfall_mm = c(0, 10, 5, 0),
+  pet_mm = rep(0.05, 4),
+  params = config,
+  timestep_min = 60L,
+  datetime = datetime
+)
+flow_dt[, c("datetime", "qsim_cms", "soil_moisture_mm"), with = FALSE]
+attr(flow_dt, "water_balance")
+```
+
+Rainfall and PET are **depths in mm per interval**, not rates.
+`timestep_min` is an integer number of minutes. Discharge is m³/s.
+Timestamps are converted to UTC while preserving instants; missing or
+irregular supplied timestamps are errors. If no timestamps are supplied,
+the `datetime` column contains UTC `NA` values, not invented dates.
+
+## Configuration
+
+[`pdm_presets()`](https://jonpayneea.github.io/PDMS7/reference/pdm_presets.md)
+lists 13 templates. The templates live in `inst/config/presets.yml`, and
+`inst/config/standard.yml` is a standalone example. YAML is declarative:
+unknown keys and `!expr` expressions are rejected.
+
+``` r
+config <- pdm_presets("standard")
+config$distribution <- list(type = "lognormal", meanlog = log(100) - 0.5, sdlog = 1)
+config$recharge <- list(type = "demand", alpha = 0.5, beta = 1, qsat = 1)
+config$groundwater <- list(type = "quadratic", kb = 1000)
+model <- pdm_from_config(config)
+```
+
+| Component              | Choices and parameters                                                                                                     |
+|------------------------|----------------------------------------------------------------------------------------------------------------------------|
+| Capacity               | `pareto(cmin,cmax,b)`; `rectangular(cmin,cmax)`; `triangular(cmin,cmax)`; `exponential(mean)`; `lognormal(meanlog,sdlog)`  |
+| Recharge               | `standard(kg,bg,st)`; `demand(alpha,beta,qsat)`; `split(alpha)`                                                            |
+| Either routing pathway | `linear(kb)`; `quadratic(kb)`; `cubic(kb,solver)`; `power(k,m,solver,rtol,atol)`; `cascade(k1,k2)`; `exponential(a,gamma)` |
+| Catchment controls     | `be`, `fc`, `td`, `qc`, `area_km2`, `dt`                                                                                   |
+
+[`parameter_catalog()`](https://jonpayneea.github.io/PDMS7/reference/parameter_catalog.md)
+gives units, valid domains, equations and provenance. The Figure 5
+Pareto parameters are `cmin=0`, `cmax=140`, `b=0.4` (Smax=100 mm). Other
+full parameter sets are **illustrative templates, not calibrated
+catchment sets**. No published Beverley Brook calibration is implied.
+
+The new
+[`sim_pdm()`](https://jonpayneea.github.io/PDMS7/reference/sim_pdm.md)
+interface converts minutes to the **hours** used by the paper and the
+component APIs. A configuration list’s `dt` is replaced by
+`timestep_min / 60`; a supplied model must already match that interval.
+Coefficients such as `kg`, `kb`, `k1`, `k2`, `td` retain their
+documented hour-based units.
+
+## S7 objects and compatibility
+
+``` r
+model <- pdm_model(
+  distribution = FlodeParetoCapacity(cmin = 0, cmax = 300, b = 0.4),
+  recharge = FlodeStandardRecharge(kg = 4000, bg = 1, st = 0),
+  surface = FlodeCascadeRouting(k1 = 2, k2 = 4),
+  groundwater = cubic_routing(kb = 10000)
+)
+S7::S7_inherits(model, FlodePdmModel)
+```
+
+All canonical classes carry the `Flode` prefix. Previous constructor
+names such as `ParetoCapacity`, `PDMModel` and `PDMState` remain
+aliases. The legacy `run_pdm(model, forcing, state)` API retains
+`rain`/`pet` inputs and its list of results, including a data.frame with
+`q_m3s` and `q_end_m3s` columns.
+
+The unchanged mathematical component names mirror the paper and
+conventional probability APIs (e.g. `capacity_cdf`). Their units are
+documented in help and the parameter catalog. No implicit unit
+conversion is introduced into these APIs.
+
+**Saved 0.1.0 S7 objects:** rebuild from the saved configuration under
+0.2.0; canonical class identity has changed. Newly saved states restart
+within 0.2.0. Do not change model structure or timestep without
+transforming/reinitializing states. No compatibility claim is made for
+0.1.0 serialized state objects.
+
+## Water balance, warm-up and restart
+
+`qsim_cms` is interval-average flow; `qsim_end_cms` is endpoint flow.
+Compare observations with the correct series. Balance diagnostics use
+interval volumes, including water pending in delay queues. Signed `qc`
+is an external outlet addition/removal, excluded from the internal
+storage balance.
+
+``` r
+first_dt <- sim_pdm(c(0, 10), c(0.05, 0.05), config, 60L, warmup_steps = 1L)
+second_dt <- sim_pdm(c(5, 0), c(0.05, 0.05), config, 60L,
+  state = attr(first_dt, "final_state"))
+# Warm-up rows are retained and flagged; exclude is_warmup rows when scoring.
+```
+
+Four ways to start a run:
+
+- **Cold:** `initial_state(model, soil_fraction = 0.5)`, with empty
+  routing stores. Explicit soil and routing storages can also be given.
+- **Warm from an observed flow:**
+  `initial_state_from_flow(model, observed_m3s, baseflow_fraction)` sets
+  every store in steady state with the flow at the start of the run. For
+  UK gauged catchments the NRFA baseflow index is a reasonable
+  `baseflow_fraction`.
+- **Warm by spin-up:**
+  [`spin_up()`](https://jonpayneea.github.io/PDMS7/reference/spin_up.md)
+  repeats a representative forcing period; inspect state convergence.
+- **Hot:** pass the final state of one run to the next. Restarts are
+  exactly continuous. Store checkpoint objects with
+  [`saveRDS()`](https://rdrr.io/r/base/readRDS.html) and
+  [`readRDS()`](https://rdrr.io/r/base/readRDS.html), using a
+  caller-configured path.
+
+## Calibration and updating
+
+The legacy calibration API is retained:
+
+``` r
+config <- pdm_presets("standard")
+# fit <- calibrate_pdm(config, forcing, observed_cms,
+#   lower = c(distribution.b = 0.05, surface.k1 = 0.1),
+#   upper = c(distribution.b = 3, surface.k1 = 10),
+#   warmup = 24, objective = "rmse", flow = "q_m3s")
+```
+
+These bounds are illustrative. Missing observations are excluded;
+missing forcing is rejected. Inspect convergence and validate on
+independent periods. Debug logs for rejected parameter trials use
+[`logger::log_debug()`](https://rdrr.io/pkg/logger/man/log_level.html);
+ordinary simulations produce no operational console messages. A calling
+script can configure logger thresholds/appenders. Runtime code has no
+tidyverse dependency.
+
+[`correct_state()`](https://jonpayneea.github.io/PDMS7/reference/correct_state.md)
+implements proportional, super-proportional, and non-proportional
+endpoint state correction, with explicit external correction volume. It
+requires `td=0`.
+[`fit_error_updater()`](https://jonpayneea.github.io/PDMS7/reference/fit_error_updater.md)
+and
+[`update_forecast()`](https://jonpayneea.github.io/PDMS7/reference/update_forecast.md)
+implement additive or logarithmic ARMA correction. Use training history
+available at the forecast origin, never future observations. AR
+coefficients use R’s sign convention (`ar=-phi` in the paper).
+
+## Fast, fair calibration
+
+`calibrate_pdm(..., starts = 20L, seed = 42)` runs L-BFGS-B from several
+starting points and returns the best, with a per-start table in
+`start_results`. Every PDM model, and the PACK snowpack, runs on a
+compiled engine hundreds of times faster than the R loop, with output
+that agrees to rounding. The engine is plain C with an interface that
+other languages can call; see `tools/core/README.md`. The Smith
+groundwater solver is inaccurate above a 1-hour step and now warns. See
+the [performance
+guide](https://jonpayneea.github.io/PDMS7/docs/performance.md) for how
+these work, parallel runs across basins, and budgeting a large
+calibration.
+
+## Snow and multi-objective calibration
+
+[`sim_pack()`](https://jonpayneea.github.io/PDMS7/reference/sim_pack.md)
+implements PACK’s dry/wet stores, two drainage outlets, temperature
+thresholds and areal depletion.
+[`sim_snow_pdm()`](https://jonpayneea.github.io/PDMS7/reference/sim_snow_pdm.md)
+couples its effective rainfall to PDM and returns both restart states.
+Defaults transcribe the supplied image’s parameter file, with **hourly
+rate units assumed**; the report’s daily typical set is separately
+available. See the [snow
+guide](https://jonpayneea.github.io/PDMS7/docs/snow-model.md) for
+equations, parameter mapping, the unit uncertainty and numerical
+interpretations.
+
+[`calibrate_pdm_multi()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_pdm_multi.md)
+can vary snow and PDM parameters jointly, returning an approximate
+Pareto front and a weighted compromise. Metrics include NSE/KGE loss,
+RMSE, log-RMSE, volume bias and peak-magnitude error. Explicit scales
+and weights control trade-offs. See the [calibration
+guide](https://jonpayneea.github.io/PDMS7/docs/multi-objective.md).
+
+River-network routing and additional state assimilation are deferred in
+the [roadmap](https://jonpayneea.github.io/PDMS7/docs/roadmap.md).
+Existing updating APIs remain available.
+
+## Limitations that matter in pseudo-operations
+
+- Maintainer name/email and Steward/peer approval have not been
+  supplied.
+- Presets need catchment calibration, held-out validation and
+  forcing-quality checks.
+- This remains an independent implementation, not proprietary UKCEH PDM
+  software.
+- Demand recharge follows the paper’s interval-depth formula and can
+  depend strongly on timestep. Check timestep sensitivity.
+- Exponential routing uses a signed log-storage coordinate; it is not a
+  finite nonnegative tank. Groundwater abstractions/well-level
+  extensions are not included.
+- Fractional `td` uses a conservative outlet-delay convention. Delayed
+  observation state smoothing is not implemented.
+- Evaporation is capped before recharge when available water is
+  insufficient. Requested and actual losses are both reported.
+
+See [source
+notes](https://jonpayneea.github.io/PDMS7/docs/source-notes.md) for
+equations, apparent Appendix A corrections, numerical methods and exact
+scope.
+
+## Development and verification
+
+From the project root after restoring dependencies:
+
+``` r
+roxygen2::roxygenise()
+testthat::test_local()
+cov <- covr::package_coverage()
+stopifnot(covr::percent_coverage(cov) >= 70)
+pkgload::load_all()
+stopifnot(length(lintr::lint_package()) == 0)
+renv::status()
+rcmdcheck::rcmdcheck(args = c("--no-manual"), error_on = "warning")
+```
+
+The shared Flode CI workflow is pinned to the style repository commit
+recorded in [the
+review](https://jonpayneea.github.io/PDMS7/docs/tier3-review.md), now
+with `tier: 1`, in `full-checks.yaml`. CI configuration is provided;
+remote CI has not been run in a hosted repository. The review
+distinguishes completed local checks from outstanding human governance
+requirements.
+
+# Package index
+
+## Building a model
+
+Construct a PDM from components, presets or a configuration file.
+
+- [`pdm_model()`](https://jonpayneea.github.io/PDMS7/reference/pdm_model.md)
+  : Pdm model
+- [`pdm_presets()`](https://jonpayneea.github.io/PDMS7/reference/pdm_presets.md)
+  : Pdm presets
+- [`pdm_from_config()`](https://jonpayneea.github.io/PDMS7/reference/pdm_from_config.md)
+  : Pdm from config
+- [`read_pdm_config()`](https://jonpayneea.github.io/PDMS7/reference/read_pdm_config.md)
+  : Read pdm config
+- [`write_pdm_config()`](https://jonpayneea.github.io/PDMS7/reference/write_pdm_config.md)
+  : Write a PDM configuration to a YAML file
+- [`read_pdm_inp()`](https://jonpayneea.github.io/PDMS7/reference/read_pdm_inp.md)
+  [`write_pdm_inp()`](https://jonpayneea.github.io/PDMS7/reference/read_pdm_inp.md)
+  : Read and write PDM for PCs input files
+- [`load_pdm_model()`](https://jonpayneea.github.io/PDMS7/reference/load_pdm_model.md)
+  : Load pdm model
+- [`parameter_catalog()`](https://jonpayneea.github.io/PDMS7/reference/parameter_catalog.md)
+  : Parameter catalog
+- [`FlodePdmModel()`](https://jonpayneea.github.io/PDMS7/reference/FlodePdmModel.md)
+  : Create FlodePdmModel
+- [`PDMModel()`](https://jonpayneea.github.io/PDMS7/reference/PDMModel.md)
+  : Compatibility alias for FlodePdmModel
+
+## Soil moisture capacity distributions
+
+The probability-distributed store that gives the model its name.
+
+- [`FlodeCapacityDistribution()`](https://jonpayneea.github.io/PDMS7/reference/FlodeCapacityDistribution.md)
+  : Create FlodeCapacityDistribution
+- [`CapacityDistribution()`](https://jonpayneea.github.io/PDMS7/reference/CapacityDistribution.md)
+  : Compatibility alias for FlodeCapacityDistribution
+- [`FlodeParetoCapacity()`](https://jonpayneea.github.io/PDMS7/reference/FlodeParetoCapacity.md)
+  : Create FlodeParetoCapacity
+- [`ParetoCapacity()`](https://jonpayneea.github.io/PDMS7/reference/ParetoCapacity.md)
+  : Compatibility alias for FlodeParetoCapacity
+- [`FlodeRectangularCapacity()`](https://jonpayneea.github.io/PDMS7/reference/FlodeRectangularCapacity.md)
+  : Create FlodeRectangularCapacity
+- [`RectangularCapacity()`](https://jonpayneea.github.io/PDMS7/reference/RectangularCapacity.md)
+  : Compatibility alias for FlodeRectangularCapacity
+- [`FlodeExponentialCapacity()`](https://jonpayneea.github.io/PDMS7/reference/FlodeExponentialCapacity.md)
+  : Create FlodeExponentialCapacity
+- [`ExponentialCapacity()`](https://jonpayneea.github.io/PDMS7/reference/ExponentialCapacity.md)
+  : Compatibility alias for FlodeExponentialCapacity
+- [`FlodeTriangularCapacity()`](https://jonpayneea.github.io/PDMS7/reference/FlodeTriangularCapacity.md)
+  : Create FlodeTriangularCapacity
+- [`TriangularCapacity()`](https://jonpayneea.github.io/PDMS7/reference/TriangularCapacity.md)
+  : Compatibility alias for FlodeTriangularCapacity
+- [`FlodeLognormalCapacity()`](https://jonpayneea.github.io/PDMS7/reference/FlodeLognormalCapacity.md)
+  : Create FlodeLognormalCapacity
+- [`LognormalCapacity()`](https://jonpayneea.github.io/PDMS7/reference/LognormalCapacity.md)
+  : Compatibility alias for FlodeLognormalCapacity
+- [`capacity_cdf()`](https://jonpayneea.github.io/PDMS7/reference/capacity_cdf.md)
+  : Capacity cdf
+- [`capacity_pdf()`](https://jonpayneea.github.io/PDMS7/reference/capacity_pdf.md)
+  : Capacity pdf
+- [`capacity_mean()`](https://jonpayneea.github.io/PDMS7/reference/capacity_mean.md)
+  : Capacity mean
+- [`capacity_from_storage()`](https://jonpayneea.github.io/PDMS7/reference/capacity_from_storage.md)
+  : Capacity from storage
+- [`storage_from_capacity()`](https://jonpayneea.github.io/PDMS7/reference/storage_from_capacity.md)
+  : Storage from capacity
+
+## Recharge
+
+Drainage from the soil store to groundwater.
+
+- [`FlodeRecharge()`](https://jonpayneea.github.io/PDMS7/reference/FlodeRecharge.md)
+  : Create FlodeRecharge
+- [`Recharge()`](https://jonpayneea.github.io/PDMS7/reference/Recharge.md)
+  : Compatibility alias for FlodeRecharge
+- [`FlodeStandardRecharge()`](https://jonpayneea.github.io/PDMS7/reference/FlodeStandardRecharge.md)
+  : Create FlodeStandardRecharge
+- [`StandardRecharge()`](https://jonpayneea.github.io/PDMS7/reference/StandardRecharge.md)
+  : Compatibility alias for FlodeStandardRecharge
+- [`FlodeSplitRecharge()`](https://jonpayneea.github.io/PDMS7/reference/FlodeSplitRecharge.md)
+  : Create FlodeSplitRecharge
+- [`SplitRecharge()`](https://jonpayneea.github.io/PDMS7/reference/SplitRecharge.md)
+  : Compatibility alias for FlodeSplitRecharge
+- [`FlodeDemandRecharge()`](https://jonpayneea.github.io/PDMS7/reference/FlodeDemandRecharge.md)
+  : Create FlodeDemandRecharge
+- [`DemandRecharge()`](https://jonpayneea.github.io/PDMS7/reference/DemandRecharge.md)
+  : Compatibility alias for FlodeDemandRecharge
+- [`recharge_depth()`](https://jonpayneea.github.io/PDMS7/reference/recharge_depth.md)
+  : Recharge depth
+
+## Routing
+
+Surface and groundwater stores.
+
+- [`FlodeRouting()`](https://jonpayneea.github.io/PDMS7/reference/FlodeRouting.md)
+  : Create FlodeRouting
+- [`Routing()`](https://jonpayneea.github.io/PDMS7/reference/Routing.md)
+  : Compatibility alias for FlodeRouting
+- [`FlodeCascadeRouting()`](https://jonpayneea.github.io/PDMS7/reference/FlodeCascadeRouting.md)
+  : Create FlodeCascadeRouting
+- [`CascadeRouting()`](https://jonpayneea.github.io/PDMS7/reference/CascadeRouting.md)
+  : Compatibility alias for FlodeCascadeRouting
+- [`FlodePowerRouting()`](https://jonpayneea.github.io/PDMS7/reference/FlodePowerRouting.md)
+  : Create FlodePowerRouting
+- [`PowerRouting()`](https://jonpayneea.github.io/PDMS7/reference/PowerRouting.md)
+  : Compatibility alias for FlodePowerRouting
+- [`FlodeExponentialRouting()`](https://jonpayneea.github.io/PDMS7/reference/FlodeExponentialRouting.md)
+  : Create FlodeExponentialRouting
+- [`ExponentialRouting()`](https://jonpayneea.github.io/PDMS7/reference/ExponentialRouting.md)
+  : Compatibility alias for FlodeExponentialRouting
+- [`linear_routing()`](https://jonpayneea.github.io/PDMS7/reference/linear_routing.md)
+  : Linear routing
+- [`quadratic_routing()`](https://jonpayneea.github.io/PDMS7/reference/quadratic_routing.md)
+  : Quadratic routing
+- [`cubic_routing()`](https://jonpayneea.github.io/PDMS7/reference/cubic_routing.md)
+  : Cubic routing
+- [`power_routing()`](https://jonpayneea.github.io/PDMS7/reference/power_routing.md)
+  : Power routing
+- [`groundwater_extension()`](https://jonpayneea.github.io/PDMS7/reference/groundwater_extension.md)
+  [`FlodeExtendedGroundwater()`](https://jonpayneea.github.io/PDMS7/reference/groundwater_extension.md)
+  : The PDM groundwater extension
+- [`fit_well_level()`](https://jonpayneea.github.io/PDMS7/reference/fit_well_level.md)
+  [`plot(`*`<pdm_well_fit>`*`)`](https://jonpayneea.github.io/PDMS7/reference/fit_well_level.md)
+  : Fit the well level to an observed well
+- [`two_zone_config()`](https://jonpayneea.github.io/PDMS7/reference/two_zone_config.md)
+  [`FlodeMultiZoneModel()`](https://jonpayneea.github.io/PDMS7/reference/two_zone_config.md)
+  [`FlodeMultiZoneState()`](https://jonpayneea.github.io/PDMS7/reference/two_zone_config.md)
+  : Multi-zone PDM
+- [`routing_flow()`](https://jonpayneea.github.io/PDMS7/reference/routing_flow.md)
+  : Routing flow
+- [`storage_for_flow()`](https://jonpayneea.github.io/PDMS7/reference/storage_for_flow.md)
+  : Storage for flow
+- [`transfer_coefficients()`](https://jonpayneea.github.io/PDMS7/reference/transfer_coefficients.md)
+  : Transfer coefficients
+
+## Running the model
+
+States, starts and simulation.
+
+- [`FlodePdmState()`](https://jonpayneea.github.io/PDMS7/reference/FlodePdmState.md)
+  : Create FlodePdmState
+- [`PDMState()`](https://jonpayneea.github.io/PDMS7/reference/PDMState.md)
+  : Compatibility alias for FlodePdmState
+- [`initial_state()`](https://jonpayneea.github.io/PDMS7/reference/initial_state.md)
+  : Initial state
+- [`initial_state_from_flow()`](https://jonpayneea.github.io/PDMS7/reference/initial_state_from_flow.md)
+  : Initial state in equilibrium with an observed flow
+- [`spin_up()`](https://jonpayneea.github.io/PDMS7/reference/spin_up.md)
+  : Spin up
+- [`run_pdm()`](https://jonpayneea.github.io/PDMS7/reference/run_pdm.md)
+  : Run a forcing sequence
+- [`sim_pdm()`](https://jonpayneea.github.io/PDMS7/reference/sim_pdm.md)
+  : Sim pdm
+- [`pdm_step()`](https://jonpayneea.github.io/PDMS7/reference/pdm_step.md)
+  : Pdm step
+- [`soil_step()`](https://jonpayneea.github.io/PDMS7/reference/soil_step.md)
+  : Soil step
+- [`route_step()`](https://jonpayneea.github.io/PDMS7/reference/route_step.md)
+  : Route step
+
+## Snowpack
+
+The PACK snow model, alone or feeding the PDM.
+
+- [`FlodePackModel()`](https://jonpayneea.github.io/PDMS7/reference/FlodePackModel.md)
+  : PACK snow model
+- [`FlodePackState()`](https://jonpayneea.github.io/PDMS7/reference/FlodePackState.md)
+  : PACK state including fresh-snow cover memory
+- [`pack_presets()`](https://jonpayneea.github.io/PDMS7/reference/pack_presets.md)
+  : PACK parameter presets
+- [`pack_from_config()`](https://jonpayneea.github.io/PDMS7/reference/pack_from_config.md)
+  : Build PACK from a configuration
+- [`pack_step()`](https://jonpayneea.github.io/PDMS7/reference/pack_step.md)
+  : Advance a PACK snow state
+- [`sim_pack()`](https://jonpayneea.github.io/PDMS7/reference/sim_pack.md)
+  : Simulate PACK snow
+- [`sim_snow_pdm()`](https://jonpayneea.github.io/PDMS7/reference/sim_snow_pdm.md)
+  : Simulate coupled PACK and PDM
+
+## Synthetic rivers
+
+Stochastic rain and known-answer catchments, for demonstrations and
+method tests.
+
+- [`synthetic_catchment()`](https://jonpayneea.github.io/PDMS7/reference/synthetic_catchment.md)
+  : Synthetic catchment
+- [`synthetic_basins()`](https://jonpayneea.github.io/PDMS7/reference/synthetic_basins.md)
+  : A large sample of synthetic catchments
+- [`synthetic_rain()`](https://jonpayneea.github.io/PDMS7/reference/synthetic_rain.md)
+  : Synthetic rainfall
+- [`fit_rain()`](https://jonpayneea.github.io/PDMS7/reference/fit_rain.md)
+  : Fit a rainfall generator to a record
+- [`rain_parameters()`](https://jonpayneea.github.io/PDMS7/reference/rain_parameters.md)
+  : Rainfall generator parameters
+- [`rain_statistics()`](https://jonpayneea.github.io/PDMS7/reference/rain_statistics.md)
+  : Rainfall statistics
+
+## Preparing data
+
+Read hydrometric exports, align them, convert units, fill gaps and check
+the result; each step is noted and recorded in the calibration log.
+
+- [`read_hydro_series()`](https://jonpayneea.github.io/PDMS7/reference/read_hydro_series.md)
+  : Read a hydrometric series from a CSV file
+- [`align_series()`](https://jonpayneea.github.io/PDMS7/reference/align_series.md)
+  : Put several series on one regular time step
+- [`convert_units()`](https://jonpayneea.github.io/PDMS7/reference/convert_units.md)
+  : Convert rain, evaporation or flow to the units pdmS7 uses
+- [`fill_gaps()`](https://jonpayneea.github.io/PDMS7/reference/fill_gaps.md)
+  : Fill gaps in rain or evaporation
+- [`zero_negatives()`](https://jonpayneea.github.io/PDMS7/reference/zero_negatives.md)
+  : Set negative values to zero
+- [`check_inputs()`](https://jonpayneea.github.io/PDMS7/reference/check_inputs.md)
+  : Check inputs before registering them
+- [`water_balance()`](https://jonpayneea.github.io/PDMS7/reference/water_balance.md)
+  [`plot(`*`<pdm_water_balance>`*`)`](https://jonpayneea.github.io/PDMS7/reference/water_balance.md)
+  [`autoplot(`*`<pdm_water_balance>`*`)`](https://jonpayneea.github.io/PDMS7/reference/water_balance.md)
+  : Check the water balance before calibrating
+- [`preparation_notes()`](https://jonpayneea.github.io/PDMS7/reference/preparation_notes.md)
+  : What was done to a series before registration
+
+## Calibration
+
+- [`calibrate_project()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_project.md)
+  : Calibrate a catchment from start to finish in one call
+- [`candidate_model()`](https://jonpayneea.github.io/PDMS7/reference/candidate_model.md)
+  : The model of a project's candidate
+- [`event_run()`](https://jonpayneea.github.io/PDMS7/reference/event_run.md)
+  [`plot(`*`<pdm_event_run>`*`)`](https://jonpayneea.github.io/PDMS7/reference/event_run.md)
+  : Run a project's model over a separate event
+- [`calibrate_pdm()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_pdm.md)
+  : Calibrate pdm
+- [`calibrate_staged()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_staged.md)
+  [`log_staged_calibration()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_staged.md)
+  : Staged calibration
+- [`pdm_stages()`](https://jonpayneea.github.io/PDMS7/reference/pdm_stages.md)
+  : Calibration stages
+- [`calibration_checks()`](https://jonpayneea.github.io/PDMS7/reference/calibration_checks.md)
+  : Acceptance checks of a calibration
+- [`calibrate_pdm_multi()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_pdm_multi.md)
+  : Calibrate PDM or coupled snow-PDM against multiple objectives
+- [`pareto_choose()`](https://jonpayneea.github.io/PDMS7/reference/pareto_choose.md)
+  : Choose a configuration from a Pareto front
+- [`pareto_validate()`](https://jonpayneea.github.io/PDMS7/reference/pareto_validate.md)
+  : Score a Pareto front on another period
+- [`pareto_band()`](https://jonpayneea.github.io/PDMS7/reference/pareto_band.md)
+  : The range of flows across a Pareto front
+- [`plot(`*`<pdm_pareto>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_pareto.md)
+  [`autoplot(`*`<pdm_pareto>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_pareto.md)
+  : Plot a Pareto front
+- [`pdm_objectives()`](https://jonpayneea.github.io/PDMS7/reference/pdm_objectives.md)
+  : Evaluate hydrological calibration losses
+- [`boxcox_flow()`](https://jonpayneea.github.io/PDMS7/reference/boxcox_flow.md)
+  : Box-Cox transformed flow
+- [`flow_weights()`](https://jonpayneea.github.io/PDMS7/reference/flow_weights.md)
+  : Weights for flows by how well they are measured
+- [`pdm_sensitivity()`](https://jonpayneea.github.io/PDMS7/reference/pdm_sensitivity.md)
+  [`plot(`*`<pdm_sensitivity>`*`)`](https://jonpayneea.github.io/PDMS7/reference/pdm_sensitivity.md)
+  [`autoplot(`*`<pdm_sensitivity>`*`)`](https://jonpayneea.github.io/PDMS7/reference/pdm_sensitivity.md)
+  : Global sensitivity of the scores to the parameters
+- [`compare_forecasts()`](https://jonpayneea.github.io/PDMS7/reference/compare_forecasts.md)
+  [`plot(`*`<pdm_forecast_comparison>`*`)`](https://jonpayneea.github.io/PDMS7/reference/compare_forecasts.md)
+  [`autoplot(`*`<pdm_forecast_comparison>`*`)`](https://jonpayneea.github.io/PDMS7/reference/compare_forecasts.md)
+  : Compare candidate models as forecasters
+- [`split_sample_test()`](https://jonpayneea.github.io/PDMS7/reference/split_sample_test.md)
+  [`parameter_drift()`](https://jonpayneea.github.io/PDMS7/reference/split_sample_test.md)
+  [`plot(`*`<pdm_parameter_drift>`*`)`](https://jonpayneea.github.io/PDMS7/reference/split_sample_test.md)
+  [`autoplot(`*`<pdm_parameter_drift>`*`)`](https://jonpayneea.github.io/PDMS7/reference/split_sample_test.md)
+  : Stress tests of a calibration
+- [`calibrate_bayes()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_bayes.md)
+  : Bayesian calibration
+- [`prior_uniform()`](https://jonpayneea.github.io/PDMS7/reference/prior_uniform.md)
+  [`prior_normal()`](https://jonpayneea.github.io/PDMS7/reference/prior_uniform.md)
+  [`prior_lognormal()`](https://jonpayneea.github.io/PDMS7/reference/prior_uniform.md)
+  : A prior for a parameter
+- [`priors_from_table()`](https://jonpayneea.github.io/PDMS7/reference/priors_from_table.md)
+  : Priors from a table of predicted parameters
+- [`posterior_band()`](https://jonpayneea.github.io/PDMS7/reference/posterior_band.md)
+  : A predictive band from the posterior
+- [`ensemble_scores()`](https://jonpayneea.github.io/PDMS7/reference/ensemble_scores.md)
+  [`plot(`*`<pdm_ensemble_scores>`*`)`](https://jonpayneea.github.io/PDMS7/reference/ensemble_scores.md)
+  [`autoplot(`*`<pdm_ensemble_scores>`*`)`](https://jonpayneea.github.io/PDMS7/reference/ensemble_scores.md)
+  : Scores of ensemble forecasts by lead time
+- [`crps_ensemble()`](https://jonpayneea.github.io/PDMS7/reference/crps_ensemble.md)
+  : Continuous ranked probability score of an ensemble
+- [`brier_score()`](https://jonpayneea.github.io/PDMS7/reference/brier_score.md)
+  : Brier score and its decomposition
+- [`pdm_scorecard()`](https://jonpayneea.github.io/PDMS7/reference/pdm_scorecard.md)
+  : Score a simulation against observed flow
+- [`pdm_threshold_scores()`](https://jonpayneea.github.io/PDMS7/reference/pdm_threshold_scores.md)
+  : Score threshold crossings
+- [`flow_markers()`](https://jonpayneea.github.io/PDMS7/reference/flow_markers.md)
+  : Flow thresholds from the record: QMED and flow duration markers
+- [`pareto_front()`](https://jonpayneea.github.io/PDMS7/reference/pareto_front.md)
+  : Identify nondominated loss vectors
+
+## Batch calibration
+
+The same logged protocol for many basins, resumable after any
+interruption.
+
+- [`calibrate_batch()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_batch.md)
+  [`batch_status()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_batch.md)
+  [`batch_results()`](https://jonpayneea.github.io/PDMS7/reference/calibrate_batch.md)
+  : Calibrate many basins in one batch
+
+## Comparing structures
+
+Calibrate several model structures alike and rank them on held-out data.
+
+- [`compare_structures()`](https://jonpayneea.github.io/PDMS7/reference/compare_structures.md)
+  [`structure_comparison()`](https://jonpayneea.github.io/PDMS7/reference/compare_structures.md)
+  : Compare model structures
+- [`compare_calibrations()`](https://jonpayneea.github.io/PDMS7/reference/compare_calibrations.md)
+  [`plot(`*`<pdm_comparison>`*`)`](https://jonpayneea.github.io/PDMS7/reference/compare_calibrations.md)
+  : Compare calibrated models on the same data
+- [`recommend_structure()`](https://jonpayneea.github.io/PDMS7/reference/recommend_structure.md)
+  : Recommend a model structure
+- [`structure_set()`](https://jonpayneea.github.io/PDMS7/reference/structure_set.md)
+  : Model structures to compare
+- [`calibration_bounds()`](https://jonpayneea.github.io/PDMS7/reference/calibration_bounds.md)
+  : Calibration bounds for a model structure
+
+## Calibration log
+
+An append-only, tamper-evident record of manual and automatic
+calibration.
+
+- [`log_pareto_calibration()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`start_calibration_project()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`register_data()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`select_structure()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`preview_trial()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`log_trial()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`log_auto_calibration()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`log_note()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`propose_candidate()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`validate_candidate()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`test_candidate()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`sign_off_project()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  [`reopen_project()`](https://jonpayneea.github.io/PDMS7/reference/calibration_log.md)
+  : Calibration log
+- [`wettest_years()`](https://jonpayneea.github.io/PDMS7/reference/wettest_years.md)
+  : Wettest water years
+- [`read_project()`](https://jonpayneea.github.io/PDMS7/reference/read_project.md)
+  [`project_trials()`](https://jonpayneea.github.io/PDMS7/reference/read_project.md)
+  [`read_entry()`](https://jonpayneea.github.io/PDMS7/reference/read_project.md)
+  [`read_projects()`](https://jonpayneea.github.io/PDMS7/reference/read_project.md)
+  : Read a calibration project
+- [`verify_project()`](https://jonpayneea.github.io/PDMS7/reference/verify_project.md)
+  : Verify a calibration project
+- [`build_report()`](https://jonpayneea.github.io/PDMS7/reference/build_report.md)
+  : Build the calibration report
+- [`calibration_app()`](https://jonpayneea.github.io/PDMS7/reference/calibration_app.md)
+  : Calibration app
+- [`event_workbench()`](https://jonpayneea.github.io/PDMS7/reference/event_workbench.md)
+  [`workbench_try()`](https://jonpayneea.github.io/PDMS7/reference/event_workbench.md)
+  [`plot_workbench()`](https://jonpayneea.github.io/PDMS7/reference/event_workbench.md)
+  [`plot(`*`<pdm_workbench>`*`)`](https://jonpayneea.github.io/PDMS7/reference/event_workbench.md)
+  [`autoplot(`*`<pdm_workbench>`*`)`](https://jonpayneea.github.io/PDMS7/reference/event_workbench.md)
+  : Events workbench
+
+## Run log
+
+An opt-in record of every model run, checked against signed-off
+calibrations.
+
+- [`read_run_log()`](https://jonpayneea.github.io/PDMS7/reference/read_run_log.md)
+  : Read the run log
+- [`approved_configurations()`](https://jonpayneea.github.io/PDMS7/reference/approved_configurations.md)
+  : List the configurations approved in a register
+- [`pdm_fingerprint()`](https://jonpayneea.github.io/PDMS7/reference/pdm_fingerprint.md)
+  : Fingerprint a model configuration
+
+## Events
+
+Rainfall-runoff events and response time from the records alone, and
+model scores event by event.
+
+- [`find_events()`](https://jonpayneea.github.io/PDMS7/reference/find_events.md)
+  : Rainfall-runoff events from rain and flow records
+- [`response_time_dmca()`](https://jonpayneea.github.io/PDMS7/reference/response_time_dmca.md)
+  : Catchment response time from rain and flow records
+- [`event_scores()`](https://jonpayneea.github.io/PDMS7/reference/event_scores.md)
+  : Model scores event by event
+- [`batch_events()`](https://jonpayneea.github.io/PDMS7/reference/batch_events.md)
+  : Events and event scores across a batch
+- [`screen_events()`](https://jonpayneea.github.io/PDMS7/reference/screen_events.md)
+  : Screen events before scoring a model on them
+- [`gauge_response()`](https://jonpayneea.github.io/PDMS7/reference/gauge_response.md)
+  : Which rain gauge the river answers to
+- [`event_states()`](https://jonpayneea.github.io/PDMS7/reference/event_states.md)
+  [`run_events()`](https://jonpayneea.github.io/PDMS7/reference/event_states.md)
+  : Rerun events on their own, from saved states
+
+## Catchment rainfall
+
+Catchment-average rain from gauges and radar, by Thiessen polygons,
+multiquadric interpolation or conditional merging.
+
+- [`merge_rainfall()`](https://jonpayneea.github.io/PDMS7/reference/merge_rainfall.md)
+  [`rainfall_cross_validation()`](https://jonpayneea.github.io/PDMS7/reference/merge_rainfall.md)
+  [`catchment_mask()`](https://jonpayneea.github.io/PDMS7/reference/merge_rainfall.md)
+  : Catchment rainfall from gauges and radar
+- [`rainfall_field()`](https://jonpayneea.github.io/PDMS7/reference/rainfall_field.md)
+  : One step's rainfall field on a grid
+- [`h19_radar()`](https://jonpayneea.github.io/PDMS7/reference/h19_radar.md)
+  : Gridded H19 radar for merging with gauges
+
+## Standard visuals
+
+The house style (Okabe-Ito colours with fixed meanings), figure sizes
+for screens, reports, slides and journals, and the standard run plots in
+base R and ggplot2.
+
+- [`pdm_colours()`](https://jonpayneea.github.io/PDMS7/reference/pdm_colours.md)
+  [`pdm_palette()`](https://jonpayneea.github.io/PDMS7/reference/pdm_colours.md)
+  : The pdmS7 colours
+- [`theme_pdm()`](https://jonpayneea.github.io/PDMS7/reference/theme_pdm.md)
+  : The pdmS7 ggplot2 theme
+- [`pdm_save()`](https://jonpayneea.github.io/PDMS7/reference/pdm_save.md)
+  : Save a pdmS7 figure at a standard size
+- [`pdm_series()`](https://jonpayneea.github.io/PDMS7/reference/pdm_series.md)
+  [`project_series()`](https://jonpayneea.github.io/PDMS7/reference/pdm_series.md)
+  [`plot(`*`<pdm_series>`*`)`](https://jonpayneea.github.io/PDMS7/reference/pdm_series.md)
+  [`autoplot(`*`<pdm_series>`*`)`](https://jonpayneea.github.io/PDMS7/reference/pdm_series.md)
+  : Series for the standard run plots
+- [`calibration_path()`](https://jonpayneea.github.io/PDMS7/reference/calibration_path.md)
+  [`plot(`*`<pdm_calibration_path>`*`)`](https://jonpayneea.github.io/PDMS7/reference/calibration_path.md)
+  [`autoplot(`*`<pdm_calibration_path>`*`)`](https://jonpayneea.github.io/PDMS7/reference/calibration_path.md)
+  : The path of a calibration through its stages
+- [`plot(`*`<pdm_calibration_checks>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_calibration_checks.md)
+  [`autoplot(`*`<pdm_calibration_checks>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_calibration_checks.md)
+  : Plot the acceptance checks of a calibration
+- [`plot(`*`<pdm_events>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_events.md)
+  [`autoplot(`*`<pdm_events>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot.pdm_events.md)
+  : Plot a table of events
+
+## Recession analysis
+
+How fast flow falls against how high it is, and the groundwater store it
+points to.
+
+- [`recession_analysis()`](https://jonpayneea.github.io/PDMS7/reference/recession_analysis.md)
+  : Recession analysis: which groundwater store does the flow record
+  point to?
+- [`plot_recession()`](https://jonpayneea.github.io/PDMS7/reference/plot_recession.md)
+  [`plot(`*`<pdm_recession>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot_recession.md)
+  [`autoplot(`*`<pdm_recession>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot_recession.md)
+  : Plot a recession analysis
+
+## Hindcasts and lead-time scores
+
+Rerun past forecasts from many origins and score each lead time against
+persistence.
+
+- [`pdm_hindcast()`](https://jonpayneea.github.io/PDMS7/reference/pdm_hindcast.md)
+  : Hindcast forecasts from many origins
+- [`hindcast_scores()`](https://jonpayneea.github.io/PDMS7/reference/hindcast_scores.md)
+  : Score a hindcast by lead time
+- [`plot_hindcast()`](https://jonpayneea.github.io/PDMS7/reference/plot_hindcast.md)
+  [`plot(`*`<pdm_hindcast_scores>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot_hindcast.md)
+  [`autoplot(`*`<pdm_hindcast_scores>`*`)`](https://jonpayneea.github.io/PDMS7/reference/plot_hindcast.md)
+  : Plot hindcast scores against lead time
+- [`pdm_response_time()`](https://jonpayneea.github.io/PDMS7/reference/pdm_response_time.md)
+  : Response time of a calibrated model
+- [`ar_from_response_time()`](https://jonpayneea.github.io/PDMS7/reference/ar_from_response_time.md)
+  [`ar_ea_default()`](https://jonpayneea.github.io/PDMS7/reference/ar_from_response_time.md)
+  : AR coefficients for forecast updating
+
+## Forecast updating
+
+State correction and ARMA error prediction (Moore 2007, Eq. 28-42).
+
+- [`FlodeStateUpdater()`](https://jonpayneea.github.io/PDMS7/reference/FlodeStateUpdater.md)
+  : Create FlodeStateUpdater
+- [`StateUpdater()`](https://jonpayneea.github.io/PDMS7/reference/StateUpdater.md)
+  : Compatibility alias for FlodeStateUpdater
+- [`state_updater()`](https://jonpayneea.github.io/PDMS7/reference/state_updater.md)
+  : State updater
+- [`correct_state()`](https://jonpayneea.github.io/PDMS7/reference/correct_state.md)
+  : Correct state
+- [`FlodeErrorUpdater()`](https://jonpayneea.github.io/PDMS7/reference/FlodeErrorUpdater.md)
+  : Create FlodeErrorUpdater
+- [`ErrorUpdater()`](https://jonpayneea.github.io/PDMS7/reference/ErrorUpdater.md)
+  : Compatibility alias for FlodeErrorUpdater
+- [`error_updater()`](https://jonpayneea.github.io/PDMS7/reference/error_updater.md)
+  : Error updater
+- [`fit_error_updater()`](https://jonpayneea.github.io/PDMS7/reference/fit_error_updater.md)
+  : Fit error updater
+- [`update_forecast()`](https://jonpayneea.github.io/PDMS7/reference/update_forecast.md)
+  : Update forecast
+
+# Articles
+
+### Getting started
+
+- [Where to
+  start](https://jonpayneea.github.io/PDMS7/articles/reading-paths.md):
+- [Preparing your
+  data](https://jonpayneea.github.io/PDMS7/articles/data-preparation.md):
+- [Your first model
+  run](https://jonpayneea.github.io/PDMS7/articles/example-workflow.md):
+- [Synthetic rivers: try everything on a known
+  answer](https://jonpayneea.github.io/PDMS7/articles/synthetic-rivers.md):
+
+### How the model works
+
+- [How the PDM
+  works](https://jonpayneea.github.io/PDMS7/articles/pdm-explained.md):
+- [How the snow model
+  works](https://jonpayneea.github.io/PDMS7/articles/snowpack-explained.md):
+- [Model
+  equations](https://jonpayneea.github.io/PDMS7/articles/model-equations.md):
+
+### Model options
+
+- [Choosing model
+  components](https://jonpayneea.github.io/PDMS7/articles/model-options.md):
+- [Reading the response: what each model option does to the
+  flow](https://jonpayneea.github.io/PDMS7/articles/reading-responses.md):
+- [Using the groundwater extension: abstraction, losses and
+  wells](https://jonpayneea.github.io/PDMS7/articles/groundwater-extension.md):
+- [The two-zone PDM: a fast zone for flashy
+  catchments](https://jonpayneea.github.io/PDMS7/articles/two-zone-pdm.md):
+- [Starting a run: cold, warm and
+  hot](https://jonpayneea.github.io/PDMS7/articles/starting-states.md):
+
+### Calibration
+
+- [Calibrating a catchment from start to
+  finish](https://jonpayneea.github.io/PDMS7/articles/calibration-journey.md):
+- [How automatic calibration
+  works](https://jonpayneea.github.io/PDMS7/articles/auto-calibration.md):
+- [How the model structure is
+  chosen](https://jonpayneea.github.io/PDMS7/articles/choosing-structure.md):
+- [Getting the floods
+  right](https://jonpayneea.github.io/PDMS7/articles/floods.md):
+- [Trade-offs: calibrating to several objectives at
+  once](https://jonpayneea.github.io/PDMS7/articles/trade-offs.md):
+- [Tailoring calibration to the largest events in the
+  app](https://jonpayneea.github.io/PDMS7/articles/app-events.md):
+- [Checking the data and the
+  events](https://jonpayneea.github.io/PDMS7/articles/checks.md):
+- [Catchment rainfall from gauges and
+  radar](https://jonpayneea.github.io/PDMS7/articles/rainfall.md):
+- [Scoring a simulation: from NSE to POD, FAR and
+  CSI](https://jonpayneea.github.io/PDMS7/articles/scoring.md):
+- [Comparing calibrations and PDM for PCs
+  files](https://jonpayneea.github.io/PDMS7/articles/comparing-calibrations.md):
+- [Larger floods: extrapolation and the
+  rating](https://jonpayneea.github.io/PDMS7/articles/extrapolation.md):
+- [Calibrating many
+  catchments](https://jonpayneea.github.io/PDMS7/articles/many-catchments.md):
+- [Many catchments: what automatic calibration recovers, and what limits
+  it](https://jonpayneea.github.io/PDMS7/articles/large-sample.md):
+
+### Robustness and uncertainty
+
+- [Robust calibration: an
+  overview](https://jonpayneea.github.io/PDMS7/articles/robust-calibration.md):
+- [Counting every error fairly: the Box-Cox
+  objective](https://jonpayneea.github.io/PDMS7/articles/fair-errors.md):
+- [Which parameters can the record determine? Global
+  sensitivity](https://jonpayneea.github.io/PDMS7/articles/global-sensitivity.md):
+- [Choosing a model as a
+  forecaster](https://jonpayneea.github.io/PDMS7/articles/forecast-choice.md):
+- [Will the calibration hold? Stress
+  tests](https://jonpayneea.github.io/PDMS7/articles/stress-tests.md):
+- [How sure are we? Bayesian
+  calibration](https://jonpayneea.github.io/PDMS7/articles/bayesian-calibration.md):
+- [Is a probability forecast honest? Ensemble
+  verification](https://jonpayneea.github.io/PDMS7/articles/ensemble-verification.md):
+
+### Records and review
+
+- [Calibration records: logging a calibration, and what the logs
+  hold](https://jonpayneea.github.io/PDMS7/articles/calibration-log.md):
+- [Reviewing a calibration: a Steward's
+  guide](https://jonpayneea.github.io/PDMS7/articles/steward-guide.md):
+
+### Forecasting
+
+- [Forecast
+  updating](https://jonpayneea.github.io/PDMS7/articles/forecast-updating.md):
+- [AR and ARMA error correction,
+  explained](https://jonpayneea.github.io/PDMS7/articles/ar-error-correction.md):
+- [Testing forecasts with
+  hindcasts](https://jonpayneea.github.io/PDMS7/articles/hindcasts.md):
+
+### Under the bonnet
+
+- [The C core: speed, equivalence and other
+  languages](https://jonpayneea.github.io/PDMS7/articles/compiled-core.md):
+
+### Help
+
+- [Glossary](https://jonpayneea.github.io/PDMS7/articles/glossary.md):
+- [Troubleshooting](https://jonpayneea.github.io/PDMS7/articles/troubleshooting.md):
+- [Further
+  reading](https://jonpayneea.github.io/PDMS7/articles/further-reading.md):

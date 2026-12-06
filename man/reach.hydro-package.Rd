@@ -4,37 +4,40 @@
 \name{reach.hydro-package}
 \alias{reach.hydro}
 \alias{reach.hydro-package}
-\title{reach.hydro: Core hydrological calculations for the REACH framework}
+\title{reach.hydro: Hydrological modelling for flood forecasting}
 \description{
-Provides the PDM rainfall-runoff model (Moore 2007) with six selectable
-capacity distributions, calibration utilities, goodness-of-fit metrics,
-flow statistics, unit conversions, catchment aggregation, and flood
-frequency tools.
+Forecasting comes first. The package provides the Probability Distributed Model
+(PDM, Moore 2007) with calibration, restartable states and forecast updating. As
+secondary tools it provides flow and rainfall statistics, goodness-of-fit metrics
+and the design hydrology methods of the Flood Estimation Handbook (FEH), ReFH2
+and the Flood Studies Report (FSR).
 }
-\section{PDM rainfall-runoff model}{
+\section{Forecasting with the PDM}{
 
-The main entry point is \code{\link[=pdm]{pdm()}}. Parameters are validated via \code{\link[=pdm_params]{pdm_params()}}
-and \code{\link[=pdm_validate_params]{pdm_validate_params()}}. Six soil-moisture capacity distributions are
-supported: \code{"pareto"}, \code{"uniform"}, \code{"exponential"}, \code{"glogistic"},
-\code{"normal"}, \code{"lognormal"} (Moore 2007, Appendices A-F).
-}
-
-\section{Calibration}{
-
-\code{\link[=calibrate_pdm]{calibrate_pdm()}} optimises parameters against observed flow using
-Nelder-Mead. \code{\link[=compare_distributions]{compare_distributions()}} runs all six distributions on the
-same forcing data and returns a summary \code{data.table}.
+Build a model with \code{\link[=pdm_model]{pdm_model()}} or \code{\link[=pdm_presets]{pdm_presets()}}, run it with \code{\link[=sim_pdm]{sim_pdm()}},
+calibrate it with \code{\link[=calibrate_pdm_multi]{calibrate_pdm_multi()}} or \code{\link[=calibrate_project]{calibrate_project()}}, and update a
+forecast from observed flow with \code{\link[=update_forecast]{update_forecast()}}. Score forecasts by lead time
+with \code{\link[=hindcast_scores]{hindcast_scores()}}. Five capacity distributions, three recharge schemes,
+reservoir routing and PACK snow processing are available.
 }
 
 \section{Goodness-of-fit}{
 
-\code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=pbias]{pbias()}}, \code{\link[=far]{far()}} — standard hydrological metrics.
+\code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=pbias]{pbias()}}, \code{\link[=far]{far()}} and \code{\link[=gof_metrics]{gof_metrics()}}.
 }
 
-\section{Flow statistics}{
+\section{Flow and rainfall statistics}{
 
-\code{\link[=flow_stats]{flow_stats()}}, \code{\link[=baseflow_index]{baseflow_index()}}, \code{\link[=flow_duration_curve]{flow_duration_curve()}},
-\code{\link[=annual_maxima]{annual_maxima()}}, \code{\link[=peaks_over_threshold]{peaks_over_threshold()}}.
+\code{\link[=flow_stats]{flow_stats()}}, \code{\link[=baseflow_index]{baseflow_index()}}, \code{\link[=baseflow_separate]{baseflow_separate()}}, \code{\link[=flow_duration_curve]{flow_duration_curve()}},
+\code{\link[=annual_maxima]{annual_maxima()}}, \code{\link[=peaks_over_threshold]{peaks_over_threshold()}}, \code{\link[=rainfall_events]{rainfall_events()}} and \code{\link[=areal_rainfall]{areal_rainfall()}}.
+}
+
+\section{Design hydrology (secondary)}{
+
+FEH Vol 3 flood frequency with \code{\link[=feh_single_site]{feh_single_site()}}, \code{\link[=feh_pooled]{feh_pooled()}} and \code{\link[=feh_pot]{feh_pot()}};
+FEH Vol 4 rainfall frequency with \code{\link[=feh_ddf]{feh_ddf()}} and \code{\link[=feh_design_storm]{feh_design_storm()}}; ReFH2 with
+\code{\link[=ReFH_params]{ReFH_params()}} and \code{\link[=ReFH_run]{ReFH_run()}}; the FSR unit hydrograph with \code{\link[=fsr_params]{fsr_params()}} and
+\code{\link[=fsr_run]{fsr_run()}}.
 }
 
 \section{References}{
@@ -44,7 +47,16 @@ Moore, R.J. (2007). The PDM rainfall-runoff model.
 \url{https://doi.org/10.5194/hess-11-483-2007}
 }
 
+\seealso{
+Useful links:
+\itemize{
+  \item \url{https://github.com/JonPayneEA/reach.hydro}
+  \item \url{https://jonpayneea.github.io/reach.hydro/}
+  \item Report bugs at \url{https://github.com/JonPayneEA/reach.hydro/issues}
+}
+
+}
 \author{
-\strong{Maintainer}: First Last \email{first.last@example.com}
+\strong{Maintainer}: Forecasting and Warning Team \email{jon.payne@environment-agency.gov.uk} [copyright holder]
 
 }

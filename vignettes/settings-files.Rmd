@@ -1,0 +1,353 @@
+---
+title: "Settings files"
+author: "reach.hydro documentation"
+vignette: >
+  %\VignetteIndexEntry{Settings files}
+  %\VignetteEngine{knitr::knitr}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(reach.hydro)
+knitr::opts_chunk$set(error = FALSE, collapse = TRUE, comment = "#>")
+```
+
+The work that runs from RStudio or in a batch reads its settings from YAML files, not from
+arguments typed at the console. A settings file sits beside the data, says what was run, and
+can be run again. There are five:
+
+| File | Drives | Read by | Made by |
+|---|---|---|---|
+| `rating.yml` | the rating's review: is the flow record sound? | [read_rating_settings()] | [new_catchment()] |
+| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [read_rain_settings()] | [new_catchment()] or [new_rain_site()] |
+| `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] or [new_site()] |
+| `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | [new_catchment()] |
+| `basin.yml` | one basin's calibration in a batch | [calibrate_batch()], basin by basin | a copy of the template, or [camels_batch_folders()] |
+
+Each has a template in the package, with a comment on every key:
+
+```{r templates, eval = FALSE}
+system.file("examples", c("rating.yml", "rain.yml", "site.yml", "postproc.yml", "basin.yml"),
+            package = "reach.hydro")
+```
+
+This article shows how the files are read, how they connect, and what each key does. The
+script `system.file("examples", "settings_files.R", package = "reach.hydro")` goes further, block by
+block in RStudio and commented throughout. On the practice catchment of
+`new_catchment(practice = TRUE)`, it:
+
+1. reviews the rating with [review_rating()] and compares the rain with [compare_rain()];
+2. calibrates the catchment as a site, one call a module: [check_record()], then
+   [calibrate_site()], [diagnose_site()] and [input_uncertainty()], and corrects its errors
+   for forecasting with [postprocess_site()], when reach.postproc is installed;
+3. calibrates it again as a basin with [calibrate_batch()].
+
+It takes about five minutes.
+
+## One way of working
+
+`rain.yml` and `site.yml` work the same way:
+
+1. **Make the folder.** `new_catchment("My_River")` writes both settings files and a `data`
+   folder: one folder for the catchment, in which each module writes a numbered folder of its
+   own (`1_rain` for the rain comparison) and `index.md` says what has been run.
+   `new_rain_site()` and `new_site()` write one settings file each. All take
+   `practice = TRUE` for made-up data that is ready to run.
+2. **Fill in section 1.** Each template opens with the few keys every catchment needs. The rest
+   have defaults; leave them until a first result says otherwise.
+3. **Read the file into R.** The reader checks every key and fills in each default. It makes
+   every path absolute from the file's own folder, so a folder can be moved whole. Printed, the
+   settings say what will run.
+4. **Change anything in R, then run.** A change is checked again when the run starts.
+
+`basin.yml` has no reader of its own. [calibrate_batch()] reads each basin's file when it
+reaches that basin, and a basin whose file needs fixing fails alone, with the reason in
+`batch-status.csv`, while the batch moves on. Each basin in the batch's output is laid out as
+a catchment's folder holding only `4_calibration`: its project in `4_calibration/project`,
+with `handoff.yml` and `summary.md` beside it and `index.md` above, so [catchment_status()]
+and [calibration_app()] take a basin's folder as they take a catchment's.
+
+## Reading a settings file
+
+The practice catchment from [Comparing catchment rain](rain-comparison.html) serves here too:
+
+```{r rain}
+folder <- file.path(tempdir(), "settings_practice")
+rain_file <- new_rain_site(folder, practice = TRUE)
+rain <- read_rain_settings(rain_file)
+rain
+```
+
+Every setting is listed, with its default where the file leaves it out. `rain.yml` groups its
+keys under headings (`catchment:`, `files:`, `period:` and so on), but the groups are for
+reading only: a key may sit in any group or at the top. Once read, the settings are one flat
+list, named as the script names them.
+
+### Problems are reported together
+
+A reader collects every problem before it stops, so the file is fixed once rather than once a
+run. A key the reader does not know is refused by name:
+
+```{r unknown, error = TRUE}
+misspelt <- file.path(tempdir(), "misspelt.yml")
+writeLines(c("catchment:", "  area_km2: 60", "  grid_spaceing_m: 250"), misspelt)
+read_rain_settings(misspelt)
+```
+
+`site.yml` does the same, inside `site:` and `data:` too. Without the check, `effrot: quick`
+would run at the default effort without a word. `basin.yml` does not check its keys: a basin's
+file may carry notes for people, such as the `source:` line that [camels_batch_folders()] writes,
+so a misspelt key there takes its default. Read a basin's file against the template.
+
+### Changing a setting in R
+
+Change the list, then pass it back. It is checked again, as a file would be:
+
+```{r change, error = TRUE}
+rain$lta_correction <- "sometimes"
+read_rain_settings(rain)
+```
+
+```{r change-ok}
+rain$lta_correction <- "none"
+rain$drop_one_gauge <- FALSE      # quicker, for this article
+rain <- read_rain_settings(rain)
+```
+
+Each module function takes the settings so changed, the file, or the catchment's folder:
+`compare_rain(rain)`, `calibrate_site(site)`. The starter scripts find settings already in the
+session: `compare_rain.R` uses `rain_settings` and `calibrate_site.R` uses `settings`. One
+caution: if `rain.yml` is edited after it was read, `compare_rain.R` reads the file again and
+says so, and the changes made in R are lost. Change the file or the list, not both.
+
+## From rain to calibration
+
+The comparison writes its decision to `handoff.yml` in its output folder, `1_rain` by default:
+
+```{r compare, results = "hide", message = FALSE}
+x <- compare_rain(rain, report = FALSE)
+```
+
+```{r handoff}
+writeLines(readLines(file.path(x$folder, "handoff.yml")))
+```
+
+Never edit this file. Change `rain.yml` and run the comparison again, so the decision and its
+evidence stay together. A site's `site.yml` names the folder, not the series. In a catchment's
+folder it need not even do that: with no `rain:` line and no `rain_comparison:`, the rain comes
+from `1_rain` beside it. Here the folder is named, to show the key:
+
+```{r site-file}
+writeLines(c(
+  "site:",
+  "  name: Practice Brook",
+  "  area_km2: 60",
+  "data:",
+  "  folder: data",
+  "  step_hours: 1",
+  "  flow: flow.csv",
+  "  pet: pet.csv",
+  "calibration: [\"2010-10-01\", \"2011-12-31 23:00\"]",
+  "validation: [\"2012-01-01\", \"2012-09-28 23:00\"]",
+  "rain_comparison: 1_rain",
+  "choices: auto"), file.path(folder, "site.yml"))
+site <- read_site_settings(file.path(folder, "site.yml"))
+site
+```
+
+Those twelve lines are a whole `site.yml`; every other key takes its default. From
+`rain_comparison:` the site takes five things:
+
+- **the rain:** the recommended series, the first to calibrate on. `data: rain` must then be
+  left out, as the rain comes one way or the other, never both;
+- **the rain error:** the typical error in a storm's rain, for the band of flows the rain
+  allows, unless `rain_error` is given;
+- **the warnings:** each repeated at the start of the run, and listed for review;
+- **the mask:** periods to leave out of the scores, such as an event the first series missed;
+- **the rainfall factor's decision:** taken only when the settings ask for it, as below.
+
+The reader also checks the two agree. A comparison at another time step is refused. Calibration
+or validation outside the period the comparison judged is added to the warnings.
+
+## choices: auto or manual
+
+Some settings can be left for the evidence to decide. `choices` says whether to let it:
+
+- **manual**, the default: each such setting takes its own default;
+- **auto:** each one left unset is decided from the evidence, with the reason recorded. Where
+  the decision wants a person's eye, the run is marked for review in [review_calibration()].
+
+A setting you give wins either way. Today one setting depends on `choices`: `rainfall_factor`.
+Under `auto` it takes the comparison's decision, shown above as searched from 1 to 1.073.
+Under `manual` it is fixed at 1:
+
+```{r choices}
+site$choices <- "manual"
+site <- read_site_settings(site)
+site$rainfall_factor_reason
+```
+
+Given in the settings, it wins under either:
+
+```{r given}
+site$choices <- "auto"
+site$rainfall_factor <- c(0.95, 1.10)
+site <- read_site_settings(site)
+site$rainfall_factor_reason
+```
+
+`rainfall_factor: auto` asks for the comparison's decision whatever `choices` says.
+
+## The same scoring for a site and a basin
+
+Nine keys say how a calibration is scored and what it may choose for itself. `site.yml` and
+`basin.yml` both take them, and the same code reads them, so a site and a basin with the same
+keys are scored alike:
+
+| Key | What it does | Default |
+|---|---|---|
+| `forecast_use` | how the forecasts are used: `stage`, `hydrodynamic_rated` or `hydrodynamic_own` | `stage` |
+| `peak_tolerance` | errors at the peaks forgiven within this multiple of the rating's band | `auto`: 0.5 for `hydrodynamic_own`, else none |
+| `peak_tolerance_cap` | the most the tolerance may be, as a share of the flow | 0.5 |
+| `rating_band` | basin only: the rating's band, a CSV of `q`, `lower` and `upper`; a site takes it from the comparison | none |
+| `mask_periods` | periods known to be wrong, each `{from, to, reason}`, left out of the scores | none |
+| `mask_quality` | flow quality codes to leave out, such as `[Suspect]` | none |
+| `rain_comparison` | the comparison's folder: its mask, band, warnings and rainfall factor | none |
+| `rainfall_factor` | `fixed`, `auto` or a range such as `[0.9, 1.3]` | by `choices` |
+| `choices` | `auto` or `manual` | `manual` |
+
+[scoring_inputs()] turns them into what a project registers: the mask, the peak tolerance and
+the decisions. [calibrate_site()] and [calibrate_batch()] both call it. Here it builds the
+practice site's, and then a basin's with the same comparison and `choices: auto`:
+
+```{r scoring}
+site$rainfall_factor <- NULL       # back to the comparison's decision
+site <- read_site_settings(site)
+flow <- read_hydro_series(site$flow)
+from_site <- scoring_inputs(site, flow$time, site$calibration)
+decisions <- function(z) {
+  do.call(rbind, lapply(z$decisions, function(d) data.frame(d[c("name", "chosen", "review")])))
+}
+decisions(from_site)
+
+basin <- list(choices = "auto",
+              calibration_inputs = read_calibration_inputs(file.path(folder, "1_rain")))
+from_basin <- scoring_inputs(basin, flow$time, site$calibration)
+identical(decisions(from_site), decisions(from_basin))
+```
+
+The mask leaves out the event the Thiessen average missed, which falls inside this calibration
+window. Each of the comparison's warnings goes to review.
+
+A basin differs from a site in one way that matters: it brings its own rain in `forcing.csv`.
+The comparison's mask and rainfall factor were judged on its first series, so the batch
+checks that the basin's rain is that series. If it is not, the batch adds a warning to the
+review.
+
+## Every key
+
+The templates hold the full comment on each key. This is the map.
+
+### rain.yml
+
+`area_km2` must be given; every other key has a default. Folders (`data_folder`,
+`output_folder`, `radar_folder`, `radar_processed_folder`) are taken from the file's folder;
+file names from `data_folder`.
+
+| Group | Keys | What for |
+|---|---|---|
+| `catchment` | `area_km2`, `step_hours`, `catchment_boundary`, `grid_spacing_m` | the catchment and the averaging grid |
+| `files` | `data_folder`, `output_folder`, `flow_file`, `pet_file`, `temperature_file`, `latitude` | where the data are, and where the results go |
+| `period` | `period_from`, `period_to`, `year_start_month` | the period compared, and how years are counted |
+| `rain_gauges` | `gauge_source`, `search_radius_km`, `gauge_ids`, `gauges`, `thiessen_weights` | the gauges: from the Hydrology API, or files of your own |
+| `averages` | `rain_methods`, `drop_one_gauge` | the averages built, and whether each gauge's part is tested |
+| `long_term_average` | `lta_rain_file`, `lta_correction`, `correction_from`, `correction_to` | a long-term average grid, and correcting the gauges to it |
+| `radar` | `radar_folder`, `radar_pattern`, `radar_scan_only`, `radar_processed_folder`, `radar_polygon_id` | H19 radar, from the daily files or the yearly extracts |
+| `other_rain` | `other_rain_files` | series built elsewhere, to compare as well |
+| `events` | `event_max_response_h`, `event_independent`, `missed_share`, `missed_min_mm` | the events scored, and when a series missed one |
+
+The rating's settings are in `rating.yml` now (below). `rain.yml` still takes them until
+reach.hydro 0.74.0, and then reviews the rating into `2_rating` itself, with a message.
+
+Two settings stop a first run early, on purpose. An empty `gauge_ids` lists the gauges near
+the catchment, with a map. `radar_scan_only: true` lists the radar files' layouts.
+[compare_rain()] then returns that list rather than a comparison.
+
+### rating.yml
+
+[review_rating()] reads it, beside `rain.yml` in a catchment's folder (see [new_catchment()]),
+and writes `2_rating`. The rain comparison reads `2_rating/handoff.yml` for its water balance,
+and calibration for the highest flow gauged, the rating's band and the flow off the curve. Each
+input left out leaves its check out.
+
+| Group | Keys | What for |
+|---|---|---|
+| `files` | `data_folder`, `output_folder`, `flow_file`, `step_hours`, `period_from`, `period_to` | the 15-minute flow, and where the results go |
+| `stage` | `stage_file`, `flow_station_wiski`, `top_stage_m`, `bankfull_stage_m`, `stage_uncertainty_m` | the stage, to read the applied rating back from the record |
+| `gaugings` | `gaugings_file`, `gauging_station_id`, `ratings_file`, `rating_station_id` | the gaugings, and the operational ratings to test against them |
+| `dry_weather` | `rain_file`, `dry_hours`, `dry_rain_mm` | stage rising in dry weather (weed) |
+| `candidate` | `candidate_rating`, `candidate_boot`, `gauging_uncertainty`, `gauging_group` | a candidate rating from the gaugings, for the hydrometry team |
+
+### site.yml
+
+Required: `area_km2` under `site:`, `flow` and `pet` under `data:`, the rain (`rain` under
+`data:`, or `rain_comparison`), `calibration` and `validation`. Paths are taken from the file's
+folder; data files from `data: folder`.
+
+| Where | Keys | What for |
+|---|---|---|
+| `site:` | `name`, `gauge`, `area_km2` | the site |
+| `data:` | `folder`, `step_hours`, `flow`, `pet`, `rain`, `rain_gauges` | the data files; several named rain files are compared, the first calibrates |
+| windows | `calibration`, `validation` | the years calibrated on and checked on |
+| the run | `output`, `stop_after_checks`, `calibration_mode`, `effort`, `bayes_generations` | where results go, who calibrates, how hard to search; a first run stops after the checks |
+| the rain | `rainfall_factor`, `rain_error`, `rain_comparison`, `choices` | the rain and how far it may be scaled |
+| snow | `snow`, `temperature` | PACK before the PDM, with a temperature file |
+| floods | `thresholds`, `highest_gauged_m3s` | thresholds to score, and the top of the gaugings |
+| scoring | `forecast_use`, `peak_tolerance`, `peak_tolerance_cap`, `mask_quality`, `mask_periods` | as in the table above |
+| comparison | `pdm_for_pcs_inp`, `previous_project`, `regional_results` | an existing model, an earlier project, the CAMELS-GB bulk run |
+| record | `owner`, `steward` | who is responsible, in the calibration log |
+
+`rain_gauges` here means single gauges to check against the river. In `rain.yml` it is a
+heading over the gauges that build the averages. The words are the same, the jobs are not.
+
+### postproc.yml
+
+[postprocess_site()] reads it, beside `site.yml` in a catchment's folder, and writes
+`7_postprocessing` from the model in `4_calibration` and the floods `3_checks` kept. With no
+`postproc.yml`, it takes the defaults. Three candidate AR sets and an ARMA set are checked and
+scored, and one is recommended for sign-off; the module never adopts one.
+
+| Group | Keys | What for |
+|---|---|---|
+| `scoring` | `lead_times_h`, `key_lead_h`, `lower_limit` | the lead times scored, the one the recommendation is judged at, and the flow below which an update is held |
+| `sets` | `candidates`, `order`, `ma_order` | which of `default`, `family`, `fitted` and `arma` to try, the AR order of the fitted and ARMA sets, and the ARMA set's MA order |
+| `feh` | `propwet`, `dplbar`, `dpsbar`, `urbext` | FEH descriptors, to check the model's time to peak; all three of the first or none |
+| `diagnostics` | `boxcox_lambda`, `warning_thresholds_m3s` | the power the sets are tried at on Box-Cox flows, and the flows the warnings are scored at with updating (null takes `site.yml`'s) |
+| `proof_of_concept` | `et_ar`, `et_ar_window_h`, `et_ar_trigger_mm`, `regime_sets` | methods IMFS cannot run today, recorded as not operational and never recommended |
+
+The sets and their checks are for 15-minute models, as IMFS runs them. A model at another step
+runs for testing only, and its hand-off says so.
+
+### basin.yml
+
+Required: `area_km2` and `calibration`. File names are in the basin's folder. Besides the nine
+scoring keys above:
+
+| Key | What for | Default |
+|---|---|---|
+| `validation`, `test` | the years checked on; the years kept back, scored once with `calibrate_batch(test = TRUE)` | none |
+| `catchment`, `gauge` | names for the project | the basin's folder name |
+| `config` | the basin's own model configuration, a YAML file | the batch's `structure` |
+| `headline` | the score runs are ranked by | `nse` |
+| `tie_tolerance` | scores within this of the best count as equal | 0.02 |
+| `thresholds` | each `{name, value, unit}`; `unit` is `flow` or `level` | none |
+| `rating` | a rating CSV, for thresholds given as level | none |
+| `highest_gauged_m3s` | the top of the gaugings; flows above it are flagged | none |
+| `wettest_years` | the wettest water years held back for the test | 2 |
+| `snow` | `true`, a PACK preset or a PACK YAML file; needs `temperature` in `forcing.csv` | none |
+
+## Where to go next
+
+- [Comparing catchment rain](rain-comparison.html) reads a comparison's results.
+- [Calibrating many catchments](many-catchments.html) runs a batch from `basin.yml` files.
+- [Calibration records](calibration-log.html) shows where each decision is recorded.

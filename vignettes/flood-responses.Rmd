@@ -1,0 +1,159 @@
+---
+title: "Flood responses inside DMCA episodes"
+author: "reach.hydro documentation"
+vignette: >
+  %\VignetteIndexEntry{Flood responses inside DMCA episodes}
+  %\VignetteEngine{knitr::knitr}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(reach.hydro)
+knitr::opts_chunk$set(
+  error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8.5,
+  fig.height = 5.2, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
+)
+```
+
+`find_events()` finds broad rainfall-runoff episodes with DMCA-ESR. That is the right tool for
+the question it answers: when did this catchment respond to this rain? It is the wrong unit for
+calibrating and verifying a flood model. A DMCA episode can run for 470 hours, hold several
+material peaks, and spend most of its length in a recession. Scored whole, the recession decides
+the result, and a compound flood is reduced to its largest peak.
+
+`split_responses()` adds a second layer on top. It does not replace or alter DMCA. It finds one
+or more **flood responses** inside each episode. A flood response is the unit for model
+calibration and verification: its own rainfall attribution, start, peak and evaluation end.
+
+**The defaults here are provisional values selected for structured testing. They are not
+validated across catchment types.** Every result stores the settings it used.
+
+## Two layers, three windows
+
+| Layer | Holds | Kept as |
+|---|---|---|
+| DMCA episode | The broad hydrological context: its boundaries and `Tr` | `dmca_*` columns, never changed |
+| Flood response | One operationally meaningful response inside it | One row each |
+
+Each response carries three windows.
+
+| Window | Columns | Used for |
+|---|---|---|
+| Rainfall forcing | `rain_start`, `rain_end`, `rain_depth`, `rain_peak_lag` | Attribution |
+| Flood evaluation | `response_start`, `principal_peak_time`, `evaluation_end` | Peak, timing, rising limb, NSE, KGE, flood volume. The default scoring window |
+| Extended diagnostic | `response_start` to `extended_end` | Long recession, storage, water balance. Never the default scoring window |
+
+The evaluation window may end well before the episode does. That is its purpose.
+
+## A worked example
+
+`example_response_series()` builds twenty-five days of hourly data: two separate floods, an internal
+subpeak between them, and a recession much longer than either response. The DMCA episode runs
+from the start of the first rise to day 17.
+
+```{r example}
+d <- example_response_series()
+r <- split_responses(d$events, d$rain, d$flow, d$time, dt = d$dt, tr_h = d$tr_h, qmed = d$qmed)
+r
+```
+
+One DMCA episode gives two responses. Their windows do not overlap and each has its own storm
+group.
+
+```{r windows}
+r[, c("response_id", "storm_group_id", "response_class", "response_start",
+      "principal_peak_time", "evaluation_end", "extended_end", "peak_flow",
+      "recession_truncated", "end_reason")]
+```
+
+Both recessions are cut at `5 * Tr` after the peak because neither has recovered 90% by then:
+`recession_truncated` is `TRUE` and the rest of the recession stays in the extended window. The
+second response starts from an elevated baseline, the trough left by the first, and says so in
+`baseline_status`. That value is a local minimum, not a baseflow.
+
+The small bump between the two floods is not a response. It is in the subpeak table with the
+reason it was not promoted.
+
+```{r subpeaks}
+attr(r, "subpeaks")[, c("response_id", "subpeak_time", "subpeak_flow", "prominence", "reason")]
+```
+
+The plot puts the decisions side by side: where DMCA ends, where primary scoring stops, the
+subpeak that stayed inside the first response, and why each recession was cut.
+
+```{r plot}
+plot_episode(r, 1, xlim = c(d$time[60], d$time[420]))
+```
+
+### Scoring response by response
+
+`score_responses()` matches observed and simulated peaks one to one and scores each response on
+its evaluation window. Here the simulation is two hours late and 10% low.
+
+```{r score}
+sim <- c(rep(d$flow[1], 2), head(d$flow, -2)) * 0.9
+s <- score_responses(r, sim, threshold = 2)
+s$responses[, c("response_id", "peak_error_pct", "peak_timing_error_h", "peak_timing_error_tr",
+                "threshold_crossing_error_h", "nse", "volume_bias_pct")]
+s$episodes[, c("episode_id", "observed_responses", "fraction_reproduced", "missed_peaks",
+               "false_peaks", "volume_bias_pct", "extended_recession_bias_pct")]
+```
+
+A model that reproduces the larger peak and misses the second does not escape: the episode
+reports a `fraction_reproduced` of one half and one missed peak.
+
+## From a DMCA result
+
+```{r real, eval = FALSE}
+events <- find_events(rain, flow, time, dt = 1, area_km2 = area)
+qmed <- flow_markers(flow, dt = 1, time = time, markers = "QMED")$value
+responses <- split_responses(events, rain, flow, time, qmed = qmed, simulated = sim,
+                             area_km2 = area)
+plot_episode(responses, episode = 12)
+scores <- score_responses(responses)
+```
+
+`Tr` and `dt` come from `events`. `qmed` is never invented: without it the magnitude filter is
+not applied, the provenance says so, and every response is flagged `qmed_missing`.
+
+## What the algorithm does
+
+Four rules, with the defaults of `response_config()`:
+
+1. Peaks count when they reach QMED/2.
+2. A peak is material when its relative prominence over the trough before it is at least 0.20.
+3. New rain is sought in the `2 * Tr` before the peak.
+4. The primary window ends at persistent 90% recession recovery, or `5 * Tr` after the peak,
+   whichever comes first.
+
+Peaks are found on a lightly smoothed flow, and each is then moved to the raw maximum, so the
+reported peak never comes from the smoothed series. Peaks less than `0.5 * Tr` apart form one
+complex with the highest as principal, unless new rain after a dry gap and a renewed rise
+promote a lower one. The classes are `separate_response`, `compound_response` (a material
+secondary peak whose forcing overlaps), `unexplained_response` (a material peak with no
+credible rain) and `internal_subpeak` (listed, never a response).
+
+Flags are not exclusions. A response is left out of automatic scoring only for the reasons in
+`exclusion_reason`: a missing principal peak, too much missing flow or rain, no reliable start or
+baseline, or no credible rain where the model cannot represent the mechanism. Excluded responses
+stay in the table.
+
+## Limits
+
+- The method is expected to be less reliable in highly permeable, regulated, snow-affected or
+  data-poor catchments, and where `Tr` spans fewer than three steps (flagged `low_confidence_tr`).
+- Rain is never interpolated and flow is used as supplied. Gaps are counted, not filled.
+- Noise close to the magnitude threshold on a long recession can produce spurious candidate
+  peaks. Smooth upstream, or raise the threshold, if the subpeak table fills with wiggles.
+- Defaults that need validation: the magnitude threshold, the prominence of 0.20, the
+  `2 * Tr` look-back, the `0.5 * Tr` separation, the 90% recovery fraction, the `5 * Tr` cap, the
+  share of rain that must fall after the preceding minimum, and the elevated-baseline ratio.
+
+## Manual review
+
+The table carries empty review columns: `review_status`, `reviewed_class`,
+`reviewed_response_start`, `reviewed_evaluation_end`, `reviewer`, `review_date`,
+`review_reason_code` and `review_reason`. The algorithm's boundaries are never overwritten, so a
+later review step can split, merge or move responses, reclassify a peak, reject a rainfall
+attribution or exclude an affected response, and both sets of boundaries stay side by side. No
+review function exists yet.

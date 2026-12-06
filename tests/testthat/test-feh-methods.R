@@ -102,8 +102,10 @@ test_that("feh_single_site growth factor = 1 at return period ~2 yr", {
 test_that("feh_single_site bootstrap adds CI columns", {
   fit <- feh_single_site(.amax[1:20], n_boot = 50L, ci_level = 0.90)
   expect_true(all(c("ci_lo", "ci_hi") %in% names(fit$growth_curve)))
-  expect_true(all(fit$growth_curve$ci_lo <= fit$growth_curve$flow + 1e-9))
-  expect_true(all(fit$growth_curve$ci_hi >= fit$growth_curve$flow - 1e-9))
+  # `flow` is rounded to 3 decimal places, the bounds are not: allow for that rounding.
+  expect_true(all(fit$growth_curve$ci_lo <= fit$growth_curve$flow + 1e-3))
+  expect_true(all(fit$growth_curve$ci_hi >= fit$growth_curve$flow - 1e-3))
+  expect_true(all(fit$growth_curve$ci_lo <= fit$growth_curve$ci_hi))
 })
 
 test_that("feh_single_site warns for short record", {
@@ -219,9 +221,9 @@ test_that("feh_arf is in (0, 1] and decreases with area", {
 # ReFH2
 # =============================================================================
 
-test_that("refh2_params returns ReFH2Params with positive values", {
-  p <- refh2_params(area = 250, bfihost = 0.45, saar = 850)
-  expect_s3_class(p, "ReFH2Params")
+test_that("refh2_params returns ReFHParams with positive values", {
+  p <- ReFH_params(area = 250, bfihost = 0.45, saar = 850)
+  expect_s3_class(p, "ReFHParams")
   expect_gt(p$Cmax, 0)
   expect_gt(p$Tp,   0)
   expect_gt(p$BL,   0)
@@ -229,42 +231,42 @@ test_that("refh2_params returns ReFH2Params with positive values", {
 })
 
 test_that("refh2_params Cini is smaller in winter", {
-  p_sum <- refh2_params(250, 0.45, 850, season = "summer")
-  p_win <- refh2_params(250, 0.45, 850, season = "winter")
+  p_sum <- ReFH_params(250, 0.45, 850, season = "summer")
+  p_win <- ReFH_params(250, 0.45, 850, season = "winter")
   expect_lt(p_win$Cini, p_sum$Cini)
 })
 
 test_that("refh2_run returns data.table with correct columns", {
-  p   <- refh2_params(250, 0.45, 850)
-  res <- refh2_run(.storm, p)
+  p   <- ReFH_params(250, 0.45, 850)
+  res <- ReFH_run(.storm, p)
   expect_true(data.table::is.data.table(res))
   expect_true(all(c("Q_mm", "Qd_mm", "Qb_mm", "net_rain_mm") %in% names(res)))
 })
 
 test_that("refh2_run Q >= 0 at all timesteps", {
-  p   <- refh2_params(250, 0.45, 850)
-  res <- refh2_run(.storm, p)
+  p   <- ReFH_params(250, 0.45, 850)
+  res <- ReFH_run(.storm, p)
   expect_true(all(res$Q_mm >= -1e-9))
 })
 
 test_that("refh2_run peak_flow_mm attribute is set", {
-  p   <- refh2_params(250, 0.45, 850)
-  res <- refh2_run(.storm, p)
+  p   <- ReFH_params(250, 0.45, 850)
+  res <- ReFH_run(.storm, p)
   expect_gt(attr(res, "peak_flow_mm"), 0)
 })
 
 test_that("refh2_summary returns list with expected names", {
-  p   <- refh2_params(250, 0.45, 850)
-  res <- refh2_run(.storm, p)
-  s   <- refh2_summary(res, area_km2 = 250)
+  p   <- ReFH_params(250, 0.45, 850)
+  res <- ReFH_run(.storm, p)
+  s   <- ReFH_summary(res, area_km2 = 250)
   expect_named(s, c("peak_mm", "volume_mm_hr", "time_to_peak_hr",
                     "peak_m3s", "volume_Mm3"))
   expect_gt(s$peak_m3s, 0)
 })
 
-test_that("print.ReFH2Params runs without error", {
-  p <- refh2_params(250, 0.45, 850)
-  expect_output(print(p), "ReFH2Params")
+test_that("print.ReFHParams runs without error", {
+  p <- ReFH_params(250, 0.45, 850)
+  expect_output(print(p), "ReFHParams")
 })
 
 # =============================================================================

@@ -1,6 +1,33 @@
 
 # Upcoming Features - reach.hydro
 
+## Status at the reach.hydro import
+
+The PDM work planned below has been delivered by the reach.hydro implementation, which replaced the
+original reach.hydro PDM. Its own [roadmap](roadmap.md) now leads the forecasting work. This table
+records what became of each planned item.
+
+| Item | Status |
+|------|--------|
+| 1.1 Compiled PDM loop | Delivered. A cpp11 and C core, in `src/`. |
+| 1.2 Multi-objective calibration | Delivered: `calibrate_pdm_multi()`, `pareto_front()`. |
+| 1.3 Dual-zone and multi-zone PDM | Delivered in part: `two_zone_config()`. Multi-zone snow and catchment models are on the roadmap. |
+| 1.4 Monte Carlo uncertainty propagation | Open. On the roadmap under Uncertainty. |
+| 1.5 State updating | Delivered: `update_forecast()`, restartable states. |
+| 2 Operational data ingestion | Open, unchanged. |
+| 3 Flow statistics and baseflow | Delivered before the import and kept. |
+| 4 `reach.validate` integration | Open, unchanged. |
+| 5.1 Compiled-code package structure | Delivered by the import. |
+| 5.2 S7 class migration | Delivered by the import. |
+| 5.3 HydroData round-trip for PDM output | Delivered: `as_pdm_input()` and direct reach.io input to `sim_pdm()` on the way in, `pdm_to_hydrodata()` on the way out. Open: confirm reach.io's `dateTime` convention against the interval-end stamps, and run the tests with reach.io installed. |
+| 5.4 Thiessen polygon weights | Open, unchanged. |
+| 5.5 PDM run storage | To review against reach.hydro's project log and calibration log before building anything. |
+| 6, 7 Design hydrology and documentation | Open, unchanged. Secondary to the PDM. |
+
+The sections below are the plan as written before the import. Items marked delivered above are
+kept for the record.
+
+
 Planned enhancements and new capabilities for `reach.hydro`.
 
 **Primary use: flood forecasting.** Features in §1–§5 directly support
@@ -105,10 +132,6 @@ upd <- update_pdm_states(
 fcast <- pdm(rain_fcast, pet_fcast, params = cal$params,
              S0 = upd$S0, Sg0 = upd$Sg0, Ss10 = upd$Ss10, Ss20 = upd$Ss20)
 ```
-
-See [design/pdm-state-updating.md](design/pdm-state-updating.md) for the full
-design, including the inversion algebra, window length guidelines, and planned
-extensions (ensemble method, reach.validate integration, write_pdm_run() hook).
 
 ---
 
@@ -290,10 +313,6 @@ and parameter metadata.
 Addresses the scale problem: 30-year 15-minute hindcasts (~1.05M rows) and
 calibration jobs that must remain reproducible and auditable under the Data &
 Digital Asset Governance Framework.
-
-See [design/pdm-run-storage.md](design/pdm-run-storage.md) for the full design,
-including directory structure, manifest schema, calibration conventions, and
-alignment with §1.2, §1.4, §5.2, and §5.3.
 
 ---
 

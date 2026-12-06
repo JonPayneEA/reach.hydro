@@ -2,7 +2,7 @@
 % Please edit documentation in R/reach_io_compat.R
 \name{as_obs_flow}
 \alias{as_obs_flow}
-\title{Coerce a Flow HydroData object to an observed flow vector for pdm calibration}
+\title{Coerce a Flow HydroData object to an observed flow vector for PDM calibration}
 \usage{
 as_obs_flow(x, datetimes, na_quality = c("Missing", "Suspect"))
 }
@@ -19,7 +19,10 @@ timesteps not present in the flow record.
 }
 \description{
 Extracts the value vector from a Flow object, aligning to a supplied date
-vector so the observed series lines up with model output from \code{\link[=pdm]{pdm()}}.
+vector so the observed series lines up with model output from \code{\link[=sim_pdm]{sim_pdm()}}
+and with the \code{forcing} from \code{\link[=as_pdm_input]{as_pdm_input()}}. Unlike the forcing, observed
+flow may hold \code{NA}: the calibration functions leave those steps out of the
+score.
 }
 \seealso{
 \code{\link[=calibrate_pdm]{calibrate_pdm()}}, \code{\link[=as_pdm_input]{as_pdm_input()}}
