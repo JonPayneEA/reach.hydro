@@ -1,0 +1,21 @@
+id: urban_adjustment_1999
+title: Urban adjustment factor for QMED and the growth curve (FEH Volume 3, 1999)
+citation: Reed, D.W. and Robson, A.J. (1999). Flood Estimation Handbook, Volume 3, Statistical procedures for flood frequency estimation. Institute of Hydrology.
+location: Chapter 18, equations 18.1 and 18.2 (page 191) and equation 18.4 (page 192); restated in Chapter 9, equations 9.3 to 9.5
+verified: true
+verified_by: Claude Code, read from the page images of the printed equations and checked against Examples 9.1 and 9.2. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: Example 9.1 (Tawd at Skelmersdale). URBEXT 0.175 (1.1 x 0.159) and SPRHOST 23.2 give PRUAF 1.22 and UAF 1.39. QMED rural 4.45 gives QMED 6.19 m3/s. The rural 50-year growth factor 2.92 becomes 2.46, so the 50-year flood is 15.2 m3/s. Example 9.2 (Fender at Ford) gives UAF 1.27 at URBEXT 0.186 with SPRHOST 37.2, which reproduces. Its second step prints PRUAF 1.15 and UAF 1.35 at URBEXT 0.212, but equation 18.2 gives 1.115 and 1.31, so that printed step is an arithmetic slip in the book and is not used as a check.
+values:
+  # UAF = (1 + URBEXT)^urbext_exponent * PRUAF
+  urbext_exponent: 0.83
+  # PRUAF = 1 + pruaf_slope * URBEXT * (sprhost_reference / SPRHOST - 1)
+  pruaf_slope: 0.615
+  sprhost_reference: 70
+  # The growth adjustment is UAF^(-(ln T - ln t_min) / (ln t_max - ln t_min)) over t_min <= T <= t_max
+  t_min: 2
+  t_max: 1000
+  # The model was calibrated on 115 catchments with URBEXT of 0.05 or more (section 18.3.3).
+  calibration_urbext_min: 0.05
+  # The FEH defines an urbanised catchment as one with URBEXT above this (section 18.1).
+  urban_urbext_min: 0.025
