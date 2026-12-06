@@ -146,6 +146,7 @@ reference:
   - descriptor_catalogue
   - catchment_descriptors
   - gauged_stations
+  - read_nrfa_peak_flows
   - record_length
   - station_descriptors
   - flood_estimate
