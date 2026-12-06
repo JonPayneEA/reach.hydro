@@ -548,19 +548,85 @@ flowchart TD
 
 ### 6.2 Try it on made-up data first
 
+This is the whole route, modules 1 to 7, on a made-up catchment. It needs no network and writes
+only to a temporary folder. The practice `site.yml` already sets `effort: quick`, so the
+calibration takes about a minute. Run it one block at a time and read what each prints.
+
 ```r
+library(reach.hydro)
+
+# Make the catchment: data/, rating.yml, rain.yml, site.yml, postproc.yml.
+# The data hold faults on purpose, for the modules to find.
 dir <- file.path(tempdir(), "practice")
 new_catchment(dir, practice = TRUE)
-review_rating(dir)
-compare_rain(read_rain_settings(dir))
+list.files(dir, recursive = TRUE)
+catchment_status(dir)                      # nothing has run yet
+
+# 2_rating: is the flow record sound? Hydrometry's file, so it goes first.
+rating <- review_rating(dir)
+rating
+
+# 1_rain: which catchment rain explains the flow best?
+rain_settings <- read_rain_settings(file.path(dir, "rain.yml"))
+rain_settings                              # every key, defaults included
+comparison <- compare_rain(rain_settings)
+comparison                                 # the recommendation, and its warnings
+
+# 3_checks: a first look at the record. A new site.yml stops here on purpose.
 settings <- read_site_settings(file.path(dir, "site.yml"))
+settings$stop_after_checks                 # TRUE
+checks <- check_record(settings)           # read 3_checks/summary.md before going on
+calibrate_site(settings)                   # NULL, and a note: it stops after the checks
+
+# 4_calibration, 5_diagnostics, 6_uncertainty.
 settings$stop_after_checks <- FALSE
-calibrate_site(settings)
+calibration <- calibrate_site(settings)    # the project and the log of every run
+diagnostics <- diagnose_site(settings)     # hydrographs, residuals, floods
+uncertainty <- input_uncertainty(settings) # rain and evaporation errors carried
+
+# 7_postprocessing: AR error correction, from postproc.yml. Needs reach.postproc.
+# The practice data are hourly, so the hand-off marks the sets as for testing only.
+if (requireNamespace("reach.postproc", quietly = TRUE)) {
+  corrected <- postprocess_site(settings)
+  corrected$sets
+}
+
+# The front door: each module, when it ran, and whether anything is out of date.
+catchment_status(dir)
 ```
 
-The full tour, block by block, is
+The same route as a map:
+
+```mermaid
+flowchart LR
+    n["new_catchment, practice = TRUE"] --> r["review_rating"]
+    r --> c["compare_rain"]
+    c --> k["check_record"]
+    k --> stop{{"stop_after_checks"}}
+    stop -->|"TRUE: stops"| set["Set it to FALSE"]
+    set --> cal
+    stop -->|"FALSE"| cal["calibrate_site"]
+    cal --> d["diagnose_site"]
+    cal --> u["input_uncertainty"]
+    cal --> p["postprocess_site"]
+    d --> s["catchment_status"]
+    u --> s
+    p --> s
+```
+
+Changing a setting in R is checked again when read, so a mistake shows at once:
+
+```r
+settings$effort <- "thorough"
+settings <- read_site_settings(settings)   # checked, with every problem reported together
+```
+
+A misspelt key is refused by name. To see it, write a file beside `site.yml` with `effrot: quick`
+and read it with `read_site_settings()`.
+
+The full tour, which also covers a batch, is
 `system.file("examples", "settings_files.R", package = "reach.hydro")`. It takes about five
-minutes and writes only to a temporary folder.
+minutes.
 
 ### 6.3 Let the rain comparison choose
 

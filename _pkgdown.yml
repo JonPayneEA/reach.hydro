@@ -137,6 +137,9 @@ redirects:
 - ["articles/log-structure.html", "articles/calibration-log.html"]
 
 reference:
+- title: About the package
+  contents:
+  - reach_info
 - title: Building a model
   desc: Construct a PDM from components, presets or a configuration file.
   contents:

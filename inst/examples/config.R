@@ -20,4 +20,4 @@ config <- list(
   be = 1, fc = 1, td = 0, qc = 0, area_km2 = 44, dt = 1
 )
 # Other choices: pdm_presets(); parameter definitions: parameter_catalog().  All 5
-# distributions and all 3 recharge options are available through config.
+# distributions and all 4 recharge options are available through config.
