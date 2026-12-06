@@ -181,7 +181,8 @@ test_that("the curve's provenance records the weights, the parameters and the si
   p <- pooled_growth_curve(g)@provenance
   expect_true("pooling_2008" %in% p$sources)
   expect_match(paste(p$warnings, collapse = " "), "omits a minus")
-  expect_match(paste(p$warnings, collapse = " "), "Only the GLO")
+  # other distributions are now offered (distribution =), so the old "Only the GLO" warning is gone
+  expect_false(grepl("Only the GLO", paste(p$warnings, collapse = " ")))
   steps <- vapply(p$steps, `[[`, character(1), "step")
   expect_true(all(c("weights", "pooled L-moments", "GLO") %in% steps))
 })

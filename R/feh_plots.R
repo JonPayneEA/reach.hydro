@@ -154,12 +154,12 @@ NULL
   if (type == "flood") return(.feh_flood_spec(x, qmed, uaf))
   y <- seq(log(0.1), log(999), length.out = 200L)
   tt <- exp(y) + 1
-  z <- .glo_growth(x@kappa, x@beta, tt)
+  z <- .curve_growth(x, tt)
   list(series = .layer(y, z, "Pooled growth curve", .pdm_roles[["simulated"]]),
        hlines = data.frame(panel = 1L, y = 1, label = "QMED (T = 2)",
                            colour = .pdm_roles[["reference"]], stringsAsFactors = FALSE),
        xlab = "Return period (years)", ylab = "Growth factor",
-       title = "Pooled growth curve (GLO)",
+       title = paste0("Pooled growth curve (", toupper(x@distribution), ")"),
        subtitle = paste0("L-CV ", format(round(x@t2, 4)), ", L-skew ", format(round(x@t3, 4))),
        xticks = .feh_t_ticks(), zero = FALSE)
 }
@@ -182,7 +182,7 @@ NULL
          "type = \"flood\" needs qmed, one QMED estimate")
   y <- seq(0, log(999), length.out = 200L)
   tt <- pmin(pmax(exp(y) + 1, 2), 1000) # rounding must not leave the adjustment's range
-  z <- .glo_growth(x@kappa, x@beta, tt)
+  z <- .curve_growth(x, tt)
   curve <- function(q) if (is.null(uaf)) q * z else q * uaf * urban_adjust_growth(z, tt, uaf)
   series <- .layer(y, curve(qmed@value), if (is.null(uaf)) "Flood frequency curve"
                    else "Urban flood frequency curve", .pdm_roles[["simulated"]])

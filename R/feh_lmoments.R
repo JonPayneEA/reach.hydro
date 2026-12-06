@@ -106,100 +106,154 @@ sample_lmom <- function(x, sort_x = TRUE) {
   structure(list(xi = xi, alpha = alpha, k = k), class = "GloParams")
 }
 
+# Every fit below returns the parameters of the distribution whose first two L-moments are l1 and l2
+# and whose L-skewness is t3 (and, for the Kappa, whose L-kurtosis is t4). Where the relation between
+# the shape and the L-skewness has a closed form it is used. Where it has none (the generalised
+# normal, Pearson III and Kappa) the shape is solved numerically against L-moments computed by
+# quadrature from the definition, lambda_r = integral of Q(u) P*_{r-1}(u) du, so no published
+# rational approximation is involved. The tests recover the input L-moments by an independent
+# quadrature.
+
+# Shifted Legendre weights for the first four L-moments, on u in (0, 1).
+.lm_weights <- list(function(u) 1 + 0 * u, function(u) 2 * u - 1,
+                    function(u) 6 * u^2 - 6 * u + 1,
+                    function(u) 20 * u^3 - 30 * u^2 + 12 * u - 1)
+
+# The first r L-moments of a quantile function Q(u), by quadrature.
+.lmom_quad <- function(Q, r = 4L) {
+  vapply(.lm_weights[seq_len(r)], function(w) {
+    stats::integrate(function(u) Q(u) * w(u), 0, 1, rel.tol = 1e-10, abs.tol = 1e-12,
+                     subdivisions = 2000L, stop.on.error = FALSE)$value
+  }, numeric(1))
+}
+
+# Find the shape in [lo, hi] at which g(shape) equals target, or stop with a clear message.
+.solve_shape <- function(g, target, lo, hi, what) {
+  glo <- g(lo) - target
+  ghi <- g(hi) - target
+  if (!is.finite(glo) || !is.finite(ghi) || glo * ghi > 0) {
+    stop("The L-skewness ", format(round(target, 4)), " is outside the range the ", what,
+         " distribution can reach.", call. = FALSE)
+  }
+  stats::uniroot(function(k) g(k) - target, c(lo, hi), tol = 1e-12)$root
+}
+
 # ---- Generalised Extreme Value (GEV) --------------------------------------
-# Quantile function: x(F) = xi + alpha * [1 - (-log F)^k] / k
-# k = 0: Gumbel.
-#
-# L-moment relations (Hosking & Wallis 1997, Table A2):
-#   l2   = alpha * (1 - 2^(-k)) * Gamma(1+k)
-#   tau3 = 2(1 - 3^(-k))/(1 - 2^(-k)) - 3
-#
-# k estimated by rational approximation (Hosking & Wallis 1997 eq A11).
-#
-# @param lmom Named list from sample_lmom()
-# @return list(xi, alpha, k) with class "GevParams"
+# Quantile function: x(F) = xi + alpha * [1 - (-log F)^k] / k, k = 0 the Gumbel.
+# l2   = alpha * (1 - 2^(-k)) * Gamma(1+k) / k
+# tau3 = 2(1 - 3^(-k))/(1 - 2^(-k)) - 3, exact, so k is found by solving it.
 .gev_fit_lmom <- function(lmom) {
-  tau3 <- lmom$t3
-  # Rational approximation for k (Hosking & Wallis 1997, A11)
-  # Valid for tau3 in (-1, 1)
-  if (tau3 >= 1/3) {
-    # Upper range approximation
-    z <- 1 - tau3
-    k <- 0.2955 + z * (0.4046 + z * 0.0959)
+  t3 <- lmom$t3
+  t3_k <- function(k) if (abs(k) < 1e-9) 2 * log(3) / log(2) - 3 else
+    2 * (1 - 3^(-k)) / (1 - 2^(-k)) - 3
+  k <- .solve_shape(t3_k, t3, -0.999, 60, "GEV")
+  if (abs(k) < 1e-9) {
+    alpha <- lmom$l2 / log(2)
+    xi <- lmom$l1 - 0.5772156649015329 * alpha
+    k <- 0
   } else {
-    z <- tau3
-    k <- 7.859 * z + 2.9554 * z^2
-    k <- k / (1 + 3.2517 * z)
+    alpha <- lmom$l2 * k / ((1 - 2^(-k)) * gamma(1 + k))
+    xi <- lmom$l1 - alpha * (1 - gamma(1 + k)) / k
   }
-  # Refine k with one Newton step using exact tau3(k) relation
-  for (iter in 1:3) {
-    g1    <- gamma(1 + k)
-    g2    <- gamma(1 + 2*k)
-    t3_k  <- 2 * (1 - 3^(-k)) / (1 - 2^(-k)) - 3
-    dt3   <- (2 * log(3) * 3^(-k) * (1 - 2^(-k)) -
-              2 * (1 - 3^(-k)) * log(2) * 2^(-k)) / (1 - 2^(-k))^2
-    k     <- k - (t3_k - tau3) / dt3
-    k     <- pmax(-0.99, pmin(0.99, k))
-  }
-
-  alpha <- lmom$l2 * k / (gamma(1 + k) * (1 - 2^(-k)))
-  xi    <- lmom$l1 - alpha * (1 - gamma(1 + k)) / k
-
   structure(list(xi = xi, alpha = alpha, k = k), class = "GevParams")
 }
 
-# ---- Generalised Normal (GNO / log-normal family) -------------------------
-# Used in FEH for rainfall frequency and as alternative to GLO/GEV.
-# Quantile function: x(F) = xi + alpha * [1 - exp(-k * Phi^{-1}(F))] / k
-# k=0: Normal.
-#
-# @param lmom Named list from sample_lmom()
-# @return list(xi, alpha, k) with class "GnoParams"
+# ---- Gumbel (EV1) ----------------------------------------------------------
+# x(F) = xi - alpha * log(-log F). The L-skewness is fixed at 2 log(3)/log(2) - 3 = 0.1699, so t3
+# is not used.
+.gumbel_fit_lmom <- function(lmom) {
+  alpha <- lmom$l2 / log(2)
+  structure(list(xi = lmom$l1 - 0.5772156649015329 * alpha, alpha = alpha, k = 0),
+            class = "GumbelParams")
+}
+
+# ---- Generalised Normal (GNO) ---------------------------------------------
+# x(F) = xi + alpha * [1 - exp(-k z)] / k, z = qnorm(F); k = 0 the normal.
+# Standardised moments (xi = 0, alpha = 1) by quadrature over z.
+.gno_std <- function(k) {
+  if (abs(k) < 1e-7) return(c(m1 = 0, m2 = 1 / sqrt(pi), t3 = 0))
+  # (1 - exp(-k z)) dnorm(z) = dnorm(z) - exp(k^2/2) dnorm(z + k), written so neither term overflows.
+  f <- function(w) stats::integrate(function(z) {
+    (stats::dnorm(z) - exp(k^2 / 2 + stats::dnorm(z + k, log = TRUE))) / k * w(stats::pnorm(z))
+  }, -Inf, Inf, rel.tol = 1e-10, subdivisions = 2000L)$value
+  m2 <- f(.lm_weights[[2]])
+  c(m1 = (1 - exp(k^2 / 2)) / k, m2 = m2, t3 = f(.lm_weights[[3]]) / m2)
+}
 .gno_fit_lmom <- function(lmom) {
-  tau3 <- lmom$t3
-  # Approximation (Hosking & Wallis 1997, Table A2)
-  k  <- -tau3 * (0.6366 + tau3^2 * (0.1272 + tau3^2 * 0.0057))
-  A1 <-  0.3989422803
-  z  <- abs(k) + 1e-10
-  alpha <- lmom$l2 * sqrt(pi) * z /
-           (A1 * (exp(z^2 / 2) * (1 - 2 * pnorm(-z))))
-  if (is.nan(alpha) || alpha <= 0) alpha <- lmom$l2 * sqrt(pi)
-  xi    <- lmom$l1 - alpha * (exp(k^2 / 2) - 1) / k
-  if (abs(k) < 1e-6) {
-    alpha <- lmom$l2 * sqrt(pi)
-    xi    <- lmom$l1
-  }
-  structure(list(xi = xi, alpha = alpha, k = k), class = "GnoParams")
+  k <- .solve_shape(function(k) .gno_std(k)[["t3"]], lmom$t3, -4, 4, "generalised normal")
+  s <- .gno_std(k)
+  alpha <- lmom$l2 / s[["m2"]]
+  structure(list(xi = lmom$l1 - alpha * s[["m1"]], alpha = alpha, k = k), class = "GnoParams")
 }
 
 # ---- Pearson Type III (PE3) ------------------------------------------------
-# Used in FEH for some rainfall applications.
-# Parameterised via mean, L-scale, L-skewness.
-#
-# @param lmom Named list from sample_lmom()
-# @return list(mu, sigma, gamma) with class "Pe3Params"
+# x(F) = mu + sigma * q(F), q the standardised (mean 0, variance 1) Pearson III of skewness gamma.
+# L-moments by quadrature over u.
+.pe3_std_q <- function(gamma_v) {
+  if (abs(gamma_v) < 1e-7) return(function(u) stats::qnorm(u))
+  a <- 4 / gamma_v^2
+  if (gamma_v > 0) function(u) (stats::qgamma(u, a) - a) / sqrt(a)
+  else function(u) -(stats::qgamma(1 - u, a) - a) / sqrt(a)
+}
+.pe3_std <- function(gamma_v) {
+  v <- .lmom_quad(.pe3_std_q(gamma_v), 3L)
+  c(m2 = v[2], t3 = v[3] / v[2])
+}
 .pe3_fit_lmom <- function(lmom) {
-  t3 <- lmom$t3
-  if (abs(t3) < 1e-6) {
-    return(structure(list(mu = lmom$l1, sigma = lmom$l2 * sqrt(pi),
-                          gamma = 0), class = "Pe3Params"))
+  g <- .solve_shape(function(g) .pe3_std(g)[["t3"]], lmom$t3, -8, 8, "Pearson III")
+  sigma <- lmom$l2 / .pe3_std(g)[["m2"]]
+  structure(list(mu = lmom$l1, sigma = sigma, gamma = g), class = "Pe3Params")
+}
+
+# ---- Generalised Pareto (GPA) ----------------------------------------------
+# x(F) = xi + alpha * [1 - (1 - F)^k] / k (Hosking and Wallis 1997); k = 0 the exponential.
+# tau3 = (1 - k)/(3 + k), l2 = alpha/((1 + k)(2 + k)), l1 = xi + alpha/(1 + k).
+.gpa_fit_lmom <- function(lmom) {
+  k <- (1 - 3 * lmom$t3) / (1 + lmom$t3)
+  alpha <- (1 + k) * (2 + k) * lmom$l2
+  structure(list(xi = lmom$l1 - (2 + k) * lmom$l2, alpha = alpha, k = k), class = "GpaParams")
+}
+
+# ---- Kappa (4 parameters) ---------------------------------------------------
+# x(F) = xi + alpha * [1 - ((1 - F^h)/h)^k] / k. h = -1 is the GLO, h = 0 the GEV and h = 1 the GPA.
+# k and h are found so that the L-skewness and L-kurtosis match; xi and alpha then follow. There is
+# no closed form, so the fit is numerical, and it stops with a message when no (k, h) in the
+# search range reaches both ratios.
+.kap_std_q <- function(k, h) {
+  function(u) {
+    b <- if (abs(h) < 1e-9) -log(u) else (1 - u^h) / h
+    if (abs(k) < 1e-9) -log(b) else (1 - b^k) / k
   }
-  # Approximation (Hosking & Wallis 1997)
-  if (abs(t3) < 1/3) {
-    z     <- 3 * pi * t3^2
-    alpha <- (1 + 0.2906 * z) / (z * (1 + z * (-0.1882 + z * 0.0442)))
-  } else {
-    z     <- 1 - abs(t3)
-    alpha <- (0.36067 * z^(-1.47950) + 0.73886) /
-             (z^(-1.47950) + 0.1108 * z^(-0.73975) + 2.8172 * z + 0.91269)
+}
+.kap_fit_lmom <- function(lmom) {
+  if (is.null(lmom$t4) || !is.finite(lmom$t4)) {
+    stop("The Kappa fit needs the L-kurtosis, t4.", call. = FALSE)
   }
-  rtalpha <- sqrt(alpha)
-  beta    <- lmom$l2 * sqrt(pi) * exp(lgamma(alpha) - lgamma(alpha + 0.5))
-  mu      <- lmom$l1
-  gamma_v <- 2 / rtalpha * sign(t3)
-  sigma_v <- beta * rtalpha
-  structure(list(mu = mu, sigma = sigma_v, gamma = gamma_v),
-            class = "Pe3Params")
+  obj <- function(par) {
+    v <- tryCatch(.lmom_quad(.kap_std_q(par[1], par[2]), 4L), error = function(e) rep(NA_real_, 4))
+    if (any(!is.finite(v)) || v[2] <= 0) return(1e6)
+    (v[3] / v[2] - lmom$t3)^2 + (v[4] / v[2] - lmom$t4)^2
+  }
+  gev_k <- tryCatch(.gev_fit_lmom(lmom)$k, error = function(e) 0)
+  starts <- list(c(gev_k, 0), c(-lmom$t3, -0.5), c(0.2, 0.5), c(-0.2, 0.2), c(0.5, 1))
+  best <- NULL
+  for (s in starts) {
+    r <- tryCatch(stats::optim(s, obj, method = "L-BFGS-B", lower = c(-0.9, -0.999),
+                               upper = c(1.5, 3), control = list(factr = 1e3, pgtol = 1e-12)),
+                  error = function(e) NULL)
+    if (!is.null(r) && (is.null(best) || r$value < best$value)) best <- r
+    if (!is.null(best) && best$value < 1e-14) break
+  }
+  if (is.null(best) || best$value > 1e-10) {
+    stop("No Kappa distribution with k in [-0.9, 1.5] and h in [-0.999, 3] has L-skewness ",
+         format(round(lmom$t3, 4)), " and L-kurtosis ", format(round(lmom$t4, 4)), ".",
+         call. = FALSE)
+  }
+  k <- best$par[1]
+  h <- best$par[2]
+  v <- .lmom_quad(.kap_std_q(k, h), 2L)
+  alpha <- lmom$l2 / v[2]
+  structure(list(xi = lmom$l1 - alpha * v[1], alpha = alpha, k = k, h = h), class = "KapParams")
 }
 
 # =============================================================================
@@ -248,6 +302,69 @@ qgno <- function(p, params) {
   } else {
     params$xi + params$alpha * (1 - exp(-k * z)) / k
   }
+}
+
+#' Gumbel quantile function
+#'
+#' @inheritParams qglo
+#' @export
+qgumbel <- function(p, params) {
+  p <- pmax(1e-12, pmin(1 - 1e-12, p))
+  params$xi - params$alpha * log(-log(p))
+}
+
+#' Pearson type III quantile function
+#'
+#' @param p Non-exceedance probability.
+#' @param params A list with `mu` (mean), `sigma` (standard deviation) and `gamma` (skewness).
+#' @export
+qpe3 <- function(p, params) {
+  p <- pmax(1e-12, pmin(1 - 1e-12, p))
+  params$mu + params$sigma * .pe3_std_q(params$gamma)(p)
+}
+
+#' Generalised Pareto quantile function
+#'
+#' @inheritParams qglo
+#' @export
+qgpa <- function(p, params) {
+  p <- pmax(1e-12, pmin(1 - 1e-12, p))
+  k <- params$k
+  if (abs(k) < 1e-8) params$xi - params$alpha * log(1 - p)
+  else params$xi + params$alpha * (1 - (1 - p)^k) / k
+}
+
+#' Kappa quantile function
+#'
+#' @param p Non-exceedance probability.
+#' @param params A list with `xi`, `alpha`, `k` and `h`.
+#' @export
+qkap <- function(p, params) {
+  p <- pmax(1e-12, pmin(1 - 1e-12, p))
+  params$xi + params$alpha * .kap_std_q(params$k, params$h)(p)
+}
+
+# Distributions the single-site and pooled fits can use, and their names.
+.dist_names <- c(glo = "generalised logistic", gev = "generalised extreme value",
+                 gumbel = "Gumbel", gno = "generalised normal", pe3 = "Pearson type III",
+                 gpa = "generalised Pareto", kap = "Kappa")
+
+# Fit by name from a list with l1, l2, t3 (and t4 for the Kappa).
+.dist_fit <- function(lmom, dist) {
+  switch(dist, glo = .glo_fit_lmom(lmom), gev = .gev_fit_lmom(lmom),
+         gumbel = .gumbel_fit_lmom(lmom), gno = .gno_fit_lmom(lmom), pe3 = .pe3_fit_lmom(lmom),
+         gpa = .gpa_fit_lmom(lmom), kap = .kap_fit_lmom(lmom),
+         stop("Unknown distribution: ", dist, ". Use one of ", paste(names(.dist_names),
+                                                                     collapse = ", "), ".",
+              call. = FALSE))
+}
+
+# Quantiles by name.
+.dist_q <- function(p, params, dist) {
+  switch(dist, glo = qglo(p, params), gev = qgev(p, params), gumbel = qgumbel(p, params),
+         gno = qgno(p, params), pe3 = qpe3(p, params), gpa = qgpa(p, params),
+         kap = qkap(p, params),
+         stop("Unknown distribution: ", dist, call. = FALSE))
 }
 
 # =============================================================================
