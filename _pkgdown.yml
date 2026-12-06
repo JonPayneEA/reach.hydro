@@ -162,6 +162,8 @@ reference:
   - pooled_growth_curve
   - growth_factor
   - flood_quantile
+  - plot.PoolingGroup
+  - plot.PooledGrowthCurve
 - title: QMED from catchment descriptors
   desc: The 2008 FEH statistical procedures update, checked against its worked example.
   contents:

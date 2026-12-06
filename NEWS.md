@@ -1,5 +1,12 @@
 # reach.hydro (development version)
 
+- **Plots for the pooling workflow.** `plot()` and `autoplot()` now work on a `PoolingGroup`
+  (distance from the subject, and L-CV against L-skew with the pooled point) and on a
+  `PooledGrowthCurve` (the growth curve, the weights each station carries, and the flood frequency
+  curve with an optional urban curve). Return periods are drawn on the logistic reduced variate.
+  The flood view shows QMED's interval as dashed lines when QMED has one, and its subtitle says
+  that the growth curve's uncertainty is not shown, because the sources held give none.
+
 - **Pooling and the pooled growth curve (FEH 2008).** `similarity_distance()`, `pooling_group()`,
   `pooled_growth_curve()`, `growth_factor()` and `flood_quantile()` follow Science Report SC050050:
   the similarity distance, a group of the nearest rural stations holding 500 station-years, L-CV and
