@@ -29,6 +29,7 @@ Each coefficient arrives with the source document it comes from. Held so far:
   record, from SC050050 equations 4.6 and 4.8, Table 4.2 and equation 5.3.
 - `qmed_cds_2025`: the recalibrated rural QMED equation, from the FEH 2025 statistical method
   update (UKCEH, 2025), Table 3.
+- `qmed_donor_multi_2025`: the multiple-donor transfer and its error correlation (section 4).
 - `urban_adjustment_2025`: the recalibrated urban adjustment factor, from the same report,
   section 5.1 and Table 5.
 - `urban_adjustment_1999`: the urban adjustment factor and the growth curve adjustment, from the

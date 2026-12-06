@@ -1,5 +1,12 @@
 # reach.hydro (development version)
 
+- **Donor transfer from several donors (2025).** `qmed_donor_transfer()` implements the
+  multiple-donor procedure of the FEH 2025 statistical method update: weights `alpha = solve(Omega, b)`
+  from the model error correlation, eight donors recommended. The weights reproduce Table 11 of the
+  report. The adjusted QMED of its worked example does not: the printed donor table gives 3.854 m3/s
+  against the report's 3.797, by the report's stated algebra, which UKFE shares. The tests record the
+  gap and the function says so. No interval is returned.
+
 - **The 2025 QMED equation and urban adjustment.** `qmed_cds(generation = "2025")` implements the
   recalibrated equation of UKCEH's "FEH 2025 statistical method update" (issue 1.4), which takes
   `SAAR9120`, `FARL2015` and `BFIHOST19SCALED`. `qmed_urban(generation = "2025")` and
