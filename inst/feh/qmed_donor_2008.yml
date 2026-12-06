@@ -1,0 +1,13 @@
+id: qmed_donor_2008
+title: Donor adjustment of QMED with distance-based weight (FEH statistical procedures update, 2008)
+citation: Kjeldsen, T.R., Jones, D.A. and Bayliss, A.C. (2008). Improving the FEH statistical procedures for flood frequency estimation. Science Report SC050050, Environment Agency.
+location: Equation 4.15 (model error correlation), equations 5.1 to 5.3 (section 5.2) and equation 8.2 (section 8.1.2)
+verified: true
+verified_by: Claude Code, against the worked example in Table 5.3. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: Table 5.3. With the subject site's model QMED of 10.7 m3/s, the donor 37017 (observed 13.8, model 10.2, 1.6 km away) gives weight 0.69 and an adjusted QMED of 13.2 m3/s. The donor 37016 (8.9, 7.1, 15.9 km) gives 0.33 and 11.5. The FEH scheme (equation 5.1) gives 14.5 and 13.4.
+values:
+  # r(d) = weight_1 * exp(-rate_1 * d) + (1 - weight_1) * exp(-rate_2 * d), d in km between centroids
+  weight_1: 0.4598
+  rate_1: 0.0200
+  rate_2: 0.4785
