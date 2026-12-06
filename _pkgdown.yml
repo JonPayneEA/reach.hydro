@@ -153,6 +153,11 @@ reference:
   - feh_step
   - write_provenance
   - feh_sources
+- title: QMED from catchment descriptors
+  desc: The 2008 FEH statistical procedures update, checked against its worked example.
+  contents:
+  - qmed_cds
+  - qmed_donor_adjust
 - title: Building a model
   desc: Construct a PDM from components, presets or a configuration file.
   contents:

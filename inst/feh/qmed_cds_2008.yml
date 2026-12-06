@@ -1,0 +1,19 @@
+id: qmed_cds_2008
+title: QMED from catchment descriptors, rural catchments (FEH statistical procedures update, 2008)
+citation: Kjeldsen, T.R., Jones, D.A. and Bayliss, A.C. (2008). Improving the FEH statistical procedures for flood frequency estimation. Science Report SC050050, Environment Agency.
+location: Table 4.5 and equations 4.13 and 4.14 (section 4.5); restated as equation 8.1 and the 68 and 95 per cent intervals in sections 4.6.2 and 8.1.2
+verified: true
+verified_by: Claude Code, against the worked example in Tables 4.6 and 5.3. Not yet reviewed by a second person.
+verified_on: "2026-12-06"
+worked_example: Section 4.6.2 and Table 5.3. Subject site AREA 150.95, SAAR 578, FARL 0.994, BFIHOST 0.496 gives QMED 10.7 m3/s, with a 68 per cent interval of 7.5 to 15.3 and a 95 per cent interval of 5.2 to 21.8. The seven donor catchments in Table 5.3 give model QMED of 7.1, 10.2, 16.5, 13.1, 10.5, 13.8 and 11.2 m3/s.
+values:
+  # ln[QMED] = intercept + area * ln[AREA] + saar_inverse * (1000/SAAR) + farl * ln[FARL] + bfihost_sq * BFIHOST^2
+  intercept: 2.1170
+  area: 0.8510
+  saar_inverse: -1.8734
+  farl: 3.4451
+  bfihost_sq: -3.0800
+  # Model error variance of ln[QMED] (equation 4.14); fse = exp(sqrt(sigma2_eta)) = 1.431
+  sigma2_eta: 0.1286
+  # Descriptor ranges are not given as limits in the report. The model was fitted to catchments with URBEXT2000 of 0.030 or less (section 2.1).
+  rural_urbext2000_max: 0.030
