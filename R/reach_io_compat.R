@@ -42,6 +42,9 @@
 # Outputs:     Numeric vectors; data.tables; validated inputs for model fns
 # Dependencies: data.table (Imports); reach.io (Suggests)
 # =============================================================================
+# NOTE (package merge): the adapters below were written for the original
+# pdm(), which is retired. They still return plain vectors and lists. Wiring
+# them to the new entry points is the follow-up to the import.
 
 # =============================================================================
 # SECTION 1 : INTERNAL CLASS DETECTION HELPERS
@@ -206,14 +209,14 @@ hydrodata_dates <- function(x) {
 #'
 #' Extracts rainfall depths, applies quality filtering, and aligns the series
 #' to a regular time grid. Returns a plain numeric vector in mm/timestep,
-#' ready to pass as `rain` to [pdm()].
+#' ready to pass as `rain` to `pdm()`.
 #'
 #' @param x          A `Rainfall_Daily` or `Rainfall_15min` object.
 #' @param na_quality Quality flags to replace with `NA`. Default
 #'                   `c("Missing", "Suspect")`.
 #'
 #' @return Numeric vector of rainfall depths \[mm/timestep\].
-#' @seealso [as_pet_input()], [as_pdm_input()], [pdm()]
+#' @seealso [as_pet_input()], [as_pdm_input()], `pdm()`
 #' @export
 as_rain_input <- function(x, na_quality = c("Missing", "Suspect")) {
   .assert_rainfall(x, "x")
@@ -225,7 +228,7 @@ as_rain_input <- function(x, na_quality = c("Missing", "Suspect")) {
 #' Intended for cases where PET is stored as a Level or Flow series in
 #' reach.io (e.g. gridded PET imported as a flow-unit series). For the
 #' common case of estimating PET from temperature, use a separate PET
-#' estimation function and pass the result directly to [pdm()].
+#' estimation function and pass the result directly to `pdm()`.
 #'
 #' @param x          A HydroData object containing PET values \[mm/timestep\].
 #' @param na_quality Quality flags to replace with `NA`.
@@ -257,7 +260,7 @@ as_pet_input <- function(x, na_quality = c("Missing", "Suspect")) {
 #' res <- pdm(inputs$rain, inputs$pet, params = p)
 #' }
 #'
-#' @seealso [pdm()], [as_rain_input()]
+#' @seealso `pdm()`, [as_rain_input()]
 #' @export
 as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
   .assert_rainfall(rainfall, "rainfall")
@@ -401,7 +404,7 @@ as_pot <- function(x, threshold, min_sep = 3L,
 #' Coerce a Flow HydroData object to an observed flow vector for pdm calibration
 #'
 #' Extracts the value vector from a Flow object, aligning to a supplied date
-#' vector so the observed series lines up with model output from [pdm()].
+#' vector so the observed series lines up with model output from `pdm()`.
 #'
 #' @param x          A `Flow_Daily` or `Flow_15min` object.
 #' @param datetimes  POSIXct vector of model timesteps (from [as_pdm_input()]).
