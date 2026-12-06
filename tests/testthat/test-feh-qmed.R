@@ -344,3 +344,39 @@ test_that("donor transfer checks its inputs", {
   expect_error(qmed_donor_transfer(1, dover_donors(), 1, 1), "subject")
   expect_error(qmed_donor_transfer(subject, dover_donors(), NA, 1), "metres")
 })
+
+# ---- 2025 gauged QMED (sections 13.2 and 13.3) ----
+
+test_that("the gauged QMED is the exponentiated median of ln AMAX", {
+  # Avon Water: the 30th and 31st largest of 60 are 162.681 and 162.547, ln QMED 5.09138
+  x <- c(162.681, 162.547, rep(c(100, 250), each = 29))
+  expect_equal(qmed_gauged(x)@value, 162.614, tolerance = 1e-5)
+  # odd n: the middle value
+  expect_equal(qmed_gauged(c(5, 9, 7, 3, 11))@value, 7)
+})
+
+test_that("the gauged interval reproduces the printed intervals of section 13", {
+  # Cynon at Abercynon: se 0.0397 printed, QMED 76.310, interval 70.593 to 82.490
+  f <- exp(1.96 * 0.0397)
+  expect_equal(c(76.310 / f, 76.310 * f), c(70.593, 82.490), tolerance = 2e-4)
+  # Avon Water from the printed L-CV 0.174 and L-skew 0.134 (de-urbanised in Table 13, so the
+  # raw values are probably a little lower): 0.1 per cent wider than the printed interval
+  k <- -0.134
+  beta <- 0.174 * k * sin(pi * k) / (k * pi * (k + 0.174) - 0.174 * sin(pi * k))
+  f <- exp(1.96 * 2 * beta / sqrt(60))
+  expect_equal(c(162.614 / f, 162.614 * f), c(148.930, 177.555), tolerance = 2e-3)
+})
+
+test_that("qmed_gauged returns the interval, records the standard error and checks inputs", {
+  set.seed(3)
+  x <- 30 * exp(rnorm(40, 0, 0.35))
+  est <- qmed_gauged(x)
+  expect_equal(est@level, 0.95)
+  expect_lt(est@lower, est@value)
+  expect_gt(est@upper, est@value)
+  expect_equal(est@value / est@lower, est@upper / est@value)
+  expect_true(any(grepl("donor transfer", unlist(est@provenance$warnings))))
+  expect_error(qmed_gauged(c(1, 2, 3)), "at least 4")
+  expect_error(qmed_gauged(c(1, 2, 3, -1)), "positive")
+  expect_error(qmed_gauged(x, level = 0.68), "95")
+})

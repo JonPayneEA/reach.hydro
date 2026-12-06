@@ -1,5 +1,10 @@
 # reach.hydro (development version)
 
+- **Gauged QMED (2025).** `qmed_gauged()` gives QMED as the exponentiated median of ln AMAX, with the
+  2025 standard error `2 beta / sqrt(n)` and 95 per cent interval. The interval formula reproduces
+  Cynon at Abercynon from its printed standard error, and Avon Water to 0.1 per cent. The report
+  prints neither record, so the standard error is not rebuilt from printed data.
+
 - **2025 pooling.** `pooling_group(generation = "2025")` and `similarity_distance(generation = "2025")`
   use SDM5 (AREA, SAAR9120, FARL2015, FPEXT, BFIHOST19SCALED), a group of 800 station-years, and
   allow urban stations by de-urbanising each L-CV with `0.5269^URBEXT2015`.

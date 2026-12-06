@@ -1,0 +1,13 @@
+id: qmed_gauged_2025
+title: Gauged QMED and its standard error (FEH 2025 statistical method update)
+citation: UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update, issue 1.4, sections 13.2 and 13.3.
+location: Section 13.2 (QMED as the median of ln AMAX, the standard error 2 beta / sqrt(n), the 95 per cent interval); section 13.3 (log-median of an even-length record)
+verified: true
+verified_by: Claude Code, against the printed intervals of Cynon at Abercynon (section 13.2) and Avon Water at Fairholm (section 13.3). Not yet reviewed by a second person. The Avon interval is reproduced to 0.1 per cent only; see worked_example.
+verified_on: "2026-12-06"
+worked_example: Section 13.2, Cynon at Abercynon, 63 valid AMAX, QMED 76.310 m3/s, se 0.0397, 95 per cent interval 70.593 to 82.490. The printed se gives 70.60 and 82.49. The report prints neither the L-moments nor the AMAX, so se is checked from its printed value, not from the record. Section 13.3, Avon Water, 60 valid AMAX, ln QMED 5.09138 from the 30th and 31st largest (162.681 and 162.547), QMED 162.614, interval 148.930 to 177.555. With the L-CV 0.174 and L-skew 0.134 printed in Table 13, the formula gives 148.79 to 177.72, 0.1 per cent wider on each side. The printed L-CV is de-urbanised, so the raw L-CV used for beta is likely a little lower. Avon's URBEXT2015 is not printed, so this is not confirmed.
+values:
+  # QMED = exp(median(ln AMAX)); se = se_factor * beta / sqrt(n), beta the GLO parameter from the sample L-CV and L-skew
+  # the interval is QMED / exp(level_exponent * se) to QMED * exp(level_exponent * se)
+  se_factor: 2
+  level_exponent: 1.96
