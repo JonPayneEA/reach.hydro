@@ -1,5 +1,17 @@
 # reach.hydro (development version)
 
+- **`read_nrfa_peak_flows()` reads the NRFA Peak Flow Dataset.** Give it the folder the archive's
+  zip unpacks to. It returns a `gauged_stations()` object with each station's descriptors, centroid
+  and outlet grid references, and annual maxima by water year. It checks every file against the
+  manifest and keeps the release. The package bundles no station data. Checked against the
+  archive's own `amax.csv` for all 949 stations of release 15.0.2: every flow and water year
+  agrees. The archive's -9999 becomes `NA`. Any other value outside a descriptor's physical range
+  stops the read and names the station. The archive has two (`URBLOC2000` of -9.999 at stations
+  21036 and 48013), which look like typing slips.
+- **The descriptor catalogue now has `FPEXT`, and dated `URBCONC` and `URBLOC`.** `URBLOC` is not a
+  proportion: the archive holds values up to 1.64, so it has no upper bound. Checking the
+  catalogue against the 949 stations found this, and found that no other bound was too tight.
+
 - **The urban adjustment (FEH Volume 3, 1999).** `urban_adjustment_factor()`, `qmed_urban()` and
   `urban_adjust_growth()` apply the urban adjustment factor to QMED and to the growth curve. They
   reproduce Example 9.1 of the handbook. Example 9.2 prints a second step that disagrees with

@@ -32,6 +32,7 @@
     row("DPLBAR", "km", 0, Inf, TRUE, "Mean drainage path length"),
     row("DPSBAR", "m/km", 0, Inf, FALSE, "Mean drainage path slope"),
     row("FARL", "1", 0, 1, FALSE, "Flood attenuation by reservoirs and lakes"),
+    row("FPEXT", "1", 0, 1, FALSE, "Floodplain extent"),
     row("LDP", "km", 0, Inf, TRUE, "Longest drainage path"),
     row("PROPWET", "1", 0, 1, FALSE, "Proportion of time soils are wet"),
     row("RMED1H", "mm", 0, Inf, TRUE, "Median annual maximum 1-hour rainfall"),
@@ -40,10 +41,12 @@
     row("SAAR", "mm", 0, Inf, TRUE, "Standard average annual rainfall"),
     row("SAAR4170", "mm", 0, Inf, TRUE, "Standard average annual rainfall, 1941 to 1970"),
     row("SPRHOST", "%", 0, 100, FALSE, "Standard percentage runoff from HOST soil classes"),
-    row("URBCONC", "1", 0, 1, FALSE, "Concentration of urban and suburban land cover"),
+    row("URBCONC1990", "1", 0, 1, FALSE, "Concentration of urban and suburban land cover, 1990"),
+    row("URBCONC2000", "1", 0, 1, FALSE, "Concentration of urban and suburban land cover, 2000"),
     row("URBEXT1990", "1", 0, 1, FALSE, "Extent of urban and suburban land cover, 1990"),
     row("URBEXT2000", "1", 0, 1, FALSE, "Extent of urban and suburban land cover, 2000"),
-    row("URBLOC", "1", 0, 1, FALSE, "Location of urban and suburban land cover")
+    row("URBLOC1990", "1", 0, Inf, FALSE, "Location of urban and suburban land cover, 1990"),
+    row("URBLOC2000", "1", 0, Inf, FALSE, "Location of urban and suburban land cover, 2000")
   )
 }
 
