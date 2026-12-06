@@ -18,7 +18,7 @@
 #' Forecasting comes first. The package provides the Probability Distributed Model
 #' (PDM, Moore 2007) with calibration, restartable states and forecast updating. As
 #' secondary tools it provides flow and rainfall statistics, goodness-of-fit metrics
-#' and the design hydrology methods of the Flood Estimation Handbook (FEH), ReFH2
+#' and the design hydrology methods of the Flood Estimation Handbook (FEH)
 #' and the Flood Studies Report (FSR).
 #'
 #' @section Forecasting with the PDM:
@@ -37,9 +37,8 @@
 #'
 #' @section Design hydrology (secondary):
 #' FEH Vol 3 flood frequency with [feh_single_site()], [feh_pooled()] and [feh_pot()];
-#' FEH Vol 4 rainfall frequency with [feh_ddf()] and [feh_design_storm()]; ReFH2 with
-#' [ReFH_params()] and [ReFH_run()]; the FSR unit hydrograph with [fsr_params()] and
-#' [fsr_run()].
+#' FEH Vol 4 rainfall frequency with [feh_ddf()] and [feh_design_storm()]; the FSR unit
+#' hydrograph with [fsr_params()] and [fsr_run()].
 #'
 #' @section References:
 #' Moore, R.J. (2007). The PDM rainfall-runoff model.

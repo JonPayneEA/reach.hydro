@@ -466,7 +466,7 @@ reference:
   - as_amax
   - as_pot
 - title: Design hydrology (secondary to the PDM)
-  desc: The FEH, ReFH2 and FSR methods. Useful for design flood estimation, and secondary to forecasting.
+  desc: The FEH and FSR methods. Useful for design flood estimation, and secondary to forecasting.
 - subtitle: Flood frequency, FEH Vol 3
   contents:
   - feh_single_site
@@ -487,11 +487,6 @@ reference:
   - feh_design_storm
   - feh_m5_ratios
   - feh_arf
-- subtitle: ReFH2
-  contents:
-  - ReFH_params
-  - ReFH_run
-  - ReFH_summary
 - subtitle: FSR unit hydrograph
   contents:
   - fsr_params

@@ -56,11 +56,6 @@ export(feh_ddf)
 export(feh_design_storm)
 export(feh_m5_ratios)
 
-# ReFH2
-export(refh2_params)
-export(refh2_run)
-export(refh2_summary)
-
 # FSR/FEH unit hydrograph
 export(fsr_params)
 export(fsr_percentage_runoff)
