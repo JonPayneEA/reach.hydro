@@ -57,6 +57,9 @@ the rating's band for the peak tolerance and the flow off the curve to leave out
 rain comparison, those two come from its hand-off, which carries the rating's on.
 }
 \examples{
+\dontrun{
+# The shipped site.yml is a template: fill in section 1 and point it at your data first.
 settings <- read_site_settings(system.file("examples", "site.yml", package = "reach.hydro"))
 settings$area_km2
+}
 }

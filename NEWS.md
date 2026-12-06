@@ -23,6 +23,20 @@
   objects, including `FlodePotEvap_*`. Daily series join on the date and sub-daily series on the
   time. An object that holds several readings per step stops with a message. The reach.io tests need
   reach.io, so it is now in Suggests and Remotes, and they skip without it.
+- **Flood responses inside DMCA episodes.** `split_responses()` finds one or more flood responses
+  inside each `find_events()` episode, each with its own rainfall attribution, start, peak and
+  evaluation end, a class (`separate_response`, `compound_response`, `unexplained_response`),
+  a baseline, quality flags and an exclusion status. DMCA is not changed: its boundaries and `Tr`
+  ride along in every row, and the wider recession stays as an extended diagnostic window. The
+  primary evaluation window ends at 90% recession recovery or `5 * Tr` after the peak, so a long
+  recession no longer decides a score and a material later peak is scored on its own. Internal
+  subpeaks are listed with the reason they were not promoted. `response_config()` holds the
+  settings, `score_responses()` matches observed and simulated peaks one to one and scores each
+  response, and `plot_episode()` draws the decisions. **Every default is provisional and has not
+  been validated across catchment types.** The review columns are in place and empty. See
+  `vignette("flood-responses")`.
+- **Dependencies declared.** `checkmate` and `collapse` are used throughout the package and are
+  now in Imports; `reach.rate` and `remotes` are in Suggests. They were missing from DESCRIPTION.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
   a CI job must change. The old names are not read.
   - R options:

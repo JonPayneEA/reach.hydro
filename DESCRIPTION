@@ -57,6 +57,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'postproc_diagnostics.R' 'catchment_aggregation.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
     'feh_refh2.R' 'feh_vol3_statistical.R' 'feh_vol4_rainfall.R' 'flood_frequency.R'
     'flow_statistics.R' 'gof_metrics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
-    'reach_io_compat.R' 'unit_conversions.R'
+    'reach_io_compat.R' 'unit_conversions.R' 'responses.R'
+    'responses_score.R' 'responses_plot.R'
 Remotes: JonPayneEA/reach.postproc,
     JonPayneEA/reach.io

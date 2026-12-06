@@ -2,7 +2,7 @@
 % Please edit documentation in R/reach_io_compat.R
 \name{.assert_same_timestep}
 \alias{.assert_same_timestep}
-\title{Validate that two HydroData objects share the same timestep class}
+\title{Validate that two HydroData objects share the same timestep}
 \usage{
 .assert_same_timestep(x, y)
 }
@@ -10,7 +10,8 @@
 \item{x, y}{Two HydroData objects.}
 }
 \description{
-Stops if one is daily and the other is 15-minute, since mismatched
-timesteps will silently produce wrong model outputs.
+Stops if the two series have different timesteps (daily, hourly or
+15-minute), since mismatched timesteps will silently produce wrong model
+outputs.
 }
 \keyword{internal}

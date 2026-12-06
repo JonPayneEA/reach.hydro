@@ -299,7 +299,7 @@ as_pet_input <- function(x, na_quality = c("Missing", "Suspect")) {
 #' aligns to the same values, so the pair stays consistent.
 #'
 #' @param rainfall  A `Rainfall_Daily` or `Rainfall_15min` object.
-#' @param pet       A HydroData object containing PET [mm/timestep].
+#' @param pet       A HydroData object containing PET \[mm/timestep\].
 #' @param na_quality Quality flags to replace with `NA`.
 #'
 #' @return A named list: `rain` (numeric), `pet` (numeric), `dates` (Date),

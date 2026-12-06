@@ -102,8 +102,11 @@
 #'   settings came from.
 #' @export
 #' @examples
+#' \dontrun{
+#' # The shipped site.yml is a template: fill in section 1 and point it at your data first.
 #' settings <- read_site_settings(system.file("examples", "site.yml", package = "reach.hydro"))
 #' settings$area_km2
+#' }
 read_site_settings <- function(x) {
   if (inherits(x, "pdm_site_settings")) {
     return(.check_site_settings(unclass(x), x$file, x$home))

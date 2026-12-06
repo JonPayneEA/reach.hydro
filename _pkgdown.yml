@@ -97,6 +97,7 @@ articles:
   - extrapolation
   - many-catchments
   - large-sample
+  - flood-responses
 - title: Robustness and uncertainty
   navbar: Robustness and uncertainty
   contents:
@@ -356,6 +357,11 @@ reference:
   contents:
   - find_events
   - response_time_dmca
+  - split_responses
+  - response_config
+  - score_responses
+  - plot_episode
+  - example_response_series
   - event_scores
   - batch_events
   - screen_events
