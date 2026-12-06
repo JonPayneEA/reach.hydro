@@ -456,3 +456,20 @@ test_that("the episode plot returns its data and draws without error", {
   k <- case(list(peak_a), list(burst_a), time = FALSE)
   expect_no_error(plot_episode(k$r))
 })
+
+test_that("a series plot shades DMCA episodes and response windows and marks the peaks", {
+  d <- example_response_series()
+  r <- split_responses(d$events, d$rain, d$flow, d$time, dt = d$dt, tr_h = d$tr_h, qmed = d$qmed)
+  s <- pdm_series(d$flow * 0.9, d$flow, d$rain, d$time, dt = 1, responses = r)
+  spec <- .series_spec(s, "hydrograph", NULL)
+  expect_setequal(unique(spec$bands$label), c("DMCA episode", "Flood response"))
+  expect_equal(sum(spec$bands$label == "Flood response"), 2L)
+  expect_equal(sum(spec$series$label == "Principal peak"), 2L)
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  expect_no_error(plot(s))
+  expect_error(pdm_series(d$flow, responses = data.frame()), "split_responses")
+  expect_error(pdm_series(d$flow[-1L], responses = r), "as long as simulated")
+  # without responses the plot is as it was
+  expect_null(.series_spec(pdm_series(d$flow, d$flow), "hydrograph", NULL)$bands)
+})

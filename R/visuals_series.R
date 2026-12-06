@@ -52,6 +52,9 @@
 #' @param compare Optional second entry, drawn as the alternative.
 #' @param x,object A `pdm_series`.
 #' @param type Which plot: `hydrograph`, `duration`, `volume` or `residuals`.
+#' @param responses Optional flood responses from [split_responses()] for the same series. The
+#'   hydrograph then shades each DMCA episode (grey) and each response's evaluation window (blue;
+#'   grey for responses left out of automatic scoring), and marks the principal peaks.
 #' @param period Rows to draw: `NULL` for all, a window name such as `"validation"`, or a pair
 #'   of row numbers or times.
 #' @param ... Not used.
@@ -74,7 +77,8 @@
 #' @seealso [pdm_colours()], [pdm_save()]
 #' @export
 pdm_series <- function(simulated, observed = NULL, rain = NULL, time = NULL, dt = 1,
-                       windows = NULL, thresholds = NULL, alternative = NULL, labels = NULL) {
+                       windows = NULL, thresholds = NULL, alternative = NULL, labels = NULL,
+                       responses = NULL) {
   n <- length(simulated)
   .check(is.numeric(simulated) && n > 1L, "simulated must be a numeric series")
   for (arg in c("observed", "rain", "alternative")) {
@@ -89,11 +93,17 @@ pdm_series <- function(simulated, observed = NULL, rain = NULL, time = NULL, dt 
          "thresholds must be a named numeric vector of flows")
   defaults <- c(observed = "Observed", simulated = "Simulated", alternative = "Alternative")
   labels <- c(labels, defaults[setdiff(names(defaults), names(labels))])[names(defaults)]
+  if (!is.null(responses)) {
+    .check(inherits(responses, "pdm_responses"), "responses must come from split_responses()")
+    .check(length(attr(responses, "series")$flow) == n,
+           "responses must be for a series as long as simulated")
+    responses <- .series_responses(responses)
+  }
   structure(list(
     simulated = as.numeric(simulated), observed = observed, rain = rain,
     time = if (is.null(time)) NULL else as.POSIXct(time, tz = "UTC"), dt = dt,
     windows = .series_windows(windows, time, n), thresholds = thresholds,
-    alternative = alternative, labels = labels
+    alternative = alternative, labels = labels, responses = responses
   ), class = "pdm_series")
 }
 
@@ -230,6 +240,14 @@ print.pdm_series <- function(x, ...) {
   series <- do.call(rbind, lapply(rev(names(flows)), function(r) {
     .layer(xv, flows[[r]][rows], x$labels[[r]], .pdm_roles[[r]], lwd = lwd[[r]])
   }))
+  pk <- x$responses$windows
+  if (!is.null(pk)) {
+    keep <- is.finite(pk$peak) & pk$peak >= rows[1] & pk$peak <= rows[length(rows)]
+    if (any(keep)) {
+      series <- rbind(series, .layer(xv[pk$peak[keep] - rows[1] + 1L], pk$peak_flow[keep],
+                                     "Principal peak", .pdm_roles[["observed"]], geom = "point"))
+    }
+  }
   peak <- max(c(series$y, x$thresholds), na.rm = TRUE)
   rain <- if (is.null(x$rain)) NULL else .series_rain(x, rows, xv, peak)
   list(
@@ -266,8 +284,38 @@ print.pdm_series <- function(x, ...) {
                label = paste(toupper(substring(name, 1, 1)), substring(name, 2), sep = ""),
                fill = grDevices::adjustcolor(.pdm_roles[[role]], .band_alpha[[role]]))
   })
+  bands <- c(.response_bands(x, rows, xv), bands)
   out <- do.call(rbind, bands)
   if (is.null(out) || !nrow(out)) NULL else out
+}
+
+# The flood-response layer of the hydrograph: DMCA episodes, then evaluation windows.
+.series_responses <- function(r) {
+  eps <- attr(r, "episodes")
+  list(episodes = data.frame(start = eps$dmca_flow_start_row, end = eps$dmca_flow_end_row),
+       windows = data.frame(start = r$response_start_row, end = r$evaluation_end_row,
+                            excluded = r$excluded, peak = r$principal_peak_time_row,
+                            peak_flow = r$peak_flow))
+}
+
+.response_bands <- function(x, rows, xv) {
+  r <- x$responses
+  if (is.null(r)) return(NULL)
+  clip <- function(a, b, label, fill) {
+    ok <- is.finite(a) & is.finite(b) & b >= rows[1] & a <= rows[length(rows)]
+    if (!any(ok)) return(NULL)
+    lo <- pmax(a[ok], rows[1])
+    hi <- pmin(b[ok], rows[length(rows)])
+    data.frame(panel = 1L, xmin = xv[lo - rows[1] + 1L], xmax = xv[hi - rows[1] + 1L],
+               label = label, fill = fill, stringsAsFactors = FALSE)
+  }
+  w <- r$windows
+  list(clip(r$episodes$start, r$episodes$end, "DMCA episode",
+            grDevices::adjustcolor(.pdm_roles[["grid"]], 0.7)),
+       clip(w$start[!w$excluded], w$end[!w$excluded], "Flood response",
+            grDevices::adjustcolor(.pdm_roles[["simulated"]], 0.22)),
+       clip(w$start[w$excluded], w$end[w$excluded], "Response not scored",
+            grDevices::adjustcolor(.pdm_roles[["calibration"]], 0.3)))
 }
 
 # Flow duration curves from 500 quantiles of the steps where observed and simulated both exist.

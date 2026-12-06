@@ -16,7 +16,8 @@ pdm_series(
   windows = NULL,
   thresholds = NULL,
   alternative = NULL,
-  labels = NULL
+  labels = NULL,
+  responses = NULL
 )
 
 project_series(project, entry = NULL, compare = NULL)
@@ -57,6 +58,10 @@ numbers or of times.}
 
 \item{labels}{Named character vector of legend labels for \code{observed}, \code{simulated} and
 \code{alternative}.}
+
+\item{responses}{Optional flood responses from \code{\link[=split_responses]{split_responses()}} for the same series. The
+hydrograph then shades each DMCA episode (grey) and each response's evaluation window (blue;
+grey for responses left out of automatic scoring), and marks the principal peaks.}
 
 \item{project}{A calibration project folder.}
 

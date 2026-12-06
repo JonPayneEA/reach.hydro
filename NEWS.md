@@ -35,6 +35,9 @@
   response, and `plot_episode()` draws the decisions. **Every default is provisional and has not
   been validated across catchment types.** The review columns are in place and empty. See
   `vignette("flood-responses")`.
+- **Responses on the hydrograph.** `pdm_series(responses = )` takes the output of `split_responses()`,
+  and `plot()` then shades each DMCA episode and each response's evaluation window on the
+  hydrograph and marks the principal peaks, in the style of `plot_episode()`.
 - **Dependencies declared.** `checkmate` and `collapse` are used throughout the package and are
   now in Imports; `reach.rate` and `remotes` are in Suggests. They were missing from DESCRIPTION.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
