@@ -39,7 +39,7 @@
   and `plot()` then shades each DMCA episode and each response's evaluation window on the
   hydrograph and marks the principal peaks, in the style of `plot_episode()`.
 - **Dependencies declared.** `checkmate` and `collapse` are used throughout the package and are
-  now in Imports; `reach.rate` and `remotes` are in Suggests. They were missing from DESCRIPTION.
+  now in Imports; `remotes` is in Suggests. They were missing from DESCRIPTION.
 - **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
   a CI job must change. The old names are not read.
   - R options:
