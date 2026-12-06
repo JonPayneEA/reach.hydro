@@ -37,3 +37,6 @@ docs/
 po/*~
 # RStudio Connect folder
 rsconnect/
+
+# Written by the test suite when a plot draws to the default device
+Rplots.pdf
