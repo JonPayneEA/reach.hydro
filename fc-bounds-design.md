@@ -1,6 +1,6 @@
 # The rainfall factor's range from the balance diagnosis: design
 
-Status: agreed 2026-11-29, with the decisions below; built in pdmS7 0.59.0.
+Status: agreed 2026-11-29, with the decisions below; built in reach.hydro 0.59.0.
 
 ## The problem
 

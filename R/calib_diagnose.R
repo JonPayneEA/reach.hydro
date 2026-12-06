@@ -4,8 +4,8 @@
 #               validation years, its parameters against their limits, the search's route,
 #               floods and warnings, the seasons and recessions, similar catchments, and the
 #               comparison with an earlier model
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Settings from read_site_settings(); 4_calibration

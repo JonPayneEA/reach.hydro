@@ -3,8 +3,8 @@
 # Description:  The CAMELS-GB v2 trial before the bulk calibration: the protocol the bulk run
 #               will use, run twice from different seeds on twelve catchments, and a
 #               groundwater arm testing the groundwater extension on aquifer-dominated ones
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-19
 # Modified:     2026-11-19 - First version
 #               2026-11-20 - v2: the structure chosen per catchment (recommend_structure()),
@@ -24,7 +24,7 @@
 #               descriptors, signatures and screening
 # Outputs:      gold/camels_gb_v2/trial/: runs.csv, seed_test.csv, structures.csv,
 #               groundwater.csv, snow.csv, runtime.csv and the calibration projects
-# Dependencies: pdmS7 (0.37.0 or later, installed, for parallel workers); data.table; arrow
+# Dependencies: reach.hydro (0.37.0 or later, installed, for parallel workers); data.table; arrow
 # ============================================================ #
 # Usage: set the store root, then run the whole script, from a shell or an R notebook:
 #   CAMELS_STORE=/Volumes/.../hydrometric Rscript camels_trial.R
@@ -39,7 +39,7 @@
 #   CAMELS_STARTS   random starts per search (3)
 #   CAMELS_BUDGET   model runs per start, DDS (600)
 #   CAMELS_WORK     local working folder (a folder under tempdir())
-#   PDMS7_USER      the name recorded in the calibration logs ("CAMELS-GB trial")
+#   REACH_HYDRO_USER      the name recorded in the calibration logs ("CAMELS-GB trial")
 #
 # The calibration logs append to files as they go, which a Unity Catalog volume does not
 # allow, and the worker processes cannot read the volume at all. So the hourly tables are
@@ -69,9 +69,9 @@
 #                 catchments whose runoff ratio is above 0.9
 # The test windows are not scored: the test is kept for the final protocol.
 
-library(pdmS7)
+library(reach.hydro)
 library(data.table)
-stopifnot(utils::packageVersion("pdmS7") >= "0.37.0")
+stopifnot(utils::packageVersion("reach.hydro") >= "0.37.0")
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 store <- Sys.getenv("CAMELS_STORE")
@@ -83,8 +83,8 @@ snow_min <- as.numeric(Sys.getenv("CAMELS_SNOW_MIN", "0.05"))
 starts <- as.integer(Sys.getenv("CAMELS_STARTS", "3"))
 budget <- as.integer(Sys.getenv("CAMELS_BUDGET", "600"))
 work <- Sys.getenv("CAMELS_WORK", file.path(tempdir(), "camels-trial"))
-user <- Sys.getenv("PDMS7_USER", "CAMELS-GB trial")
-options(pdmS7.user = user, pdmS7.role = "custodian")
+user <- Sys.getenv("REACH_HYDRO_USER", "CAMELS-GB trial")
+options(reach.hydro.user = user, reach.hydro.role = "custodian")
 
 camels <- file.path(store, "gold", "camels_gb_v2")
 target <- file.path(camels, "trial")
@@ -104,9 +104,9 @@ extensions <- list(underflow = list(ku = 1e4, dbu = 0), abstraction = list(ca = 
 # runs from flashy upland streams to slow, groundwater-fed rivers. The baseflow index comes
 # from the gauged flow; it picks the sample and goes into no model.
 screen <- fread(file.path(camels, "screening.csv"), colClasses = list(character = "gauge_id"))
-signatures <- pdmS7:::.read_parquet(file.path(camels, "signatures.parquet"))
+signatures <- reach.hydro:::.read_parquet(file.path(camels, "signatures.parquet"))
 signatures$gauge_id <- as.character(signatures$gauge_id)
-descriptors <- pdmS7:::.read_parquet(file.path(camels, "descriptors.parquet"))
+descriptors <- reach.hydro:::.read_parquet(file.path(camels, "descriptors.parquet"))
 descriptors$gauge_id <- as.character(descriptors$gauge_id)
 bfi_of <- function(g) signatures$baseflow_index[match(g, signatures$gauge_id)]
 spread_pick <- function(ids, n) {
@@ -184,10 +184,10 @@ if (!nrow(sample) && !nrow(gw_sample)) {
 # chose, but not from seed 1's answer. Each component's defaults are the arguments of its
 # constructor in the configuration registries. Any extension is dropped; the job adds its own.
 fresh_structure <- function(cfg) {
-  registries <- list(distribution = pdmS7:::.dist_registry(),
-                     recharge = pdmS7:::.recharge_registry(),
-                     surface = pdmS7:::.route_registry(),
-                     groundwater = pdmS7:::.route_registry())
+  registries <- list(distribution = reach.hydro:::.dist_registry(),
+                     recharge = reach.hydro:::.recharge_registry(),
+                     surface = reach.hydro:::.route_registry(),
+                     groundwater = reach.hydro:::.route_registry())
   out <- cfg
   for (part in names(registries)) {
     type <- cfg[[part]]$type
@@ -200,16 +200,16 @@ fresh_structure <- function(cfg) {
 }
 
 # The nearest structure that takes the groundwater extension: a cubic store for an exponential
-# one, and standard recharge for demand (pdmS7 allows neither with the extension).
+# one, and standard recharge for demand (reach.hydro allows neither with the extension).
 compatible_structure <- function(cfg) {
   out <- cfg
   if (identical(cfg$groundwater$type, "exponential")) {
     out$groundwater <- c(list(type = "cubic"),
-                         lapply(formals(pdmS7:::.route_registry()$cubic), eval, envir = baseenv()))
+                         lapply(formals(reach.hydro:::.route_registry()$cubic), eval, envir = baseenv()))
   }
   if (identical(cfg$recharge$type, "demand")) {
     out$recharge <- c(list(type = "standard"),
-                      lapply(formals(pdmS7:::.recharge_registry()$standard), eval,
+                      lapply(formals(reach.hydro:::.recharge_registry()$standard), eval,
                              envir = baseenv()))
   }
   out
@@ -288,10 +288,10 @@ run_all <- function(jobs) {
     on.exit(parallel::stopCluster(cl), add = TRUE)
     parallel::clusterCall(cl, function(p, u) {
       .libPaths(p)
-      library(pdmS7)
-      options(pdmS7.user = u, pdmS7.role = "custodian")
+      library(reach.hydro)
+      options(reach.hydro.user = u, reach.hydro.role = "custodian")
       NULL
-    }, unique(c(dirname(system.file(package = "pdmS7")), .libPaths())), user)
+    }, unique(c(dirname(system.file(package = "reach.hydro")), .libPaths())), user)
     parallel::clusterExport(cl, c("local_store", "work", "starts", "budget", "make_stages"),
                             envir = environment(run_one))
     parallel::parLapply(cl, jobs, run_one)
@@ -358,7 +358,7 @@ results <- c(first, run_all(round2))
 # k_slow are what the record determines, not k1 and k2.
 parameters <- function(cfg, overrides) {
   p <- calibration_bounds(cfg, overrides = overrides)$path
-  v <- vapply(p, function(x) as.numeric(pdmS7:::.path_get(cfg, x)), numeric(1))
+  v <- vapply(p, function(x) as.numeric(reach.hydro:::.path_get(cfg, x)), numeric(1))
   if (all(c("surface.k1", "surface.k2") %in% p)) {
     k <- sort(v[c("surface.k1", "surface.k2")])
     v["surface.k1"] <- k[1]

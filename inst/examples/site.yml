@@ -1,5 +1,5 @@
 # ============================================================
-# Settings for calibrating one site with pdmS7
+# Settings for calibrating one site with reach.hydro
 #
 # How to use this file
 #   1. new_site("My_River") in R makes a folder with this file in it and a data folder;
@@ -7,10 +7,10 @@
 #      one with made-up data, ready to run.)
 #   2. Fill in the section "1. Fill these in". Leave the rest as it is to begin with.
 #   3. In R:
-#        library(pdmS7)
+#        library(reach.hydro)
 #        settings <- read_site_settings("my_site.yml")   # reads and checks this file
 #        settings                                         # shows what will be run
-#        source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+#        source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 #      Any setting can be changed in R before running, e.g. settings$effort <- "quick".
 #   4. The first run stops after checking the data (stop_after_checks: true). Read
 #      3_checks/report.html, then set stop_after_checks: false (in this file, or
@@ -32,7 +32,7 @@ site:
 data:
   folder: data                   # the folder holding the CSV files below
   step_hours: 0.25               # time step of the data: 0.25 for 15-minute, 1 for hourly
-  # Each file is a CSV with a date-time column and a value column. pdmS7 finds the columns
+  # Each file is a CSV with a date-time column and a value column. reach.hydro finds the columns
   # and the date format itself. Flow in m3/s; rain and potential evaporation in mm per step.
   flow: flow.csv
   pet: pet.csv
@@ -100,7 +100,7 @@ highest_gauged_m3s: null         # the highest flow ever gauged; peaks above it 
 
 # Compare with an existing model on the same data (optional).
 pdm_for_pcs_inp: null            # a PDM for PCs input file
-previous_project: null           # a pdmS7 project folder from an earlier run
+previous_project: null           # a reach.hydro project folder from an earlier run
 
 # The CAMELS-GB bulk calibration's results.csv (optional). The site is then set beside the
 # catchments with the most similar water balance: their structures, scores and parameters.

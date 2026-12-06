@@ -1,6 +1,6 @@
 ---
 title: "Comparing calibrations and PDM for PCs files"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Comparing calibrations and PDM for PCs files}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 ```
 
 Two calibrations of the same catchment are worth comparing when one replaces the other: a model
@@ -30,14 +30,14 @@ structure line, the catchment area and the event periods. `read_pdm_inp()` reads
 from it into a configuration. The package ships the two examples from the PDM for PCs manual:
 
 ```{r read}
-path <- system.file("examples", "standard.inp", package = "pdmS7")
+path <- system.file("examples", "standard.inp", package = "reach.hydro")
 cat(readLines(path)[c(1, 8:21, 26:29)], sep = "\n")
 old <- read_pdm_inp(path, dt = 0.25)
 str(old[c("distribution", "recharge", "surface", "groundwater", "fc", "td", "area_km2")])
 attr(old, "optimised")
 ```
 
-The file and pdmS7 describe the same model in slightly different terms. The reader applies
+The file and reach.hydro describe the same model in slightly different terms. The reader applies
 the manual's conventions:
 
 | In the file | Here |
@@ -75,7 +75,7 @@ needs a title and one event period, and can mark parameters for optimisation:
 new <- old
 new$surface$k1 <- 4.2
 out <- file.path(tempdir(), "example-recalibrated.inp")
-write_pdm_inp(new, out, title = "Example Brook: recalibrated in pdmS7",
+write_pdm_inp(new, out, title = "Example Brook: recalibrated in reach.hydro",
               event = c("2020-10-01 09:00", "2021-04-01 09:00"),
               optimised = c("k1", "kb"))
 cat(readLines(out)[c(1, 9:21)], sep = "\n")

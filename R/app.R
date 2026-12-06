@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         app
 # Description:  Shiny app over the calibration log: setup, trials, history, report, sign-off
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration app
 # Tier:         1
@@ -186,9 +186,9 @@ calibration_app <- function(project = NULL) {
 .app_ui <- function(project) {
   roles <- c(Custodian = "custodian", Steward = "steward",
              "Delegated Steward" = "delegated_steward")
-  role <- .setting("pdmS7.role", "PDMS7_ROLE")
+  role <- .setting("reach.hydro.role", "REACH_HYDRO_ROLE")
   identity <- shiny::fluidRow(
-    shiny::column(3, shiny::textInput("user", "Your name", .setting("pdmS7.user", "PDMS7_USER"))),
+    shiny::column(3, shiny::textInput("user", "Your name", .setting("reach.hydro.user", "REACH_HYDRO_USER"))),
     shiny::column(2, shiny::selectInput("role", "Role", roles,
                                         if (role %in% roles) role else "custodian")),
     shiny::column(5, shiny::textInput("project_path", "Project folder", project %||% "",
@@ -197,7 +197,7 @@ calibration_app <- function(project = NULL) {
     shiny::column(12, shiny::uiOutput("status"))
   )
   shiny::navbarPage(
-    "pdmS7 calibration", id = "tabs", header = shiny::div(class = "container-fluid", identity),
+    "reach.hydro calibration", id = "tabs", header = shiny::div(class = "container-fluid", identity),
     shiny::tabPanel("Setup", .ui_setup()),
     shiny::tabPanel("Trial", .ui_trial()),
     shiny::tabPanel("Events", .ui_events()),

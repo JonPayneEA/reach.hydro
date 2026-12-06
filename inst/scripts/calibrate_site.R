@@ -4,8 +4,8 @@
 #               to R and the PDM: checks the record, calibrates with the protocol settled on
 #               CAMELS-GB, draws the diagnostics and tests how errors in the rain and
 #               evaporation carry into the flow, one module each
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-24
 # Modified:     2026-12-05 - with calibration_mode: manual it stops after registering the
 #               data, for calibration_app(); run again once a candidate is proposed
@@ -22,19 +22,19 @@
 # Outputs:      In the folder output: names (by default the settings file's own): 3_checks,
 #               4_calibration (with the calibration project), 5_diagnostics and 6_uncertainty,
 #               each with report.html, summary.md, handoff.yml, tables/ and plots/
-# Dependencies: pdmS7 (0.74.1 or later)
+# Dependencies: reach.hydro (0.74.1 or later)
 # ============================================================ #
 #
 # How to run it
 #   1. Set up a folder, put the CSV files in its data folder, and fill in section 1 of its
 #      site.yml:
-#        library(pdmS7)
+#        library(reach.hydro)
 #        new_site("My_River")
 #      To practise first on made-up data, ready to run: new_site("Practice", practice = TRUE)
 #   2. Load the settings into R, look at them, and run this script:
 #        settings <- read_site_settings("My_River/site.yml")
 #        settings
-#        source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+#        source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 #      Change a setting in R as in the file, such as settings$effort <- "quick", and run the
 #      script again. Without a settings object it asks for the file; from a terminal:
 #        Rscript calibrate_site.R my_site.yml
@@ -62,8 +62,8 @@
 #                        evaporation is 10% out; a band of flows from storm-by-storm rain
 #                        errors; with effort thorough, a band from parameter uncertainty
 
-suppressPackageStartupMessages(library(pdmS7))
-stopifnot(utils::packageVersion("pdmS7") >= "0.74.1")
+suppressPackageStartupMessages(library(reach.hydro))
+stopifnot(utils::packageVersion("reach.hydro") >= "0.74.1")
 
 # Settings already in the session, from settings <- read_site_settings("my_site.yml"), are
 # used, checked again in case they were changed. Otherwise the file named on the command

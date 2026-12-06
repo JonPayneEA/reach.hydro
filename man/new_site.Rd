@@ -28,11 +28,11 @@ trainee can see how close the calibration comes. The data carry the faults real 
 carry, on purpose: gauge error in the flow, a rating that reads 15\% low above the highest
 gauged flow, and one rain gauge whose clock is an hour slow. The checks should find them.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(pdmS7)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(reach.hydro)
 settings_file <- new_site("Practice", practice = TRUE)
 settings <- read_site_settings(settings_file)
 settings$stop_after_checks <- FALSE
-source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 }\if{html}{\out{</div>}}
 }
 \examples{

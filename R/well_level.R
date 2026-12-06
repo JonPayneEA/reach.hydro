@@ -2,8 +2,8 @@
 # Tool:         well_level
 # Description:  Fits the groundwater extension's well factor and datum to an observed well,
 #               by regression of the observed level on the modelled groundwater storage
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-13
 # Modified:     2026-11-13 - First version
 # Tier:         1

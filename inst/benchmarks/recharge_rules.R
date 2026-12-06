@@ -2,14 +2,14 @@
 # Tool:         recharge_rules benchmark
 # Description:  Can the recharge rule be identified from the record? Made-up catchments with
 #               standard, split and demand recharge, each fitted with all three
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 # Tier:         1
 # Inputs:       None: synthetic rain and known truths
 # Outputs:      inst/extdata/recharge_rules.csv, one row per truth and candidate rule
-# Dependencies: pdmS7; parallel
+# Dependencies: reach.hydro; parallel
 # ============================================================ #
 #
 # Usage, from the package root: Rscript inst/benchmarks/recharge_rules.R
@@ -21,7 +21,7 @@
 # should follow the quick flow; standard and demand recharge fill groundwater from the soil
 # store, between events as well as during them.
 
-library(pdmS7)
+library(reach.hydro)
 
 recharges <- list(
   standard = list(type = "standard", kg = 3000, bg = 1, st = 0),

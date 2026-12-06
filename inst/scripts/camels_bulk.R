@@ -4,8 +4,8 @@
 #               protocol settled in the trials, with PACK for snow, the groundwater extension
 #               where the water balance calls for it, and a free rainfall factor where the
 #               rain is likely too low. Resumable; results reach the volume as each chunk ends
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-23
 # Modified:     2026-11-23 - First version, from CAMELS-GB trials 1 to 4
 # Tier:         1
@@ -13,7 +13,7 @@
 #               descriptors and screening.csv (with its treatment and pack columns)
 # Outputs:      gold/camels_gb_v2/bulk/: results/<gauge>.csv (one row per catchment, written
 #               as it finishes), projects/<gauge>/ (its calibration logs), results.csv
-# Dependencies: pdmS7 (0.37.0 or later, installed, for parallel workers); data.table; arrow
+# Dependencies: reach.hydro (0.37.0 or later, installed, for parallel workers); data.table; arrow
 # ============================================================ #
 # Usage: set the store root, then run the whole script, from a shell or an R notebook:
 #   CAMELS_STORE=/Volumes/.../hydrometric Rscript camels_bulk.R
@@ -27,7 +27,7 @@
 #   CAMELS_LIMIT    at most this many catchments this run, for a first look (all)
 #   CAMELS_ONLY     a comma-separated list of gauges to run (all screened in)
 #   CAMELS_WORK     local working folder (a folder under tempdir())
-#   PDMS7_USER      the name recorded in the calibration logs ("CAMELS-GB bulk")
+#   REACH_HYDRO_USER      the name recorded in the calibration logs ("CAMELS-GB bulk")
 #
 # The protocol, for each catchment screened in (screening.csv, use = TRUE):
 #   1. Rain: CEH-GEAR hourly; where pack is TRUE (a snow share of 5% or more), PACK at its
@@ -51,9 +51,9 @@
 # disk, calibrated there, and its results and projects copied to the volume, whole, when the
 # chunk ends. A stop loses only the chunk in hand.
 
-library(pdmS7)
+library(reach.hydro)
 library(data.table)
-stopifnot(utils::packageVersion("pdmS7") >= "0.37.0")
+stopifnot(utils::packageVersion("reach.hydro") >= "0.37.0")
 `%||%` <- function(x, y) if (is.null(x)) y else x
 
 store <- Sys.getenv("CAMELS_STORE")
@@ -64,8 +64,8 @@ budget <- as.integer(Sys.getenv("CAMELS_BUDGET", "600"))
 limit <- as.integer(Sys.getenv("CAMELS_LIMIT", "0"))
 only <- strsplit(Sys.getenv("CAMELS_ONLY"), ",", fixed = TRUE)[[1]]
 work <- Sys.getenv("CAMELS_WORK", file.path(tempdir(), "camels-bulk"))
-user <- Sys.getenv("PDMS7_USER", "CAMELS-GB bulk")
-options(pdmS7.user = user, pdmS7.role = "custodian")
+user <- Sys.getenv("REACH_HYDRO_USER", "CAMELS-GB bulk")
+options(reach.hydro.user = user, reach.hydro.role = "custodian")
 
 camels <- file.path(store, "gold", "camels_gb_v2")
 target <- file.path(camels, "bulk")
@@ -85,7 +85,7 @@ if (!all(need %in% names(screen))) {
   stop("screening.csv has no treatment and pack columns: rerun 01_camels_prepare with the ",
        "current pipeline", call. = FALSE)
 }
-descriptors <- pdmS7:::.read_parquet(file.path(camels, "descriptors.parquet"))
+descriptors <- reach.hydro:::.read_parquet(file.path(camels, "descriptors.parquet"))
 descriptors$gauge_id <- as.character(descriptors$gauge_id)
 todo <- screen[as.logical(screen$use)]
 if (length(only) && any(nzchar(only))) todo <- todo[todo$gauge_id %in% trimws(only)]
@@ -102,8 +102,8 @@ if (!nrow(todo)) {
 # ---- One catchment ----------------------------------------------------------------------
 
 registry <- function(part) {
-  switch(part, distribution = pdmS7:::.dist_registry(), recharge = pdmS7:::.recharge_registry(),
-         pdmS7:::.route_registry())
+  switch(part, distribution = reach.hydro:::.dist_registry(), recharge = reach.hydro:::.recharge_registry(),
+         reach.hydro:::.route_registry())
 }
 component <- function(part, type) {
   c(list(type = type), lapply(formals(registry(part)[[type]]), eval, envir = baseenv()))
@@ -139,7 +139,7 @@ make_stages <- function(overrides) {
 # stores in series give the same flow whichever way round they are.
 parameters <- function(cfg, overrides) {
   p <- calibration_bounds(cfg, overrides = overrides)$path
-  v <- vapply(p, function(x) as.numeric(pdmS7:::.path_get(cfg, x)), numeric(1))
+  v <- vapply(p, function(x) as.numeric(reach.hydro:::.path_get(cfg, x)), numeric(1))
   if (all(c("surface.k1", "surface.k2") %in% p)) {
     k <- sort(v[c("surface.k1", "surface.k2")])
     v[c("surface.k1", "surface.k2")] <- k
@@ -150,7 +150,7 @@ parameters <- function(cfg, overrides) {
 }
 # The structures within `tie` NSE of the best at each step of the choice, in step order.
 equally_good <- function(project) {
-  entries <- pdmS7:::.read_entries(pdmS7:::.project_path(project))
+  entries <- reach.hydro:::.read_entries(reach.hydro:::.project_path(project))
   ids <- unique(unlist(lapply(entries, function(e) {
     if (identical(e$type, "auto_calibration")) e$comparison
   })))
@@ -246,10 +246,10 @@ run_chunk <- function(jobs) {
   on.exit(parallel::stopCluster(cl), add = TRUE)
   parallel::clusterCall(cl, function(p, u) {
     .libPaths(p)
-    library(pdmS7)
-    options(pdmS7.user = u, pdmS7.role = "custodian")
+    library(reach.hydro)
+    options(reach.hydro.user = u, reach.hydro.role = "custodian")
     NULL
-  }, unique(c(dirname(system.file(package = "pdmS7")), .libPaths())), user)
+  }, unique(c(dirname(system.file(package = "reach.hydro")), .libPaths())), user)
   parallel::clusterExport(cl, c("local_store", "work", "starts", "budget", "tie", "free_fc",
                                 "extensions", "registry", "component", "fresh_structure",
                                 "compatible_structure", "make_stages", "parameters",

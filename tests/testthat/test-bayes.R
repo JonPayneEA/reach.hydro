@@ -2,8 +2,8 @@
 # Tool:         test_bayes
 # Description:  The likelihood and priors in closed form, the DREAM(ZS) sampler on a target
 #               whose answer is known, and a Bayesian calibration of a model
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-29 - the mask; the autoregression restarts after a gap
 #               2026-11-18 - First version

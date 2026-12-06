@@ -40,7 +40,7 @@ jobs:
       - name: Tests
         # Against the package installed above, so the tests do not recompile it from source.
         run: |
-          library(pdmS7)
-          testthat::test_dir("tests/testthat", package = "pdmS7", load_package = "installed",
+          library(reach.hydro)
+          testthat::test_dir("tests/testthat", package = "reach.hydro", load_package = "installed",
                              stop_on_failure = TRUE, reporter = "summary")
         shell: Rscript {0}

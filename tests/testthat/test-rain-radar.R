@@ -4,7 +4,7 @@
 #               record, each step read, the merges' dry and missing steps, the daily bias and
 #               the day pairs, on hand-built radar whose answers are worked by hand
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Hand-built radar fields and files in a temporary folder

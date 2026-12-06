@@ -2,8 +2,8 @@
 # Tool:         event_states
 # Description:  Model states saved just before each event, so that events can be rerun on
 #               their own, in a fraction of the time of the whole record
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 # Tier:         1

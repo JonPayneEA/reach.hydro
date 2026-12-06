@@ -82,7 +82,7 @@ store and \code{beta} to the baseflow store, not tied to \code{1 - alpha}) is re
 at \code{xp(14)}, where its runoff model 1 example has \code{alpha}, so the order PDM for PCs expects is
 unconfirmed.
 
-\strong{To do: the exponential store.} It is a PDM option (Moore, 2007), and pdmS7 runs, calibrates
+\strong{To do: the exponential store.} It is a PDM option (Moore, 2007), and reach.hydro runs, calibrates
 and forecasts with it, and the structure recommendation may choose it. Its code and parameter
 layout in a PDM for PCs input file are still to be confirmed, so \code{write_pdm_inp()} refuses it
 for now. It will be added once an example file with an exponential store has been checked.

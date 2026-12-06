@@ -4,7 +4,7 @@
 #               go, the hand-off read under its new name and its old, catchment_status() and
 #               index.md, new_catchment(), and site.yml finding 1_rain beside it
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Temporary folders, made in each test

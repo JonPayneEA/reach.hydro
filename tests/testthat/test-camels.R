@@ -2,8 +2,8 @@
 # Tool:         test_camels
 # Description:  CAMELS-GB v2 input: trimming to the rain years, filling short gaps, the
 #               water-year windows, and the basin folders for a batch
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-19
 # Modified:     2026-11-19 - First version
 # Tier:         1
@@ -128,7 +128,7 @@ test_that("basin folders are written for the screened gauges and read by the bat
   again <- camels_batch_folders(store, basins, gauges = "1001")
   expect_equal(again$state, "kept")
   # The batch's own reader accepts the folder
-  expect_silent(pdmS7:::.basin_meta("1001", list(basins = basins)))
+  expect_silent(reach.hydro:::.basin_meta("1001", list(basins = basins)))
 })
 
 test_that("Parquet tables written by the pipeline are read", {

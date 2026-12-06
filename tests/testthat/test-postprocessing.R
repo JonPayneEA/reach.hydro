@@ -4,8 +4,8 @@
 #               criteria at 15 and 60 minutes; the fixed-lead correction, the scores, the
 #               recommendation rule and the Ljung-Box statistic, each by hand; and the module
 #               end to end on the practice site, skipped without reach.postproc
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Tier:         1
 # Inputs:       inst/examples/postproc.yml; the practice site of new_site(practice = TRUE)
@@ -13,7 +13,7 @@
 # Dependencies: testthat, yaml
 # ============================================================ #
 
-template <- function() system.file("examples", "postproc.yml", package = "pdmS7")
+template <- function() system.file("examples", "postproc.yml", package = "reach.hydro")
 
 # Writes YAML lines to a temporary postproc.yml and returns its path.
 postproc_file <- function(lines, env = parent.frame()) {

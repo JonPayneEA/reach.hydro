@@ -1,6 +1,6 @@
 # From rain gauges to a calibrated PDM
 
-How the repositories, scripts, settings files and outputs fit together, as they stand at pdmS7
+How the repositories, scripts, settings files and outputs fit together, as they stand at reach.hydro
 0.73.0. In the diagrams, dashed links and boxes marked *planned* are the agreed next steps.
 
 ## 1. Who owns what
@@ -10,24 +10,24 @@ Each package keeps to its own stage:
 - fetching sits in reach.io;
 - checking sits in Databricks and reach.validate;
 - ratings sit in reach.rate;
-- the rain comparison and the model sit in pdmS7.
+- the rain comparison and the model sit in reach.hydro.
 
-The pipeline repository holds byte-identical copies of the pdmS7 scripts for RStudio users.
+The pipeline repository holds byte-identical copies of the reach.hydro scripts for RStudio users.
 
 ```mermaid
 flowchart LR
   API["EA Hydrology API"] --> IO["reach.io<br/>fetch rain, flow, stage"]
   DBX["Databricks jobs<br/>(Input_Analysis_Pipeline)<br/>Bronze store, QC, weights"] --> IO
   H19[("H19 radar archive<br/>restricted")] --> CR
-  IO --> CR["pdmS7<br/>compare_rain.R"]
-  RR["reach.rate<br/>check_flow_record()<br/>fit_rating()<br/>rating_uncertainty()"] --> RV["pdmS7<br/>review_rating()"]
+  IO --> CR["reach.hydro<br/>compare_rain.R"]
+  RR["reach.rate<br/>check_flow_record()<br/>fit_rating()<br/>rating_uncertainty()"] --> RV["reach.hydro<br/>review_rating()"]
   IO --> RV
   RV --> RO[("My_River/2_rating/<br/>report, summary,<br/>handoff.yml")]
   RO --> CR
   RO --> CS
   CR --> OUT[("My_River/1_rain/<br/>report, summary,<br/>handoff.yml")]
-  OUT --> CS["pdmS7<br/>calibrate_site.R"]
-  CS --> PDM["calibrated PDM<br/>for pdmS7 or a<br/>hydrodynamic model"]
+  OUT --> CS["reach.hydro<br/>calibrate_site.R"]
+  CS --> PDM["calibrated PDM<br/>for reach.hydro or a<br/>hydrodynamic model"]
   COPY["jobs/single_site/<br/>byte-identical copies<br/>of the scripts and YAML"] -.-> CR
   COPY -.-> CS
 ```

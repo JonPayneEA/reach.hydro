@@ -2,8 +2,8 @@
 # Tool:         calibration_checks
 # Description:  Acceptance checks of a calibration: parameters at their bounds, and how the
 #               model does on the largest events in each window
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-06
 # Modified:     2026-11-06 - First version
 #               2026-11-09 - Summary adds median_abs_peak_error

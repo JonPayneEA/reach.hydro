@@ -2,8 +2,8 @@
 # Tool:         pdm_inp
 # Description:  Reading and writing PDM for PCs model input files (*.inp), so a model calibrated
 #               there can be run, scored and compared here, and back
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-12
 # Modified:     2026-11-12 - First version, from the PDM for PCs manual (UKCEH, version 3),
 #                            Configuration Guide section 2.3 and Appendix A.1
@@ -53,7 +53,7 @@
 #' at `xp(14)`, where its runoff model 1 example has `alpha`, so the order PDM for PCs expects is
 #' unconfirmed.
 #'
-#' **To do: the exponential store.** It is a PDM option (Moore, 2007), and pdmS7 runs, calibrates
+#' **To do: the exponential store.** It is a PDM option (Moore, 2007), and reach.hydro runs, calibrates
 #' and forecasts with it, and the structure recommendation may choose it. Its code and parameter
 #' layout in a PDM for PCs input file are still to be confirmed, so `write_pdm_inp()` refuses it
 #' for now. It will be added once an example file with an exponential store has been checked.
@@ -346,11 +346,11 @@ write_pdm_inp <- function(config, path, title, event,
 .inp_rows <- function(model) {
   d <- model@distribution
   dist <- switch(class(d)[1L],
-    "pdmS7::FlodeParetoCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = d@b),
-    "pdmS7::FlodeRectangularCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = 1),
-    "pdmS7::FlodeTriangularCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = 1),
-    "pdmS7::FlodeLognormalCapacity" = c(cmin = d@meanlog, cmax = 0, b = d@sdlog),
-    "pdmS7::FlodeExponentialCapacity" = c(cmin = d@mean, cmax = 0, b = 1),
+    "reach.hydro::FlodeParetoCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = d@b),
+    "reach.hydro::FlodeRectangularCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = 1),
+    "reach.hydro::FlodeTriangularCapacity" = c(cmin = d@cmin, cmax = d@cmax, b = 1),
+    "reach.hydro::FlodeLognormalCapacity" = c(cmin = d@meanlog, cmax = 0, b = d@sdlog),
+    "reach.hydro::FlodeExponentialCapacity" = c(cmin = d@mean, cmax = 0, b = 1),
     stop("This distribution cannot be written to a PDM input file", call. = FALSE)
   )
   r <- model@recharge
@@ -387,9 +387,9 @@ write_pdm_inp <- function(config, path, title, event,
 
 # The structure codes loss, runoff, surface and base of a model.
 .inp_codes <- function(model) {
-  loss <- c("pdmS7::FlodeParetoCapacity" = 1, "pdmS7::FlodeRectangularCapacity" = 2,
-            "pdmS7::FlodeTriangularCapacity" = 3, "pdmS7::FlodeLognormalCapacity" = 5,
-            "pdmS7::FlodeExponentialCapacity" = 6)[[class(model@distribution)[1L]]]
+  loss <- c("reach.hydro::FlodeParetoCapacity" = 1, "reach.hydro::FlodeRectangularCapacity" = 2,
+            "reach.hydro::FlodeTriangularCapacity" = 3, "reach.hydro::FlodeLognormalCapacity" = 5,
+            "reach.hydro::FlodeExponentialCapacity" = 6)[[class(model@distribution)[1L]]]
   runoff <- if (S7::S7_inherits(model@recharge, FlodeSplitRecharge)) 1L else 0L
   # A surface cascade may have unequal stores, a baseflow cascade not; only the baseflow store
   # may be cubic.
@@ -399,7 +399,7 @@ write_pdm_inp <- function(config, path, title, event,
     # with an exponential store has been checked, with a round-trip test like the others.
     .check(!S7::S7_inherits(x, FlodeExponentialRouting), paste(
       "The exponential store cannot be written to a PDM for PCs input file yet: its layout in",
-      "the file is still to be confirmed. The model runs, calibrates and forecasts in pdmS7 as",
+      "the file is still to be confirmed. The model runs, calibrates and forecasts in reach.hydro as",
       "it is; for PDM for PCs, use the quadratic or cubic store meanwhile"
     ))
     if (S7::S7_inherits(x, FlodeCascadeRouting)) {

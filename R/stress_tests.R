@@ -3,8 +3,8 @@
 # Description:  Will the calibration hold when conditions change? The differential split-
 #               sample test (calibrate on dry years, validate on wet, and the reverse) and
 #               parameter drift (calibrate each period of the record on its own)
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-29 - the calibration mask and the peak band
 #               2026-11-18 - First version

@@ -1,7 +1,7 @@
 # One basin's settings for calibrate_batch(): put this file in the basin's folder beside
 # forcing.csv and flow.csv. Only area_km2 and calibration are required.
 #
-#   file.copy(system.file("examples", "basin.yml", package = "pdmS7"), "B01/basin.yml")
+#   file.copy(system.file("examples", "basin.yml", package = "reach.hydro"), "B01/basin.yml")
 #
 # File names are in the basin's folder, or absolute. Times are UTC.
 

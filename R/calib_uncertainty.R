@@ -3,8 +3,8 @@
 # Description:  input_uncertainty(): the 6_uncertainty module. How far the flow moves when the
 #               rain or the evaporation is 10% out, the band of flows storm-by-storm rain errors
 #               allow, and, with effort thorough, the band from parameter uncertainty
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Settings from read_site_settings(); 4_calibration, and 1_rain's rain error when

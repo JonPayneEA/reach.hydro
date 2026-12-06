@@ -4,7 +4,7 @@
 #               and its Thiessen weights, the weight sets and the long-term average's cells,
 #               on hand-built gauges whose answers are worked by hand
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Hand-built gauges and a square catchment

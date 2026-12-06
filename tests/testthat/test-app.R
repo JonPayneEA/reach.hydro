@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-app
 # Description:  Tests for the calibration app's server logic
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add calibration app tests
 # Tier:         1
@@ -193,14 +193,14 @@ test_that("the app compares structures and shows the ranking", {
 # Guards: closing the app restores the identity options the session had before
 test_that("the app restores the identity options when it closes", {
   skip_if_not_installed("shiny")
-  old <- options(pdmS7.user = "Before", pdmS7.role = "steward")
+  old <- options(reach.hydro.user = "Before", reach.hydro.role = "steward")
   on.exit(options(old), add = TRUE)
   shiny::testServer(.app_server(NULL), {
     session$setInputs(user = "In The App", role = "custodian")
-    expect_equal(getOption("pdmS7.user"), "In The App")
+    expect_equal(getOption("reach.hydro.user"), "In The App")
   })
-  expect_equal(getOption("pdmS7.user"), "Before")
-  expect_equal(getOption("pdmS7.role"), "steward")
+  expect_equal(getOption("reach.hydro.user"), "Before")
+  expect_equal(getOption("reach.hydro.role"), "steward")
 })
 
 # Guards: the Trade-offs tab searches and logs a front, picks a set by click and keeps it

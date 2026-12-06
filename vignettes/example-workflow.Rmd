@@ -1,6 +1,6 @@
 ---
 title: "Your first model run"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Your first model run}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -17,7 +17,7 @@ pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa
 ```
 
 This guide takes you from your own data files to a running, scored, saved model in about
-ten steps. It assumes you know some R, but nothing about pdmS7. For what the model does
+ten steps. It assumes you know some R, but nothing about reach.hydro. For what the model does
 inside, read [How the PDM works](pdm-explained.html) alongside.
 
 # 1. What you need

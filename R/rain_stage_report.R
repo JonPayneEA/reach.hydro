@@ -4,7 +4,7 @@
 #               results, and the settings as used. Moved from inst/scripts/compare_rain.R
 #               unchanged (compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The settings and the earlier stages' results, by name (.rain_stage_inputs)
@@ -21,7 +21,7 @@
   # report.html: one self-contained page with every plot embedded, each test explained where it
   # appears, and the tables beside the plots. The text under each plot is its HOW TO READ note
   # from inst/notes/rain_comparison_plots.R, where every plot the comparison draws has one.
-  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "pdmS7")
+  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "reach.hydro")
   notes <- if (nzchar(notes_file)) read_plot_notes(notes_file) else list()
 
   # A plot from the output folder, with its note: nothing when the plot was not drawn.
@@ -725,10 +725,10 @@
 
     # The settings this run used.
     list(report_heading("The settings"),
-         in_summary(report_text(sprintf(paste("Run with compare_rain.R and pdmS7 %s on %s, from",
+         in_summary(report_text(sprintf(paste("Run with compare_rain.R and reach.hydro %s on %s, from",
                                               "%s. The settings as used, changes made in R",
                                               "included: settings_used.yml."),
-                                        utils::packageVersion("pdmS7"), format(Sys.Date()),
+                                        utils::packageVersion("reach.hydro"), format(Sys.Date()),
                                         if (is.null(attr(rain_settings, "file"))) {
                                           "settings made in R"
                                         } else {

@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         updating
 # Description:  Forecast updating: state correction (Eq. 28-30) and error updater classes
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-11-01 - State correction runs in the compiled core by default
@@ -42,7 +42,7 @@
 # to change a storage (mm), so it has units of hours.
 FlodeStateUpdater <- S7::new_class(
   "FlodeStateUpdater",
-  package = "pdmS7", properties = list(
+  package = "reach.hydro", properties = list(
     scheme = S7::class_character,
     gb = S7::class_numeric,
     gs = S7::class_numeric,
@@ -212,7 +212,7 @@ correct_state <- function(model, state, observed_m3s, updater = state_updater())
 # a log scale. offset is added before taking logs so that zero flows are allowed.
 FlodeErrorUpdater <- S7::new_class(
   "FlodeErrorUpdater",
-  package = "pdmS7", properties = list(
+  package = "reach.hydro", properties = list(
     ar = S7::class_numeric,
     ma = S7::class_numeric,
     scale = S7::class_character,

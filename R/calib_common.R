@@ -3,8 +3,8 @@
 # Description:  What the four calibration modules share (check_record(), calibrate_site(),
 #               diagnose_site(), input_uncertainty()): the settings, the data on one step,
 #               the effort's plan, the scoring, the files' places and the module's finish
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Settings from read_site_settings(), and the files they name
@@ -127,13 +127,13 @@
 # Quietens the project log for a module's run, and records who ran it, as the starter script
 # did; puts both back afterwards. Returns the function that puts them back.
 .calib_quiet <- function() {
-  old <- options(pdmS7.user = Sys.getenv("USERNAME", Sys.getenv("USER", "analyst")),
-                 pdmS7.role = "custodian")
-  threshold <- logger::log_threshold(namespace = "pdmS7")
-  logger::log_threshold(logger::WARN, namespace = "pdmS7")
+  old <- options(reach.hydro.user = Sys.getenv("USERNAME", Sys.getenv("USER", "analyst")),
+                 reach.hydro.role = "custodian")
+  threshold <- logger::log_threshold(namespace = "reach.hydro")
+  logger::log_threshold(logger::WARN, namespace = "reach.hydro")
   function() {
     options(old)
-    logger::log_threshold(threshold, namespace = "pdmS7")
+    logger::log_threshold(threshold, namespace = "reach.hydro")
   }
 }
 
@@ -197,12 +197,12 @@
 # plot() adds a plot from the module's folder with its HOW TO READ note, in the report only;
 # add() adds blocks as they are.
 .calib_report <- function(folder, title, s) {
-  notes_file <- system.file("notes", "calibration_plots.R", package = "pdmS7")
+  notes_file <- system.file("notes", "calibration_plots.R", package = "reach.hydro")
   notes <- if (nzchar(notes_file)) read_plot_notes(notes_file) else list()
   blocks <- list(report_heading(title, 1L),
                  in_summary(report_text(sprintf(
-                   "%s. Settings: %s. Effort: %s. pdmS7 %s, %s.", s$name, basename(s$file),
-                   s$effort, utils::packageVersion("pdmS7"), format(Sys.Date())))))
+                   "%s. Settings: %s. Effort: %s. reach.hydro %s, %s.", s$name, basename(s$file),
+                   s$effort, utils::packageVersion("reach.hydro"), format(Sys.Date())))))
   list(
     note = function(...) blocks <<- c(blocks, in_summary(.calib_md_blocks(list(...)))),
     plot = function(file, caption) {
@@ -233,7 +233,7 @@
   folder <- file.path(s$output, module)
   read <- read[file.exists(file.path(s$output, read, "handoff.yml"))]
   handoff <- c(list(module = .module_record(module, headline, s$output, read),
-                    made_by = sprintf("%s(), pdmS7 %s", fun, utils::packageVersion("pdmS7")),
+                    made_by = sprintf("%s(), reach.hydro %s", fun, utils::packageVersion("reach.hydro")),
                     made_on = format(Sys.Date())),
                handoff)
   yaml::write_yaml(handoff, file.path(folder, "handoff.yml"), precision = 15)

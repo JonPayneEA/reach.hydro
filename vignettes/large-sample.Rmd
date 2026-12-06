@@ -1,6 +1,6 @@
 ---
 title: "Many catchments: what automatic calibration recovers, and what limits it"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Many catchments: what automatic calibration recovers, and what limits it}
   %\VignetteEngine{knitr::knitr}
@@ -8,13 +8,13 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
 pal <- c("#444444", "#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#b23b3b", "#9aa7b0")
-old <- options(pdmS7.user = "Ann Custodian", pdmS7.role = "custodian")
+old <- options(reach.hydro.user = "Ann Custodian", reach.hydro.role = "custodian")
 f0 <- function(x) sprintf("%.0f", x)
 f1 <- function(x) sprintf("%.1f", x)
 f2 <- function(x) sprintf("%.2f", x)
@@ -184,7 +184,7 @@ best_two_text <- if (best_two == nrow(truth)) {
 b <- calibration_bounds(pdm_presets("standard"), overrides = unlock)
 at_edge <- vapply(sample$basin, function(id) {
   cfg <- fitted_config(id)
-  v <- vapply(b$path, function(p) pdmS7:::.path_get(cfg, p), numeric(1))
+  v <- vapply(b$path, function(p) reach.hydro:::.path_get(cfg, p), numeric(1))
   lo <- ifelse(b$scale == "log", log(b$lower), b$lower)
   hi <- ifelse(b$scale == "log", log(b$upper), b$upper)
   x <- ifelse(b$scale == "log", log(v), v)
@@ -214,7 +214,7 @@ true_score <- vapply(sample$basin, function(id) {
   entries <- read_project(project)$entries
   fit <- utils::tail(entries$id[entries$type == "auto_calibration"], 1)
   cfg <- read_pdm_config(file.path(basins, id, "truth.yml"))
-  changes <- vapply(b$path, function(p) pdmS7:::.path_get(cfg, p), numeric(1))
+  changes <- vapply(b$path, function(p) reach.hydro:::.path_get(cfg, p), numeric(1))
   suppressWarnings(preview_trial(project, fit, changes))$scores$nse
 }, numeric(1))
 calibrated_score <- results$candidate_score[match(sample$basin, results$project)]
@@ -390,7 +390,7 @@ the benchmark has to run on one. `inst/benchmarks/search_methods.R` reruns them;
 searches are seeded, so a rerun gives the same numbers.
 
 ```{r study}
-study <- utils::read.csv(system.file("extdata", "search_study.csv", package = "pdmS7"))
+study <- utils::read.csv(system.file("extdata", "search_study.csv", package = "reach.hydro"))
 searches <- c("staged, confined polish", "staged", "all at once", "staged, DDS")
 gap <- study$nse - study$true_nse
 summary_table <- do.call(rbind, lapply(searches, function(s) {
@@ -669,7 +669,7 @@ validation log NSE, and the fitted store whose simulated recession slope comes c
 record's. The script is `inst/benchmarks/recession_stores.R`.
 
 ```{r stores}
-stores <- read.csv(system.file("extdata", "recession_stores.csv", package = "pdmS7"))
+stores <- read.csv(system.file("extdata", "recession_stores.csv", package = "reach.hydro"))
 theory <- c(linear = 1, quadratic = 1.5, cubic = 5 / 3, exponential = 2)
 cases <- split(stores, list(stores$truth, stores$recharge, stores$seed), drop = TRUE)
 chosen <- do.call(rbind, lapply(cases, function(x) {
@@ -727,7 +727,7 @@ three ten-year hourly rain records with the cubic store and 3% gauge noise. Each
 calibrated with all three rules. The script is `inst/benchmarks/recharge_rules.R`.
 
 ```{r recharge}
-rules <- read.csv(system.file("extdata", "recharge_rules.csv", package = "pdmS7"))
+rules <- read.csv(system.file("extdata", "recharge_rules.csv", package = "reach.hydro"))
 cases <- split(rules, list(rules$truth, rules$seed), drop = TRUE)
 picked <- do.call(rbind, lapply(cases, function(x) {
   by_log <- order(-x$val_log_nse)
@@ -894,7 +894,7 @@ A large event that looks badly simulated may be a badly recorded one;
 
 Estimating the response time is the costly part: the correlation is computed for every window
 up to the longest response searched, by default 150 hours. The search runs in the compiled
-core; `options(pdmS7.engine = "r")` runs the R reference instead. Here both are timed on ten
+core; `options(reach.hydro.engine = "r")` runs the R reference instead. Here both are timed on ten
 years of 15-minute data.
 
 ```{r speed}
@@ -903,7 +903,7 @@ quarter <- synthetic_catchment(synthetic_rain("2010-10-01", years = 10, dt = 0.2
 rain <- quarter$forcing$rain
 flow <- quarter$observed
 compiled <- system.time(fast <- response_time_dmca(rain, flow, dt = 0.25))[["elapsed"]]
-op <- options(pdmS7.engine = "r")
+op <- options(reach.hydro.engine = "r")
 reference <- system.time(slow <- response_time_dmca(rain, flow, dt = 0.25))[["elapsed"]]
 options(op)
 all_events <- system.time(quarter_events <- find_events(rain, flow, dt = 0.25))[["elapsed"]]

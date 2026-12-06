@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-events
 # Description:  Tests for the DMCA response time, event identification and event scores
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-06
 # Modified:     2026-11-06 - Add event tests
 # Tier:         1
@@ -42,7 +42,7 @@ test_that("the compiled DMCA search matches the R reference", {
   rain <- random_rain(5000, 2)
   flow <- 0.3 + respond(rain, triangle(4)) + 0.05 * sin(seq_len(5000) / 50)
   compiled <- response_time_dmca(rain, flow, max_response_h = 60)
-  old <- options(pdmS7.engine = "r")
+  old <- options(reach.hydro.engine = "r")
   on.exit(options(old), add = TRUE)
   reference <- response_time_dmca(rain, flow, max_response_h = 60)
   expect_equal(compiled$response_steps, reference$response_steps)
@@ -53,7 +53,7 @@ test_that("the compiled DMCA search matches the R reference", {
 test_that("the moving mean shrinks at the ends", {
   x <- c(3, 1, 4, 1, 5, 9, 2, 6)
   brute <- vapply(seq_along(x), function(i) mean(x[max(1, i - 2):min(8, i + 2)]), numeric(1))
-  expect_equal(pdmS7:::.moving_mean(x, 2), brute)
+  expect_equal(reach.hydro:::.moving_mean(x, 2), brute)
 })
 
 # Guards: a search that ends at its longest window warns, and bad input is refused
@@ -100,7 +100,7 @@ test_that("find_events finds known storms", {
 test_that("overlapping events merge", {
   ev <- cbind(rain_start = c(10L, 15L, 40L), rain_end = c(20L, 25L, 45L),
               flow_start = c(12L, 18L, 42L), flow_end = c(30L, 28L, 60L))
-  merged <- pdmS7:::.merge_overlaps(ev)
+  merged <- reach.hydro:::.merge_overlaps(ev)
   expect_equal(unname(merged[, "rain_start"]), c(10L, 40L))
   expect_equal(unname(merged[, "flow_end"]), c(30L, 60L))
 })
@@ -159,7 +159,7 @@ test_that("the C core matches the R reference event for event", {
     list(events = ev, scores = event_scores(ev, river$true_flow, flow))
   }
   core <- run()
-  old <- options(pdmS7.engine = "r")
+  old <- options(reach.hydro.engine = "r")
   on.exit(options(old), add = TRUE)
   reference <- run()
   positions <- c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")

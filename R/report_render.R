@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         report_render
 # Description:  Renders report blocks to self-contained HTML and to Markdown
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-26 - images already on disk, embedded as they are
 #               2026-11-01 - Add the calibration report

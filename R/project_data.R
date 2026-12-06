@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         project_data
 # Description:  Calibration log: registered data, scoring windows and model runs
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration log
 # Tier:         1

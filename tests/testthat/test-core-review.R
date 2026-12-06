@@ -42,7 +42,7 @@ run_groundwater <- function(model, s0, abstraction_mm, engine) {
   state@soil <- 0
   state@groundwater <- s0
   forcing <- data.frame(rain = 0, pet = 0, abstraction = abstraction_mm)
-  old <- options(pdmS7.engine = engine)
+  old <- options(reach.hydro.engine = engine)
   on.exit(options(old))
   run_pdm(model, forcing, state)$output
 }
@@ -145,8 +145,8 @@ test_that("a negative spring fraction imports water and the balance closes", {
 # Guards: the lognormal inverse returns only an estimate whose storage matches, and says so when
 # it cannot find one
 test_that("the lognormal inverse converges or fails", {
-  d <- pdmS7:::.component(list(type = "lognormal", meanlog = 4.1, sdlog = 0.8),
-                          pdmS7:::.dist_registry())
+  d <- reach.hydro:::.component(list(type = "lognormal", meanlog = 4.1, sdlog = 0.8),
+                          reach.hydro:::.dist_registry())
   smax <- capacity_mean(d)
   for (s in c(1e-6, 0.5, 10, 0.5 * smax, 0.99 * smax, smax * (1 - 1e-9))) {
     c <- capacity_from_storage(d, s)
@@ -172,7 +172,7 @@ test_that("routing coefficients follow q = S^m / kb", {
       state <- initial_state(model)
       state@soil <- 0
       state@groundwater <- 50
-      old <- options(pdmS7.engine = engine)
+      old <- options(reach.hydro.engine = engine)
       out <- run_pdm(model, data.frame(rain = rep(0, 48), pet = 0), state)$output
       options(old)
       expect_equal(out$groundwater_mm, case$s, tolerance = 1e-6, label = case$g$type)

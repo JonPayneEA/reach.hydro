@@ -4,7 +4,7 @@
 #               the script inst/scripts/compare_rain.R runs from, so the script itself need
 #               not be edited, and the settings of a run can be kept beside its outputs
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-28
 # Modified:     2026-11-28 - First version
 # Tier:         1
@@ -49,17 +49,17 @@
 #' Read the settings for comparing catchment rainfall
 #'
 #' Reads a settings file like the one in `system.file("examples", "rain.yml", package =
-#' "pdmS7")`, checks it and fills in the defaults, for the script `compare_rain.R`. The
+#' "reach.hydro")`, checks it and fills in the defaults, for the script `compare_rain.R`. The
 #' script uses a `rain_settings` object it finds in the session, or reads `rain.yml` in the
 #' working directory:
 #'
 #' ```r
-#' file.copy(system.file("examples", "rain.yml", package = "pdmS7"), "rain.yml")
+#' file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), "rain.yml")
 #' # fill in rain.yml, then
 #' rain_settings <- read_rain_settings("rain.yml")
 #' rain_settings                          # what will be run
 #' rain_settings$gauge_ids <- "254336TP"  # change anything, as in the file
-#' source(system.file("scripts", "compare_rain.R", package = "pdmS7"))
+#' source(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
 #' ```
 #'
 #' Each key in the file is the name of a setting in the script. The file groups them for
@@ -80,7 +80,7 @@
 #'   where the settings came from and when that file was last changed.
 #' @export
 #' @examples
-#' s <- read_rain_settings(system.file("examples", "rain.yml", package = "pdmS7"))
+#' s <- read_rain_settings(system.file("examples", "rain.yml", package = "reach.hydro"))
 #' s$rain_methods
 #' s$period_from
 read_rain_settings <- function(x) {
@@ -111,7 +111,7 @@ read_rain_settings <- function(x) {
   extra <- setdiff(names(s), names(defaults))
   rating <- intersect(extra, .rating_keys_in_rain)
   if (length(rating)) {
-    fail("The rating's settings belong in rating.yml, for review_rating(), since pdmS7 ",
+    fail("The rating's settings belong in rating.yml, for review_rating(), since reach.hydro ",
          "0.74.0: move ", paste(rating, collapse = ", "), " there, then run ",
          "review_rating() before compare_rain().")
   }

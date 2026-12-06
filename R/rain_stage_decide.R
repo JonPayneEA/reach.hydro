@@ -5,7 +5,7 @@
 #               hand-off to calibration. Moved from inst/scripts/compare_rain.R unchanged
 #               (compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The settings and the earlier stages' results, by name (.rain_stage_inputs)
@@ -383,8 +383,8 @@
                            step_hours = step_hours,
                            rain_error = if (length(handoff_error) == 1) handoff_error else NA,
                            warnings = as.character(handoff_warnings),
-                           made_by = sprintf("compare_rain.R, pdmS7 %s",
-                                             utils::packageVersion("pdmS7")),
+                           made_by = sprintf("compare_rain.R, reach.hydro %s",
+                                             utils::packageVersion("reach.hydro")),
                            mask = handoff_mask,
                            rating_band = handoff_band,
                            rating_band_source = handoff_band_source,

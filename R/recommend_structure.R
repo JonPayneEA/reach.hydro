@@ -2,8 +2,8 @@
 # Tool:         recommend_structure
 # Description:  A stepwise structure recommendation: recharge rule, then soil store
 #               distribution, then groundwater store, each chosen by comparison with reasons
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 #               2026-11-09 - overrides and exclude passed to compare_structures(); ties

@@ -3,8 +3,8 @@
 # Description:  Reads and checks the settings for calibrating one site, the YAML file the
 #               starter script inst/scripts/calibrate_site.R runs from, so a newcomer can load
 #               it into R, look at it, change it and run the script on it
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-24
 # Modified:     2026-11-29 - the scoring settings shared with the batch; scoring_inputs()
 #               2026-11-24 - First version
@@ -55,7 +55,7 @@
 #' Read the settings for calibrating one site
 #'
 #' Reads a settings file like the one in `system.file("examples", "site.yml", package =
-#' "pdmS7")`, checks it, fills in the defaults and makes every path absolute. Load the
+#' "reach.hydro")`, checks it, fills in the defaults and makes every path absolute. Load the
 #' settings into R, look at them, change any of them, then run the starter script, which
 #' uses a `settings` object it finds in the session:
 #'
@@ -63,7 +63,7 @@
 #' settings <- read_site_settings("my_site.yml")
 #' settings                       # what will be run
 #' settings$effort <- "quick"     # change anything, as in the file
-#' source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+#' source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 #' ```
 #'
 #' Relative paths are taken from the folder the settings file is in; data files from the
@@ -102,7 +102,7 @@
 #'   settings came from.
 #' @export
 #' @examples
-#' settings <- read_site_settings(system.file("examples", "site.yml", package = "pdmS7"))
+#' settings <- read_site_settings(system.file("examples", "site.yml", package = "reach.hydro"))
 #' settings$area_km2
 read_site_settings <- function(x) {
   if (inherits(x, "pdm_site_settings")) {
@@ -687,11 +687,11 @@ print.pdm_site_settings <- function(x, ...) {
 #' gauged flow, and one rain gauge whose clock is an hour slow. The checks should find them.
 #'
 #' ```r
-#' library(pdmS7)
+#' library(reach.hydro)
 #' settings_file <- new_site("Practice", practice = TRUE)
 #' settings <- read_site_settings(settings_file)
 #' settings$stop_after_checks <- FALSE
-#' source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+#' source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 #' ```
 #'
 #' @param folder The folder to set up; made if it does not exist.
@@ -716,7 +716,7 @@ new_site <- function(folder, practice = FALSE) {
       writeLines(lines, path)
     }
   }
-  template <- readLines(system.file("examples", "site.yml", package = "pdmS7"), warn = FALSE)
+  template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"), warn = FALSE)
   if (practice) {
     river <- synthetic_catchment(
       years = 6, dt = 1, seed = 1, area_km2 = 60, highest_gauged_m3s = 25,
@@ -769,7 +769,7 @@ new_site <- function(folder, practice = FALSE) {
       "Each file has two columns: a date-time and a value, with a header row, such as",
       "  time,value",
       "  2010-10-01 00:00:00,0.2",
-      "Times in UTC, at the start of each step. pdmS7 finds the columns and the date format.",
+      "Times in UTC, at the start of each step. reach.hydro finds the columns and the date format.",
       "",
       "  flow.csv   river flow, m3/s",
       "  pet.csv    potential evaporation, mm per step",
@@ -791,6 +791,6 @@ new_site <- function(folder, practice = FALSE) {
                    "  2. Fill in section 1 of ", settings_file, ".\n",
                    "  3. settings <- read_site_settings(\"", settings_file, "\")\n")
           },
-          "  source(system.file(\"scripts\", \"calibrate_site.R\", package = \"pdmS7\"))")
+          "  source(system.file(\"scripts\", \"calibrate_site.R\", package = \"reach.hydro\"))")
   invisible(settings_file)
 }

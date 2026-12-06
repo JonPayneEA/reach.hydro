@@ -1,6 +1,6 @@
 ---
 title: "Testing forecasts with hindcasts"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Testing forecasts with hindcasts}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -20,7 +20,7 @@ pct <- function(x) sprintf("%.0f", 100 * x)
 A simulation score says how well a model reproduces a whole record. A forecaster needs to
 know something else: from the moment a forecast is issued, how good is it one hour ahead, six
 hours ahead, two days ahead? A **hindcast** answers that by rerunning the past as if it were
-live. pdmS7 picks forecast origins through a period, forecasts from each, and scores every
+live. reach.hydro picks forecast origins through a period, forecasts from each, and scores every
 lead time separately.
 
 Two choices keep the comparison honest:
@@ -99,7 +99,7 @@ trust the model's figure for that model: it is what the model will actually do.
 Operationally, IMFS post-processes a simulation with an autoregressive (AR) model of its
 error. At a forecast origin the latest error is known: the river has been measured. The AR
 model projects how that error will develop, and the forecast is the simulation plus the
-projected error. pdmS7 writes the coefficients in the same order and sign as IMFS and
+projected error. reach.hydro writes the coefficients in the same order and sign as IMFS and
 reach.postproc, the Deltares convention, so sets can be copied between them unchanged.
 
 ```{r ar}

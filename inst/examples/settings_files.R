@@ -6,7 +6,7 @@
 #               calibrate_batch(), with what each file holds, how it is read and checked, and
 #               how they connect
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Modified:     2026-12-06 - postproc.yml and postprocess_site(), 7_postprocessing; the ARMA
 #               set and the diagnostics of 0.77.0
@@ -21,7 +21,7 @@
 # Inputs:       None: the practice catchment is made by new_catchment(practice = TRUE)
 # Outputs:      A catchment folder in tempdir(): the settings files, the practice data and the
 #               modules 1_rain to 7_postprocessing; a batch of one basin beside it
-# Dependencies: pdmS7 (0.76.0 or later), reach.rate for the rating's review, reach.postproc
+# Dependencies: reach.hydro (0.76.0 or later), reach.rate for the rating's review, reach.postproc
 #               for the error correction
 # ============================================================ #
 #
@@ -49,16 +49,16 @@
 #   Open it in RStudio and run it ONE BLOCK AT A TIME (select the lines, then Ctrl+Enter),
 #   reading what each block prints before moving on:
 #
-#     file.edit(system.file("examples", "settings_files.R", package = "pdmS7"))
+#     file.edit(system.file("examples", "settings_files.R", package = "reach.hydro"))
 #
 #   It takes about five minutes in all, needs no network, and writes only to a temporary
 #   folder, deleted when R closes.
 #
 # THE ARTICLE
-#   vignette("settings-files", package = "pdmS7") explains the same steps in prose, with a
+#   vignette("settings-files", package = "reach.hydro") explains the same steps in prose, with a
 #   table of every key in each file.
 
-library(pdmS7)
+library(reach.hydro)
 
 
 # ============================================================================================
@@ -197,7 +197,7 @@ if (interactive()) utils::browseURL(file.path(comparison$folder, "report.html"))
 # The comparison's decision, in one small file. Read it, but never edit it: change rain.yml
 # and run the comparison again, so the decision and its evidence always agree.
 file.edit(file.path(comparison$folder, "handoff.yml"))
-#   module            the run's record for index.md: when, which pdmS7, the headline, and the
+#   module            the run's record for index.md: when, which reach.hydro, the headline, and the
 #                     checksum of each hand-off it read (here 2_rating's)
 #   period            the years the rain was judged over
 #   step_hours        the time step of its series: a calibration at another step is refused
@@ -386,7 +386,7 @@ writeLines(c(
 
 file.edit(file.path(basin_dir, "basin.yml"))
 # The template, with every key a basin may take:
-file.edit(system.file("examples", "basin.yml", package = "pdmS7"))
+file.edit(system.file("examples", "basin.yml", package = "reach.hydro"))
 
 # One difference from site.yml: basin.yml does not refuse a key it does not read, because a
 # basin's file may carry notes for people (camels_batch_folders() writes a source: line). A
@@ -403,7 +403,7 @@ file.edit(system.file("examples", "basin.yml", package = "pdmS7"))
 #
 # Each log records who made every entry, so say who you are first. calibrate_site() records
 # the computer's user for you; the batch, run on servers too, asks.
-options(pdmS7.user = "Practice Analyst", pdmS7.role = "custodian")
+options(reach.hydro.user = "Practice Analyst", reach.hydro.role = "custodian")
 batch_dir <- file.path(tempdir(), "settings_practice_batch")
 calibrate_batch(basins_dir, batch_dir, starts = 2)
 
@@ -470,8 +470,8 @@ identical(decisions(site_scoring), decisions(basin_scoring))   # TRUE: scored al
 #      calibrate_batch(). The article "Calibrating many catchments" says how.
 #
 # The templates, with the full comment on every key:
-file.edit(system.file("examples", "rating.yml", package = "pdmS7"))
-file.edit(system.file("examples", "rain.yml", package = "pdmS7"))
-file.edit(system.file("examples", "site.yml", package = "pdmS7"))
-file.edit(system.file("examples", "postproc.yml", package = "pdmS7"))
-file.edit(system.file("examples", "basin.yml", package = "pdmS7"))
+file.edit(system.file("examples", "rating.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "rain.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "site.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "postproc.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "basin.yml", package = "reach.hydro"))

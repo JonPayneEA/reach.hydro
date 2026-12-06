@@ -2,14 +2,14 @@
 # Tool:         generate_golden_events
 # Description:  Write golden test files for the event functions of the C core from the R
 #               reference implementation
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-06
 # Modified:     2026-11-06 - Initial event golden files
 # Tier:         1
 # Inputs:       None; synthetic records from fixed seeds
 # Outputs:      events_*.csv and <case>_events_*.csv in inst/golden/ (see README.md there)
-# Dependencies: pdmS7
+# Dependencies: reach.hydro
 # ============================================================ #
 # Usage, from the package root:
 #   Rscript inst/golden/generate_golden_events.R
@@ -18,10 +18,10 @@
 if (requireNamespace("pkgload", quietly = TRUE) && file.exists("DESCRIPTION")) {
   pkgload::load_all(".", quiet = TRUE)
 } else {
-  library(pdmS7)
+  library(reach.hydro)
 }
 out_dir <- file.path("inst", "golden")
-options(pdmS7.engine = "r")  # expected values come from the R reference implementation
+options(reach.hydro.engine = "r")  # expected values come from the R reference implementation
 fmt <- function(x) sprintf("%.17g", x)
 write_table <- function(df, name) {
   df[] <- lapply(df, function(col) if (is.numeric(col)) fmt(col) else col)

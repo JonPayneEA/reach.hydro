@@ -2,8 +2,8 @@
 # Tool:         test_pareto
 # Description:  Event and threshold losses in calibrate_pdm_multi(), DDS, choosing from the
 #               front, the front plots and the logged front
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

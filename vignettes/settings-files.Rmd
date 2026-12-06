@@ -1,6 +1,6 @@
 ---
 title: "Settings files"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Settings files}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(error = FALSE, collapse = TRUE, comment = "#>")
 ```
 
@@ -28,11 +28,11 @@ Each has a template in the package, with a comment on every key:
 
 ```{r templates, eval = FALSE}
 system.file("examples", c("rating.yml", "rain.yml", "site.yml", "postproc.yml", "basin.yml"),
-            package = "pdmS7")
+            package = "reach.hydro")
 ```
 
 This article shows how the files are read, how they connect, and what each key does. The
-script `system.file("examples", "settings_files.R", package = "pdmS7")` goes further, block by
+script `system.file("examples", "settings_files.R", package = "reach.hydro")` goes further, block by
 block in RStudio and commented throughout. On the practice catchment of
 `new_catchment(practice = TRUE)`, it:
 
@@ -267,7 +267,7 @@ file names from `data_folder`.
 | `events` | `event_max_response_h`, `event_independent`, `missed_share`, `missed_min_mm` | the events scored, and when a series missed one |
 
 The rating's settings are in `rating.yml` now (below). `rain.yml` still takes them until
-pdmS7 0.74.0, and then reviews the rating into `2_rating` itself, with a message.
+reach.hydro 0.74.0, and then reviews the rating into `2_rating` itself, with a message.
 
 Two settings stop a first run early, on purpose. An empty `gauge_ids` lists the gauges near
 the catchment, with a map. `radar_scan_only: true` lists the radar files' layouts.

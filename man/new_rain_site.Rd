@@ -33,7 +33,7 @@ then. The data are made up, so the folder can be shared and run anywhere.
 The comparison writes to \verb{1_rain} in the folder, the rain module of a catchment's folder
 (see \code{\link[=new_catchment]{new_catchment()}}).
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(pdmS7)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(reach.hydro)
 settings_file <- new_rain_site("Practice rain", practice = TRUE)
 x <- compare_rain(settings_file)
 x

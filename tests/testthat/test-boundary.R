@@ -3,7 +3,7 @@
 # Description:  read_boundary() reads a CSV or a shapefile onto British National Grid with the
 #               centroid and area; distance_to_boundary() measures how far points lie outside
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-25
 # Tier:         1
 # Inputs:       Boundaries written to a temporary folder

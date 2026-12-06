@@ -15,7 +15,7 @@ A flat list of class \code{pdm_postproc_settings}, one element a setting. A sett
 empty is \code{NULL}. The attribute \code{file} says where the settings came from.
 }
 \description{
-Reads a settings file like the one in \code{system.file("examples", "postproc.yml", package = "pdmS7")}, checks it and fills in the defaults, for \code{\link[=postprocess_site]{postprocess_site()}}. A catchment's
+Reads a settings file like the one in \code{system.file("examples", "postproc.yml", package = "reach.hydro")}, checks it and fills in the defaults, for \code{\link[=postprocess_site]{postprocess_site()}}. A catchment's
 folder stands for the \code{postproc.yml} in it.
 }
 \details{
@@ -25,7 +25,7 @@ the top level; a key the module does not know is an error naming it. A key left 
 its default. Every problem found is reported at once.
 }
 \examples{
-s <- read_postproc_settings(system.file("examples", "postproc.yml", package = "pdmS7"))
+s <- read_postproc_settings(system.file("examples", "postproc.yml", package = "reach.hydro"))
 s$key_lead_h
 }
 \seealso{

@@ -2,8 +2,8 @@
 # Tool:         staged
 # Description:  Staged calibration: water balance and slow response, then fast response,
 #               then an optional joint polish over the full bounds
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-29 - the calibration mask and the peak band
 #               2026-11-05 - The polish searches the full bounds by default
@@ -314,7 +314,7 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
                              seed = NULL, control = list(maxit = 200),
                              method = c("lbfgsb", "nelder_mead", "dds"), soil_fraction = 0.5,
                              log_offset = 0.01, start = c("flow", "soil"),
-                             baseflow_fraction = 0.7, cores = getOption("pdmS7.cores", 1L),
+                             baseflow_fraction = 0.7, cores = getOption("reach.hydro.cores", 1L),
                              mask = NULL, band = NULL) {
   method <- match.arg(method)
   start <- match.arg(start)
@@ -447,7 +447,7 @@ log_staged_calibration <- function(project, parent, reasoning, stages = NULL, bo
   stage <- stages[[i]]
   b <- .stage_bounds(stage, bounds, node$configuration)
   label <- paste("Stage", .stage_label(i, stages))
-  old <- options(pdmS7.progress_label = label)
+  old <- options(reach.hydro.progress_label = label)
   on.exit(options(old), add = TRUE)
   .progress_say(sprintf("begun, searching %d parameters", length(b$lower)))
   .check(is.null(stage$thresholds) || is.character(stage$thresholds), paste(

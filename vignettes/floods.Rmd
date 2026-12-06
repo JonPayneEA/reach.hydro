@@ -1,6 +1,6 @@
 ---
 title: "Getting the floods right"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Getting the floods right}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pal <- c(blue = "#236b83", orange = "#a26421", green = "#5b8c3a", grey = "#9aa7b0",
          dark = "#444444")
 pct <- function(x) sprintf("%.0f%%", abs(100 * x))
@@ -23,7 +23,7 @@ f2 <- function(x) sprintf("%.2f", x)
 A model built for flood warning is judged by its floods: whether the peaks come out the right
 size and at the right time. A calibration is usually judged by something else, a single score
 over the whole record. The two can disagree badly. This article explains why, and walks
-through the tools in pdmS7 that bring the floods back into view:
+through the tools in reach.hydro that bring the floods back into view:
 
 1. **Finding the events** in the record, and setting aside the ones not to trust.
 2. **Checking a calibration** for the warning signs a good score hides.
@@ -62,7 +62,7 @@ up, the second is for calibration, and the third, which no calibration sees, is 
 validation.
 
 ```{r project, results="hide"}
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 project <- file.path(tempdir(), "example-brook")
 unlink(project, recursive = TRUE)
 start_calibration_project(project, "Example Brook", "00001", "Floods article", 40,
@@ -388,7 +388,7 @@ app](app-events.html) walks through it step by step, with screenshots.
 
 Calibration tunes the numbers inside a structure. Sometimes the structure itself is the
 problem: the shape of the soil store, the way groundwater is recharged, or the way it
-drains. pdmS7 offers several of each. Choosing among them raises a harder question than
+drains. reach.hydro offers several of each. Choosing among them raises a harder question than
 tuning: can the record tell them apart at all?
 
 ## Recessions: how the river empties
@@ -425,8 +425,8 @@ made-up catchments where the true structure is known: each was calibrated with e
 and scored on a year it had not seen.
 
 ```{r identification}
-stores <- read.csv(system.file("extdata", "recession_stores.csv", package = "pdmS7"))
-rules <- read.csv(system.file("extdata", "recharge_rules.csv", package = "pdmS7"))
+stores <- read.csv(system.file("extdata", "recession_stores.csv", package = "reach.hydro"))
+rules <- read.csv(system.file("extdata", "recharge_rules.csv", package = "reach.hydro"))
 margin <- function(d, groups) {
   cases <- split(d, d[groups], drop = TRUE)
   vapply(cases, function(x) {

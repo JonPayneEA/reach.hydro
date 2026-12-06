@@ -51,8 +51,8 @@ ignoring case and surrounding spaces. The package refuses a self-sign-off.
 
 ## Identity
 
-Each person declares a name and role once, through `options(pdmS7.user = , pdmS7.role = )`
-or the environment variables `PDMS7_USER` and `PDMS7_ROLE`. Every entry records the declared
+Each person declares a name and role once, through `options(reach.hydro.user = , reach.hydro.role = )`
+or the environment variables `REACH_HYDRO_USER` and `REACH_HYDRO_ROLE`. Every entry records the declared
 name, the role and `Sys.info()[["user"]]`. This is an honour system; a mismatch between name
 and login is visible in the report. A platform identity can later replace the declared name
 without changing the format.
@@ -91,7 +91,7 @@ Every entry carries:
 | `type` | One of the eleven types: the ten agreed in decision 3, and `test` from decision 20 |
 | `timestamp` | UTC, ISO 8601 |
 | `author` | `name`, `role`, `login` |
-| `software` | pdmS7 version, R version, platform, engine |
+| `software` | reach.hydro version, R version, platform, engine |
 | `previous` | MD5 of the previous entry file, or `none` for the first |
 
 Then, by type:
@@ -192,10 +192,10 @@ as before.
 
 ## Run log and register
 
-With `options(pdmS7.run_log = )` or `PDMS7_RUN_LOG` set, `run_pdm()` appends one CSV row per
+With `options(reach.hydro.run_log = )` or `REACH_HYDRO_RUN_LOG` set, `run_pdm()` appends one CSV row per
 call under a lock. Each row carries the model's fingerprint, an MD5 of its canonical
 components and parameters, so a model built in code and the signed-off YAML match. A
-register (`pdmS7.register` or `PDMS7_REGISTER`) is a YAML file listing project folders, or
+register (`reach.hydro.register` or `REACH_HYDRO_REGISTER`) is a YAML file listing project folders, or
 the folders themselves; its sign-offs are re-read at most once a minute. Calibration
 evaluations, spin-up cycles and the calibration log's own reruns are not logged.
 

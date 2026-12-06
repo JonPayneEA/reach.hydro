@@ -2,8 +2,8 @@
 # Tool:         h19
 # Description:  Reads gridded H19 radar from daily NetCDF files, one 15-minute grid at a time,
 #               for merge_rainfall(), and checks how the files were saved
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-25 - h19_layouts(); h19_radar(layouts = ); read with ncdf4, one open
 #               per file and only the window needed, in place of terra; the layout scan

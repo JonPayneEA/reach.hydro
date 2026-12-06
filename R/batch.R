@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         batch
 # Description:  Batch calibration of many basins: resumable, logged, parallel
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-12-05 - each basin a catchment folder holding 4_calibration: the project
 #               at <basin>/4_calibration/project, with handoff.yml, summary.md and
@@ -164,7 +164,7 @@ calibrate_batch <- function(basins, output, structure = NULL, overrides = NULL, 
 
 # Runs one basin from wherever it got to. Runs in a worker, so it sets the identity itself.
 .batch_basin <- function(id, spec) {
-  old <- options(pdmS7.user = spec$author$name, pdmS7.role = spec$author$role)
+  old <- options(reach.hydro.user = spec$author$name, reach.hydro.role = spec$author$role)
   on.exit(options(old), add = TRUE)
   started <- proc.time()[["elapsed"]]
   .batch_record(spec$status, id, "running", NA_character_, NA_real_, "")
@@ -235,15 +235,15 @@ calibrate_batch <- function(basins, output, structure = NULL, overrides = NULL, 
   headline <- sprintf("%s; %s calibration %s, validation %s", structure, toupper(r$headline),
                       score(r$candidate_score), score(r$validation_score))
   handoff <- c(list(module = .module_record("4_calibration", headline),
-                    made_by = sprintf("calibrate_batch(), pdmS7 %s",
-                                      utils::packageVersion("pdmS7")),
+                    made_by = sprintf("calibrate_batch(), reach.hydro %s",
+                                      utils::packageVersion("reach.hydro")),
                     made_on = format(Sys.Date())),
                body)
   yaml::write_yaml(handoff, file, precision = 15)
   writeLines(c(
     sprintf("# 4_calibration: %s", id), "",
-    sprintf("Calibrated in the batch \"%s\" by calibrate_batch(), pdmS7 %s, %s.", spec$purpose,
-            utils::packageVersion("pdmS7"), format(Sys.Date())), "",
+    sprintf("Calibrated in the batch \"%s\" by calibrate_batch(), reach.hydro %s, %s.", spec$purpose,
+            utils::packageVersion("reach.hydro"), format(Sys.Date())), "",
     "## The candidate", "",
     sprintf("- Entry %s of the project: %s.", r$candidate, structure),
     sprintf("- %s: calibration %s, validation %s, test %s.", toupper(r$headline),

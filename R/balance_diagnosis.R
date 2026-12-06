@@ -6,8 +6,8 @@
 #               the flow's stage error, the events against the years, and
 #               reads a flow record check where one is given, then ranks the
 #               suspects with the evidence for each
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       Time, flow, rain series, potential evaporation, the events,

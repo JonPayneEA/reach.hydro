@@ -5,7 +5,7 @@
 #               closely the river's quick response follows it, the events it misses), and a
 #               verdict for each gauge: it helps, it harms, or it adds little
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-29
 # Tier:         1
 # Inputs:       The full average and the average without each gauge, mm per step; flow, m3/s;

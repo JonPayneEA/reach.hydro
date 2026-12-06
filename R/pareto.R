@@ -3,14 +3,14 @@
 # Description:  Working with a Pareto front from calibrate_pdm_multi(): choosing a point,
 #               printing, the standard plots (each pair of objectives, parallel coordinates,
 #               flows of the chosen points), and logging a front in a calibration project
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-29 - the calibration mask and the peak band
 #               2026-11-18 - First version
 # Tier:         1
 # Inputs:       A pdm_pareto result; forcing and observed flow for the flow plot
-# Outputs:      Chosen configurations; plots in the pdmS7 house style; log entries
+# Outputs:      Chosen configurations; plots in the reach.hydro house style; log entries
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 
@@ -553,7 +553,7 @@ log_pareto_calibration <- function(project, parent, lower, upper,
                                    reasoning, event_share = 0.5, event_screen = list(),
                                    threshold_objective = NULL, threshold_score = "csi",
                                    log_scale = character(0), check_share = 0, stage = NULL,
-                                   cores = getOption("pdmS7.cores", 1L)) {
+                                   cores = getOption("reach.hydro.cores", 1L)) {
   author <- .identity("custodian")
   method <- match.arg(method)
   reasoning <- .require_text(reasoning, "reasoning")

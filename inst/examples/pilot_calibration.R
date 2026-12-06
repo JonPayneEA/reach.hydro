@@ -1,21 +1,21 @@
 # ============================================================ #
 # Tool:         pilot_calibration
 # Description:  Multi-start calibration pilot on a few basins, with a compute budget
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Claude Code (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-31
 # Modified:     2026-10-31 - Initial pilot script
 # Tier:         1
 # Inputs:       Per-basin CSV files of rain, PET and flow; a basin table with areas
 # Outputs:      Per-basin and per-start CSV tables, an RDS of all fits, a console report
-# Dependencies: pdmS7; parallel; utils
+# Dependencies: reach.hydro; parallel; utils
 # ============================================================ #
 #
 # Purpose: before calibrating many basins, run a few with many starts and measure
 #   1. how many starts it takes to reach the best objective, and
 #   2. how much the full run will cost on your hardware.
 #
-# Usage, from the package root or anywhere once pdmS7 is installed:
+# Usage, from the package root or anywhere once reach.hydro is installed:
 #   Rscript inst/examples/pilot_calibration.R
 # Dry run on synthetic basins written in the expected format:
 #   PILOT_SYNTHETIC=1 Rscript inst/examples/pilot_calibration.R
@@ -87,7 +87,7 @@ load_pdm <- function(root) {
   if (nzchar(root) && requireNamespace("pkgload", quietly = TRUE)) {
     pkgload::load_all(root, quiet = TRUE)
   } else {
-    library(pdmS7)
+    library(reach.hydro)
   }
   invisible(TRUE)
 }
@@ -157,7 +157,7 @@ calibrate_basin <- function(i, basin_ids, settings, lower, upper, basin_table, r
   config$area_km2 <- data$area_km2
   # Start 1 is the centre of the bounds, so the pilot does not favour the preset values.
   for (p in names(lower)) {
-    config <- pdmS7:::.path_set(config, p, (lower[[p]] + upper[[p]]) / 2)
+    config <- reach.hydro:::.path_set(config, p, (lower[[p]] + upper[[p]]) / 2)
   }
   warmup <- as.integer(round(settings$warmup_days * 1440 / settings$timestep_min))
   elapsed <- system.time(

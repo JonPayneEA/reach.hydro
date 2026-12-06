@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         response_time
 # Description:  Model-derived catchment response time and default-family AR parameters
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add pdm_response_time() and ar_from_response_time()
 # Tier:         1

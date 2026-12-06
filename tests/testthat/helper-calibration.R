@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         helper-calibration
 # Description:  Shared fixtures for calibration log and report tests
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add calibration log fixtures
 # Tier:         1
@@ -19,7 +19,7 @@ defer_to <- function(f, env) {
 }
 
 as_person <- function(name, role, login, env = parent.frame()) {
-  old <- options(pdmS7.user = name, pdmS7.role = role)
+  old <- options(reach.hydro.user = name, reach.hydro.role = role)
   local_mocked_bindings(.login = function() login, .env = env) # nolint: object_usage_linter.
   defer_to(function() options(old), env)
 }

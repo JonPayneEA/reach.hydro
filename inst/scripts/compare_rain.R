@@ -6,7 +6,7 @@
 #               double-mass curve, how closely the river's quick response follows each series,
 #               storms each missed, and how many gauges' worth of rain each average uses
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-24
 # Tier:         1
 # Modified:     2026-12-05 - output to the catchment's 1_rain: tables/, plots/, series/, cache/,
@@ -55,7 +55,7 @@
 #               calibrate_site.R, settings_used.yml, tables/, plots/ each with a note on how to
 #               read it in the report, series/ with each average built, and cache/; and the
 #               catchment's index.md
-# Dependencies: pdmS7 (0.69.0 or later; 0.72.0 for 1_rain); sf for a shapefile and the
+# Dependencies: reach.hydro (0.69.0 or later; 0.72.0 for 1_rain); sf for a shapefile and the
 #               search; reach.io
 #               to find and download the gauges; arrow (or nanoparquet) for the processed
 #               H19 extracts, ncdf4 for the daily H19 files; reach.rate to check the flow
@@ -69,7 +69,7 @@
 #      Section 1 holds what every run needs: the catchment area, the time step, the flow and
 #      evaporation files, and the catchment boundary (a shapefile is fine).
 #   2. Run the script, from the catchment's folder (setwd("My_River")):
-#        source(system.file("scripts", "compare_rain.R", package = "pdmS7"))
+#        source(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
 #      or, the same in one call, compare_rain("My_River").
 #      or read the settings first, to look at them or change them in R:
 #        rain_settings <- read_rain_settings("rain.yml")
@@ -121,15 +121,15 @@
 #   The ranking at the end puts the evidence together. It is a guide, not a verdict: read
 #   the reasons, and look at the plots.
 
-library(pdmS7)
+library(reach.hydro)
 library(data.table)
 
-# The script is written for this pdmS7 or later: an older one lacks functions it uses, and
+# The script is written for this reach.hydro or later: an older one lacks functions it uses, and
 # would fail part way through.
-if (utils::packageVersion("pdmS7") < "0.69.0") {
-  stop("compare_rain.R needs pdmS7 0.69.0 or later; this is ",
-       as.character(utils::packageVersion("pdmS7")),
-       ". Update it with remotes::install_github(\"JonPayneEA/PDMS7\"), then restart R.",
+if (utils::packageVersion("reach.hydro") < "0.69.0") {
+  stop("compare_rain.R needs reach.hydro 0.69.0 or later; this is ",
+       as.character(utils::packageVersion("reach.hydro")),
+       ". Update it with remotes::install_github(\"JonPayneEA/reach.hydro\"), then restart R.",
        call. = FALSE)
 }
 
@@ -144,7 +144,7 @@ if (!exists("rain_settings")) {
   if (!file.exists(settings_path)) {
     stop("No settings file ", normalizePath(settings_path, mustWork = FALSE), ". Copy the ",
          "template and fill it in:\n  file.copy(system.file(\"examples\", \"rain.yml\", ",
-         "package = \"pdmS7\"), \"rain.yml\")",
+         "package = \"reach.hydro\"), \"rain.yml\")",
          call. = FALSE)
   }
   rain_settings <- read_rain_settings(settings_path)

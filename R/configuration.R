@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         configuration
 # Description:  Building models from configuration lists; presets; parameter paths
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -147,7 +147,7 @@ pdm_from_config <- function(config) {
 # Named starting configurations shipped in inst/config/presets.yml. Without a name, lists them.
 # eval.expr = FALSE stops YAML from running R code.
 pdm_presets <- function(name = NULL) {
-  path <- system.file("config", "presets.yml", package = "pdmS7")
+  path <- system.file("config", "presets.yml", package = "reach.hydro")
   presets <- yaml::read_yaml(path, eval.expr = FALSE)
   if (is.null(name)) {
     return(names(presets))
@@ -174,7 +174,7 @@ pdm_presets <- function(name = NULL) {
 # Every parameter with its units and meaning, from inst/parameter-catalog.csv.
 parameter_catalog <- function() {
   data.table::fread(
-    system.file("parameter-catalog.csv", package = "pdmS7"),
+    system.file("parameter-catalog.csv", package = "reach.hydro"),
     data.table = FALSE
   )
 }

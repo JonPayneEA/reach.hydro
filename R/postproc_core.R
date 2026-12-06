@@ -4,8 +4,8 @@
 #               criteria at a model's step, the fixed-lead correction for a whole series, the
 #               scores, the recommendation rule, the Ljung-Box statistic over gaps and the
 #               floods' rising limbs and recessions
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Tier:         1
 # Inputs:       Plain vectors and data frames

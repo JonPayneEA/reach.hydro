@@ -122,7 +122,7 @@ test_that("the compiled engine matches the R loop", {
     expect_lte(max(abs(a[ok] - b[ok]), 0), 1e-12 * max(1, abs(b[ok])), label = label)
   }
   r_loop <- function(...) {
-    old <- options(pdmS7.engine = "r")
+    old <- options(reach.hydro.engine = "r")
     on.exit(options(old))
     run_pdm(...)
   }
@@ -139,19 +139,19 @@ test_that("the compiled engine matches the R loop", {
     for (col in names(reference$output)) {
       agree(compiled$output[[col]], reference$output[[col]], col)
     }
-    agree(pdmS7:::.engine_pack_state(compiled$state),
-          pdmS7:::.engine_pack_state(reference$state), "state")
+    agree(reach.hydro:::.engine_pack_state(compiled$state),
+          reach.hydro:::.engine_pack_state(reference$state), "state")
     expect_lt(min(reference$output$groundwater_mm), 0)
-    agree(pdmS7:::.run_flow(model, forcing, start, "q_m3s"), reference$output$q_m3s, "flow")
+    agree(reach.hydro:::.run_flow(model, forcing, start, "q_m3s"), reference$output$q_m3s, "flow")
   }
   # No well: the well level column is missing, as in the R loop
   out <- run_pdm(pdm_from_config(ext_config(ku = 3000)), forcing)$output
   expect_true(all(is.na(out$well_level_m)))
   # The core refuses an abstraction for a model without the extension
   standard <- pdm_from_config(pdm_presets("standard"))
-  par <- pdmS7:::.engine_params(standard)
-  state <- pdmS7:::.engine_pack_state(initial_state(standard))
-  expect_error(pdmS7:::pdm_engine_run(1, 0, 0.5, par, state, FALSE), "groundwater extension")
+  par <- reach.hydro:::.engine_params(standard)
+  state <- reach.hydro:::.engine_pack_state(initial_state(standard))
+  expect_error(reach.hydro:::pdm_engine_run(1, 0, 0.5, par, state, FALSE), "groundwater extension")
 })
 
 # Guards: underflow follows Eq. 10, integrated with the main outlet, and springs take their share

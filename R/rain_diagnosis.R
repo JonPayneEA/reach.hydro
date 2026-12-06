@@ -6,7 +6,7 @@
 #               inst/scripts/compare_rain.R unchanged in what they compute
 #               (compare-rain-refactor-plan.md); the calls to reach.rate stay in the script
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Rain, mm per step; stage, m; the events; a rating band by stage

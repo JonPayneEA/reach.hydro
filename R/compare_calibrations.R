@@ -3,8 +3,8 @@
 # Description:  Two or more calibrated PDMs, from any source (a configuration, a YAML file, a
 #               PDM for PCs *.inp file or a calibration project), run on the same data and
 #               scored side by side: parameters, scores by window, thresholds and largest events
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-12
 # Modified:     2026-11-12 - First version
 # Tier:         1
@@ -156,7 +156,7 @@ compare_calibrations <- function(models, forcing, observed, windows = NULL, warm
   flat <- lapply(models, .model_parameters)
   paths <- unique(unlist(lapply(flat, names)))
   table <- data.frame(parameter = paths,
-                      lapply(flat, function(f) sub("^pdmS7::Flode", "", unname(f[paths]))),
+                      lapply(flat, function(f) sub("^reach.hydro::Flode", "", unname(f[paths]))),
                       check.names = FALSE)
   table$differs <- apply(table[names(models)], 1, function(v) length(unique(v)) > 1)
   table

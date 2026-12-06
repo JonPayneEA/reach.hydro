@@ -3,8 +3,8 @@
 # Description:  Checks of how a calibration extrapolates: the wettest water years held back
 #               from calibration, flows above the highest gauged flow, and the spread of
 #               equally good parameter sets on the held-back years
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-02
 # Modified:     2026-11-02 - Add wettest-year hold-out, rating flag and equally good sets
 # Tier:         1

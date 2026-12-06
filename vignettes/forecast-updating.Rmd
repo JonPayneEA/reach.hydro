@@ -1,6 +1,6 @@
 ---
 title: "Forecast updating"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Forecast updating}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
@@ -18,7 +18,7 @@ pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b")
 
 A calibrated model is never perfect. In a forecast, the model's error at the moment the
 forecast is issued, the forecast origin, is known: the river has been measured. Updating uses
-that knowledge. Moore (2007) gives two methods, and pdmS7 implements both.
+that knowledge. Moore (2007) gives two methods, and reach.hydro implements both.
 
 | Method | Function | What it adjusts |
 |---|---|---|

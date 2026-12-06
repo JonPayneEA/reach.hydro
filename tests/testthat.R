@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         testthat
 # Description:  Configurable PDM framework: testthat
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -12,5 +12,5 @@
 # ============================================================ #
 
 library(testthat)
-library(pdmS7)
-test_check("pdmS7")
+library(reach.hydro)
+test_check("reach.hydro")

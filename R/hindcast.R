@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         hindcast
 # Description:  Hindcasts from many forecast origins and scores by lead time
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add pdm_hindcast(), hindcast_scores(), plot_hindcast()
 #               2026-11-09 - Forecast origins only at rows of the window, not in its gaps

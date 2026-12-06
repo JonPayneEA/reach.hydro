@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-hindcast
 # Description:  Tests for response time, AR construction, hindcasts and lead-time scores
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-06 - Default AR sets must be stable; test the refusal
 # Tier:         1

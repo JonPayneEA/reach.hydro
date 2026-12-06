@@ -1,6 +1,6 @@
 ---
 title: "Checking the data and the events"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Checking the data and the events}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4.2, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pct <- function(x) sprintf("%.0f%%", 100 * x)
 ```
 
@@ -22,7 +22,7 @@ the model to make a flood out of no rain; if the area is wrong, it bends the wat
 if a peak lies above the highest gauging, it fits a guess. None of these shows in the score.
 They show only if you look for them, before and after calibrating.
 
-This article walks through every check pdmS7 offers, in the order to run them: what each
+This article walks through every check reach.hydro offers, in the order to run them: what each
 measures, what a failure looks like, and what to do about it. It uses one record throughout,
 and a copy of it with faults put in on purpose, so that each check can be seen to fire.
 
@@ -129,7 +129,7 @@ suggests is worth questioning before the groundwater store is calibrated.
 
 ## What was done to the data
 
-The check also lists what was done to each series, when it was prepared with pdmS7's
+The check also lists what was done to each series, when it was prepared with reach.hydro's
 preparation functions (see [Getting started with data](data-preparation.html)), so a gap
 filled with zeros or a unit converted on a guess is in plain sight.
 
@@ -287,7 +287,7 @@ A calibration run end to end, as [Automatic calibration from start to
 finish](calibration-journey.html) describes, here in one call:
 
 ```{r calibrate, results="hide"}
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 project <- file.path(tempdir(), "checks-brook")
 unlink(project, recursive = TRUE)
 start <- pdm_presets("standard")

@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test_pack
 # Description:  Verify PACK accounting and coupled restart
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-05
 # Modified:     2026-10-05 - CX: Add snow tests
@@ -54,15 +54,15 @@ test_that("dry accumulation, melt and two-outlet drainage follow hand calculatio
 test_that("cover depletion and fresh snow memory have the documented shape", {
   m <- FlodePackModel()
   s <- FlodePackState(dry_mm = 20)
-  expect_equal(pdmS7:::.pack_cover(m, s), log1p(20) / log1p(100))
+  expect_equal(reach.hydro:::.pack_cover(m, s), log1p(20) / log1p(100))
   snow <- pack_step(m, s, 10, -2)$state
-  expect_equal(pdmS7:::.pack_cover(m, snow), 1)
+  expect_equal(reach.hydro:::.pack_cover(m, snow), 1)
   snow@dry_mm <- 21.25
   expected <- log1p(20) / log1p(100) + (1 - log1p(20) / log1p(100)) * 0.5
-  expect_equal(pdmS7:::.pack_cover(m, snow), expected)
+  expect_equal(reach.hydro:::.pack_cover(m, snow), expected)
   snow@dry_mm <- 20
-  expect_equal(pdmS7:::.pack_cover(m, snow), log1p(20) / log1p(100))
-  expect_equal(pdmS7:::.pack_cover(m, FlodePackState(dry_mm = 200)), 1)
+  expect_equal(reach.hydro:::.pack_cover(m, snow), log1p(20) / log1p(100))
+  expect_equal(reach.hydro:::.pack_cover(m, FlodePackState(dry_mm = 200)), 1)
 })
 
 # Guards: PACK conserves water and a restart keeps the snowfall memory

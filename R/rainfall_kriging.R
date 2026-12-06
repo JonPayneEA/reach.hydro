@@ -4,8 +4,8 @@
 #               as a long-term average grid), with a variogram fitted to the gauges, and the
 #               fast path for the methods that weight the gauges linearly: the weights are
 #               worked out once for each set of gauges reporting, not at every step
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       Gauge locations and depths (mm per step); the catchment's cells and weights; a

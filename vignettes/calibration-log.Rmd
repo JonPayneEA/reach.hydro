@@ -1,6 +1,6 @@
 ---
 title: "Calibration records: logging a calibration, and what the logs hold"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Calibration records: logging a calibration, and what the logs hold}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa7b0")
 ```
 
@@ -37,10 +37,10 @@ the governance framework: a **Custodian** does the calibration; a **Steward** (o
 Steward) signs it off; the **Owner** is named as accountable.
 
 ```{r identity}
-options(pdmS7.user = "Ann Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "Ann Hydrologist", reach.hydro.role = "custodian")
 ```
 
-Set these once per session, or in `.Renviron` as `PDMS7_USER` and `PDMS7_ROLE`.
+Set these once per session, or in `.Renviron` as `REACH_HYDRO_USER` and `REACH_HYDRO_ROLE`.
 
 # Starting the project
 
@@ -294,7 +294,7 @@ calibration. The package checks both the declared name and the login, so a Stewa
 sign off from the Custodian's session:
 
 ```{r self}
-options(pdmS7.user = "Sam Steward", pdmS7.role = "steward")
+options(reach.hydro.user = "Sam Steward", reach.hydro.role = "steward")
 reviewed <- c(integrity = TRUE, data = TRUE, calibration_path = TRUE, validation = TRUE)
 tryCatch(sign_off_project(project, "Accepted.", reviewed),
          error = function(e) conditionMessage(e))
@@ -304,8 +304,8 @@ In practice the Steward signs off on their own machine, or in the app. Below we 
 for that machine by giving the Steward a different login.
 
 ```{r steward-login, include=FALSE}
-real_login <- pdmS7:::.login
-utils::assignInNamespace(".login", function() "sam.steward", "pdmS7")
+real_login <- reach.hydro:::.login
+utils::assignInNamespace(".login", function() "sam.steward", "reach.hydro")
 ```
 
 ```{r signoff}
@@ -315,7 +315,7 @@ read_project(project)$status
 ```
 
 ```{r restore-login, include=FALSE}
-utils::assignInNamespace(".login", real_login, "pdmS7")
+utils::assignInNamespace(".login", real_login, "reach.hydro")
 ```
 
 A signed-off project accepts nothing further until a Steward reopens it with a reason.
@@ -363,8 +363,8 @@ calibration produced this forecast". The run log answers it. It is off by defaul
 ```{r runlog}
 register <- file.path(dirname(project), "approved.yml")
 writeLines(c("projects:", paste0("  - ", basename(project))), register)
-options(pdmS7.run_log = file.path(tempdir(), "runs.csv"), pdmS7.register = register,
-        pdmS7.run_tag = "forecast 2024-02-01 06:00")
+options(reach.hydro.run_log = file.path(tempdir(), "runs.csv"), reach.hydro.register = register,
+        reach.hydro.run_tag = "forecast 2024-02-01 06:00")
 approved <- pdm_from_config(auto$configuration)
 recent <- forcing[2700:2880, ]
 forecast <- run_pdm(approved, recent)
@@ -379,8 +379,8 @@ Neither was blocked. If the project is reopened, runs with the old parameters ar
 `superseded`.
 
 ```{r cleanup, include=FALSE}
-options(pdmS7.run_log = NULL, pdmS7.register = NULL, pdmS7.run_tag = NULL,
-        pdmS7.user = NULL, pdmS7.role = NULL)
+options(reach.hydro.run_log = NULL, reach.hydro.register = NULL, reach.hydro.run_tag = NULL,
+        reach.hydro.user = NULL, reach.hydro.role = NULL)
 unlink(c(project, register, file.path(tempdir(), "runs.csv")), recursive = TRUE)
 ```
 
@@ -388,7 +388,7 @@ unlink(c(project, register, file.path(tempdir(), "runs.csv")), recursive = TRUE)
 
 | Step | Function |
 |---|---|
-| Declare who you are | `options(pdmS7.user = , pdmS7.role = )` |
+| Declare who you are | `options(reach.hydro.user = , reach.hydro.role = )` |
 | Start | `start_calibration_project()` |
 | Data, scorecard and thresholds | `register_data()` |
 | Structure | `select_structure()` |
@@ -396,11 +396,11 @@ unlink(c(project, register, file.path(tempdir(), "runs.csv")), recursive = TRUE)
 | Decide | `propose_candidate()`, `validate_candidate()` |
 | Approve | `sign_off_project()`, `reopen_project()` |
 | Check and report | `verify_project()`, `build_report()`, `project_trials()` |
-| Trace use | `options(pdmS7.run_log = , pdmS7.register = )`, `read_run_log()` |
+| Trace use | `options(reach.hydro.run_log = , reach.hydro.register = )`, `read_run_log()` |
 
 # Inside the logs
 
-pdmS7 keeps two kinds of log. A **calibration log** records how one model was calibrated:
+reach.hydro keeps two kinds of log. A **calibration log** records how one model was calibrated:
 every decision, by whom, with which data and parameters, and why. A **run log** records every
 time a model is run, so any result can be traced to the parameters behind it. This part uses
 a small project of its own.
@@ -418,7 +418,7 @@ truth$area_km2 <- 30
 truth_model <- pdm_from_config(truth)
 observed <- run_pdm(truth_model, forcing,
                     initial_state_from_flow(truth_model, 0.6, 0.7))$output$q_m3s
-options(pdmS7.user = "Ann Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "Ann Hydrologist", reach.hydro.role = "custodian")
 project <- file.path(tempdir(), "inside")
 start_calibration_project(project, catchment = "Example Brook", gauge = "99003",
                           purpose = "Illustration", area_km2 = 30,
@@ -471,7 +471,7 @@ Every entry starts with the same header:
 | `type` | One of the eleven entry types |
 | `timestamp` | When it was written, UTC |
 | `author` | Declared name and role, and the operating-system login |
-| `software` | pdmS7 version, R version, platform and engine |
+| `software` | reach.hydro version, R version, platform and engine |
 | `previous` | Checksum (MD5) of the entry before it |
 
 The rest depends on the type. Numbers are written with the fewest digits that reproduce the
@@ -567,7 +567,7 @@ cat(readLines(register), sep = "\n")
 ```
 
 ```{r runs}
-options(pdmS7.run_log = log_file, pdmS7.register = register, pdmS7.run_tag = "example")
+options(reach.hydro.run_log = log_file, reach.hydro.register = register, reach.hydro.run_tag = "example")
 candidate <- read_entry(project, 6)$configuration
 invisible(run_pdm(pdm_from_config(candidate), forcing[1:48, ]))
 invisible(run_pdm(pdm_from_config(start), forcing[1:48, ]))
@@ -578,10 +578,10 @@ runs[, .(tag, fingerprint = substr(fingerprint, 1, 8), rows, status, approval)]
 
 | Column | Content |
 |---|---|
-| `timestamp`, `user`, `login`, `tag` | When, who, and an optional label from `options(pdmS7.run_tag = )` |
+| `timestamp`, `user`, `login`, `tag` | When, who, and an optional label from `options(reach.hydro.run_tag = )` |
 | `fingerprint` | Checksum of the model's components and parameters; see `pdm_fingerprint()` |
 | `data_md5`, `rows`, `start`, `end` | The forcing used |
-| `dt_hours`, `area_km2`, `engine`, `pdmS7`, `r` | Model and software |
+| `dt_hours`, `area_km2`, `engine`, `reach.hydro`, `r` | Model and software |
 | `seconds`, `status`, `message` | Run time, and the error if it failed |
 | `approval`, `project`, `sign_off` | `approved`, `superseded` or `unapproved`, and the sign-off matched |
 
@@ -602,8 +602,8 @@ so the run log holds the runs people make. Logging is off by default, and a fail
 the log warns once and never stops a run.
 
 ```{r ls-cleanup, include=FALSE}
-options(pdmS7.run_log = NULL, pdmS7.register = NULL, pdmS7.run_tag = NULL,
-        pdmS7.user = NULL, pdmS7.role = NULL)
+options(reach.hydro.run_log = NULL, reach.hydro.register = NULL, reach.hydro.run_tag = NULL,
+        reach.hydro.user = NULL, reach.hydro.role = NULL)
 unlink(c(project, log_file, register), recursive = TRUE)
 ```
 

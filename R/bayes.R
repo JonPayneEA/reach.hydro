@@ -4,8 +4,8 @@
 #               descriptor model), a likelihood of Box-Cox flow errors with lag-1
 #               autocorrelation, the DREAM(ZS) sampler, convergence checks, and a predictive
 #               band from the posterior
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-29 - the calibration mask; the autoregression restarts after a gap
 #               2026-11-18 - First version

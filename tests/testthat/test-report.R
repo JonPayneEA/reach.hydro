@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-report
 # Description:  Tests for the calibration report
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add report tests
 # Tier:         1

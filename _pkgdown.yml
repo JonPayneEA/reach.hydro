@@ -1,4 +1,4 @@
-url: https://jonpayneea.github.io/PDMS7/
+url: https://jonpayneea.github.io/reach.hydro/
 
 template:
   bootstrap: 5
@@ -35,7 +35,7 @@ navbar:
       - text: Performance and the compiled core
         href: performance.html
       - text: Solver timing
-        href: https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md
+        href: https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md
       - text: Benchmark protocol
         href: benchmark-protocol.html
       - text: Calibration log design
@@ -54,7 +54,7 @@ navbar:
         href: roadmap.html
     github:
       icon: fa-github
-      href: https://github.com/JonPayneEA/PDMS7
+      href: https://github.com/JonPayneEA/reach.hydro
       aria-label: GitHub
 
 articles:

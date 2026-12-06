@@ -16,7 +16,7 @@ A validated FlodePdmModel.
 Component of the configurable Moore (2007) rainfall-runoff framework.
 }
 \examples{
-load_pdm_model(system.file('config', 'standard.yml', package = 'pdmS7'))
+load_pdm_model(system.file('config', 'standard.yml', package = 'reach.hydro'))
 
 }
 \references{

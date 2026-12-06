@@ -16,7 +16,7 @@ A validated named configuration list.
 Component of the configurable Moore (2007) rainfall-runoff framework.
 }
 \examples{
-read_pdm_config(system.file('config', 'standard.yml', package = 'pdmS7'))
+read_pdm_config(system.file('config', 'standard.yml', package = 'reach.hydro'))
 
 }
 \references{

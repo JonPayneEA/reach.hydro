@@ -20,7 +20,7 @@ test_that("durations are written for people", {
 test_that("progress lines go to the progress file with their label", {
   file <- tempfile(fileext = ".log")
   on.exit(unlink(file), add = TRUE)
-  with_opts(list(pdmS7.progress_file = file, pdmS7.progress_label = "Step 1"), {
+  with_opts(list(reach.hydro.progress_file = file, reach.hydro.progress_label = "Step 1"), {
     .progress_say("calibrating")
   })
   line <- readLines(file)
@@ -33,7 +33,7 @@ test_that("progress lines go to the progress file with their label", {
 test_that("the heartbeat reports runs and the time left", {
   file <- tempfile(fileext = ".log")
   on.exit(unlink(file), add = TRUE)
-  with_opts(list(pdmS7.progress_file = file, pdmS7.progress_every = 1e-6), {
+  with_opts(list(reach.hydro.progress_file = file, reach.hydro.progress_every = 1e-6), {
     beat <- .heartbeat(2L, budget = 10)
     beat$start(1L)
     for (i in 1:3) beat$tick()
@@ -42,7 +42,7 @@ test_that("the heartbeat reports runs and the time left", {
   expect_length(lines, 3)
   expect_match(lines[3], "start 1 of 2: 3 model runs of 10, .* s a run\\), about .* left")
   unlink(file)
-  with_opts(list(pdmS7.progress_file = file, pdmS7.progress_every = 0), {
+  with_opts(list(reach.hydro.progress_file = file, reach.hydro.progress_every = 0), {
     beat <- .heartbeat(1L)
     beat$start(1L)
     beat$tick()
@@ -60,10 +60,10 @@ test_that("the heartbeat does not change a calibration", {
     calibrate_pdm(r$truth, r$forcing, r$observed, lower = lo, upper = up, warmup = 200,
                   control = list(maxit = 5), method = "dds", seed = 3)$parameters
   }
-  quiet <- with_opts(list(pdmS7.progress_every = 0), fit())
+  quiet <- with_opts(list(reach.hydro.progress_every = 0), fit())
   file <- tempfile(fileext = ".log")
   on.exit(unlink(file), add = TRUE)
-  loud <- with_opts(list(pdmS7.progress_every = 1e-6, pdmS7.progress_file = file), fit())
+  loud <- with_opts(list(reach.hydro.progress_every = 1e-6, reach.hydro.progress_file = file), fit())
   expect_equal(loud, quiet)
   expect_gt(length(readLines(file)), 1)
 })

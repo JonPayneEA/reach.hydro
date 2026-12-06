@@ -4,7 +4,7 @@
 #               30-year average, 1991 to 2020) from NetCDF, for a window, and looks up values
 #               at points
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       A NetCDF grid on British National Grid (metres), mm a year

@@ -2,8 +2,8 @@
 # Tool:         test_coarse
 # Description:  The coarse-step stage: collapsing a record, fitting the slow stores on it,
 #               and the faster stage settings of pdm_stages()
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

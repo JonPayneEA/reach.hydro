@@ -14,12 +14,12 @@ A named list, one entry per plot file: \code{text} (the description, one string)
 \code{points} (the \verb{Good:}, \verb{Worry if:} and like items, each one string).
 }
 \description{
-pdmS7's scripts put a note beside each plot they draw: a line \verb{# HOW TO READ <file>}, then
+reach.hydro's scripts put a note beside each plot they draw: a line \verb{# HOW TO READ <file>}, then
 comment lines saying what the plot shows, what good looks like (\verb{Good:}) and what should
 worry you (\verb{Worry if:}). \code{read_plot_notes()} reads them back, so a report can print the
 same words under the plot, and the script and the report never disagree.
 }
 \examples{
-notes <- read_plot_notes(system.file("notes", "rain_comparison_plots.R", package = "pdmS7"))
+notes <- read_plot_notes(system.file("notes", "rain_comparison_plots.R", package = "reach.hydro"))
 names(notes)
 }

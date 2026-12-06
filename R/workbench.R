@@ -2,8 +2,8 @@
 # Tool:         workbench
 # Description:  Events workbench: a project's largest events, rerun at once as parameters
 #               change, for calibrating peaks and timing by eye
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 #               2026-11-10 - One event per flood (find_events(independent = TRUE))

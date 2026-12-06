@@ -1,6 +1,6 @@
 ---
 title: "How the snow model works"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{How the snow model works}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60, echo = FALSE
@@ -18,7 +18,7 @@ pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa
 ```
 
 Snow upsets a rainfall-runoff model. Snow that falls today may not reach the river for
-weeks, and then arrive all at once in a thaw, sometimes on top of heavy rain. pdmS7 handles
+weeks, and then arrive all at once in a thaw, sometimes on top of heavy rain. reach.hydro handles
 this with PACK, a snow model developed at the Institute of Hydrology for real-time
 forecasting. PACK sits in front of the PDM: it takes precipitation and temperature, holds
 back what falls as snow, and passes on water to the PDM only as it melts and drains.

@@ -21,7 +21,7 @@ test_that("British Summer Time runs from 01:00 UTC on the last Sundays of March 
   # 2020: the last Sunday of March is the 29th, of October the 25th.
   t <- as.POSIXct(c("2020-03-29 00:59", "2020-03-29 01:00", "2020-10-25 00:59",
                     "2020-10-25 01:00", "2021-03-28 01:00"), tz = "UTC")
-  expect_identical(pdmS7:::.in_bst(t), c(FALSE, TRUE, TRUE, FALSE, TRUE))
+  expect_identical(reach.hydro:::.in_bst(t), c(FALSE, TRUE, TRUE, FALSE, TRUE))
 })
 
 test_that("a series that is the reference itself is in step, with r = 1 at lag 0", {
@@ -37,7 +37,7 @@ test_that("a logger on local time is an hour late in summer time only", {
   # 15-minute steps: an hour is four steps.
   time <- steps_of(15)
   x <- rain_like(length(time))
-  ck <- clock_check(time, late_by(x, 4, pdmS7:::.in_bst(time)), x)
+  ck <- clock_check(time, late_by(x, 4, reach.hydro:::.in_bst(time)), x)
   expect_identical(ck$verdict, "logged in local time")
   expect_identical(ck$lags$lag_h, c(1, 0))
   expect_equal(ck$lags$r_best[1], 1, tolerance = 1e-3)
@@ -48,7 +48,7 @@ test_that("an early hour in summer time points at the reference keeping local ti
   time <- steps_of(15)
   x <- rain_like(length(time))
   # The reference late by an hour in summer time, so the series reads early against it.
-  ck <- clock_check(time, x, late_by(x, 4, pdmS7:::.in_bst(time)))
+  ck <- clock_check(time, x, late_by(x, 4, reach.hydro:::.in_bst(time)))
   expect_identical(ck$verdict, "an hour out in summer time")
   expect_identical(ck$lags$lag_h, c(-1, 0))
 })
@@ -75,7 +75,7 @@ test_that("a fixed offset of two hours is out all year, and three hours is past 
 test_that("different lags in the two periods are unsteady", {
   time <- steps_of(15)
   x <- rain_like(length(time), seed = 4)
-  bst <- pdmS7:::.in_bst(time)
+  bst <- reach.hydro:::.in_bst(time)
   y <- late_by(late_by(x, 8, bst), 2, !bst)
   ck <- clock_check(time, y, x)
   expect_identical(ck$verdict, "unsteady")

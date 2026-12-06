@@ -3,8 +3,8 @@
 # Description:  A synthetic catchment for demonstrations and tests: synthetic forcing, a known
 #               model, optional added storms, and "observed" flow with persistent gauge error
 #               and an optional rating bias above the highest gauged flow
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-02
 # Modified:     2026-11-02 - Add synthetic_catchment()
 # Tier:         1

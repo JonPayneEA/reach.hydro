@@ -4,7 +4,7 @@ These files define what a correct binding of the PDM core must produce. Any lang
 calls `src/pdm_core.h` (R, Python, Scala, Julia or C) should load them, run every case and
 pass the tolerance rule below. If it does, it is running the same model as the R reference.
 
-The expected values come from the R reference loop (`options(pdmS7.engine = "r")`), not from
+The expected values come from the R reference loop (`options(reach.hydro.engine = "r")`), not from
 the compiled core, so the files test the core as well as the bindings.
 
 ## Files

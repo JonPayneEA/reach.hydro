@@ -13,13 +13,13 @@ catchment_status(folder, write = TRUE)
 }
 \value{
 A \code{pdm_catchment_status} data frame, one row a module: \code{module}, \code{run} (the time,
-UTC, or \code{NA}), \code{pdmS7}, \code{headline} and \code{status} ("ok", "not run" or "out of date: ...");
+UTC, or \code{NA}), \code{reach.hydro}, \code{headline} and \code{status} ("ok", "not run" or "out of date: ...");
 with the attributes \code{name} (the site's name from \code{site.yml}, else the folder's) and
 \code{start} (the report to read first). Printed as \code{index.md} reads.
 }
 \description{
 Reads each module's \code{handoff.yml} in a catchment folder made by \code{\link[=new_catchment]{new_catchment()}}: when it
-ran, with which pdmS7, and its headline. A module is out of date when an earlier module it
+ran, with which reach.hydro, and its headline. A module is out of date when an earlier module it
 read has been run again since: each module records the checksum of every hand-off it read,
 and one that no longer matches marks it. Nothing is rerun; the status says what to rerun.
 A rerun upstream that changed nothing material still marks the later module, which errs on

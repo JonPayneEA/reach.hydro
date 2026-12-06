@@ -3,7 +3,7 @@
 # Description:  Reads a catchment boundary from a shapefile, GeoPackage or CSV onto British
 #               National Grid, with its centroid and area; and the distance from points to it
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-25
 # Tier:         1
 # Inputs:       A boundary file: any polygon format sf reads, or a CSV of x and y

@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         project_entries
 # Description:  Calibration log: the eleven entry types
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration log
 # Tier:         1
@@ -33,8 +33,8 @@
 #' | `reopen_project()` | `reopen` | Steward or Delegated Steward |
 #'
 #' Declare who you are once per session, with
-#' `options(pdmS7.user = "Your Name", pdmS7.role = "custodian")`, or with the environment
-#' variables `PDMS7_USER` and `PDMS7_ROLE`. Every entry records the name, the role and the
+#' `options(reach.hydro.user = "Your Name", reach.hydro.role = "custodian")`, or with the environment
+#' variables `REACH_HYDRO_USER` and `REACH_HYDRO_ROLE`. Every entry records the name, the role and the
 #' operating-system login. A Steward cannot sign off a project in which they wrote a trial,
 #' automatic calibration, candidate or validation.
 #'
@@ -147,7 +147,7 @@
 #'   the configuration, scores and series of the proposed trial.
 #' @examples
 #' folder <- file.path(tempdir(), "example-project")
-#' old <- options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+#' old <- options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 #' start_calibration_project(folder, catchment = "Example", gauge = "00000",
 #'   purpose = "Illustration", area_km2 = 50, owner = "Deputy Director",
 #'   steward = "A Steward")
@@ -255,7 +255,7 @@ start_calibration_project <- function(path, catchment, gauge, purpose, area_km2,
   # The marker file identifies the folder as a project; entries then go under entries/.
   dir.create(file.path(path, "entries"), recursive = TRUE, showWarnings = FALSE)
   marker <- yaml::as.yaml(list(format = .log_format, project = fields$id, created = .timestamp()))
-  writeBin(charToRaw(enc2utf8(paste0("# pdmS7 calibration project\n", marker))),
+  writeBin(charToRaw(enc2utf8(paste0("# reach.hydro calibration project\n", marker))),
            file.path(path, .marker))
   entry <- .append_entry(.project_path(path), "project_start", author,
                          function(id, entries) list(project = fields))

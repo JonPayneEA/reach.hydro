@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-engine
 # Description:  Tests that the compiled core matches the R reference implementation
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-31 - Add compiled engine equivalence tests
@@ -20,7 +20,7 @@ engine_forcing <- function(n = 400) {
 }
 
 with_engine <- function(engine, code) {
-  old <- options(pdmS7.engine = engine)
+  old <- options(reach.hydro.engine = engine)
   on.exit(options(old))
   force(code)
 }
@@ -105,7 +105,7 @@ test_that(
     forcing <- engine_forcing()
     for (name in names(engine_models())) {
       model <- engine_models()[[name]]
-      check(pdmS7:::.engine_supported(model))
+      check(reach.hydro:::.engine_supported(model))
       ref <- with_engine("r", run_pdm(model, forcing))
       fast <- with_engine("auto", run_pdm(model, forcing))
       expect_engines_agree(fast$output, ref$output, label = name)
@@ -161,11 +161,11 @@ test_that(
   }
 )
 
-# Guards: options(pdmS7.engine = 'r') really switches to the R implementation
+# Guards: options(reach.hydro.engine = 'r') really switches to the R implementation
 test_that(
   "the r option uses the R loop",
   {
-    check(!with_engine("r", pdmS7:::.engine_supported(pdm_model())))
+    check(!with_engine("r", reach.hydro:::.engine_supported(pdm_model())))
   }
 )
 
@@ -198,7 +198,7 @@ test_that(
     state <- initial_state(model, 0.3)
     full <- run_pdm(model, forcing, state)$output
     for (flow in c("q_m3s", "q_end_m3s")) {
-      expect_identical(pdmS7:::.run_flow(model, forcing, state, flow), full[[flow]])
+      expect_identical(reach.hydro:::.run_flow(model, forcing, state, flow), full[[flow]])
     }
     cfg <- pdm_presets("standard")
     observed <- full$q_m3s
@@ -226,7 +226,7 @@ test_that(
     bad$rain[5] <- NA
     expect_error(run_pdm(model, bad))
     expect_error(run_pdm(model, forcing, initial_state(pdm_model(td = 3))))
-    expect_error(pdmS7:::.run_flow(model, bad, initial_state(model), "q_m3s"))
+    expect_error(reach.hydro:::.run_flow(model, bad, initial_state(model), "q_m3s"))
   }
 )
 
@@ -234,7 +234,7 @@ test_that(
 test_that(
   "Smith with a step above one hour warns once per session",
   {
-    flags <- pdmS7:::.engine_flags
+    flags <- reach.hydro:::.engine_flags
     flags$smith_warned <- NULL
     on.exit(flags$smith_warned <- NULL)
     expect_silent(pdm_model(groundwater = cubic_routing(solver = "smith"), dt = 1))

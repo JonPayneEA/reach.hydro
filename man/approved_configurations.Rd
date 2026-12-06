@@ -5,12 +5,12 @@
 \title{List the configurations approved in a register}
 \usage{
 approved_configurations(
-  register = .setting("pdmS7.register", "PDMS7_REGISTER")
+  register = .setting("reach.hydro.register", "REACH_HYDRO_REGISTER")
 )
 }
 \arguments{
 \item{register}{Path of a register YAML file, or project folders. Defaults to the
-\code{pdmS7.register} option or \code{PDMS7_REGISTER}.}
+\code{reach.hydro.register} option or \code{REACH_HYDRO_REGISTER}.}
 }
 \value{
 A data.table: \code{project}, \code{path}, \code{entry}, \code{fingerprint}, \code{status},
@@ -25,8 +25,8 @@ fingerprint. A sign-off is \code{current} when it is the project's latest decisi
 \code{superseded} when the project was later reopened or signed off again.
 }
 \details{
-Set \code{options(pdmS7.register = "path/to/register.yml")} or the environment variable
-\code{PDMS7_REGISTER}, and the run log marks every run as \code{approved}, \code{superseded} or
+Set \code{options(reach.hydro.register = "path/to/register.yml")} or the environment variable
+\code{REACH_HYDRO_REGISTER}, and the run log marks every run as \code{approved}, \code{superseded} or
 \code{unapproved}. Runs are never blocked.
 }
 \seealso{

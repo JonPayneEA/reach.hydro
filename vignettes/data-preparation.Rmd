@@ -1,6 +1,6 @@
 ---
 title: "Preparing your data"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Preparing your data}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -19,9 +19,9 @@ pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa
 Most calibration problems start in the data. A rainfall series shifted by one time step, a
 flow record in the wrong units or a gap filled with zeros will spoil a calibration, and no
 amount of searching will put it right. This guide takes you from Environment Agency sources to
-the three files pdmS7 reads, and ends with a checklist to run before every calibration.
+the three files reach.hydro reads, and ends with a checklist to run before every calibration.
 
-# What pdmS7 expects
+# What reach.hydro expects
 
 | File | Columns | Rules |
 |---|---|---|
@@ -57,7 +57,7 @@ flow <- read_silver("data/hydrometric", "39001", "Q")
 ```
 
 reach.io's `format_for_pdm()` writes the layout of the older PDM for PCs program, with separate
-year, month and day columns. pdmS7 reads plain CSV files with one `time` column, as below.
+year, month and day columns. reach.hydro reads plain CSV files with one `time` column, as below.
 
 # Step 2: use the quality flags
 
@@ -70,7 +70,7 @@ reach.io's Silver data carry a flag on every reading: 1 good, 2 estimated, 3 sus
 | 3 suspect | Keep, and look at the worst periods by eye | Keep, and look at the worst periods by eye |
 | 4 rejected | Set to missing | Set to missing, then infill (step 5) |
 
-Missing flow is harmless: pdmS7 leaves it out of every score. Missing rain is not, because the
+Missing flow is harmless: reach.hydro leaves it out of every score. Missing rain is not, because the
 model cannot run through a gap in its inputs.
 
 ```{r flags}
@@ -131,11 +131,11 @@ full
 - **Rainfall** is already a depth per step. To change the step, add depths: four 15-minute
   totals make one hourly total.
 - **Flow** is a rate. To change the step, average: four 15-minute flows make one hourly mean.
-  pdmS7's `q_m3s` is a mean over the step, so compare it with the mean observed flow over the
+  reach.hydro's `q_m3s` is a mean over the step, so compare it with the mean observed flow over the
   same step, not with an instantaneous reading at its end.
 - **Levels** need a rating before they can be compared with modelled flow. Use reach.io's
   `apply_rating()` and keep the rating with the data. Treat flows above the highest gauged flow
-  with caution; for warning thresholds set as levels, pdmS7's `register_data()` converts them
+  with caution; for warning thresholds set as levels, reach.hydro's `register_data()` converts them
   through the rating and refuses levels outside it.
 
 ```{r aggregate}
@@ -210,10 +210,10 @@ cat(readLines(file.path(folder, "forcing.csv"), n = 3), sep = "\n")
 unlink(folder, recursive = TRUE)
 ```
 
-# The same steps with pdmS7's functions
+# The same steps with reach.hydro's functions
 
 Steps 3 to 7 recur for every catchment, and each script that rewrites them is a new chance to
-misread a time column or a unit. pdmS7 has a function for each, and each one notes what it did
+misread a time column or a unit. reach.hydro has a function for each, and each one notes what it did
 on the series it returns. When the data are registered, `register_data()` writes those notes
 into the calibration log, so a reviewer sees, for example, that 412 steps of evaporation were
 interpolated.

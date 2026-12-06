@@ -1,13 +1,13 @@
 ---
 title: "Where to start"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Where to start}
   %\VignetteEngine{knitr::knitr}
   %\VignetteEncoding{UTF-8}
 ---
 
-pdmS7 is a probability-distributed rainfall-runoff model (Moore, 2007) built for one purpose: to
+reach.hydro is a probability-distributed rainfall-runoff model (Moore, 2007) built for one purpose: to
 calibrate conceptual models fairly, record that calibration so it can be defended, and compare
 the result with machine-learning models on equal terms. Different readers need different parts.
 Pick the role closest to yours and read the articles in order. The [Glossary](glossary.html)

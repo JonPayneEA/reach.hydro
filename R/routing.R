@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         routing
 # Description:  Routing stores: classes, constructors, flow and storage relations
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -29,7 +29,7 @@
 #                usual fast surface pathway;
 #   exponential: q = exp(gamma + a S), a store whose S may go negative (Moore and Bell 2002).
 # Storage is mm over the catchment, flow is mm per hour, time constants are hours.
-FlodeRouting <- S7::new_class("FlodeRouting", package = "pdmS7", abstract = TRUE)
+FlodeRouting <- S7::new_class("FlodeRouting", package = "reach.hydro", abstract = TRUE)
 #' Create FlodePowerRouting
 #'
 #' Component of the configurable Moore (2007) rainfall-runoff framework.
@@ -50,7 +50,7 @@ FlodeRouting <- S7::new_class("FlodeRouting", package = "pdmS7", abstract = TRUE
 #' @export
 FlodePowerRouting <- S7::new_class(
   "FlodePowerRouting",
-  parent = FlodeRouting, package = "pdmS7", properties = list(
+  parent = FlodeRouting, package = "reach.hydro", properties = list(
     k = S7::class_numeric,
     m = S7::class_numeric,
     solver = S7::class_character,
@@ -93,7 +93,7 @@ FlodePowerRouting <- S7::new_class(
 FlodeCascadeRouting <- S7::new_class(
   "FlodeCascadeRouting",
   parent = FlodeRouting,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(k1 = S7::class_numeric,
                     k2 = S7::class_numeric),
 
@@ -125,7 +125,7 @@ FlodeCascadeRouting <- S7::new_class(
 FlodeExponentialRouting <- S7::new_class(
   "FlodeExponentialRouting",
   parent = FlodeRouting,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(a = S7::class_numeric,
                     gamma = S7::class_numeric),
 

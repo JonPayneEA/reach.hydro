@@ -2,7 +2,7 @@
 % Please edit documentation in R/prepare.R
 \name{convert_units}
 \alias{convert_units}
-\title{Convert rain, evaporation or flow to the units pdmS7 uses}
+\title{Convert rain, evaporation or flow to the units reach.hydro uses}
 \usage{
 convert_units(
   x,
@@ -27,7 +27,7 @@ convert_units(
 \code{x} converted, noted.
 }
 \description{
-pdmS7 takes rain and potential evaporation as depths in mm per time step, and flow in m3/s.
+reach.hydro takes rain and potential evaporation as depths in mm per time step, and flow in m3/s.
 \code{convert_units()} converts from the usual alternatives:
 }
 \details{

@@ -21,7 +21,7 @@ not feasible in R, which is why the compiled engine came next.
 ### Daily data
 
 ```r
-library(pdmS7)
+library(reach.hydro)
 
 config <- pdm_presets("standard")
 config$dt <- 24          # model interval in hours: 24 for daily data
@@ -155,7 +155,7 @@ sequence. This works on Windows as well as Linux:
 library(parallel)
 
 cl <- makeCluster(detectCores() - 1L)
-clusterEvalQ(cl, library(pdmS7))
+clusterEvalQ(cl, library(reach.hydro))
 clusterExport(cl, c("basins", "lower", "upper"))
 
 fits <- parLapply(cl, seq_along(basins), function(i) {
@@ -188,7 +188,7 @@ The compiled engine runs the whole time loop in C. It covers:
   (linear, quadratic, cubic or any exponent, with either solver) or exponential store.
 
 That is every PDM component in the package, so `run_pdm()` always uses the compiled loop
-unless `options(pdmS7.engine = "r")` is set. The PACK snowpack (`sim_pack()`, and so
+unless `options(reach.hydro.engine = "r")` is set. The PACK snowpack (`sim_pack()`, and so
 `sim_snow_pdm()`) is compiled too, about 540 times faster than its R loop. You do not choose;
 it happens automatically. `sim_pdm()` and
 `calibrate_pdm()` both go through `run_pdm()`, so they speed up too.
@@ -209,8 +209,8 @@ relative. That is far below any meaningful parameter uncertainty.
 To run the original R loop, for checking or debugging:
 
 ```r
-options(pdmS7.engine = "r")     # R loop
-options(pdmS7.engine = "auto")  # back to the default
+options(reach.hydro.engine = "r")     # R loop
+options(reach.hydro.engine = "auto")  # back to the default
 ```
 
 ### The calibration path
@@ -243,7 +243,7 @@ when the package runs.
 
 ```r
 install.packages("cpp11")
-install.packages("pdmS7_0.3.1.tar.gz", repos = NULL, type = "source")
+install.packages("reach.hydro_0.3.1.tar.gz", repos = NULL, type = "source")
 ```
 
 ## Choosing a groundwater solver

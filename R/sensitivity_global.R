@@ -3,8 +3,8 @@
 # Description:  Global sensitivity of a model's scores to its parameters across their bounds:
 #               Morris elementary effects for screening, Sobol first-order and total indices
 #               for apportioning, and the parameters the scores barely respond to
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1
@@ -74,7 +74,7 @@ pdm_sensitivity <- function(config, forcing, observed, lower, upper,
                             fix_below = 0.05, warmup = 0L, log_offset = 0.01,
                             log_scale = character(0), start = c("flow", "soil"),
                             baseflow_fraction = 0.7, soil_fraction = 0.5, seed = 1L,
-                            cores = getOption("pdmS7.cores", 1L)) {
+                            cores = getOption("reach.hydro.cores", 1L)) {
   method <- match.arg(method)
   start <- match.arg(start)
   .check(.named_bounds(lower, upper), "Supply finite, uniquely named ordered bounds")

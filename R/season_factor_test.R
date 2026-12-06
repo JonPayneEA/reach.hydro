@@ -5,7 +5,7 @@
 #               applied to the other, the scaled radar scored against the gauges, and each
 #               month's factor compared between the folds
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-28
 # Tier:         1
 # Inputs:       Daily pairs of gauge and radar totals, with their dates

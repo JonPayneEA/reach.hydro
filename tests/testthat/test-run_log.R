@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-run_log
 # Description:  Tests for the run log, fingerprints and approval register
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add run log tests
 # Tier:         1
@@ -13,7 +13,7 @@
 
 use_run_log <- function(env = parent.frame(), register = NULL) {
   path <- tempfile(fileext = ".csv")
-  old <- options(pdmS7.run_log = path, pdmS7.register = register, pdmS7.run_tag = NULL)
+  old <- options(reach.hydro.run_log = path, reach.hydro.register = register, reach.hydro.run_tag = NULL)
   .run_log_state$register <- NULL
   defer_to(function() { # nolint: object_usage_linter.
     options(old)
@@ -27,11 +27,11 @@ small_forcing <- function() data.frame(rain = c(0, 4, 2, 0, 0, 1), pet = 0.1)
 
 # Guards: the run log is strictly opt-in
 test_that("nothing is logged unless asked", {
-  old <- options(pdmS7.run_log = NULL)
+  old <- options(reach.hydro.run_log = NULL)
   on.exit(options(old))
-  withr_env <- Sys.getenv("PDMS7_RUN_LOG", unset = NA)
-  Sys.unsetenv("PDMS7_RUN_LOG")
-  on.exit(if (!is.na(withr_env)) Sys.setenv(PDMS7_RUN_LOG = withr_env), add = TRUE)
+  withr_env <- Sys.getenv("REACH_HYDRO_RUN_LOG", unset = NA)
+  Sys.unsetenv("REACH_HYDRO_RUN_LOG")
+  on.exit(if (!is.na(withr_env)) Sys.setenv(REACH_HYDRO_RUN_LOG = withr_env), add = TRUE)
   expect_false(.run_log_active())
   expect_silent(run_pdm(pdm_model(), small_forcing()))
 })
@@ -39,7 +39,7 @@ test_that("nothing is logged unless asked", {
 # Guards: a logged run records model, data, timing and approval
 test_that("each run writes one row describing it", {
   path <- use_run_log()
-  options(pdmS7.run_tag = "forecast 06:00")
+  options(reach.hydro.run_tag = "forecast 06:00")
   model <- pdm_model(area_km2 = 12)
   forcing <- small_forcing()
   forcing$time <- seq(as.POSIXct("2024-03-01", tz = "UTC"), by = 3600, length.out = 6)
@@ -137,7 +137,7 @@ test_that("runs are flagged approved, superseded or unapproved", {
 test_that("a logging failure warns once and never stops a run", {
   blocker <- tempfile()
   writeLines("x", blocker)
-  old <- options(pdmS7.run_log = file.path(blocker, "sub", "runs.csv"))
+  old <- options(reach.hydro.run_log = file.path(blocker, "sub", "runs.csv"))
   on.exit(options(old))
   .run_log_state$warned <- FALSE
   expect_warning(out <- run_pdm(pdm_model(), small_forcing()), "run log not written")

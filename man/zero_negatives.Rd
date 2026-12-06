@@ -16,7 +16,7 @@ zero_negatives(x, label = "series")
 }
 \description{
 Negative rain is a data error. Negative evaporation is not always one (MOSES PE goes slightly
-negative when condensation exceeds evaporation, and pdmS7 takes it as it is), so use this on
+negative when condensation exceeds evaporation, and reach.hydro takes it as it is), so use this on
 evaporation only if your source should never be negative. The count, smallest value and
 total are noted.
 }

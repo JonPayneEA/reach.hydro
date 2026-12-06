@@ -1,7 +1,7 @@
 # Tests for reading and writing PDM for PCs input files, and for compare_calibrations(), against
 # the conventions of the PDM for PCs manual (Configuration Guide 2.3, Appendix A.1).
 
-example_inp <- function(name) system.file("examples", paste0(name, ".inp"), package = "pdmS7")
+example_inp <- function(name) system.file("examples", paste0(name, ".inp"), package = "reach.hydro")
 
 # Writes text as a temporary *.inp file, with substitutions applied to the standard example.
 edited_inp <- function(from, to) {

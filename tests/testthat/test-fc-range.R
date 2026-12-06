@@ -6,15 +6,15 @@ fu_q <- function(P, E, w) P - P * (1 + E / P - (1 + (E / P)^w)^(1 / w))
 test_that("Fu's roots give back the flow, and the hand-worked case gives fc = 1", {
   # P = 1000, E = 500, w = 2: F = 1.5 - sqrt(1.25) = 0.381966, so Q = 618.034 mm.
   expect_equal(fu_q(1000, 500, 2), 1000 - 1000 * (1.5 - sqrt(1.25)))
-  expect_equal(pdmS7:::.fc_root(fu_q(1000, 500, 2), 1000, 500, 2), 1, tolerance = 1e-8)
+  expect_equal(reach.hydro:::.fc_root(fu_q(1000, 500, 2), 1000, 500, 2), 1, tolerance = 1e-8)
   # For an observed flow of 400 mm, each root returns it exactly.
   for (w in c(1.5, 3.5)) {
-    fc <- pdmS7:::.fc_root(400, 1000, 500, w)
+    fc <- reach.hydro:::.fc_root(400, 1000, 500, w)
     expect_equal(fu_q(fc * 1000, 500, w), 400, tolerance = 1e-8)
   }
   # The wetter end (w = 1.5) needs less rain for the same flow than the drier (w = 3.5).
-  expect_lt(pdmS7:::.fc_root(400, 1000, 500, 1.5), pdmS7:::.fc_root(400, 1000, 500, 3.5))
-  expect_true(is.na(pdmS7:::.fc_root(NA, 1000, 500, 2)))
+  expect_lt(reach.hydro:::.fc_root(400, 1000, 500, 1.5), reach.hydro:::.fc_root(400, 1000, 500, 3.5))
+  expect_true(is.na(reach.hydro:::.fc_root(NA, 1000, 500, 2)))
 })
 
 # A diagnosis built by hand: the gap's kind, the four bounds and the rain's verdict.

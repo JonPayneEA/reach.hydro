@@ -1,4 +1,4 @@
-template <- function() system.file("examples", "rain.yml", package = "pdmS7")
+template <- function() system.file("examples", "rain.yml", package = "reach.hydro")
 
 # A settings file in a fresh folder, from lines of YAML.
 write_settings <- function(..., folder = withr::local_tempdir(.local_envir = parent.frame())) {
@@ -10,7 +10,7 @@ write_settings <- function(..., folder = withr::local_tempdir(.local_envir = par
 # The settings block of compare_rain.R, run on its own in env: what the script does before it
 # calls compare_rain().
 run_settings_block <- function(env) {
-  code <- readLines(system.file("scripts", "compare_rain.R", package = "pdmS7"))
+  code <- readLines(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
   from <- grep("^# ---- Settings: read from rain.yml", code)
   to <- grep("^# ---- The comparison", code) - 1
   eval(parse(text = code[from:to]), envir = env)
@@ -18,7 +18,7 @@ run_settings_block <- function(env) {
 
 test_that("the template holds the defaults, key for key", {
   s <- read_rain_settings(template())
-  d <- pdmS7:::.rain_defaults()
+  d <- reach.hydro:::.rain_defaults()
   expect_s3_class(s, "pdm_rain_settings")
   expect_identical(names(unclass(s)), names(d))
   home <- dirname(normalizePath(template()))
@@ -33,7 +33,7 @@ test_that("the template holds the defaults, key for key", {
 test_that("every setting is a variable the script uses", {
   code <- rain_code()
   used <- code[!grepl("^\\s*#", code)]
-  for (key in names(pdmS7:::.rain_defaults())) {
+  for (key in names(reach.hydro:::.rain_defaults())) {
     expect_true(any(grepl(sprintf("\\b%s\\b", key), used)), info = key)
   }
 })

@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-golden
 # Description:  Tests against the golden reference files in inst/golden
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-11-06 - Check the event functions against their golden files
@@ -11,7 +11,7 @@
 # Dependencies: S7; data.table; yaml; logger (structured logging; no fastverse equivalent)
 # ============================================================ #
 
-golden_dir <- function() system.file("golden", package = "pdmS7")
+golden_dir <- function() system.file("golden", package = "reach.hydro")
 golden_read <- function(name) {
   utils::read.csv(file.path(golden_dir(), name), stringsAsFactors = FALSE)
 }
@@ -84,14 +84,14 @@ test_that(
       want <- golden_read(paste0(name, "_fluxes.csv"))
       want_state <- golden_read(paste0(name, "_final_state.csv"))$value
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         result <- run_pdm(model, forcing, state)
         options(old)
         expect_identical(names(result$output), names(want))
         for (col in names(want)) {
           golden_agree(result$output[[col]], want[[col]], paste(name, engine, col))
         }
-        got_state <- pdmS7:::.engine_pack_state(result$state)
+        got_state <- reach.hydro:::.engine_pack_state(result$state)
         golden_agree(got_state, want_state, paste(name, engine, "state"))
       }
     }
@@ -109,7 +109,7 @@ test_that(
       # The golden cases predate the groundwater extension: switched off, nine zeros.
       par <- c(as.numeric(invalid[i, params]), numeric(9))
       expect_error(
-        pdmS7:::pdm_engine_run(1, 0.1, numeric(0), par, rep(0, 10), FALSE),
+        reach.hydro:::pdm_engine_run(1, 0.1, numeric(0), par, rep(0, 10), FALSE),
         regexp = "Invalid parameter|cannot exceed|Demand recharge|incompatible",
         label = invalid$case[i]
       )
@@ -147,7 +147,7 @@ test_that(
       want <- golden_read(paste0(name, "_pack_fluxes.csv"))
       want_state <- golden_read(paste0(name, "_pack_final_state.csv"))$value
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         result <- sim_pack(forcing$precipitation_mm, forcing$temperature_c,
                            golden_pack_model(p), p$dt * 60, state)
         options(old)
@@ -155,7 +155,7 @@ test_that(
         for (col in names(want)) {
           golden_agree(result[[col]], want[[col]], paste(name, engine, col))
         }
-        golden_agree(pdmS7:::.pack_pack_state(attr(result, "final_state")), want_state,
+        golden_agree(reach.hydro:::.pack_pack_state(attr(result, "final_state")), want_state,
                      paste(name, engine, "state"))
       }
     }
@@ -189,10 +189,10 @@ test_that(
       for (col in names(want)) {
         golden_agree(result$output[[col]], want[[col]], paste(sc$case, col))
       }
-      golden_agree(pdmS7:::.engine_pack_state(result$state),
+      golden_agree(reach.hydro:::.engine_pack_state(result$state),
                    golden_read(paste0(sc$case, "_final_state.csv"))$value,
                    paste(sc$case, "state"))
-      golden_agree(pdmS7:::.pack_pack_state(attr(snow, "final_state")),
+      golden_agree(reach.hydro:::.pack_pack_state(attr(snow, "final_state")),
                    golden_read(paste0(sc$case, "_pack_final_state.csv"))$value,
                    paste(sc$case, "pack state"))
     }
@@ -213,7 +213,7 @@ test_that(
       model <- golden_model(pd)
       state <- golden_state(golden_read(paste0(cc$pdm_case, "_final_state.csv"))$value, pd)
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         result <- tryCatch(
           correct_state(model, state, cc$observed_m3s, state_updater(
             schemes[cc$scheme + 1], gb = cc$gb, gs = cc$gs, gg = cc$gg, beta1 = cc$beta1,
@@ -227,7 +227,7 @@ test_that(
           next
         }
         want <- expected[expected$case == cc$case, ]
-        golden_agree(pdmS7:::.engine_pack_state(result$state),
+        golden_agree(reach.hydro:::.engine_pack_state(result$state),
                      golden_read(paste0(cc$case, "_corrected_state.csv"))$value,
                      paste(cc$case, engine, "state"))
         for (field in c("correction_mm", "q_corrected_m3s", "innovation_mmh", "alpha")) {
@@ -253,7 +253,7 @@ test_that(
       want <- golden_read(paste0(ac$case, "_arma.csv"))
       want_innov <- golden_read(paste0(ac$case, "_arma_innovations.csv"))$value
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         z <- update_forecast(updater, history$observed, history$simulated, forecast)
         options(old)
         golden_agree(z$forecast, want$forecast, paste(ac$case, engine, "forecast"))
@@ -274,7 +274,7 @@ test_that(
       fc <- cases[i, ]
       model <- golden_model(pdm_cases[pdm_cases$case == fc$pdm_case, ])
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         # Some golden cases cap the soil on purpose; the warning is tested elsewhere.
         state <- tryCatch(
           suppressWarnings(initial_state_from_flow(model, fc$observed_m3s, fc$baseflow_fraction,
@@ -285,7 +285,7 @@ test_that(
         if (fc$expected_code != 0) {
           expect_s3_class(state, "error")
         } else {
-          golden_agree(pdmS7:::.engine_pack_state(state),
+          golden_agree(reach.hydro:::.engine_pack_state(state),
                        golden_read(paste0(fc$case, "_flow_state.csv"))$value,
                        paste(fc$case, engine))
         }
@@ -307,7 +307,7 @@ test_that(
       rho <- golden_read(paste0(ec$case, "_events_rho.csv"))$rho
       base <- golden_read(paste0(ec$case, "_events_baseflow.csv"))$baseflow_m3s
       for (engine in c("auto", "r")) {
-        old <- options(pdmS7.engine = engine)
+        old <- options(reach.hydro.engine = engine)
         ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                           max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
                           independent = FALSE)

@@ -1,6 +1,6 @@
 ---
 title: "Calibrating many catchments"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Calibrating many catchments}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa7b0")
 ```
 
@@ -112,7 +112,7 @@ its own. Leave them all out and every flow is scored at face value, as before. A
 with every key explained, comes with the package:
 
 ```r
-file.copy(system.file("examples", "basin.yml", package = "pdmS7"), "B01/basin.yml")
+file.copy(system.file("examples", "basin.yml", package = "reach.hydro"), "B01/basin.yml")
 ```
 
 | Key | Meaning |
@@ -167,7 +167,7 @@ of the settings are the protocol, the same for every catchment: how many startin
 how many steps each search may take, which parameters to leave alone.
 
 ```{r run-part}
-options(pdmS7.user = "Ann Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "Ann Hydrologist", reach.hydro.role = "custodian")
 results <- file.path(tempdir(), "results")
 protocol <- list(starts = 3, control = list(maxit = 25),
                  exclude = c("distribution.b", "groundwater.kb"))
@@ -206,7 +206,7 @@ list.files(file.path(results, "B01", "4_calibration"))
 
 So a catchment of a batch opens in the app as any catchment does, with
 `calibration_app(file.path(results, "B01"))`, and its trials by hand go in the same log. A
-results folder written before pdmS7 0.75.0 held each project at the top of the catchment's
+results folder written before reach.hydro 0.75.0 held each project at the top of the catchment's
 folder; the batch moves it into `4_calibration/project` the next time it runs, checks the log
 and carries on where it stopped.
 
@@ -267,8 +267,8 @@ you log off. Use one core per catchment, up to what the server can spare:
 
 ```{r server, eval=FALSE}
 # batch.R
-library(pdmS7)
-options(pdmS7.user = "Ann Hydrologist", pdmS7.role = "custodian")
+library(reach.hydro)
+options(reach.hydro.user = "Ann Hydrologist", reach.hydro.role = "custodian")
 calibrate_batch("basins", "results", starts = 20, cores = 32,
                 owner = "Deputy Director", steward = "Sam Steward")
 ```
@@ -393,7 +393,7 @@ for (f in worst$path) build_report(f)
 ```
 
 ```{r cleanup, include=FALSE}
-options(pdmS7.user = NULL, pdmS7.role = NULL)
+options(reach.hydro.user = NULL, reach.hydro.role = NULL)
 unlink(c(basins, results), recursive = TRUE)
 ```
 

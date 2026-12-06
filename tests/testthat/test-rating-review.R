@@ -5,7 +5,7 @@
 #               back (averaged onto a longer step), calibration reading 2_rating, and a review
 #               end to end
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Temporary folders, made in each test; the practice catchment
@@ -13,7 +13,7 @@
 # Dependencies: testthat, yaml; reach.rate for the review end to end
 # ============================================================ #
 
-rating_template <- function() system.file("examples", "rating.yml", package = "pdmS7")
+rating_template <- function() system.file("examples", "rating.yml", package = "reach.hydro")
 
 test_that("the rating template holds the defaults, key for key", {
   s <- read_rating_settings(rating_template())
@@ -30,7 +30,7 @@ test_that("the rating template holds the defaults, key for key", {
 })
 
 test_that("rain.yml no longer takes the rating's settings: rating.yml does", {
-  raw <- yaml::read_yaml(system.file("examples", "rain.yml", package = "pdmS7"))
+  raw <- yaml::read_yaml(system.file("examples", "rain.yml", package = "reach.hydro"))
   given <- unlist(lapply(raw, function(g) if (is.list(g)) names(g)))
   expect_length(intersect(given, .rating_keys_in_rain), 0)
   # Every key rain.yml refuses is one rating.yml takes, and rain.yml takes none of them.
@@ -40,7 +40,7 @@ test_that("rain.yml no longer takes the rating's settings: rating.yml does", {
   folder <- tempfile("rain-")
   dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  template <- readLines(system.file("examples", "rain.yml", package = "pdmS7"))
+  template <- readLines(system.file("examples", "rain.yml", package = "reach.hydro"))
   writeLines(c(template, "top_stage_m: 1.2"), file.path(folder, "rain.yml"))
   expect_error(read_rain_settings(file.path(folder, "rain.yml")),
                "move top_stage_m there")

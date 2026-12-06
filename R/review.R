@@ -5,8 +5,8 @@
 #               the peak tolerance, the mask), parameters at their bounds, and validation well
 #               below calibration; each with the setting that overrides it, so a reviewer can
 #               change it and run the site again; for one project or a whole batch
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-29
 # Tier:         1
 # Inputs:       A calibration project folder; or a calibrate_batch() output folder

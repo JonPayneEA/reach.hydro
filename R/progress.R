@@ -2,12 +2,12 @@
 # Tool:         progress
 # Description:  Progress messages for long calibrations: what is running, how far it has got
 #               and how long it is taking, from the main session and from worker processes
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-10
 # Modified:     2026-11-10 - First version
 # Tier:         1
-# Inputs:       Options pdmS7.progress_every, pdmS7.progress_label, pdmS7.progress_file
+# Inputs:       Options reach.hydro.progress_every, reach.hydro.progress_label, reach.hydro.progress_file
 # Outputs:      INFO log lines, or lines appended to a progress file from worker processes
 # Dependencies: logger
 # ============================================================ #
@@ -16,9 +16,9 @@
 # other messages do. Worker processes have no console the user can see, so there it is appended
 # to the progress file the main session named, with the time, for the user to open.
 .progress_say <- function(text) {
-  label <- getOption("pdmS7.progress_label")
+  label <- getOption("reach.hydro.progress_label")
   line <- if (is.null(label)) text else paste0(label, ": ", text)
-  file <- getOption("pdmS7.progress_file")
+  file <- getOption("reach.hydro.progress_file")
   if (is.null(file)) {
     logger::log_info("{line}")
   } else {
@@ -30,7 +30,7 @@
 
 # Runs code with a progress label, so its messages say which part of the work they belong to.
 .with_progress_label <- function(label, code) {
-  old <- options(pdmS7.progress_label = label)
+  old <- options(reach.hydro.progress_label = label)
   on.exit(options(old), add = TRUE)
   code
 }
@@ -47,11 +47,11 @@
 }
 
 # The heartbeat of one calibration: start() at each start of the search, tick() at each model
-# run. Every pdmS7.progress_every seconds (60 by default; 0 turns it off) it says how many model
+# run. Every reach.hydro.progress_every seconds (60 by default; 0 turns it off) it says how many model
 # runs the current start has made, out of how many when the method has a fixed budget, and how
 # long a run takes, so a long search shows it is alive and roughly how far it has to go.
 .heartbeat <- function(n_starts, budget = NULL) {
-  every <- getOption("pdmS7.progress_every", 60)
+  every <- getOption("reach.hydro.progress_every", 60)
   h <- new.env(parent = emptyenv())
   h$t0 <- h$last <- h$t_start <- Sys.time()
   h$start <- 0L

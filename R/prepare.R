@@ -3,8 +3,8 @@
 # Description:  Data preparation before registration: read hydrometric CSVs, align series on one
 #               time step, convert units, fill gaps, zero negatives, and check the result, each
 #               step noted so register_data() can record it in the calibration log
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version, from the Beggearn Huish calibration script
 # Tier:         1
@@ -259,9 +259,9 @@ align_series <- function(..., dt = NULL, start = NULL, end = NULL) {
 # Plausible annual totals, mm, for the unit guess: wide enough for the British Isles.
 .plausible <- list(rain = c(400, 4000), pet = c(250, 1200))
 
-#' Convert rain, evaporation or flow to the units pdmS7 uses
+#' Convert rain, evaporation or flow to the units reach.hydro uses
 #'
-#' pdmS7 takes rain and potential evaporation as depths in mm per time step, and flow in m3/s.
+#' reach.hydro takes rain and potential evaporation as depths in mm per time step, and flow in m3/s.
 #' `convert_units()` converts from the usual alternatives:
 #'
 #' | Quantity | Units accepted |
@@ -394,7 +394,7 @@ fill_gaps <- function(x, rule = c("stop", "zero", "interpolate", "none"), time =
 #' Set negative values to zero
 #'
 #' Negative rain is a data error. Negative evaporation is not always one (MOSES PE goes slightly
-#' negative when condensation exceeds evaporation, and pdmS7 takes it as it is), so use this on
+#' negative when condensation exceeds evaporation, and reach.hydro takes it as it is), so use this on
 #' evaporation only if your source should never be negative. The count, smallest value and
 #' total are noted.
 #'

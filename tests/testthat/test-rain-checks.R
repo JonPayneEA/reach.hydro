@@ -4,7 +4,7 @@
 #               events, kriging error, weights, radar against gauges and clocks, on
 #               hand-built series whose answers are worked by hand
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Hand-built series

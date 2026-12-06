@@ -4,8 +4,8 @@
 #               model in 4_calibration: three AR sets and an ARMA set checked and scored at
 #               fixed lead times, a recommendation for sign-off, the diagnostics, and two
 #               proofs of concept recorded as not operational
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Modified:     2026-12-06 - 0.77.0: the ARMA set, its FEWS parameters block, and the
 #               diagnostics in postproc_diagnostics.R

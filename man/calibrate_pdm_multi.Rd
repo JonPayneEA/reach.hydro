@@ -32,7 +32,7 @@ calibrate_pdm_multi(
   soil_fraction = 0.5,
   start_flow = NULL,
   flow = c("q_m3s", "q_end_m3s"),
-  cores = getOption("pdmS7.cores", 1L),
+  cores = getOption("reach.hydro.cores", 1L),
   mask = NULL,
   band = NULL
 )

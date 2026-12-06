@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         model
 # Description:  Model and state classes, constructors, state checks and the outlet delay
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -46,7 +46,7 @@
 # The validator rejects combinations the equations cannot support.
 FlodePdmModel <- S7::new_class(
   "FlodePdmModel",
-  package = "pdmS7", properties = list(
+  package = "reach.hydro", properties = list(
     distribution = FlodeCapacityDistribution, recharge = FlodeRecharge, surface = FlodeRouting,
     groundwater = FlodeRouting,
     be = S7::class_numeric,
@@ -124,7 +124,7 @@ FlodePdmModel <- S7::new_class(
 # leave; the *_end queues hold endpoint flows (mm/h) for the q_end_m3s output. step counts steps.
 FlodePdmState <- S7::new_class(
   "FlodePdmState",
-  package = "pdmS7", properties = list(
+  package = "reach.hydro", properties = list(
     soil = S7::class_numeric, surface = S7::class_numeric, groundwater = S7::class_numeric,
     delay_surface = S7::class_numeric,
     delay_groundwater = S7::class_numeric,

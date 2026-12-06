@@ -3,7 +3,7 @@
 # Description:  radar_by_season() reaches each verdict from daily pairs built to show it,
 #               with each half-year's ratio equal to the factor it was built with
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       Synthetic daily radar and gauge totals

@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         read_pdm_config
 # Description:  Reading and writing YAML configurations safely and exactly
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -20,7 +20,7 @@
 #' @return A validated named configuration list.
 #'
 #' @examples
-#' read_pdm_config(system.file('config', 'standard.yml', package = 'pdmS7'))
+#' read_pdm_config(system.file('config', 'standard.yml', package = 'reach.hydro'))
 #'
 #' @references Moore (2007), doi:10.5194/hess-11-483-2007.
 #' @export
@@ -53,7 +53,7 @@ read_pdm_config <- function(path) {
 #' @return A validated FlodePdmModel.
 #'
 #' @examples
-#' load_pdm_model(system.file('config', 'standard.yml', package = 'pdmS7'))
+#' load_pdm_model(system.file('config', 'standard.yml', package = 'reach.hydro'))
 #'
 #' @references Moore (2007), doi:10.5194/hess-11-483-2007.
 #' @export
@@ -84,6 +84,6 @@ write_pdm_config <- function(config, path) {
   pdm_from_config(config)
   .check(is.character(path) && length(path) == 1L && !is.na(path), "path must be a file path")
   text <- yaml::as.yaml(.yaml_ready(config))
-  writeBin(charToRaw(enc2utf8(paste0("# pdmS7 configuration\n", text))), path)
+  writeBin(charToRaw(enc2utf8(paste0("# reach.hydro configuration\n", text))), path)
   invisible(path)
 }

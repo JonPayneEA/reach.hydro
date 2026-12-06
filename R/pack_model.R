@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         pack_model
 # Description:  PACK snow model classes, presets and snow cover
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-05
 # Modified:     2026-10-05 - CX: Add PACK snow components
@@ -94,7 +94,7 @@ FlodePackState <- S7::new_class("FlodePackState", properties = list(
 # Named PACK parameter sets from inst/config/pack.yml, for hourly and daily steps.
 pack_presets <- function(name = c("image_hourly", "report_daily")) {
   name <- match.arg(name)
-  path <- system.file("config", "pack.yml", package = "pdmS7")
+  path <- system.file("config", "pack.yml", package = "reach.hydro")
   yaml::read_yaml(path)[[name]]
 }
 

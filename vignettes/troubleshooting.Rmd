@@ -1,6 +1,6 @@
 ---
 title: "Troubleshooting"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Troubleshooting}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(error = FALSE, collapse = TRUE, comment = "#>")
 # Shows the error a call raises, as the user would see it.
 says <- function(expr) {
@@ -21,7 +21,7 @@ model <- pdm_model(area_km2 = 20)
 forcing <- data.frame(rain = c(0, 5, 2, 0, 0, 1), pet = 0.05)
 ```
 
-The common problems, the message pdmS7 gives, and what to do. Each message on this page is
+The common problems, the message reach.hydro gives, and what to do. Each message on this page is
 produced by the package itself when the site is built, so it matches what you will see.
 
 # Data
@@ -187,4 +187,4 @@ hindcasts](hindcasts.html).
 Check the function's help page (`?calibrate_pdm` and so on), then the [Glossary](glossary.html)
 for any unfamiliar term. If the package itself seems wrong, report it with a small example that
 reproduces the problem on the
-[issue tracker](https://github.com/JonPayneEA/PDMS7/issues).
+[issue tracker](https://github.com/JonPayneEA/reach.hydro/issues).

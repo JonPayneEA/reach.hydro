@@ -3,7 +3,7 @@
 \name{pdm_colours}
 \alias{pdm_colours}
 \alias{pdm_palette}
-\title{The pdmS7 colours}
+\title{The reach.hydro colours}
 \usage{
 pdm_colours(roles = NULL, alpha = 1)
 
@@ -20,7 +20,7 @@ pdm_palette(n)
 A named character vector of hex colours.
 }
 \description{
-Every standard pdmS7 plot uses the Okabe-Ito colours, which stay distinct with the common
+Every standard reach.hydro plot uses the Okabe-Ito colours, which stay distinct with the common
 forms of colour blindness, and gives each colour one meaning:
 }
 \details{

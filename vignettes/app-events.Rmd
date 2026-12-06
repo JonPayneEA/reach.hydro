@@ -1,6 +1,6 @@
 ---
 title: "Tailoring calibration to the largest events in the app"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Tailoring calibration to the largest events in the app}
   %\VignetteEngine{knitr::knitr}
@@ -51,8 +51,8 @@ calibrators would stop there.
 To open the app on a project:
 
 ```{r open, echo=TRUE, eval=FALSE}
-library(pdmS7)
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+library(reach.hydro)
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 shiny::runApp(calibration_app("demo-brook"))
 ```
 

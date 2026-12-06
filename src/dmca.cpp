@@ -1,8 +1,8 @@
 // ============================================================ //
 // Tool:         dmca
 // Description:  R binding for the event functions of the C core (pdm_core.h) through cpp11
-// Flode Module: standalone; target reach.hydro
-// Author:       pdmS7 contributors
+// Flode Module: reach.hydro
+// Author:       reach.hydro contributors
 // Created:      2026-11-06
 // Modified:     2026-11-06 - Bind pdm_dmca_rho, pdm_find_events, pdm_event_summary and
 //                            pdm_event_scores

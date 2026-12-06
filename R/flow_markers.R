@@ -2,8 +2,8 @@
 # Tool:         flow_markers
 # Description:  Flow thresholds from the record itself, for catchments without warning
 #               thresholds: QMED from water-year maxima, and flow duration exceedances
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-12
 # Modified:     2026-11-12 - First version
 # Tier:         1

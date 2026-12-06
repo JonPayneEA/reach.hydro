@@ -4,8 +4,8 @@
 #               Input_Analysis_Pipeline writes, trims each to the years with hourly rain, splits
 #               the record into warm-up, calibration, validation and test water years, and writes
 #               the basin folders calibrate_batch() reads
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-19
 # Modified:     2026-11-19 - First version, for the bulk CAMELS-GB calibration
 # Tier:         1

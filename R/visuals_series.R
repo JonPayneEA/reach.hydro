@@ -2,8 +2,8 @@
 # Tool:         visuals_series
 # Description:  Standard run diagnostics: hydrograph, flow duration curve, cumulative volume
 #               and residuals, in base R (plot) and ggplot2 (autoplot)
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version
 # Tier:         1
@@ -18,7 +18,7 @@
 #' Gathers a simulation and what belongs with it (observed flow, rain, times, the calibration
 #' and validation windows, warning thresholds and an optional second run) for the standard run
 #' plots. `plot()` draws them in base R and `autoplot()` returns a ggplot; both draw the same
-#' figure in the pdmS7 house style ([pdm_colours()]).
+#' figure in the reach.hydro house style ([pdm_colours()]).
 #'
 #' | `type` | Shows |
 #' |---|---|

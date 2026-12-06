@@ -3,8 +3,8 @@
 # Description:  The single-site starter script parses; read_site_settings() reads the example
 #               settings, resolves paths from the file's folder, fills defaults, reports every
 #               problem at once, and checks settings changed in R
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-24
 # Modified:     2026-11-30 - the recommendation tested in test-rain-ranking.R
 #               2026-11-24 - read_site_settings()
@@ -30,13 +30,13 @@ minimal <- c(
   "validation: ['2015-10-01', '2018-09-30 23:45']")
 
 test_that("the starter script parses", {
-  script <- system.file("scripts", "calibrate_site.R", package = "pdmS7")
+  script <- system.file("scripts", "calibrate_site.R", package = "reach.hydro")
   expect_true(nzchar(script))
   expect_no_error(parse(script))
 })
 
 test_that("the example settings hold every required setting, with sound defaults", {
-  settings <- yaml::read_yaml(system.file("examples", "site.yml", package = "pdmS7"))
+  settings <- yaml::read_yaml(system.file("examples", "site.yml", package = "reach.hydro"))
   expect_true(is.numeric(settings$site$area_km2))
   expect_true(all(c("flow", "pet", "rain") %in% names(settings$data)))
   expect_lt(as.POSIXct(settings$calibration[2], tz = "UTC"),
@@ -113,7 +113,7 @@ test_that("a key the reader does not know is refused, at the top or inside site 
   err <- tryCatch(read_site_settings(file), error = conditionMessage)
   expect_match(err, "does not know: effrot, site: area, data: flows\\.", fixed = FALSE)
   # Every key in the example settings is known, the commented ones (rain_gauges) too.
-  template <- readLines(system.file("examples", "site.yml", package = "pdmS7"))
+  template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"))
   uncommented <- sub("^  # (rain_gauges:)", "  \\1", template)
   uncommented <- uncommented[!grepl("^  #   ", uncommented)]
   expect_no_match(tryCatch({
@@ -220,12 +220,12 @@ test_that("new_site(practice = TRUE) is ready to run and never overwrites", {
 })
 
 test_that("the rain comparison parses, stops until the area is set, and names its plots", {
-  script <- system.file("scripts", "compare_rain.R", package = "pdmS7")
+  script <- system.file("scripts", "compare_rain.R", package = "reach.hydro")
   expect_true(nzchar(script))
   expect_no_error(parse(text = readLines(script)))
   code <- rain_code()
   # The area is left blank in the template, so the script cannot run on a wrong default.
-  defaults <- read_rain_settings(system.file("examples", "rain.yml", package = "pdmS7"))
+  defaults <- read_rain_settings(system.file("examples", "rain.yml", package = "reach.hydro"))
   expect_identical(defaults$area_km2, NA_real_)
   expect_true(any(grepl("Fill in area_km2 in the settings file", code, fixed = TRUE)))
   # Every HOW TO READ note, in inst/notes/rain_comparison_plots.R, names a plot the comparison
@@ -256,7 +256,7 @@ test_that("the rain comparison's summary is the report's marked blocks, never wr
 })
 
 test_that("the H19 check parses and names the plots it draws", {
-  script <- system.file("scripts", "check_h19.R", package = "pdmS7")
+  script <- system.file("scripts", "check_h19.R", package = "reach.hydro")
   expect_true(nzchar(script))
   code <- readLines(script)
   expect_no_error(parse(text = code))
@@ -270,7 +270,7 @@ test_that("the H19 check parses and names the plots it draws", {
 
 # The settings the script runs on by default: the template, as read_rain_settings() reads it.
 rain_defaults <- function() {
-  read_rain_settings(system.file("examples", "rain.yml", package = "pdmS7"))
+  read_rain_settings(system.file("examples", "rain.yml", package = "reach.hydro"))
 }
 
 test_that("the rain comparison finds its gauges by default, from a shapefile's centroid", {
@@ -339,12 +339,12 @@ test_that("the rain comparison counts its years from the month set, calendar yea
   expect_true(any(grepl("water_year_start = year_start_month", code, fixed = TRUE)))
 })
 
-test_that("the rain comparison needs the pdmS7 it was written for", {
+test_that("the rain comparison needs the reach.hydro it was written for", {
   code <- rain_code()
-  need <- sub('.*< "([0-9.]+)".*', "\\1", grep('packageVersion\\("pdmS7"\\) <', code, value = TRUE))
+  need <- sub('.*< "([0-9.]+)".*', "\\1", grep('packageVersion\\("reach.hydro"\\) <', code, value = TRUE))
   expect_length(need, 1)
   # The version it asks for is never newer than the package it ships in.
-  expect_true(utils::packageVersion("pdmS7") >= need)
+  expect_true(utils::packageVersion("reach.hydro") >= need)
 })
 
 test_that("the rain comparison says how sure its order is and what to calibrate on", {

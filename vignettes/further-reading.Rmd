@@ -1,6 +1,6 @@
 ---
 title: "Further reading"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Further reading}
   %\VignetteEngine{knitr::knitr}
@@ -13,7 +13,7 @@ The literature this site and the benchmark protocol rely on, with a line on why 
 
 - **Moore, R. J. (2007).** The PDM rainfall-runoff model. *Hydrology and Earth System Sciences*,
   11, 483–499. [doi:10.5194/hess-11-483-2007](https://doi.org/10.5194/hess-11-483-2007).
-  The definitive description of the model, its variants and its updating methods. pdmS7 follows
+  The definitive description of the model, its variants and its updating methods. reach.hydro follows
   its equations and numbering; see [Model equations](model-equations.html).
 
 # Testing models

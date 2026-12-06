@@ -3,8 +3,8 @@
 # Description:  check_record(): the 3_checks module. The data lined up and checked, the water
 #               balance year by year, the floods against their rain, the recessions and the
 #               single gauges, before any model is run
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Settings from read_site_settings(); 1_rain and 2_rating when run
@@ -58,7 +58,7 @@ check_record <- function(settings) {
   out <- function(name) .calib_out(folder, name)
   report <- .calib_report(folder, sprintf("%s: the record checked", s$name), s)
   note <- report$note
-  say("pdmS7 record checks: %s (%s km2), into %s", s$name, area, folder)
+  say("reach.hydro record checks: %s (%s km2), into %s", s$name, area, folder)
 
   # The rain comparison's hand-off, when the settings name it: where the rain came from, and
   # its warnings at the head of the report, where they cannot be missed.
@@ -157,7 +157,7 @@ check_record <- function(settings) {
   } else if (rec$runoff_ratio < 0.35 && is.finite(bfi) && bfi > 0.65) {
     paste("**A groundwater-fed catchment losing water.** A low runoff ratio with a high",
           "baseflow index usually means water leaves through the aquifer or is abstracted.",
-          "The groundwater extension's abstraction term may be needed (see the pdmS7 article",
+          "The groundwater extension's abstraction term may be needed (see the reach.hydro article",
           "on groundwater).")
   } else {
     paste("**The balance looks plausible.** The flow is a believable share of the rain, and",

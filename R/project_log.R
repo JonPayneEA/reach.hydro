@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         project_log
 # Description:  Calibration log internals: files, identity, locking, checksum chain
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration log
 # Tier:         1
@@ -101,11 +101,11 @@
 # plus the operating-system login. Declared identity is an honour system; the login is recorded
 # beside it so a mismatch is visible.
 .identity <- function(allowed = .roles) {
-  name <- .setting("pdmS7.user", "PDMS7_USER")
-  role <- tolower(.setting("pdmS7.role", "PDMS7_ROLE"))
+  name <- .setting("reach.hydro.user", "REACH_HYDRO_USER")
+  role <- tolower(.setting("reach.hydro.role", "REACH_HYDRO_ROLE"))
   .check(nzchar(name), paste(
-    "Declare who you are first: options(pdmS7.user = \"Your Name\", pdmS7.role = \"custodian\")",
-    "or the environment variables PDMS7_USER and PDMS7_ROLE"
+    "Declare who you are first: options(reach.hydro.user = \"Your Name\", reach.hydro.role = \"custodian\")",
+    "or the environment variables REACH_HYDRO_USER and REACH_HYDRO_ROLE"
   ))
   .check(role %in% .roles, paste("Role must be one of", paste(.roles, collapse = ", ")))
   .check(role %in% allowed, paste0(
@@ -119,14 +119,14 @@
 # The software that wrote an entry, so a later rerun that differs can say what changed.
 .software <- function() {
   list(
-    pdmS7 = as.character(utils::packageVersion("pdmS7")),
+    reach.hydro = as.character(utils::packageVersion("reach.hydro")),
     r = paste(R.version$major, R.version$minor, sep = "."),
     platform = R.version$platform,
     engine = if (.engine_wanted()) "c" else "r"
   )
 }
 
-.engine_wanted <- function() !identical(getOption("pdmS7.engine", "auto"), "r")
+.engine_wanted <- function() !identical(getOption("reach.hydro.engine", "auto"), "r")
 
 .timestamp <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 
@@ -260,7 +260,7 @@
     # entries so that editing, removing or inserting one breaks the chain at the next.
     entry <- c(header, build(id, entries))
     text <- paste0(
-      "# pdmS7 calibration log entry. Written once; never edit. verify_project() checks it.\n",
+      "# reach.hydro calibration log entry. Written once; never edit. verify_project() checks it.\n",
       yaml::as.yaml(.yaml_ready(entry), indent.mapping.sequence = TRUE)
     )
     # Write to a temporary file in the same folder, then rename: a reader never sees half an entry.

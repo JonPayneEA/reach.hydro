@@ -1,6 +1,6 @@
 ---
 title: "Calibrating a catchment from start to finish"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Calibrating a catchment from start to finish}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 flow_pal <- c(blue = "#236b83", orange = "#a26421", green = "#5b8c3a", grey = "#9aa7b0",
               dark = "#444444", purple = "#8a3b6b", red = "#b23b3b")
 flow_fill <- c(blue = "#e3eef2", orange = "#f6ebe0", green = "#e7f0e1", grey = "#eef1f3",
@@ -49,7 +49,7 @@ simulated river match the measured one. Done well, it is faster and more repeata
 calibrating by hand, and every step can be checked. Done carelessly, it produces a model that
 scores well and is wrong where it matters.
 
-This article walks through a whole calibration in pdmS7, from the data to sign-off, in plain
+This article walks through a whole calibration in reach.hydro, from the data to sign-off, in plain
 English and with diagrams. It explains what each step does and why it is there. The detail of
 each step is in its own article, linked as you go.
 
@@ -81,7 +81,7 @@ text(0.7, top + 0.15, "if the checks fail, go back", pos = 3, cex = 0.72, col = 
      offset = 0.3)
 ```
 
-| Step | What happens | In pdmS7 |
+| Step | What happens | In reach.hydro |
 |---|---|---|
 | 1. Prepare and register the data | Rain, evaporation and flow are read, put on one time step, converted and gap-filled, then stored in the project with the years for warming up, calibrating and validating | `read_hydro_series()`, `align_series()`, `convert_units()`, `fill_gaps()`, `register_data()` |
 | 2. Check the data and the events | The record's totals and runoff ratio, then each flood's rain against its quick flow; doubtful events are set aside | `check_inputs()`, `find_events()`, `screen_events()`, `plot(events)` |
@@ -101,7 +101,7 @@ back to the structure, the stages or the rain.
 
 A calibration needs rain, potential evaporation and measured flow on the same time steps. The
 files rarely arrive that way: in different layouts, at different steps, in different units,
-with gaps. pdmS7 has a function for each step of getting them right, and each one notes what it
+with gaps. reach.hydro has a function for each step of getting them right, and each one notes what it
 did:
 
 ```{r prepare, echo=FALSE, fig.height=2.3, fig.cap="Preparing the record. Each step notes what it did; registration writes the notes into the log."}
@@ -218,7 +218,7 @@ recharge's share is kept between 0.05 and 0.95, so no flow path is switched off.
 # Step 3: choosing the structure
 
 Before the numbers come the shape of the model: which kind of soil store, recharge and
-groundwater store. pdmS7 offers several of each. `recommend_structure()` chooses one part at a
+groundwater store. reach.hydro offers several of each. `recommend_structure()` chooses one part at a
 time, in the order the record can best answer:
 
 ```{r structure, echo=FALSE, fig.height=3.8, fig.cap="Choosing the structure one part at a time. Each part is chosen by the same rule, and the reason is written to the log."}
@@ -394,7 +394,7 @@ truth$area_km2 <- 30
 truth$td <- 2
 model <- pdm_from_config(truth)
 observed <- run_pdm(model, forcing, initial_state_from_flow(model, 0.5, 0.7))$output$q_m3s
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 project <- file.path(tempdir(), "journey")
 unlink(project, recursive = TRUE)
 start_calibration_project(project, "Example Brook", "00002", "Journey article", 30,

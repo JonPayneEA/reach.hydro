@@ -76,7 +76,7 @@ test_that("calibrate_pdm scores only what the mask keeps, and a zero band change
                   control = list(maxit = 3), ...)
   }
   sim <- run_pdm(pdm_from_config(config), forcing,
-                 pdmS7:::.start_state(pdm_from_config(config), "soil", observed[1], 0.7,
+                 reach.hydro:::.start_state(pdm_from_config(config), "soil", observed[1], 0.7,
                                       0.5))$output$q_m3s
   plain <- run()
   expect_equal(plain$objective, sqrt(mean((sim - observed)^2)), tolerance = 1e-6)
@@ -100,7 +100,7 @@ test_that("an event whose peak is masked is dropped whole; one masked in its rec
   events <- data.frame(flow_start = c(2, 8), flow_end = c(7, 13))
   rain <- rep(0, length(observed))
   win <- function(mask) {
-    pdmS7:::.event_windows(events, rain, observed, warmup = 0, dt = 1, share = 1,
+    reach.hydro:::.event_windows(events, rain, observed, warmup = 0, dt = 1, share = 1,
                            screen = NULL, area_km2 = NULL, mask = mask)$windows
   }
   # No mask: two windows, rows 2 to 7 and 8 to 13.
@@ -127,14 +127,14 @@ test_that("a project registers the mask and the tolerance, and every search scor
                 validation = c(701, nrow(d$forcing)), wettest_years = 0, mask = m,
                 peak_tolerance = list(band = band, factor = 0.5, cap = 0.5,
                                       source = "test band", reason = "a test"))
-  card <- pdmS7:::.registration(pdmS7:::.read_entries(pdmS7:::.project_path(folder)))$scorecard
+  card <- reach.hydro:::.registration(reach.hydro:::.read_entries(reach.hydro:::.project_path(folder)))$scorecard
   # The mask is stored as one run, rows 300 to 309, with its reason; the tolerance as given.
   expect_identical(as.integer(unlist(card$mask$first_row)), 300L)
   expect_identical(as.integer(unlist(card$mask$last_row)), 309L)
   expect_identical(unlist(card$mask$reason), "by hand")
   expect_identical(card$peak_tolerance$factor, 0.5)
   expect_identical(card$peak_tolerance$source, "test band")
-  sc <- pdmS7:::.card_scoring(card, d$observed, 700)
+  sc <- reach.hydro:::.card_scoring(card, d$observed, 700)
   expect_identical(which(!sc$mask), 300:309)
   expect_equal(sc$band, peak_band(d$observed[seq_len(700)], band, 0.5, 0.5),
                ignore_attr = TRUE)

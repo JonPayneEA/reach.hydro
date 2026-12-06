@@ -3,7 +3,7 @@
 These scripts rebuild the screenshots in `vignettes/app-events/` for the article "Tailoring
 calibration to the largest events in the app". Rerun them when the app's look changes.
 
-From this folder, with pdmS7, shiny, Node.js, Playwright and Python's Pillow installed:
+From this folder, with reach.hydro, shiny, Node.js, Playwright and Python's Pillow installed:
 
 1. `Rscript build.R` builds the demo project in `demo-brook/`.
 2. `Rscript serve.R &` serves the app on port 8765.

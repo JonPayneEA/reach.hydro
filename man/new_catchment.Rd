@@ -36,7 +36,7 @@ are at 15 minutes (\code{stage.csv}, \code{flow_15min.csv}, \code{gaugings.csv} 
 the gaugings above 0.8 m up to 12\% above the rating in force. \code{site.yml} is filled in for
 it, with no rain of its own: it takes the rain \verb{1_rain} recommends.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(pdmS7)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(reach.hydro)
 new_catchment("My_River", practice = TRUE)
 review_rating("My_River")         # the rating, into My_River/2_rating
 compare_rain("My_River")          # the rain comparison, into My_River/1_rain

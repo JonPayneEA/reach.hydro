@@ -33,7 +33,7 @@ calibrate_pdm(
   event_weights = c(nse = 1, peak = 0.5, timing = 0.5),
   event_share = 0.5,
   event_screen = list(),
-  cores = getOption("pdmS7.cores", 1L),
+  cores = getOption("reach.hydro.cores", 1L),
   boxcox_lambda = 0.5,
   weights = NULL,
   mask = NULL,
@@ -163,7 +163,7 @@ in the baseflow, more quick flow than rain, or gaps; \code{NULL} scores every ev
 independent, so the result is the same as running them one after another. Each process is a
 fresh R session (a socket cluster, which works on Windows) and takes a few seconds to start,
 so more than one core pays only for long records or large budgets. Defaults to the
-\code{pdmS7.cores} option, which \code{\link[=calibrate_project]{calibrate_project()}} sets from its own \code{cores}, or 1.}
+\code{reach.hydro.cores} option, which \code{\link[=calibrate_project]{calibrate_project()}} sets from its own \code{cores}, or 1.}
 
 \item{boxcox_lambda}{The Box-Cox power for \code{objective = "boxcox"}, 0 (log) to 1 (raw).}
 

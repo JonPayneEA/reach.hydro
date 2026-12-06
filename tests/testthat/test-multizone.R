@@ -66,7 +66,7 @@ test_that("run_pdm adds the zones at the outlet", {
   expect_true(all(parts$fast$groundwater_input_mm == 0))
   # Calibration's flow-only path gives the same flow
   state <- initial_state(model)
-  expect_equal(pdmS7:::.run_flow(model, f, state, "q_m3s"), out$q_m3s, tolerance = 1e-12)
+  expect_equal(reach.hydro:::.run_flow(model, f, state, "q_m3s"), out$q_m3s, tolerance = 1e-12)
 })
 
 # Guards: a start from flow puts the whole flow on the first zone in steady state
@@ -115,13 +115,13 @@ test_that("calibrate_pdm fits a two-zone model", {
 # Guards: the zones step's options and order
 test_that("the zones step offers one and two zones, last", {
   cfg <- mz_base()
-  opts <- pdmS7:::.component_variants(cfg, "zones")
+  opts <- reach.hydro:::.component_variants(cfg, "zones")
   expect_equal(names(opts), c("one", "two"))
   expect_identical(opts$one, cfg)
-  expect_true(pdmS7:::.is_multizone_config(opts$two))
-  back <- pdmS7:::.component_variants(opts$two, "zones")
+  expect_true(reach.hydro:::.is_multizone_config(opts$two))
+  back <- reach.hydro:::.component_variants(opts$two, "zones")
   expect_equal(back$one$surface, cfg$surface)
-  expect_error(pdmS7:::.component_type(opts$two, "recharge"), "before its zones")
+  expect_error(reach.hydro:::.component_type(opts$two, "recharge"), "before its zones")
   expect_error(write_pdm_inp(opts$two, tempfile(), "x", c("2020-01-01", "2020-02-01")),
                "multi-zone")
 })

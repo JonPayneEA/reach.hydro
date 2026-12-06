@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-edge_cases
 # Description:  Tests that invalid inputs are refused across the package
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -225,7 +225,7 @@ test_that(
 test_that("fit_error_updater falls back when maximum likelihood fails", {
   set.seed(3)
   err <- as.numeric(stats::arima.sim(list(ar = 0.7), 300))
-  real <- pdmS7:::.arima
+  real <- reach.hydro:::.arima
   local_mocked_bindings(.arima = function(..., method) {
     if (method == "ML") stop("non-finite finite-difference value")
     real(..., method = method)

@@ -82,7 +82,7 @@ invisibly. \code{autoplot()}: a ggplot.
 Gathers a simulation and what belongs with it (observed flow, rain, times, the calibration
 and validation windows, warning thresholds and an optional second run) for the standard run
 plots. \code{plot()} draws them in base R and \code{autoplot()} returns a ggplot; both draw the same
-figure in the pdmS7 house style (\code{\link[=pdm_colours]{pdm_colours()}}).
+figure in the reach.hydro house style (\code{\link[=pdm_colours]{pdm_colours()}}).
 }
 \details{
 \tabular{ll}{

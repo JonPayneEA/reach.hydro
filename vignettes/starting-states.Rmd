@@ -1,6 +1,6 @@
 ---
 title: "Starting a run: cold, warm and hot"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Starting a run: cold, warm and hot}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
@@ -21,7 +21,7 @@ through the outlet delay. A poor starting state produces a spurious flood or a s
 drought until the model forgets it. For a 29-year calibration that matters little, because a
 warm-up period absorbs it. For a short test run or a forecast it can dominate the result.
 
-pdmS7 offers four kinds of start.
+reach.hydro offers four kinds of start.
 
 | Start | Function | What it assumes |
 |---|---|---|

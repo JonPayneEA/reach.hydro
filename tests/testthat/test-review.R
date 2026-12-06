@@ -94,8 +94,8 @@ test_that("site settings: choices auto takes the comparison's factor, a setting 
 test_that("review_batch stacks every site's review, reviews first, then by basin", {
   output <- tempfile("batch-")
   for (b in c("beck", "aire", "cam")) {
-    dir.create(pdmS7:::.basin_project(output, b), recursive = TRUE)
-    file.create(file.path(pdmS7:::.basin_project(output, b), pdmS7:::.marker))
+    dir.create(reach.hydro:::.basin_project(output, b), recursive = TRUE)
+    file.create(file.path(reach.hydro:::.basin_project(output, b), reach.hydro:::.marker))
   }
   local_mocked_bindings(
     batch_status = function(output) data.frame(basin = c("beck", "aire", "cam")),

@@ -83,7 +83,7 @@ known is reported as such, with the reason.
 
 ## 6. PDM configuration
 
-- **Package:** pdmS7 at a recorded commit, compiled engine, adaptive groundwater solver.
+- **Package:** reach.hydro at a recorded commit, compiled engine, adaptive groundwater solver.
 - **Structure:** Pareto capacity, standard recharge, two-store surface cascade, cubic
   groundwater, no snow. The same structure for every basin.
 - **Parameters and bounds:** `calibration_bounds()` of that structure, from
@@ -132,7 +132,7 @@ under-resourced.
 
 ## 9. Metrics
 
-All metrics are computed on the test period by `pdm_scorecard()` from pdmS7, for both models
+All metrics are computed on the test period by `pdm_scorecard()` from reach.hydro, for both models
 and the lower benchmark, using the same observation mask. One scoring function removes one class
 of argument.
 

@@ -2,8 +2,8 @@
 # Tool:         test-unrestricted-split
 # Description:  The unrestricted split (PDM for PCs runoff model 2): alpha of the direct
 #               runoff to the surface store and beta to groundwater, not tied to 1 - alpha
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-19
 # Modified:     2026-11-19 - First version
 # Tier:         1
@@ -26,7 +26,7 @@ test_that("each store gets its share of the direct runoff, on both engines", {
   forcing <- split_forcing()
   model <- split_model(FlodeUnrestrictedSplitRecharge(alpha = 0.6, beta = 0.6))
   for (engine in c("r", "auto")) {
-    out <- withr::with_options(list(pdmS7.engine = engine), run_pdm(model, forcing))$output
+    out <- withr::with_options(list(reach.hydro.engine = engine), run_pdm(model, forcing))$output
     expect_gt(sum(out$direct_runoff_mm), 0)
     # By definition: 0.6 of the runoff to each store, none from soil drainage
     expect_equal(out$surface_input_mm, 0.6 * out$direct_runoff_mm, tolerance = 1e-12)
@@ -50,10 +50,10 @@ test_that("with beta = 1 - alpha it is the restricted split", {
 
 test_that("the compiled core matches the R loop", {
   model <- split_model(FlodeUnrestrictedSplitRecharge(alpha = 0.4, beta = 0.2))
-  expect_true(pdmS7:::.engine_supported(model))
+  expect_true(reach.hydro:::.engine_supported(model))
   forcing <- split_forcing()
-  r <- withr::with_options(list(pdmS7.engine = "r"), run_pdm(model, forcing))$output
-  c <- withr::with_options(list(pdmS7.engine = "auto"), run_pdm(model, forcing))$output
+  r <- withr::with_options(list(reach.hydro.engine = "r"), run_pdm(model, forcing))$output
+  c <- withr::with_options(list(reach.hydro.engine = "auto"), run_pdm(model, forcing))$output
   expect_equal(c$q_m3s, r$q_m3s, tolerance = 1e-10)
   expect_equal(c$balance_error_mm, r$balance_error_mm, tolerance = 1e-9)
 })
@@ -72,7 +72,7 @@ test_that("the configuration, bounds and checks know the unrestricted split", {
 })
 
 test_that("a runoff model 2 input file is read, and not yet written", {
-  text <- readLines(system.file("examples", "standard.inp", package = "pdmS7"))
+  text <- readLines(system.file("examples", "standard.inp", package = "reach.hydro"))
   at <- grep("'tdly'", text, fixed = TRUE)
   text <- append(text, c("  0     0.7        0.1      .1       'theta'",
                          "  1     0.55       0.1      .1       'alpha'",

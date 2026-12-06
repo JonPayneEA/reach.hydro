@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-synthetic
 # Description:  Tests for the rainfall generators, their fitting, and synthetic catchments
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-02
 # Modified:     2026-11-06 - Check the stored search study
 # Tier:         1
@@ -13,7 +13,7 @@
 
 # One parameter set for every month, so a long simulation estimates one set of statistics.
 constant <- function(p, method) {
-  pdmS7:::.as_rain_parameters(cbind(month = 1:12, as.data.frame(t(replicate(12, p)))), method)
+  reach.hydro:::.as_rain_parameters(cbind(month = 1:12, as.data.frame(t(replicate(12, p)))), method)
 }
 
 # Every element of a lies within tol of b.
@@ -45,12 +45,12 @@ test_that("pulse-model statistics match simulation", {
 
 # Guards: rectangular cells are summed into steps exactly
 test_that("cell depths are exact at any step", {
-  depth <- pdmS7:::.pulse_depths(c(0.5, 2.25), c(3.5, 2.75), c(2, 4), seq(0, 4, by = 0.25))
+  depth <- reach.hydro:::.pulse_depths(c(0.5, 2.25), c(3.5, 2.75), c(2, 4), seq(0, 4, by = 0.25))
   expect_equal(sum(depth), 2 * 3 + 4 * 0.5)
   expect_equal(depth[1:2], c(0, 0))
   expect_equal(depth[3], 0.5)
   expect_equal(depth[10], 0.25 * 2 + 0.25 * 4)
-  expect_equal(pdmS7:::.pulse_depths(numeric(0), numeric(0), numeric(0), 0:3), rep(0, 3))
+  expect_equal(reach.hydro:::.pulse_depths(numeric(0), numeric(0), numeric(0), 0:3), rep(0, 3))
 })
 
 # Guards: the Markov chain's transitions and amounts follow its parameters
@@ -91,14 +91,14 @@ test_that("fit_rain matches a record's statistics", {
 test_that("records are accepted as data frames or reach.io objects", {
   time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = 900, length.out = 10)
   plain <- data.frame(dateTime = time, value = c(0, 0.2, NA, 0.4, rep(0, 6)))
-  rec <- pdmS7:::.as_rain_record(plain)
+  rec <- reach.hydro:::.as_rain_record(plain)
   expect_equal(attr(rec, "step_h"), 0.25)
   expect_true(is.na(rec$rain[3]))
   holder <- S7::new_class("Holder", properties = list(readings = S7::class_data.frame))
-  expect_equal(pdmS7:::.as_rain_record(holder(readings = plain)), rec)
+  expect_equal(reach.hydro:::.as_rain_record(holder(readings = plain)), rec)
   # A missing step becomes NA, so the record stays regular.
-  expect_equal(nrow(pdmS7:::.as_rain_record(plain[-5, ])), 10L)
-  expect_error(pdmS7:::.as_rain_record(data.frame(a = 1)), "time column")
+  expect_equal(nrow(reach.hydro:::.as_rain_record(plain[-5, ])), 10L)
+  expect_error(reach.hydro:::.as_rain_record(data.frame(a = 1)), "time column")
 })
 
 # Guards: resampling copies whole days of the record from near the same date
@@ -144,7 +144,7 @@ test_that("a synthetic catchment adds storms, bends the rating and adds persiste
   q <- exact$true_flow
   ratio <- exact$observed / q
   expect_equal(ratio[q <= 10], rep(1, sum(q <= 10)))
-  expect_equal(pdmS7:::.rating_bend(20, 10, 0.2), 16)
+  expect_equal(reach.hydro:::.rating_bend(20, 10, 0.2), 16)
   expect_true(all(ratio[q > 10] < 1))
   expect_equal(exact$truth$distribution$cmax, 300)
   # Spun up: the first year looks like the second, not like an emptying store.
@@ -174,7 +174,7 @@ test_that("synthetic_basins writes a reproducible sample the batch can calibrate
   truth <- read_pdm_config(file.path(root, "S002", "truth.yml"))
   expect_equal(truth$distribution$cmax, s$cmax[2])
   bounds <- calibration_bounds(truth)
-  values <- vapply(bounds$path, function(p) pdmS7:::.path_get(truth, p), numeric(1))
+  values <- vapply(bounds$path, function(p) reach.hydro:::.path_get(truth, p), numeric(1))
   expect_true(all(values >= bounds$lower & values <= bounds$upper))
   meta <- yaml::read_yaml(file.path(root, "S001", "basin.yml"))
   expect_equal(meta$wettest_years, 0)
@@ -192,7 +192,7 @@ test_that("synthetic_basins writes a reproducible sample the batch can calibrate
 # Guards: the stored search study, read by the article "What limits automatic calibration", is
 # complete: four searches over the same 30 basins, with finite scores and parameters
 test_that("the stored search study is complete", {
-  path <- system.file("extdata", "search_study.csv", package = "pdmS7")
+  path <- system.file("extdata", "search_study.csv", package = "reach.hydro")
   expect_true(nzchar(path))
   study <- utils::read.csv(path)
   expect_setequal(unique(study$search),

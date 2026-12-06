@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-calibration_log
 # Description:  Tests for the calibration log
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add calibration log tests
 # Tier:         1
@@ -242,9 +242,9 @@ test_that("bad input is refused before anything is written", {
   folder <- tempfile("project-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   d <- log_data()
-  old <- options(pdmS7.user = NULL, pdmS7.role = NULL)
-  env_old <- Sys.getenv(c("PDMS7_USER", "PDMS7_ROLE"), unset = NA)
-  Sys.unsetenv(c("PDMS7_USER", "PDMS7_ROLE"))
+  old <- options(reach.hydro.user = NULL, reach.hydro.role = NULL)
+  env_old <- Sys.getenv(c("REACH_HYDRO_USER", "REACH_HYDRO_ROLE"), unset = NA)
+  Sys.unsetenv(c("REACH_HYDRO_USER", "REACH_HYDRO_ROLE"))
   on.exit({
     options(old)
     for (v in names(env_old)) if (!is.na(env_old[[v]])) do.call(Sys.setenv, as.list(env_old[v]))
@@ -299,19 +299,19 @@ test_that("the start rule is registered and older projects keep the soil start",
   expect_true(all(verify_project(p$folder, rerun = TRUE)$ok))
   # A registration written before the start rule existed has neither field; its runs must be
   # rerun from the soil start they were made with.
-  entries <- pdmS7:::.read_entries(pdmS7:::.project_path(p$folder))
-  registration <- pdmS7:::.registration(entries)
+  entries <- reach.hydro:::.read_entries(reach.hydro:::.project_path(p$folder))
+  registration <- reach.hydro:::.registration(entries)
   legacy <- registration
   legacy$scorecard$start <- NULL
   legacy$scorecard$baseflow_fraction <- NULL
-  info <- pdmS7:::.project_info(entries)
+  info <- reach.hydro:::.project_info(entries)
   config <- read_entry(p$folder, "0003")$configuration
-  soil <- pdmS7:::.run_registered(p$folder, info, legacy, config)
+  soil <- reach.hydro:::.run_registered(p$folder, info, legacy, config)
   model <- pdm_from_config(config)
-  data <- pdmS7:::.load_registration(p$folder, registration)
+  data <- reach.hydro:::.load_registration(p$folder, registration)
   direct <- run_pdm(model, data$forcing, initial_state(model, 0.5))$output$q_m3s
   expect_equal(soil$simulated, direct)
-  flow <- pdmS7:::.run_registered(p$folder, info, registration, config)
+  flow <- reach.hydro:::.run_registered(p$folder, info, registration, config)
   expect_false(isTRUE(all.equal(flow$simulated, direct)))
 })
 

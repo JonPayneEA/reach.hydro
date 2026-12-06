@@ -1,3 +1,35 @@
+# reach.hydro (development version)
+
+- **pdmS7 is now part of reach.hydro.** The package that was pdmS7 (last release 0.77.0) is the PDM
+  of reach.hydro, and its git history is kept. The entries below were written when the package was
+  called pdmS7. Read `pdmS7::` in them as `reach.hydro::`.
+- **The original reach.hydro PDM is replaced.** These functions are gone: `capacity_cstar()`, `capacity_runoff()`, `capacity_smax()`, `compare_distributions()`, `pdm()`, `pdm_params()`, `pdm_validate_params()`, `update_pdm_states()`.
+  `calibrate_pdm()` and `capacity_cdf()` are pdmS7's. The flow and rainfall statistics, the
+  goodness-of-fit metrics, the `reach.io` adapters and the FEH, ReFH2 and FSR code are unchanged.
+  The adapters (`as_pdm_input()` and others) no longer have a `pdm()` to feed. Wiring them to
+  `sim_pdm()` and the calibration functions is the next step.
+- **Settings were renamed.** Anything that sets them in a script, an `.Rprofile`, an `.Renviron` or
+  a CI job must change. The old names are not read.
+  - R options:
+    - `pdmS7.cores` is now `reach.hydro.cores`
+    - `pdmS7.engine` is now `reach.hydro.engine`
+    - `pdmS7.progress_every` is now `reach.hydro.progress_every`
+    - `pdmS7.progress_file` is now `reach.hydro.progress_file`
+    - `pdmS7.progress_label` is now `reach.hydro.progress_label`
+    - `pdmS7.register` is now `reach.hydro.register`
+    - `pdmS7.role` is now `reach.hydro.role`
+    - `pdmS7.run_log` is now `reach.hydro.run_log`
+    - `pdmS7.run_tag` is now `reach.hydro.run_tag`
+    - `pdmS7.user` is now `reach.hydro.user`
+  - Environment variables:
+    - `PDMS7_REGISTER` is now `REACH_HYDRO_REGISTER`
+    - `PDMS7_ROLE` is now `REACH_HYDRO_ROLE`
+    - `PDMS7_RUN_LOG` is now `REACH_HYDRO_RUN_LOG`
+    - `PDMS7_USER` is now `REACH_HYDRO_USER`
+  - The project marker file `pdms7-project.yml` keeps its name, so existing project folders are
+    still found.
+- **Not a release.** The version stays at 0.77.0 until the first checked release of the merged package.
+
 # pdmS7 0.77.0
 
 - **An ARMA set among the candidates in `7_postprocessing`.** Item 1 of

@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-staged
 # Description:  Tests for staged calibration, log NSE and the volume penalty
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add staged calibration tests
 # Tier:         1
@@ -38,16 +38,16 @@ test_that("the polish band is a quarter of each range on the search scale", {
   config$fc <- 1.1
   config$groundwater$kb <- 1e4
   stage <- list(parameters = c("fc", "groundwater.kb"), band = 0.25)
-  b <- pdmS7:::.stage_bounds(stage, bounds, config)
+  b <- reach.hydro:::.stage_bounds(stage, bounds, config)
   expect_equal(unname(b$lower["fc"]), 1.1 - 0.25)
   expect_equal(unname(b$upper["fc"]), 1.1 + 0.25)
   width <- log(1e6) - log(100)
   expect_equal(unname(log(b$upper["groundwater.kb"]) - log(1e4)), 0.25 * width)
   expect_equal(unname(log(1e4) - log(b$lower["groundwater.kb"])), 0.25 * width)
   config$fc <- 1.55
-  edge <- pdmS7:::.stage_bounds(stage, bounds, config)
+  edge <- reach.hydro:::.stage_bounds(stage, bounds, config)
   expect_equal(unname(edge$upper["fc"]), 1.6)
-  expect_error(pdmS7:::.stage_bounds(list(parameters = "nope"), bounds, config), "No bounds")
+  expect_error(reach.hydro:::.stage_bounds(list(parameters = "nope"), bounds, config), "No bounds")
 })
 
 # Guards: the new objective and penalty equal their formulas
@@ -152,7 +152,7 @@ test_that("a staged batch resumes from its last finished stage", {
   quick <- list(control = list(maxit = 3), exclude = c("groundwater.kb", "distribution.cmax"))
   # Interrupt after stage 1 by failing stage 2.
   local({
-    real <- pdmS7:::.log_stage
+    real <- reach.hydro:::.log_stage
     calls <- 0
     local_mocked_bindings(.log_stage = function(...) {
       calls <<- calls + 1
@@ -162,7 +162,7 @@ test_that("a staged batch resumes from its last finished stage", {
     status <- do.call(calibrate_batch, c(list(root, output, staged = TRUE), quick))
     expect_equal(status$state, "failed")
   })
-  project <- pdmS7:::.basin_project(output, "B01")
+  project <- reach.hydro:::.basin_project(output, "B01")
   expect_equal(sum(read_project(project)$entries$type == "auto_calibration"), 1L)
   status <- do.call(calibrate_batch, c(list(root, output, staged = TRUE), quick))
   expect_equal(status$state, "done")

@@ -2,8 +2,8 @@
 # Tool:         groundwater_extension
 # Description:  The PDM groundwater extension: abstractions, negative storage and ephemeral
 #               flow, underflow, external springs and well level
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-12
 # Modified:     2026-11-12 - First version, from Moore and Bell (2002) and the PDM for PCs
 #                            scientific guide (UKCEH, 2022), section 3 and Appendix B
@@ -107,7 +107,7 @@ groundwater_extension <- function(store, ku = Inf, dbu = 0, alpha_b = 0, ca = 0,
 FlodeExtendedGroundwater <- S7::new_class(
   "FlodeExtendedGroundwater",
   parent = FlodeRouting,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(
     store = FlodePowerRouting, ku = S7::class_numeric, dbu = S7::class_numeric,
     alpha_b = S7::class_numeric, ca = S7::class_numeric, fa = S7::class_numeric,

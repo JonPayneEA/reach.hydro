@@ -13,10 +13,10 @@ read_run_log(path = .run_log_path())
 A data.table, one row per run; \code{timestamp}, \code{start} and \code{end} are UTC date-times.
 }
 \description{
-With \code{options(pdmS7.run_log = "path/to/runs.csv")} or the environment variable
-\code{PDMS7_RUN_LOG} set, every call of \code{\link[=run_pdm]{run_pdm()}}, and so \code{\link[=sim_pdm]{sim_pdm()}} and
+With \code{options(reach.hydro.run_log = "path/to/runs.csv")} or the environment variable
+\code{REACH_HYDRO_RUN_LOG} set, every call of \code{\link[=run_pdm]{run_pdm()}}, and so \code{\link[=sim_pdm]{sim_pdm()}} and
 \code{\link[=sim_snow_pdm]{sim_snow_pdm()}}, appends one row to that CSV file: when, who (declared name and login),
-an optional \code{tag} from \code{options(pdmS7.run_tag = )}, the model's \code{\link[=pdm_fingerprint]{pdm_fingerprint()}}, a
+an optional \code{tag} from \code{options(reach.hydro.run_tag = )}, the model's \code{\link[=pdm_fingerprint]{pdm_fingerprint()}}, a
 checksum of the forcing, the period, engine and versions, run time, and whether the run
 succeeded, with the error message if not. With a register set (see
 \code{\link[=approved_configurations]{approved_configurations()}}), \code{approval} is \code{approved}, \code{superseded} or \code{unapproved}, with
@@ -29,7 +29,7 @@ once without stopping the run. A lock serialises writers, so a team can share on
 }
 \examples{
 log <- tempfile(fileext = ".csv")
-old <- options(pdmS7.run_log = log, pdmS7.run_tag = "example")
+old <- options(reach.hydro.run_log = log, reach.hydro.run_tag = "example")
 run_pdm(pdm_model(), data.frame(rain = c(0, 5, 0), pet = 0.1))
 options(old)
 read_run_log(log)

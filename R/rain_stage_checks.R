@@ -4,7 +4,7 @@
 #               the flow's quality codes and the PET, then checks 1 to 7b. Moved from
 #               inst/scripts/compare_rain.R unchanged (compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The settings and the earlier stages' results, by name (.rain_stage_inputs)

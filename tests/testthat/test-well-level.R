@@ -21,7 +21,7 @@ test_that("the well level falls Ys metres for each mm of deficit", {
     state <- initial_state(model)
     state@soil <- 0
     state@groundwater <- 1641
-    old <- options(pdmS7.engine = engine)
+    old <- options(reach.hydro.engine = engine)
     out <- run_pdm(model, data.frame(rain = rep(0, 30), pet = 0), state)$output
     options(old)
     s <- 1641 * exp(-24 * t / 50)

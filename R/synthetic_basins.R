@@ -2,8 +2,8 @@
 # Tool:         synthetic_basins
 # Description:  A large sample of synthetic catchments, each with its own climate and its own
 #               true parameters, written as basin folders for calibrate_batch()
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-05
 # Modified:     2026-11-06 - Sub-daily windows no longer overlap
 # Tier:         1

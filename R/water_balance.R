@@ -2,8 +2,8 @@
 # Tool:         water_balance
 # Description:  Water balance checks before calibration: each water year's rain, evaporation
 #               and flow, the Budyko limits, a double-mass curve and the baseflow index
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-26 - calendar years (water_year_start = 1) named by themselves
 #               2026-11-08 - First version

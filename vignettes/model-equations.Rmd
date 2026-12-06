@@ -1,6 +1,6 @@
 ---
 title: "Model equations"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Model equations}
   %\VignetteEngine{knitr::knitr}
@@ -8,11 +8,11 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(error = FALSE, collapse = TRUE, comment = "#>")
 ```
 
-This page is the reference: every equation pdmS7 implements, with Moore (2007) equation
+This page is the reference: every equation reach.hydro implements, with Moore (2007) equation
 numbers for the PDM; the snow model follows equations 2.1 to 2.8 of the Institute of
 Hydrology PACK report. Notes mark where the implementation interprets or corrects the
 source. For what the equations *mean*,
@@ -62,7 +62,7 @@ With $a=c_{\min}$, $z=c_{\max}$ and $w=z-a$, the five capacity families are:
 
 $\Phi$ is the standard normal CDF. CDFs are zero below and one above a bounded support.
 Pareto with $b=0$ is a point mass at $c_{\max}$. The printed Appendix A formulas for the
-rectangular and triangular families assume $c_{\min}=0$; pdmS7 uses the general forms above.
+rectangular and triangular families assume $c_{\min}=0$; reach.hydro uses the general forms above.
 The triangular and lognormal storage functions are inverted exactly (cubic solution, and
 Newton iteration from a bracket); see `source-notes.md`.
 
@@ -202,7 +202,7 @@ These are choices the published equations leave open, not departures from them.
 $$\epsilon=\text{old storage}+p-e-\text{natural outflow}-\text{losses}-\text{new storage},$$
 
 with storage including the soil, routing stores and water in the delay queue, and losses the
-abstraction, underflow and springs of the groundwater extension (zero without it). pdmS7 reports
+abstraction, underflow and springs of the groundwater extension (zero without it). reach.hydro reports
 $\epsilon$ for every step; it is zero to rounding.
 
 ## Forecast updating (Eq. 28-42)
@@ -210,7 +210,7 @@ $\epsilon$ for every step; it is zero to rounding.
 State correction (Eq. 28-30) distributes the flow error at the forecast origin between the
 surface and groundwater stores, with gains, in proportional, super-proportional or
 non-proportional form; ARMA error prediction (Eq. 31-42) forecasts the error series in
-additive or log form, with pdmS7's `ar` equal to $-\phi$ in Moore's notation. See
+additive or log form, with reach.hydro's `ar` equal to $-\phi$ in Moore's notation. See
 [Forecast updating](forecast-updating.html).
 
 # PACK snow model
@@ -256,7 +256,7 @@ $\theta_a$ and cover $F_a$, over the final fraction $\alpha$ of the fresh-snow e
 $$F(\theta)=\max\left[F_0(\theta),\;F_a+(1-F_a)\min\left(1,\frac{\theta-\theta_a}{\alpha N}\right)\right]
 \quad\text{for }\theta>\theta_a.$$
 
-The report gives prose and a diagram rather than full event logic; pdmS7's reading is
+The report gives prose and a diagram rather than full event logic; reach.hydro's reading is
 recorded in `source-notes.md`.
 
 ## Internal steps and balance

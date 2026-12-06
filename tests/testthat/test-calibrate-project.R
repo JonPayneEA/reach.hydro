@@ -210,11 +210,11 @@ test_that("the best fit in hand is proposed, not a worse final stage", {
   structure <- "0003"
   good <- log_trial(p$folder, structure, c(fc = 1), "better", "Volume right")$id
   close <- log_trial(p$folder, good, c(fc = 0.995), "inconclusive", "Nearly the same")$id
-  pick <- pdmS7:::.best_candidate(p$folder, c(good, structure))
+  pick <- reach.hydro:::.best_candidate(p$folder, c(good, structure))
   expect_identical(pick$id, good)
   expect_match(pick$reason, "not proposed")
-  expect_identical(pdmS7:::.best_candidate(p$folder, c(structure, good))$id, good)
-  kept <- pdmS7:::.best_candidate(p$folder, c(good, close))
+  expect_identical(reach.hydro:::.best_candidate(p$folder, c(structure, good))$id, good)
+  kept <- reach.hydro:::.best_candidate(p$folder, c(good, close))
   expect_identical(kept$id, close)
   expect_identical(kept$reason, "Final stage of the staged calibration.")
 })

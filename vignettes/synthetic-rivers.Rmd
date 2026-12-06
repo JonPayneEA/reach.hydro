@@ -1,6 +1,6 @@
 ---
 title: "Synthetic rivers: try everything on a known answer"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Synthetic rivers: try everything on a known answer}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -184,7 +184,7 @@ fit <- calibrate_pdm(start, f[cal, ], river$observed[cal],
                      log_scale = bounds$path[bounds$scale == "log"], warmup = 90,
                      objective = "nse", starts = 3, seed = 1, control = list(maxit = 40))
 compare <- data.frame(
-  truth = sapply(bounds$path, function(p) pdmS7:::.path_get(river$truth, p)),
+  truth = sapply(bounds$path, function(p) reach.hydro:::.path_get(river$truth, p)),
   calibrated = signif(fit$parameters, 3)
 )
 compare

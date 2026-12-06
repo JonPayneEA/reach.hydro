@@ -3,8 +3,8 @@
 # Description:  Scores of ensemble and probability forecasts: CRPS (and its fair form), the
 #               Brier score with its reliability, resolution and uncertainty, reliability
 #               tables, rank histograms and the spread-skill ratio, by lead time
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

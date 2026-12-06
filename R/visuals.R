@@ -1,9 +1,9 @@
 # ============================================================ #
 # Tool:         visuals
-# Description:  The pdmS7 house style: Okabe-Ito colours with fixed roles, base and ggplot2
+# Description:  The reach.hydro house style: Okabe-Ito colours with fixed roles, base and ggplot2
 #               themes, figure presets, and the two renderers every standard plot shares
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version
 # Tier:         1
@@ -28,9 +28,9 @@
 # How strongly the window bands are filled.
 .band_alpha <- c(calibration = 0.18, validation = 0.2)
 
-#' The pdmS7 colours
+#' The reach.hydro colours
 #'
-#' Every standard pdmS7 plot uses the Okabe-Ito colours, which stay distinct with the common
+#' Every standard reach.hydro plot uses the Okabe-Ito colours, which stay distinct with the common
 #' forms of colour blindness, and gives each colour one meaning:
 #'
 #' | Role | Colour | Drawn as |
@@ -78,10 +78,10 @@ pdm_palette <- function(n) {
   .okabe_ito[order[seq_len(n)]]
 }
 
-#' The pdmS7 ggplot2 theme
+#' The reach.hydro ggplot2 theme
 #'
 #' A light theme with horizontal grid lines only, the legend below the plot and plain titles.
-#' Every `autoplot()` method in pdmS7 uses it; add it to your own ggplot2 figures so they
+#' Every `autoplot()` method in reach.hydro uses it; add it to your own ggplot2 figures so they
 #' match. Needs the ggplot2 package.
 #'
 #' @param base_size Base font size in points.
@@ -125,7 +125,7 @@ theme_pdm <- function(base_size = 11, base_family = "") {
   pointsize = c(11, 10, 8, 14, 8, 9)
 )
 
-#' Save a pdmS7 figure at a standard size
+#' Save a reach.hydro figure at a standard size
 #'
 #' Writes a figure to PNG, PDF or SVG, chosen by the file's extension, at one of the standard
 #' sizes:

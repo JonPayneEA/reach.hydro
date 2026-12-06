@@ -1,6 +1,6 @@
 ---
 title: "Reading the response: what each model option does to the flow"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Reading the response: what each model option does to the flow}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   echo = FALSE, error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444")
 grey <- "#9aa7b0"
 panels <- function(n = 2, right = 0.8) {

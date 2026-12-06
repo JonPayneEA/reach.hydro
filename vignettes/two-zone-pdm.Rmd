@@ -1,6 +1,6 @@
 ---
 title: "The two-zone PDM: a fast zone for flashy catchments"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{The two-zone PDM: a fast zone for flashy catchments}
   %\VignetteEngine{knitr::knitr}
@@ -8,12 +8,12 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-logger::log_threshold(logger::WARN, namespace = "pdmS7")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 pal <- c(dark = "#444444", blue = "#236b83", orange = "#a26421", green = "#5b8c3a",
          grey = "#9aa7b0")
 f2 <- function(x) sprintf("%.2f", x)
@@ -28,7 +28,7 @@ catchment at large.
 
 One PDM has two routes to the outlet, a fast surface route and a slow groundwater route. Asked
 to make three timescales with two, a calibration bends one of them to do two jobs, and the
-parameters show it. This article describes the two-zone PDM in pdmS7, which adds a third
+parameters show it. This article describes the two-zone PDM in reach.hydro, which adds a third
 timescale in the way the published model allows, and shows it at work on a made-up catchment
 whose truth is known.
 
@@ -51,7 +51,7 @@ Fences and caps on one zone cannot fix this: it is a missing timescale, not a wr
 
 The PDM for PCs configuration guide (section 5) allows several hydrological zones: complete
 PDMs over parts of the catchment, each with its own parameters, area and delay, whose flows
-add at the outlet. pdmS7's two-zone PDM keeps the catchment's usual PDM as the **main zone**
+add at the outlet. reach.hydro's two-zone PDM keeps the catchment's usual PDM as the **main zone**
 and adds a small **fast zone** that does one job only: the spike.
 
 ```{r diagram, echo=FALSE, fig.height=3.2, fig.cap="The two-zone PDM. Both zones read the same rain and evaporation; their flows add at the outlet. The fast zone has no groundwater path."}

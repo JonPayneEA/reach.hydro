@@ -2,8 +2,8 @@
 # Tool:         events
 # Description:  Rainfall-runoff events and catchment response time from the records alone
 #               (DMCA-ESR, Giani et al. 2021, 2022), and model scores event by event
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-06
 # Modified:     2026-11-06 - Record the check against the authors' reference code
 #               2026-11-10 - independent: merge fragments of one flood (UK peak independence)
@@ -54,7 +54,7 @@
 #' @export
 response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
-  # The C core (pdm_dmca_rho), unless options(pdmS7.engine = "r") asks for the R reference.
+  # The C core (pdm_dmca_rho), unless options(reach.hydro.engine = "r") asks for the R reference.
   rho <- if (.engine_wanted()) {
     dmca_rho(as.double(rain), as.double(flow), as.integer(h_max))
   } else {
@@ -120,7 +120,7 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #' overlapping events, so the one deliberate difference above was not exercised.
 #'
 #' The work is done by the C core (`pdm_find_events()` and `pdm_event_summary()` in
-#' `src/pdm_core.h`), which other languages can call directly; `options(pdmS7.engine = "r")`
+#' `src/pdm_core.h`), which other languages can call directly; `options(reach.hydro.engine = "r")`
 #' runs the R reference implementation instead.
 #'
 #' @param rain Rain per step (mm). Missing values count as zero.

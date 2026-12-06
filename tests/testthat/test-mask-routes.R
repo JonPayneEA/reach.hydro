@@ -2,8 +2,8 @@
 # Tool:         test_mask_routes
 # Description:  The calibration mask and the peak band in the Pareto search and the stress
 #               tests, scored as calibrate_pdm() scores them
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-29
 # Tier:         1
 # Inputs:       Synthetic records from helper-calibration.R and hand-built vectors

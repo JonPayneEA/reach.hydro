@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-initial_flow
 # Description:  Tests for steady-state starts from an observed flow
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-31 - Steady-state start from an observed flow
@@ -71,7 +71,7 @@ test_that(
       model <- flow_models()[[name]]
       for (fb in c(0.2, 0.9)) {
         # High baseflow shares cap the soil (with a warning); the engines must agree then too.
-        old <- options(pdmS7.engine = "r")
+        old <- options(reach.hydro.engine = "r")
         ref <- suppressWarnings(initial_state_from_flow(model, 0.8, fb))
         options(old)
         fast <- suppressWarnings(initial_state_from_flow(model, 0.8, fb))
@@ -97,7 +97,7 @@ test_that(
     expect_equal(state@soil, capacity_mean(model@distribution))
     expect_no_warning(initial_state_from_flow(model, 0.01, 0.5))
     for (engine in c("auto", "r")) {
-      old <- options(pdmS7.engine = engine)
+      old <- options(reach.hydro.engine = engine)
       expect_error(initial_state_from_flow(pdm_model(qc = 1), 0.5, 0.5), "below the constant")
       expect_error(initial_state_from_flow(model, 1, 1.2), "baseflow_fraction")
       expect_error(initial_state_from_flow(model, NA_real_, 0.5), "finite")

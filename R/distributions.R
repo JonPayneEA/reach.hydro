@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         distributions
 # Description:  Capacity distributions of the soil store: classes, generics, Pareto methods
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -31,7 +31,7 @@
 #' @references Moore (2007), doi:10.5194/hess-11-483-2007.
 #' @export
 FlodeCapacityDistribution <- S7::new_class("FlodeCapacityDistribution",
-                                           package = "pdmS7",
+                                           package = "reach.hydro",
                                            abstract = TRUE)
 #' Create FlodeParetoCapacity
 #'
@@ -53,7 +53,7 @@ FlodeCapacityDistribution <- S7::new_class("FlodeCapacityDistribution",
 FlodeParetoCapacity <- S7::new_class(
   "FlodeParetoCapacity",
   parent = FlodeCapacityDistribution,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(cmin = S7::class_numeric,
                     cmax = S7::class_numeric,
                     b = S7::class_numeric),
@@ -85,7 +85,7 @@ FlodeParetoCapacity <- S7::new_class(
 FlodeRectangularCapacity <- S7::new_class(
   "FlodeRectangularCapacity",
   parent = FlodeCapacityDistribution,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(cmin = S7::class_numeric,
                     cmax = S7::class_numeric),
 
@@ -116,7 +116,7 @@ FlodeRectangularCapacity <- S7::new_class(
 FlodeTriangularCapacity <- S7::new_class(
   "FlodeTriangularCapacity",
   parent = FlodeCapacityDistribution,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(cmin = S7::class_numeric,
                     cmax = S7::class_numeric),
 
@@ -145,7 +145,7 @@ FlodeTriangularCapacity <- S7::new_class(
 FlodeExponentialCapacity <- S7::new_class(
   "FlodeExponentialCapacity",
   parent = FlodeCapacityDistribution,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(mean = S7::class_numeric),
 
   validator = function(self) if (!.scalar(self@mean, 0, strict = TRUE)) "mean must be positive"
@@ -169,7 +169,7 @@ FlodeExponentialCapacity <- S7::new_class(
 FlodeLognormalCapacity <- S7::new_class(
   "FlodeLognormalCapacity",
   parent = FlodeCapacityDistribution,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(meanlog = S7::class_numeric,
                     sdlog = S7::class_numeric),
 

@@ -62,7 +62,7 @@ further checks when supplied.
 
 **Why.** HadUK-Grid is already in Databricks and H19 can be moved there. Sixteen years of
 15-minute radar is vast as grids and about 600,000 numbers as a catchment average. Averaging
-beside the data, and exporting small tables, keeps pdmS7 free of grid handling and works the
+beside the data, and exporting small tables, keeps reach.hydro free of grid handling and works the
 same for every catchment.
 
 **What.** A Databricks job that averages each source over each catchment boundary and writes a

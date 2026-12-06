@@ -1,14 +1,14 @@
 # ============================================================ #
 # Tool:         search_methods
 # Description:  Compare calibration searches on a large synthetic sample against the truth
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-05
 # Modified:     2026-11-06 - Four searches; writes inst/extdata/search_study.csv
 # Tier:         1
 # Inputs:       None; 30 synthetic catchments from a fixed seed
 # Outputs:      search_study.csv (one row per search and basin); console summary
-# Dependencies: pdmS7 (installed, for parallel workers); data.table
+# Dependencies: reach.hydro (installed, for parallel workers); data.table
 # ============================================================ #
 # Usage, from the package root:
 #   Rscript inst/benchmarks/search_methods.R [output.csv]
@@ -31,8 +31,8 @@
 # Every search is seeded per basin, so a rerun gives the same parameters and scores; only the
 # minutes depend on the machine.
 
-library(pdmS7)
-options(pdmS7.user = "Benchmark", pdmS7.role = "custodian")
+library(reach.hydro)
+options(reach.hydro.user = "Benchmark", reach.hydro.role = "custodian")
 args <- commandArgs(TRUE)
 target <- if (length(args)) args[1] else file.path("inst", "extdata", "search_study.csv")
 cores <- as.integer(Sys.getenv("PDM_BENCH_CORES", "4"))
@@ -58,9 +58,9 @@ search <- function(label, ...) {
     fits <- entries$id[entries$type == "auto_calibration"]
     candidate <- read_entry(project, read_projects(project)$candidate)
     truth <- read_pdm_config(file.path(basins, id, "truth.yml"))
-    changes <- vapply(paths, function(p) pdmS7:::.path_get(truth, p), numeric(1))
+    changes <- vapply(paths, function(p) reach.hydro:::.path_get(truth, p), numeric(1))
     true_run <- suppressWarnings(preview_trial(project, utils::tail(fits, 1), changes))
-    fitted <- vapply(paths, function(p) pdmS7:::.path_get(candidate$configuration, p), numeric(1))
+    fitted <- vapply(paths, function(p) reach.hydro:::.path_get(candidate$configuration, p), numeric(1))
     data.frame(
       search = label, basin = id,
       model_runs = sum(vapply(fits, function(i) read_entry(project, i)$evaluations, numeric(1))),
@@ -74,13 +74,13 @@ search <- function(label, ...) {
 # The confined polish is no longer a batch option, so it is restored by giving pdm_stages() its
 # old default for this one search. Parallel workers load the package afresh and would not see
 # the change, so this search runs on one core.
-current <- pdmS7::pdm_stages
+current <- reach.hydro::pdm_stages
 confined <- current
 formals(confined)$band <- 0.25
-utils::assignInNamespace("pdm_stages", confined, "pdmS7")
+utils::assignInNamespace("pdm_stages", confined, "reach.hydro")
 old <- search("staged, confined polish", staged = TRUE, starts = 2, control = list(maxit = 40),
               cores = 1L)
-utils::assignInNamespace("pdm_stages", current, "pdmS7")
+utils::assignInNamespace("pdm_stages", current, "reach.hydro")
 
 staged <- search("staged", staged = TRUE, starts = 2, control = list(maxit = 40), cores = cores)
 at_once <- search("all at once", starts = 4, control = list(maxit = 40), cores = cores)

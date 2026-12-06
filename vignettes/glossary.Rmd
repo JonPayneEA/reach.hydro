@@ -1,6 +1,6 @@
 ---
 title: "Glossary"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Glossary}
   %\VignetteEngine{knitr::knitr}
@@ -48,7 +48,7 @@ run, simulated but not scored, while the stores settle from their starting state
 pulse of rain, and the **recession time** as it drains. `pdm_response_time()`.
 [Testing forecasts with hindcasts](hindcasts.html).
 
-**Water balance.** Rain in equals evaporation, flow out and change in storage. pdmS7 checks it at
+**Water balance.** Rain in equals evaporation, flow out and change in storage. reach.hydro checks it at
 every step.
 
 # Calibration
@@ -153,7 +153,7 @@ is this correction applied after the model runs, as in IMFS.
 root; each root's decay time is how long its part of the error takes to fade to 37 per cent.
 
 **Deltares convention.** The sign convention for AR coefficients used by IMFS, reach.postproc and
-pdmS7. Moore (2007) writes the same coefficients with the opposite sign.
+reach.hydro. Moore (2007) writes the same coefficients with the opposite sign.
 
 **Hindcast.** Rerunning past forecasts as if they were live, from many origins, using the rain
 that fell. [Testing forecasts with hindcasts](hindcasts.html).

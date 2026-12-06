@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         model_2
 # Description:  run_pdm(), forcing checks and spin-up
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -17,7 +17,7 @@
 #'   Negative pet is condensation: its whole depth joins the soil store, however dry the soil.
 #' @return A list containing output, final state, initial state, model and water balance.
 #' @export
-# Runs a model over a forcing table. With the run log switched on (options(pdmS7.run_log)), each
+# Runs a model over a forcing table. With the run log switched on (options(reach.hydro.run_log)), each
 # call also appends a row recording the model's fingerprint and whether the run succeeded; the
 # core run is wrapped in .quietly() so nested runs are not logged twice.
 run_pdm <- function(model, forcing, state = initial_state(model)) {

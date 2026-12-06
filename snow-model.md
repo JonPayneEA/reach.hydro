@@ -64,7 +64,7 @@ bands not specified in the implemented report formulation.
 ## Use and restart
 
 ```r
-library(pdmS7)
+library(reach.hydro)
 config <- list(pdm = pdm_presets("standard"), snow = pack_presets("image_hourly"))
 config$pdm$fc <- 1
 out <- sim_snow_pdm(

@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         demo
 # Description:  Configurable PDM framework: demo
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -11,7 +11,7 @@
 # Dependencies: S7; data.table; yaml; logger (structured logging; no fastverse equivalent)
 # ============================================================ #
 
-library(pdmS7)
+library(reach.hydro)
 config <- pdm_presets("standard")
 config$area_km2 <- 44
 model <- pdm_from_config(config)

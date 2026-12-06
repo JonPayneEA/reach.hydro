@@ -7,7 +7,7 @@
 #               inst/scripts/compare_rain.R unchanged in what they do
 #               (compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Station lists and readings from reach.io; files in the data folder

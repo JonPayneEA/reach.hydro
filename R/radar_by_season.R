@@ -5,7 +5,7 @@
 #               all year, or missing data; from daily pairs of radar and gauge rain, the
 #               events' rain by season and the share of radar steps missing
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       Daily radar and gauge totals (at the gauges or over the catchment); optionally

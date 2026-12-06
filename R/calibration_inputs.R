@@ -1,12 +1,12 @@
 # ============================================================ #
 # Tool:         calibration_inputs
 # Description:  The hand-off from the rain comparison to calibration: compare_rain() writes
-#               handoff.yml in 1_rain (calibration_inputs.yml before pdmS7 0.72.0: the rain
+#               handoff.yml in 1_rain (calibration_inputs.yml before reach.hydro 0.72.0: the rain
 #               series recommended, the rain error to start
 #               from, the period judged and the warnings a calibration should carry), and
 #               read_site_settings() reads it when site.yml names the comparison's folder
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-28
 # Tier:         1
 # Inputs:       The recommended series and their files; or a handoff.yml
@@ -19,7 +19,7 @@
 #' Writes the rain module's `handoff.yml`, which `read_site_settings()` reads when a site's
 #' settings name the comparison's folder (`rain_comparison:`), or find `1_rain` beside them.
 #' [compare_rain()] calls it at the end of every run; it is exported so the file can be written
-#' from other work too. Before pdmS7 0.72.0 the file was called `calibration_inputs.yml`.
+#' from other work too. Before reach.hydro 0.72.0 the file was called `calibration_inputs.yml`.
 #'
 #' @param path The file to write, normally `handoff.yml` in the comparison's output folder.
 #' @param rain The recommended rain series, in order: a named character vector of files,
@@ -40,7 +40,7 @@
 #' @param rainfall_factor `NULL`, or the rainfall factor's decision from [fc_range()]: its
 #'   `decision`, `range` (`NULL` when fixed), `reason` and `review`.
 #' @param module `NULL`, or the module's record of its run, for [catchment_status()]: a list
-#'   of `name`, `run`, `pdmS7`, `headline` and, optionally, `read` (the checksums of the
+#'   of `name`, `run`, `reach.hydro`, `headline` and, optionally, `read` (the checksums of the
 #'   hand-offs it read).
 #' @return `path`, invisibly.
 #' @export
@@ -51,7 +51,7 @@
 #'                          rain_error = 0.12)
 #' cat(readLines(f), sep = "\n")
 write_calibration_inputs <- function(path, rain, period, step_hours, rain_error = NA_real_,
-                                     warnings = character(0), made_by = "pdmS7", mask = NULL,
+                                     warnings = character(0), made_by = "reach.hydro", mask = NULL,
                                      rating_band = NULL, rating_band_source = NULL,
                                      rainfall_factor = NULL, module = NULL) {
   .check(is.character(path) && length(path) == 1 && nzchar(path), "path must be one file")
@@ -124,7 +124,7 @@ write_calibration_inputs <- function(path, rain, period, step_hours, rain_error 
 #'
 #' Reads the rain module's `handoff.yml`, as [write_calibration_inputs()] writes it, and checks
 #' that every rain file it names is there. `read_site_settings()` calls it when a site's
-#' settings name the comparison's folder. A folder from before pdmS7 0.72.0, with
+#' settings name the comparison's folder. A folder from before reach.hydro 0.72.0, with
 #' `calibration_inputs.yml` in place of `handoff.yml`, is read the same way.
 #'
 #' @param x The file, or the folder it is in (the comparison's output folder, such as a
@@ -148,7 +148,7 @@ write_calibration_inputs <- function(path, rain, period, step_hours, rain_error 
 read_calibration_inputs <- function(x) {
   .check(is.character(x) && length(x) == 1 && nzchar(x), "x must be one file or folder")
   file <- if (dir.exists(x)) {
-    # handoff.yml since pdmS7 0.72.0; calibration_inputs.yml in a folder written before.
+    # handoff.yml since reach.hydro 0.72.0; calibration_inputs.yml in a folder written before.
     candidates <- file.path(x, c("handoff.yml", "calibration_inputs.yml"))
     c(candidates[file.exists(candidates)], candidates[1])[1]
   } else {

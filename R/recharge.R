@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         recharge
 # Description:  Recharge schemes from soil to groundwater: standard, demand and split
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -27,7 +27,7 @@
 #             where st is a threshold storage below which nothing drains;
 #   demand:   drainage that depends on how much room the groundwater store has (Eq. 13);
 #   split:    no soil drainage; instead a fixed share of the direct runoff goes to groundwater.
-FlodeRecharge <- S7::new_class("FlodeRecharge", package = "pdmS7", abstract = TRUE)
+FlodeRecharge <- S7::new_class("FlodeRecharge", package = "reach.hydro", abstract = TRUE)
 #' Create FlodeStandardRecharge
 #'
 #' Component of the configurable Moore (2007) rainfall-runoff framework.
@@ -46,7 +46,7 @@ FlodeRecharge <- S7::new_class("FlodeRecharge", package = "pdmS7", abstract = TR
 FlodeStandardRecharge <- S7::new_class(
   "FlodeStandardRecharge",
   parent = FlodeRecharge,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(kg = S7::class_numeric,
                     bg = S7::class_numeric,
                     st = S7::class_numeric),
@@ -79,7 +79,7 @@ FlodeStandardRecharge <- S7::new_class(
 FlodeDemandRecharge <- S7::new_class(
   "FlodeDemandRecharge",
   parent = FlodeRecharge,
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(alpha = S7::class_numeric,
                     beta = S7::class_numeric,
                     qsat = S7::class_numeric),
@@ -110,7 +110,7 @@ FlodeDemandRecharge <- S7::new_class(
 # alpha is the share of direct runoff sent to the surface store; 1 - alpha goes to groundwater.
 FlodeSplitRecharge <- S7::new_class(
   "FlodeSplitRecharge",
-  parent = FlodeRecharge, package = "pdmS7", properties = list(alpha = S7::class_numeric),
+  parent = FlodeRecharge, package = "reach.hydro", properties = list(alpha = S7::class_numeric),
   validator = function(self) if (!.scalar(self@alpha, 0, 1)) "alpha must lie in [0,1]"
 )
 #' Create FlodeUnrestrictedSplitRecharge
@@ -139,7 +139,7 @@ FlodeSplitRecharge <- S7::new_class(
 #' @export
 FlodeUnrestrictedSplitRecharge <- S7::new_class(
   "FlodeUnrestrictedSplitRecharge",
-  parent = FlodeSplitRecharge, package = "pdmS7", properties = list(beta = S7::class_numeric),
+  parent = FlodeSplitRecharge, package = "reach.hydro", properties = list(beta = S7::class_numeric),
   validator = function(self) if (!.scalar(self@beta, 0)) "beta must be a number of at least 0"
 )
 #' Recharge depth

@@ -1,6 +1,6 @@
 ---
 title: "The C core: speed, equivalence and other languages"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{The C core: speed, equivalence and other languages}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.5, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
@@ -16,7 +16,7 @@ knitr::opts_chunk$set(
 pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b")
 ```
 
-The model equations are written twice in pdmS7: once in R, as the readable reference, and once
+The model equations are written twice in reach.hydro: once in R, as the readable reference, and once
 in plain C99, `src/pdm_core.c`, for speed. R calls the C version automatically. Other
 languages call the same C code through its interface, `src/pdm_core.h`, so a model run from
 Python or Scala is the same model as one run from R.
@@ -45,7 +45,7 @@ temperature <- 2 + 6 * sin(seq_len(n) / 80)
 model <- pdm_model(area_km2 = 50)
 snow <- pack_from_config(pack_presets())
 time_per_step <- function(engine, expr) {
-  old <- options(pdmS7.engine = engine)
+  old <- options(reach.hydro.engine = engine)
   on.exit(options(old))
   reps <- if (engine == "r") 1 else 50
   unname(system.time(for (i in seq_len(reps)) force(expr()))[["elapsed"]]) / reps / n * 1e6
@@ -77,7 +77,7 @@ last digit. The tests require agreement within 1e-12 of each quantity's size.
 
 ```{r equivalence}
 both <- function(m) {
-  old <- options(pdmS7.engine = "r")
+  old <- options(reach.hydro.engine = "r")
   reference <- run_pdm(m, forcing)$output
   options(old)
   compiled <- run_pdm(m, forcing)$output
@@ -94,7 +94,7 @@ c(
 ```
 
 To run the R reference instead, for checking or debugging, set
-`options(pdmS7.engine = "r")`; `options(pdmS7.engine = "auto")` restores the default.
+`options(reach.hydro.engine = "r")`; `options(reach.hydro.engine = "auto")` restores the default.
 
 # Golden test files
 

@@ -3,8 +3,8 @@
 # Description:  calibrate_site(): the 4_calibration module. The structure chosen on the record,
 #               then the staged search, with the mask and the peak tolerance registered with
 #               the data; the project (the calibration log), review.csv and the PDM for PCs file
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       Settings from read_site_settings(); 3_checks, which it runs when missing or out
@@ -192,7 +192,7 @@ calibrate_site <- function(settings) {
        "")
   inp <- file.path(folder, paste0(gsub("[^A-Za-z0-9]+", "_", s$name), ".inp"))
   wrote_inp <- tryCatch({
-    write_pdm_inp(model, inp, title = paste(s$name, "pdmS7 candidate"), event = s$calibration)
+    write_pdm_inp(model, inp, title = paste(s$name, "reach.hydro candidate"), event = s$calibration)
     note(sprintf("The model is also written for PDM for PCs: %s.", basename(inp)), "")
     TRUE
   }, error = function(e) {

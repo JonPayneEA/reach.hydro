@@ -4,8 +4,8 @@
 #               worked out from their definitions; the fast path for the linear methods gives
 #               the same averages as the field made step by step; the variogram tells pure
 #               noise from rain that is related across the gauges
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       Small synthetic gauges and grids

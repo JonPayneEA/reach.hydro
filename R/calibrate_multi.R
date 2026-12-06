@@ -2,7 +2,7 @@
 # Tool:         calibrate_multi
 # Description:  calibrate_pdm_multi(): weighted-sum multi-objective calibration, Pareto front,
 #               with whole-record, event and threshold losses, by L-BFGS-B or DDS
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-05
 # Modified:     2026-11-29 - the calibration mask and the peak band
@@ -136,7 +136,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
                                 log_scale = character(0), start = c("flow", "soil"),
                                 baseflow_fraction = 0.7, soil_fraction = 0.5,
                                 start_flow = NULL, flow = c("q_m3s", "q_end_m3s"),
-                                cores = getOption("pdmS7.cores", 1L), mask = NULL,
+                                cores = getOption("reach.hydro.cores", 1L), mask = NULL,
                                 band = NULL) {
   method <- match.arg(method)
   start <- match.arg(start)

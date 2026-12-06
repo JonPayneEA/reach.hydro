@@ -2,8 +2,8 @@
 # Tool:         coarse
 # Description:  A record collapsed to a coarser time step, for calibration stages whose
 #               parameters do not depend on the timing within the coarse step
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

@@ -2,8 +2,8 @@
 # Tool:         recession
 # Description:  Recession analysis: how fast flow falls against how high it is, the slope of
 #               that relation, and the groundwater store it points to
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 # Tier:         1

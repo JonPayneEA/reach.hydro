@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-calibrate_multistart
 # Description:  Tests for multi-start calibration: starts, seeds and bounds
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-11-05 - Add DDS tests
@@ -200,7 +200,7 @@ test_that(
       sum((z - c(0, 1))^2)
     }
     set.seed(1)
-    fit <- pdmS7:::.dds_box(c(0.01, 0.99), loss, list(maxit = 300, r = 0.5))
+    fit <- reach.hydro:::.dds_box(c(0.01, 0.99), loss, list(maxit = 300, r = 0.5))
     trials <- do.call(rbind, seen$z)
     expect_true(all(trials >= 0 & trials <= 1))
     expect_equal(nrow(trials), 300L)

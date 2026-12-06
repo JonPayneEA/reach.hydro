@@ -11,7 +11,7 @@ write_calibration_inputs(
   step_hours,
   rain_error = NA_real_,
   warnings = character(0),
-  made_by = "pdmS7",
+  made_by = "reach.hydro",
   mask = NULL,
   rating_band = NULL,
   rating_band_source = NULL,
@@ -50,7 +50,7 @@ missed and the flow off the applied rating.}
 \code{decision}, \code{range} (\code{NULL} when fixed), \code{reason} and \code{review}.}
 
 \item{module}{\code{NULL}, or the module's record of its run, for \code{\link[=catchment_status]{catchment_status()}}: a list
-of \code{name}, \code{run}, \code{pdmS7}, \code{headline} and, optionally, \code{read} (the checksums of the
+of \code{name}, \code{run}, \code{reach.hydro}, \code{headline} and, optionally, \code{read} (the checksums of the
 hand-offs it read).}
 }
 \value{
@@ -60,7 +60,7 @@ hand-offs it read).}
 Writes the rain module's \code{handoff.yml}, which \code{read_site_settings()} reads when a site's
 settings name the comparison's folder (\verb{rain_comparison:}), or find \verb{1_rain} beside them.
 \code{\link[=compare_rain]{compare_rain()}} calls it at the end of every run; it is exported so the file can be written
-from other work too. Before pdmS7 0.72.0 the file was called \code{calibration_inputs.yml}.
+from other work too. Before reach.hydro 0.72.0 the file was called \code{calibration_inputs.yml}.
 }
 \examples{
 f <- file.path(tempdir(), "handoff.yml")

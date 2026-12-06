@@ -3,13 +3,13 @@
 # Description:  Standard calibration and event plots: the path through the stages, starts,
 #               windows, parameters within their bounds, event rain against quick flow, peaks
 #               and timing, in base R (plot) and ggplot2 (autoplot)
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version (standard visuals, part 2)
 # Tier:         1
 # Inputs:       A calibration project; event tables; calibration_checks() results
-# Outputs:      Plots in the pdmS7 house style
+# Outputs:      Plots in the reach.hydro house style
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 

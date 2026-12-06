@@ -3,7 +3,7 @@
 # Description:  compare_rain(settings): the stages' interface, the early returns, and one run
 #               on a synthetic site whose answer is known by construction
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       A synthetic site in a temporary folder: two gauges, a flow from the PDM
@@ -28,7 +28,7 @@ twin_gauge_site <- function(env = parent.frame()) {
   write(rain$rain, "g2.csv")
   write(flow, "flow.csv")
   write(rain$pet, "pet.csv")
-  file.copy(system.file("examples", "rain.yml", package = "pdmS7"), file.path(folder, "rain.yml"))
+  file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), file.path(folder, "rain.yml"))
   yml <- readLines(file.path(folder, "rain.yml"))
   yml <- sub("^  area_km2: null ", "  area_km2: 30 ", yml)
   writeLines(yml, file.path(folder, "rain.yml"))

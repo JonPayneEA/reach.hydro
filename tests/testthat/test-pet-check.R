@@ -3,12 +3,12 @@
 
 test_that("extraterrestrial radiation matches FAO-56 example 8", {
   # FAO-56, example 8: 20 deg S on 3 September (day 246), Ra = 32.2 MJ m-2 day-1.
-  expect_equal(pdmS7:::.ra_extraterrestrial(-20, 246), 32.2, tolerance = 0.002)
+  expect_equal(reach.hydro:::.ra_extraterrestrial(-20, 246), 32.2, tolerance = 0.002)
 })
 
 test_that("Oudin's formula, by hand", {
   # Ra / 2.45 x (T + 5) / 100: at 20 deg S on day 246 with T = 15, Ra x 0.2 / 2.45.
-  ra <- pdmS7:::.ra_extraterrestrial(-20, 246)
+  ra <- reach.hydro:::.ra_extraterrestrial(-20, 246)
   expect_equal(oudin_pet(as.Date("2021-09-03"), 15, -20), ra / 2.45 * 0.2)
   # At or below -5 deg C, none.
   expect_equal(oudin_pet(as.Date(c("2021-01-10", "2021-01-11")), c(-5, -8), 52), c(0, 0))
@@ -61,6 +61,6 @@ test_that("hourly PET is summed to whole days, and too few days are not assessed
 test_that("the latitude from British National Grid, near enough", {
   # Northing 0 is about 49.9 deg N (the grid's false origin, south-west of the Scillies);
   # 1,000 km north, about 58.9 deg N.
-  expect_equal(pdmS7:::.bng_latitude(0), 49 + 100000 / 111200)
-  expect_equal(pdmS7:::.bng_latitude(1e6), 49 + 1100000 / 111200)
+  expect_equal(reach.hydro:::.bng_latitude(0), 49 + 100000 / 111200)
+  expect_equal(reach.hydro:::.bng_latitude(1e6), 49 + 1100000 / 111200)
 })

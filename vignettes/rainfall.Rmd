@@ -1,6 +1,6 @@
 ---
 title: "Catchment rainfall from gauges and radar"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Catchment rainfall from gauges and radar}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -26,7 +26,7 @@ produces a flood the model cannot explain, and a storm that happened to sit on o
 produces a flood the model overstates. No calibration can repair either. The model is bent to
 fit the wrong rain, and its parameters stop describing the catchment.
 
-This article explains how pdmS7 builds the rain for a catchment from two sources, rain gauges
+This article explains how reach.hydro builds the rain for a catchment from two sources, rain gauges
 and weather radar, and how to judge which version to trust. It is written for hydrologists:
 the code shows what is run, but the text stands on its own.
 
@@ -148,7 +148,7 @@ xs <- c(2, 9, 15, 24)
 zs <- c(3, 8, 2, 5)
 line <- seq(0, 26, by = 0.1)
 mq_line <- function(cc) {
-  pdmS7:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
+  reach.hydro:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
 }
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, mq_line(1), type = "n", ylim = c(0, 11), xlab = "Distance (km)",
@@ -189,8 +189,8 @@ true_line <- 3 + 5 * exp(-(line - 12)^2 / 3) + 2 * exp(-(line - 22)^2 / 8)
 radar_line <- 0.7 * true_line
 gauge_at <- true_line[match(xs, line)]
 radar_at <- radar_line[match(xs, line)]
-g_surface <- pdmS7:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
-r_surface <- pdmS7:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
+g_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
+r_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
 merged <- pmax(0, g_surface + radar_line - r_surface)
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, true_line, type = "l", lty = 3, col = pal[["dark"]], ylim = c(0, 10),

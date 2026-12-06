@@ -18,17 +18,17 @@ columns \code{name}, \code{file}, \code{x} and \code{y}; \code{thiessen_weights}
 where the settings came from and when that file was last changed.
 }
 \description{
-Reads a settings file like the one in \code{system.file("examples", "rain.yml", package = "pdmS7")}, checks it and fills in the defaults, for the script \code{compare_rain.R}. The
+Reads a settings file like the one in \code{system.file("examples", "rain.yml", package = "reach.hydro")}, checks it and fills in the defaults, for the script \code{compare_rain.R}. The
 script uses a \code{rain_settings} object it finds in the session, or reads \code{rain.yml} in the
 working directory:
 }
 \details{
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{file.copy(system.file("examples", "rain.yml", package = "pdmS7"), "rain.yml")
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), "rain.yml")
 # fill in rain.yml, then
 rain_settings <- read_rain_settings("rain.yml")
 rain_settings                          # what will be run
 rain_settings$gauge_ids <- "254336TP"  # change anything, as in the file
-source(system.file("scripts", "compare_rain.R", package = "pdmS7"))
+source(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
 }\if{html}{\out{</div>}}
 
 Each key in the file is the name of a setting in the script. The file groups them for
@@ -41,7 +41,7 @@ made absolute from the folder the settings file is in. File names stay as given:
 script finds them in \code{data_folder}. Every problem found is reported at once.
 }
 \examples{
-s <- read_rain_settings(system.file("examples", "rain.yml", package = "pdmS7"))
+s <- read_rain_settings(system.file("examples", "rain.yml", package = "reach.hydro"))
 s$rain_methods
 s$period_from
 }

@@ -81,7 +81,7 @@ them as a last structure step, with \code{recommend = TRUE}.}
 The project's row of \code{\link[=read_projects]{read_projects()}}, invisibly.
 }
 \description{
-Runs the whole logged calibration of \href{https://jonpayneea.github.io/PDMS7/articles/calibration-journey.html}{Calibrating a catchment from start to finish} for one set of
+Runs the whole logged calibration of \href{https://jonpayneea.github.io/reach.hydro/articles/calibration-journey.html}{Calibrating a catchment from start to finish} for one set of
 prepared data: \code{\link[=start_calibration_project]{start_calibration_project()}}, \code{\link[=register_data]{register_data()}}, \code{\link[=select_structure]{select_structure()}},
 \code{\link[=recommend_structure]{recommend_structure()}} when \code{recommend = TRUE}, \code{\link[=log_staged_calibration]{log_staged_calibration()}},
 \code{\link[=propose_candidate]{propose_candidate()}}, \code{\link[=validate_candidate]{validate_candidate()}} when a validation window is
@@ -122,7 +122,7 @@ scores and time when its comparison ends, with the time left for the rest at tha
 every minute or so during a search, the model runs made so far and the time each takes.
 Comparisons run on several cores (\code{cores > 1}) cannot write to this console, so each
 structure's progress goes to \code{progress.log} in the project folder; open it to follow them.
-\code{options(pdmS7.progress_every = 0)} turns the minute-by-minute lines off, and any number sets
+\code{options(reach.hydro.progress_every = 0)} turns the minute-by-minute lines off, and any number sets
 their interval in seconds.
 
 \strong{Existing projects.} A project that already has a candidate keeps it: a rerun only does
@@ -132,11 +132,11 @@ added later. Delete the folder to calibrate again. A project without a candidate
 that stopped earlier, is renamed \verb{<project>_unfinished_<time>} (its log kept) and the
 calibration starts afresh.
 
-Declare who you are first (\code{options(pdmS7.user = ..., pdmS7.role = "custodian")}).
+Declare who you are first (\code{options(reach.hydro.user = ..., reach.hydro.role = "custodian")}).
 }
 \examples{
 \dontrun{
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 calibrate_project("projects/beggearn_huish", forcing, flow, area_km2 = 36.7,
                   calibration = c("2010-10-01", "2019-09-30 23:45"),
                   validation = c("2019-10-01", "2025-06-30 23:45"),

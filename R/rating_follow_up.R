@@ -3,8 +3,8 @@
 # Description:  Whether a balance diagnosis calls for work on the rating, and which: fit a
 #               candidate rating from the gaugings, get high-flow gaugings, ask the
 #               hydrometry team, or nothing; one row per finding, with what to do about it
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       A balance_diagnosis(); optionally reach.rate's flow record check and the

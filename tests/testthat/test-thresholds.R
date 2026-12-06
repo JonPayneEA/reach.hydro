@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-thresholds
 # Description:  Tests for threshold-crossing scores and thresholds in the calibration log
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add threshold tests
 # Tier:         1

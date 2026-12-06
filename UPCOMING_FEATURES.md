@@ -1,9 +1,9 @@
 
 # Upcoming Features - reach.hydro
 
-## Status at the pdmS7 import
+## Status at the reach.hydro import
 
-The PDM work planned below has been delivered by the pdmS7 implementation, which replaced the
+The PDM work planned below has been delivered by the reach.hydro implementation, which replaced the
 original reach.hydro PDM. Its own [roadmap](roadmap.md) now leads the forecasting work. This table
 records what became of each planned item.
 
@@ -21,7 +21,7 @@ records what became of each planned item.
 | 5.2 S7 class migration | Delivered by the import. |
 | 5.3 HydroData round-trip for PDM output | Open. The follow-up to the import wires the adapters to the new entry points. |
 | 5.4 Thiessen polygon weights | Open, unchanged. |
-| 5.5 PDM run storage | To review against pdmS7's project log and calibration log before building anything. |
+| 5.5 PDM run storage | To review against reach.hydro's project log and calibration log before building anything. |
 | 6, 7 Design hydrology and documentation | Open, unchanged. Secondary to the PDM. |
 
 The sections below are the plan as written before the import. Items marked delivered above are

@@ -4,8 +4,8 @@
 #               sets on Box-Cox flows and with the mean subtracted, the fitted set year by
 #               year, warnings with updating, the band the innovations give, the updates
 #               under rain errors, and the correction each calibration run needs
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Tier:         1
 # Inputs:       The errors, sets and corrections postprocess_site() has built

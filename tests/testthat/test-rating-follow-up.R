@@ -2,8 +2,8 @@
 # Tool:         test-rating-follow-up
 # Description:  rating_follow_up() reaches each verdict from findings built to call for it:
 #               fit a candidate, get high-flow gaugings, ask the hydrometry team, nothing
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       A balance diagnosis of daily synthetic data; hand-made gauging tables and

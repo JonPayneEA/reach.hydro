@@ -2,8 +2,8 @@
 # Tool:         event_objective
 # Description:  The events objective for calibrate_pdm(): pooled event NSE, peak error and
 #               timing error over the largest events in the scored period
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-06
 # Modified:     2026-11-06 - First version
 #               2026-11-10 - One event per flood (find_events(independent = TRUE))

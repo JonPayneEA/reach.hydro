@@ -4,8 +4,8 @@
 #               design.md): the mask of flows known to be wrong, never the high ones; the
 #               rating's band at each step; and the dead band that treats a simulated flow
 #               inside it as a perfect fit, for a forecast whose use needs true flow
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-28
 # Tier:         1
 # Inputs:       Step-start times; periods to leave out; flow quality codes; observed flow; the

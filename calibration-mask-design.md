@@ -1,6 +1,6 @@
 # Calibration mask and peak tolerance: design
 
-Status: agreed 2026-11-28, with the decisions below; built in pdmS7 0.58.0.
+Status: agreed 2026-11-28, with the decisions below; built in reach.hydro 0.58.0.
 
 ## The problem
 
@@ -28,7 +28,7 @@ decides how errors inside the rating's band are scored.
 
 | Source | What is masked | Where it comes from |
 |---|---|---|
-| Flow quality codes | Steps flagged Suspect or Estimated, if the user asks | the flow file's quality column (reach.validate sets the flags; pdmS7 only reads them) |
+| Flow quality codes | Steps flagged Suspect or Estimated, if the user asks | the flow file's quality column (reach.validate sets the flags; reach.hydro only reads them) |
 | Flow off the applied rating | Each run of departing steps | `reach.rate::check_flow_record()`, `off_curve` |
 | Missed events | The whole window of an event the calibration series missed | `compare_rain.R`, `missed_events.csv`, for the series being calibrated |
 | Periods given by hand | Any `{from, to, reason}` | `site.yml` |

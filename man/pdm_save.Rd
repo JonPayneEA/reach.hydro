@@ -2,7 +2,7 @@
 % Please edit documentation in R/visuals.R
 \name{pdm_save}
 \alias{pdm_save}
-\title{Save a pdmS7 figure at a standard size}
+\title{Save a reach.hydro figure at a standard size}
 \usage{
 pdm_save(
   plot,

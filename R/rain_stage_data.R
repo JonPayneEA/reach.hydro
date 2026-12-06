@@ -5,7 +5,7 @@
 #               averages and the H19 radar. Moved from inst/scripts/compare_rain.R unchanged
 #               (compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The settings and the earlier stages' results, by name (.rain_stage_inputs)
@@ -363,7 +363,7 @@
   built <- lapply(weights, weighted_average)
 
   # Multiquadric: a smooth surface through every gauge, inside the catchment or near it, averaged
-  # over the cells inside the boundary (pdmS7's merge_rainfall()). Worked out on the wet steps
+  # over the cells inside the boundary (reach.hydro's merge_rainfall()). Worked out on the wet steps
   # only: a step where every reporting gauge is dry has no rain anywhere.
   surface_methods <- c("idw", "multiquadric", "multiquadric_lta", "kriging", "ked_lta",
                        "multiquadric_h19", "ked_h19")

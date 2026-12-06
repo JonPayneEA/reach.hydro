@@ -3,7 +3,7 @@
 # Description:  The rain comparison's ranking, warnings, recommendation and hand-off, on
 #               hand-built series whose answers are worked by hand
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Hand-built measures, series and band curves

@@ -1,6 +1,6 @@
 ---
 title: "Robust calibration: an overview"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Robust calibration: an overview}
   %\VignetteEngine{knitr::knitr}

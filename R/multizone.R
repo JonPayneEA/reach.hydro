@@ -2,8 +2,8 @@
 # Tool:         multizone
 # Description:  The multi-zone PDM: independent PDMs over parts of the catchment, their flows
 #               added at the outlet; a fast zone for a flashy part of the response
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-12
 # Modified:     2026-11-12 - First version, after the PDM for PCs configuration guide, section 5
 # Tier:         1
@@ -95,7 +95,7 @@ two_zone_config <- function(config, share = 0.1, names = c("main", "fast")) {
 #' @export
 FlodeMultiZoneModel <- S7::new_class(
   "FlodeMultiZoneModel",
-  package = "pdmS7",
+  package = "reach.hydro",
   properties = list(zones = S7::class_list, area_km2 = S7::class_numeric,
                     dt = S7::class_numeric),
   validator = function(self) .multizone_problems(self)
@@ -122,7 +122,7 @@ FlodeMultiZoneModel <- S7::new_class(
 #' @rdname two_zone_config
 #' @export
 FlodeMultiZoneState <- S7::new_class(
-  "FlodeMultiZoneState", package = "pdmS7", properties = list(states = S7::class_list)
+  "FlodeMultiZoneState", package = "reach.hydro", properties = list(states = S7::class_list)
 )
 
 # TRUE for a multi-zone model, state or configuration.

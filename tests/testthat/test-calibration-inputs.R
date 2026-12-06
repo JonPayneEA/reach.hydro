@@ -125,7 +125,7 @@ test_that("forecast_use is stage by default, and only the three uses are taken",
 })
 
 test_that("the example site.yml leaves the comparison out and forecasts stage", {
-  ex <- yaml::read_yaml(system.file("examples", "site.yml", package = "pdmS7"))
+  ex <- yaml::read_yaml(system.file("examples", "site.yml", package = "reach.hydro"))
   expect_true("rain_comparison" %in% names(ex))
   expect_null(ex$rain_comparison)
   expect_identical(ex$forecast_use, "stage")

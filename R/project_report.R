@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         project_report
 # Description:  Calibration log report: integrity, data, path, candidate, sign-off
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration report
 #               2026-11-10 - Each window's figures show that window (they all showed the
@@ -110,7 +110,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   )
   c(list(.blk_h(paste("Calibration report:", info$id), 1L),
          .blk_p(paste("Generated from the calibration log on", .timestamp(),
-                      "by pdmS7", as.character(utils::packageVersion("pdmS7")),
+                      "by reach.hydro", as.character(utils::packageVersion("reach.hydro")),
                       "- rebuild it rather than editing it."))),
     if (nzchar(info$description %||% "")) list(.blk_p(info$description)),
     list(.blk_table(table)))
@@ -742,7 +742,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     data.table::data.table(
       entry = e$id, type = e$type, by = e$author$name, role = e$author$role,
       login = .text_or_na(e$author$login), time = e$timestamp,
-      pdmS7 = e$software$pdmS7, R = e$software$r, engine = e$software$engine, md5 = e$.md5
+      reach.hydro = e$software$reach.hydro, R = e$software$r, engine = e$software$engine, md5 = e$.md5
     )
   }
   table <- data.table::rbindlist(lapply(entries, entry_row))

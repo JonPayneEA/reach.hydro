@@ -25,7 +25,7 @@ pdm_sensitivity(
   baseflow_fraction = 0.7,
   soil_fraction = 0.5,
   seed = 1L,
-  cores = getOption("pdmS7.cores", 1L)
+  cores = getOption("reach.hydro.cores", 1L)
 )
 
 \method{plot}{pdm_sensitivity}(x, ...)

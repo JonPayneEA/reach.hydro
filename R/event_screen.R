@@ -3,8 +3,8 @@
 # Description:  Screens events found by find_events() for ones a hydrologist would not trust:
 #               a rise lost in the baseflow, more quick flow than rain, gaps, or a peak above
 #               the highest gauging
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 # Tier:         1

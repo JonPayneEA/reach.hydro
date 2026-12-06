@@ -2,8 +2,8 @@
 # Tool:         calibrate_project
 # Description:  One call from prepared data to a validated, tested candidate; the candidate's
 #               model; a readout of the acceptance checks; and a run of a separate event file
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version, from the Beggearn Huish calibration script
 #               2026-11-12 - The best fit in hand is proposed, not a worse final stage
@@ -16,13 +16,13 @@
 # Tier:         1
 # Inputs:       Forcing and observed flow; a calibration project
 # Outputs:      A logged calibration project; models, check readouts and event runs
-# Dependencies: none beyond pdmS7
+# Dependencies: none beyond reach.hydro
 # ============================================================ #
 
 #' Calibrate a catchment from start to finish in one call
 #'
 #' Runs the whole logged calibration of [Calibrating a catchment from start to
-#' finish](https://jonpayneea.github.io/PDMS7/articles/calibration-journey.html) for one set of
+#' finish](https://jonpayneea.github.io/reach.hydro/articles/calibration-journey.html) for one set of
 #' prepared data: [start_calibration_project()], [register_data()], [select_structure()],
 #' [recommend_structure()] when `recommend = TRUE`, [log_staged_calibration()],
 #' [propose_candidate()], [validate_candidate()] when a validation window is
@@ -62,7 +62,7 @@
 #' every minute or so during a search, the model runs made so far and the time each takes.
 #' Comparisons run on several cores (`cores > 1`) cannot write to this console, so each
 #' structure's progress goes to `progress.log` in the project folder; open it to follow them.
-#' `options(pdmS7.progress_every = 0)` turns the minute-by-minute lines off, and any number sets
+#' `options(reach.hydro.progress_every = 0)` turns the minute-by-minute lines off, and any number sets
 #' their interval in seconds.
 #'
 #' **Existing projects.** A project that already has a candidate keeps it: a rerun only does
@@ -72,7 +72,7 @@
 #' that stopped earlier, is renamed `<project>_unfinished_<time>` (its log kept) and the
 #' calibration starts afresh.
 #'
-#' Declare who you are first (`options(pdmS7.user = ..., pdmS7.role = "custodian")`).
+#' Declare who you are first (`options(reach.hydro.user = ..., reach.hydro.role = "custodian")`).
 #'
 #' @param project Folder for the project; its name is the project id.
 #' @param forcing Data frame of `time`, `rain` and `pet` (mm per step), prepared with
@@ -105,7 +105,7 @@
 #' @return The project's row of [read_projects()], invisibly.
 #' @examples
 #' \dontrun{
-#' options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+#' options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 #' calibrate_project("projects/beggearn_huish", forcing, flow, area_km2 = 36.7,
 #'                   calibration = c("2010-10-01", "2019-09-30 23:45"),
 #'                   validation = c("2019-10-01", "2025-06-30 23:45"),
@@ -128,7 +128,7 @@ calibrate_project <- function(project, forcing, observed, area_km2, calibration,
   user <- .identity("custodian")$name
   .check(.scalar(cores, 1) && cores == floor(cores), "cores must be a whole number of at least 1")
   # Every search in the project runs its starts on these cores (calibrate_pdm()'s default).
-  old_cores <- options(pdmS7.cores = as.integer(cores))
+  old_cores <- options(reach.hydro.cores = as.integer(cores))
   on.exit(options(old_cores), add = TRUE)
   .check(is.character(project) && length(project) == 1L, "project must be a folder path")
   .check(isTRUE(recommend) || isFALSE(recommend), "recommend must be TRUE or FALSE")
@@ -186,7 +186,7 @@ calibrate_project <- function(project, forcing, observed, area_km2, calibration,
     if (isTRUE(report)) "build the report"
   )
   paste0("Calibration plan: ", paste(steps, collapse = "; "), ". Long searches report every ",
-         "minute or so; options(pdmS7.progress_every = 0) quietens them.")
+         "minute or so; options(reach.hydro.progress_every = 0) quietens them.")
 }
 
 # The steps after the candidate, each done only if still missing: validation when a window is

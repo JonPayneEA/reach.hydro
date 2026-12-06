@@ -39,7 +39,7 @@ log_pareto_calibration(
   log_scale = character(0),
   check_share = 0,
   stage = NULL,
-  cores = getOption("pdmS7.cores", 1L)
+  cores = getOption("reach.hydro.cores", 1L)
 )
 
 start_calibration_project(
@@ -298,8 +298,8 @@ below writes one entry; none edits or deletes an earlier one.
 
 
 Declare who you are once per session, with
-\code{options(pdmS7.user = "Your Name", pdmS7.role = "custodian")}, or with the environment
-variables \code{PDMS7_USER} and \code{PDMS7_ROLE}. Every entry records the name, the role and the
+\code{options(reach.hydro.user = "Your Name", reach.hydro.role = "custodian")}, or with the environment
+variables \code{REACH_HYDRO_USER} and \code{REACH_HYDRO_ROLE}. Every entry records the name, the role and the
 operating-system login. A Steward cannot sign off a project in which they wrote a trial,
 automatic calibration, candidate or validation.
 
@@ -329,7 +329,7 @@ observed peak is uncertain. Projects registered before version 0.5.0 hold nothin
 }
 \examples{
 folder <- file.path(tempdir(), "example-project")
-old <- options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+old <- options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 start_calibration_project(folder, catchment = "Example", gauge = "00000",
   purpose = "Illustration", area_km2 = 50, owner = "Deputy Director",
   steward = "A Steward")

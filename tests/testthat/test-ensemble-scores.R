@@ -2,8 +2,8 @@
 # Tool:         test_ensemble_scores
 # Description:  CRPS, the Brier score and its decomposition, ranks and the spread-skill ratio,
 #               in closed form and on ensembles of known reliability
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

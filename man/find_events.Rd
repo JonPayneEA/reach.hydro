@@ -92,7 +92,7 @@ response times and all 663 event windows were identical. None of those records h
 overlapping events, so the one deliberate difference above was not exercised.
 
 The work is done by the C core (\code{pdm_find_events()} and \code{pdm_event_summary()} in
-\code{src/pdm_core.h}), which other languages can call directly; \code{options(pdmS7.engine = "r")}
+\code{src/pdm_core.h}), which other languages can call directly; \code{options(reach.hydro.engine = "r")}
 runs the R reference implementation instead.
 }
 \examples{

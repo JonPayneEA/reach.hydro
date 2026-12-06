@@ -4,7 +4,7 @@
 #               folder; or, for practice, a made-up catchment ready to run, with a gauge whose
 #               clock is wrong for the comparison to find
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       A folder path
@@ -32,7 +32,7 @@
 #' (see [new_catchment()]).
 #'
 #' ```r
-#' library(pdmS7)
+#' library(reach.hydro)
 #' settings_file <- new_rain_site("Practice rain", practice = TRUE)
 #' x <- compare_rain(settings_file)
 #' x
@@ -76,7 +76,7 @@ new_rain_site <- function(folder, practice = FALSE) {
   write_new <- function(path, lines) {
     if (file.exists(path)) kept <<- c(kept, path) else writeLines(lines, path)
   }
-  template <- readLines(system.file("examples", "rain.yml", package = "pdmS7"), warn = FALSE)
+  template <- readLines(system.file("examples", "rain.yml", package = "reach.hydro"), warn = FALSE)
   if (practice) {
     site <- .rain_practice_data()
     stamp <- format(site$time, "%Y-%m-%d %H:%M:%S", tz = "UTC")
@@ -124,7 +124,7 @@ new_rain_site <- function(folder, practice = FALSE) {
       "such as",
       "  time,value",
       "  2015-10-01 00:00:00,0.2",
-      "Times in UTC, at the start of each step. pdmS7 finds the columns and the date format.",
+      "Times in UTC, at the start of each step. reach.hydro finds the columns and the date format.",
       "",
       "  flow.csv       river flow, m3/s",
       "  pet.csv        potential evaporation, mm per step",

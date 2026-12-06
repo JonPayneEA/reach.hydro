@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         app_server
 # Description:  Server logic for the calibration app
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the calibration app
 # Tier:         1
@@ -17,10 +17,10 @@
 .app_server <- function(project) {
   force(project)
   function(input, output, session) {
-    # The identity bar sets the pdmS7.user and pdmS7.role options; put back whatever they were
+    # The identity bar sets the reach.hydro.user and reach.hydro.role options; put back whatever they were
     # when the session ends, so later code in this R session is not written under the app's
     # identity.
-    saved <- options("pdmS7.user", "pdmS7.role")
+    saved <- options("reach.hydro.user", "reach.hydro.role")
     shiny::onStop(function() options(saved), session = session)
     rv <- shiny::reactiveValues(project = project, version = 0L, preview = NULL,
                                 report = NULL, zoom = NULL, validation = NULL)
@@ -37,7 +37,7 @@
     }
     # The identity typed in the bar is the identity every entry is written under.
     shiny::observe({
-      options(pdmS7.user = input$user, pdmS7.role = input$role)
+      options(reach.hydro.user = input$user, reach.hydro.role = input$role)
     })
     shiny::observeEvent(input$open, act(function() {
       .project_path(input$project_path)

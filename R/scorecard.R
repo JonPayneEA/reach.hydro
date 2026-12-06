@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         scorecard
 # Description:  pdm_scorecard(): every continuous score reported for a run
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add scorecard for the calibration log
 # Tier:         1

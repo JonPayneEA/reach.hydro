@@ -5,7 +5,7 @@
 #               a candidate rating with its band; the hand-off the rain module and calibration
 #               read (catchment-layout-design.md). Moved from the rain comparison's decide stage
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       rating.yml (read_rating_settings()); flow, stage, gaugings and the ratings export
@@ -539,7 +539,7 @@ review_rating <- function(settings, report = TRUE) {
                      })
   list(
     module = .module_record("2_rating", headline, dirname(s$output_folder), read),
-    made_by = sprintf("review_rating(), pdmS7 %s", utils::packageVersion("pdmS7")),
+    made_by = sprintf("review_rating(), reach.hydro %s", utils::packageVersion("reach.hydro")),
     made_on = format(Sys.Date()),
     step_hours = s$step_hours,
     period = c(s$period_from, s$period_to),
@@ -657,7 +657,7 @@ review_rating <- function(settings, report = TRUE) {
 # The rating review's report blocks.
 .rating_report_blocks <- function(core, s, handoff) {
   list2env(core, environment())
-  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "pdmS7")
+  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "reach.hydro")
   notes <- if (nzchar(notes_file)) read_plot_notes(notes_file) else list()
   plot_blocks <- function(file, caption) {
     path <- .rain_out(s$output_folder, file)
@@ -803,7 +803,7 @@ print.pdm_rating_review <- function(x, ...) {
 
 # rating.yml for a catchment folder: the template, filled in for the practice data when asked.
 .catchment_rating_yml <- function(practice) {
-  template <- readLines(system.file("examples", "rating.yml", package = "pdmS7"), warn = FALSE)
+  template <- readLines(system.file("examples", "rating.yml", package = "reach.hydro"), warn = FALSE)
   if (!practice) return(template)
   fill <- c("  flow_file:" = "  flow_file: flow_15min.csv  # the practice flow at 15 minutes",
             "  stage_file:" = "  stage_file: stage.csv",

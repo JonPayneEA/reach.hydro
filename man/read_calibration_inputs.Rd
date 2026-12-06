@@ -22,7 +22,7 @@ A \code{pdm_calibration_inputs} list: \code{file}, \code{module} (the run's reco
 \description{
 Reads the rain module's \code{handoff.yml}, as \code{\link[=write_calibration_inputs]{write_calibration_inputs()}} writes it, and checks
 that every rain file it names is there. \code{read_site_settings()} calls it when a site's
-settings name the comparison's folder. A folder from before pdmS7 0.72.0, with
+settings name the comparison's folder. A folder from before reach.hydro 0.72.0, with
 \code{calibration_inputs.yml} in place of \code{handoff.yml}, is read the same way.
 }
 \examples{

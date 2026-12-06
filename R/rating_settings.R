@@ -3,7 +3,7 @@
 # Description:  Reads and checks the settings for reviewing a flow station's rating, the
 #               YAML file review_rating() runs from (catchment-layout-design.md, 2_rating)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       A settings file like inst/examples/rating.yml, a folder holding one, or
@@ -39,7 +39,7 @@
 #' Read the settings for reviewing a rating
 #'
 #' Reads a settings file like the one in `system.file("examples", "rating.yml", package =
-#' "pdmS7")`, checks it and fills in the defaults, for [review_rating()]. A catchment's
+#' "reach.hydro")`, checks it and fills in the defaults, for [review_rating()]. A catchment's
 #' folder stands for the `rating.yml` in it.
 #'
 #' Each key in the file is the name of a setting. The file groups them for reading (`files`,
@@ -59,7 +59,7 @@
 #' @seealso [review_rating()], [read_rain_settings()]
 #' @export
 #' @examples
-#' s <- read_rating_settings(system.file("examples", "rating.yml", package = "pdmS7"))
+#' s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach.hydro"))
 #' s$candidate_rating
 read_rating_settings <- function(x) {
   if (inherits(x, "pdm_rating_settings")) {

@@ -3,8 +3,8 @@
 # Description:  The report blocks write one self-contained HTML page (text escaped, figures and
 #               images embedded) and Markdown beside it; read_plot_notes() reads a script's
 #               HOW TO READ notes back as text and points
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       Blocks and a small script written to a temporary folder

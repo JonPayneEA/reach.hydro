@@ -3,8 +3,8 @@
 # Description:  Building blocks for a self-contained HTML report, for scripts: headings, text,
 #               lists, tables, alerts, figures drawn or already on disk; and the HOW TO READ
 #               notes of a script, read back as text for the report
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       Text, data frames, plotting functions or PNG files; a script's source
@@ -201,7 +201,7 @@ write_report <- function(blocks, folder, title, summary = NULL) {
 
 #' Read a script's HOW TO READ notes
 #'
-#' pdmS7's scripts put a note beside each plot they draw: a line `# HOW TO READ <file>`, then
+#' reach.hydro's scripts put a note beside each plot they draw: a line `# HOW TO READ <file>`, then
 #' comment lines saying what the plot shows, what good looks like (`Good:`) and what should
 #' worry you (`Worry if:`). `read_plot_notes()` reads them back, so a report can print the
 #' same words under the plot, and the script and the report never disagree.
@@ -210,7 +210,7 @@ write_report <- function(blocks, folder, title, summary = NULL) {
 #' @return A named list, one entry per plot file: `text` (the description, one string) and
 #'   `points` (the `Good:`, `Worry if:` and like items, each one string).
 #' @examples
-#' notes <- read_plot_notes(system.file("notes", "rain_comparison_plots.R", package = "pdmS7"))
+#' notes <- read_plot_notes(system.file("notes", "rain_comparison_plots.R", package = "reach.hydro"))
 #' names(notes)
 #' @export
 read_plot_notes <- function(script) {

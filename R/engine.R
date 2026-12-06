@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         engine
 # Description:  Bridge between the S7 objects and the compiled C core
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Claude Code (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-31
 # Modified:     2026-11-01 - All PDM components; only PACK snow stays on the R loop
@@ -12,27 +12,27 @@
 # Dependencies: cpp11 (build time); data.table
 # ============================================================ #
 
-#' @useDynLib pdmS7, .registration = TRUE
+#' @useDynLib reach.hydro, .registration = TRUE
 NULL
 
 # The compiled engine covers every capacity distribution (Pareto, rectangular, exponential,
 # triangular, lognormal); standard, split (restricted and unrestricted) and demand recharge; and
 # cascade, power-law and exponential stores for either route. Exact class matching keeps any
 # future subclass on the R loop until it is ported and tested.
-# options(pdmS7.engine = "r") forces the R loop, which remains the reference implementation.
+# options(reach.hydro.engine = "r") forces the R loop, which remains the reference implementation.
 .engine_classes <- list(
   distribution = c(
-    "pdmS7::FlodeParetoCapacity" = 0, "pdmS7::FlodeRectangularCapacity" = 1,
-    "pdmS7::FlodeExponentialCapacity" = 2, "pdmS7::FlodeTriangularCapacity" = 3,
-    "pdmS7::FlodeLognormalCapacity" = 4
+    "reach.hydro::FlodeParetoCapacity" = 0, "reach.hydro::FlodeRectangularCapacity" = 1,
+    "reach.hydro::FlodeExponentialCapacity" = 2, "reach.hydro::FlodeTriangularCapacity" = 3,
+    "reach.hydro::FlodeLognormalCapacity" = 4
   ),
   recharge = c(
-    "pdmS7::FlodeStandardRecharge" = 0, "pdmS7::FlodeSplitRecharge" = 1,
-    "pdmS7::FlodeDemandRecharge" = 2, "pdmS7::FlodeUnrestrictedSplitRecharge" = 3
+    "reach.hydro::FlodeStandardRecharge" = 0, "reach.hydro::FlodeSplitRecharge" = 1,
+    "reach.hydro::FlodeDemandRecharge" = 2, "reach.hydro::FlodeUnrestrictedSplitRecharge" = 3
   ),
   route = c(
-    "pdmS7::FlodeCascadeRouting" = 0, "pdmS7::FlodePowerRouting" = 1,
-    "pdmS7::FlodeExponentialRouting" = 2
+    "reach.hydro::FlodeCascadeRouting" = 0, "reach.hydro::FlodePowerRouting" = 1,
+    "reach.hydro::FlodeExponentialRouting" = 2
   )
 )
 
@@ -41,7 +41,7 @@ NULL
 # core runs the groundwater extension (extended = TRUE, for simulation and calibration), but
 # not its warm start from flow or state correction, which stay on the R loop.
 .engine_supported <- function(model, extended = FALSE) {
-  if (identical(getOption("pdmS7.engine", "auto"), "r")) {
+  if (identical(getOption("reach.hydro.engine", "auto"), "r")) {
     return(FALSE)
   }
   first <- function(x) class(x)[1L]
@@ -208,7 +208,7 @@ NULL
 .warn_smith_step <- function(model) {
   uses_smith <- function(route) {
     if (S7::S7_inherits(route, FlodeExtendedGroundwater)) route <- route@store
-    class(route)[1L] == "pdmS7::FlodePowerRouting" && route@solver == "smith"
+    class(route)[1L] == "reach.hydro::FlodePowerRouting" && route@solver == "smith"
   }
   if (model@dt > .smith_max_dt && (uses_smith(model@surface) || uses_smith(model@groundwater)) &&
         !isTRUE(.engine_flags$smith_warned)) {

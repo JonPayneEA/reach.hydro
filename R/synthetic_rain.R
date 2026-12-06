@@ -3,8 +3,8 @@
 # Description:  Stochastic rainfall: Neyman-Scott and Bartlett-Lewis rectangular pulses,
 #               a Markov chain with gamma amounts, and seasonal block resampling of a
 #               record; fitting of each to a gauge record; seasonal PET
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-02
 # Modified:     2026-11-02 - Add synthetic_rain(), fit_rain() and rain_statistics()
 # Tier:         1

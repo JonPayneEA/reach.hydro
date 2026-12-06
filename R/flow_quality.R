@@ -5,7 +5,7 @@
 #               peaks, where a flood model is fitted, or in some years. The codes are read,
 #               never set: quality control belongs to reach.validate
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-29
 # Tier:         1
 # Inputs:       Step-start times in UTC; flow, m3/s; the flow's quality code at each step

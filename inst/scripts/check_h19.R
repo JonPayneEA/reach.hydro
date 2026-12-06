@@ -4,25 +4,25 @@
 #               time, the catchment average over a polygon, and a map of the total, with the
 #               changes of layout marked so a jump at a change shows
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-25
 # Modified:     2026-11-25 - the polygon from a shapefile
 # Tier:         1
 # Inputs:       A folder of daily H19 NetCDF files; a point in metres on British National Grid;
 #               a polygon (a shapefile, GeoPackage, or CSV of x and y)
 # Outputs:      A folder: h19_layouts.csv, point and catchment series (CSV), and three plots
-# Dependencies: pdmS7 (0.43.0 or later), ncdf4, data.table; sf for a shapefile
+# Dependencies: reach.hydro (0.43.0 or later), ncdf4, data.table; sf for a shapefile
 # ============================================================ #
 #
 # How to use it
 #   Copy the script to your own folder, so you can fill in its settings:
-#     file.copy(system.file("scripts", "check_h19.R", package = "pdmS7"), "check_h19.R")
+#     file.copy(system.file("scripts", "check_h19.R", package = "reach.hydro"), "check_h19.R")
 #     file.edit("check_h19.R")
 #   Fill in the settings and run the whole script (Ctrl+Shift+S in RStudio). A few months take
 #   seconds; ten years take ten minutes or so. H19 is restricted: put the output folder on
 #   restricted storage.
 
-library(pdmS7)
+library(reach.hydro)
 library(data.table)
 
 # ---- Settings: fill these in -------------------------------------------------------------

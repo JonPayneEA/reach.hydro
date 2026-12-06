@@ -1,6 +1,6 @@
 ---
 title: "How automatic calibration works"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{How automatic calibration works}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -202,7 +202,7 @@ the edge of a step, the slope it feels is a sudden cliff that tells it nothing u
 
 The comparing method does not need slopes. It looks at the scores of a few points spread
 around, and moves towards the best of them, so it can walk across a flat step to the next
-one down. pdmS7 keeps every point it tries inside the fences.
+one down. reach.hydro keeps every point it tries inside the fences.
 
 # Several starts
 
@@ -306,7 +306,7 @@ the spread of objectives and a budget for the full run. Its synthetic dry run ne
 
 ```{r pilot, eval=FALSE}
 Sys.setenv(PILOT_SYNTHETIC = "1")
-source(system.file("examples", "pilot_calibration.R", package = "pdmS7"))
+source(system.file("examples", "pilot_calibration.R", package = "reach.hydro"))
 ```
 
 With the compiled engine, one run of 29 years at 15 minutes takes about a second on a 2.1 GHz

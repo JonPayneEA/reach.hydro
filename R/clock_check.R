@@ -5,7 +5,7 @@
 #               at the step's end, or out by a fixed offset all year; from the lag at which the
 #               two series agree best, in summer time and in winter time separately
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-28
 # Tier:         1
 # Inputs:       Step-start times in UTC; a rain series (such as a gauge) and a reference over

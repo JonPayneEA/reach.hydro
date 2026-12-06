@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         compare_structures
 # Description:  Calibrate several model structures alike and rank them on held-out data
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add structure comparison
 #               2026-11-10 - Progress: what is being compared, how long each fit took,
@@ -83,7 +83,7 @@ compare_structures <- function(project, structures = NULL, overrides = NULL, exc
   # Each fit's progress carries its name, after any label the caller set (such as the step of
   # a structure recommendation). Fits on other cores cannot reach this console, so they write
   # their progress to a file in the project.
-  outer <- getOption("pdmS7.progress_label")
+  outer <- getOption("reach.hydro.progress_label")
   jobs <- lapply(names(structures), function(n) {
     list(name = n, config = structures[[n]], label = paste(c(outer, n), collapse = ", "))
   })
@@ -166,15 +166,15 @@ compare_structures <- function(project, structures = NULL, overrides = NULL, exc
   cl <- parallel::makeCluster(min(cores, length(jobs)))
   on.exit(parallel::stopCluster(cl), add = TRUE)
   # A fresh worker sees only the default libraries. Give it this session's, led by the one
-  # pdmS7 was loaded from, so a package installed elsewhere (by R CMD build, renv or a user
+  # reach.hydro was loaded from, so a package installed elsewhere (by R CMD build, renv or a user
   # library) is the one the workers run.
-  paths <- unique(c(dirname(system.file(package = "pdmS7")), .libPaths()))
+  paths <- unique(c(dirname(system.file(package = "reach.hydro")), .libPaths()))
   parallel::clusterCall(cl, function(p, f, every) {
     .libPaths(p)
-    library(pdmS7)
-    options(pdmS7.progress_file = f, pdmS7.progress_every = every)
+    library(reach.hydro)
+    options(reach.hydro.progress_file = f, reach.hydro.progress_every = every)
     NULL
-  }, paths, progress_file, getOption("pdmS7.progress_every", 60))
+  }, paths, progress_file, getOption("reach.hydro.progress_every", 60))
   parallel::parLapply(cl, jobs, fun, ...)
 }
 
@@ -189,7 +189,7 @@ compare_structures <- function(project, structures = NULL, overrides = NULL, exc
 # Fits one structure; runs in a worker, so it writes nothing to the log, only progress lines.
 .fit_structure <- function(job, data, card, info, registration, settings) {
   started <- Sys.time()
-  old <- options(pdmS7.progress_label = job$label %||% job$name)
+  old <- options(reach.hydro.progress_label = job$label %||% job$name)
   on.exit(options(old), add = TRUE)
   .progress_say("calibrating")
   config <- job$config

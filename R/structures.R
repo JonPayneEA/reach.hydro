@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         structures
 # Description:  Calibration bounds from the shipped table; candidate model structures
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add structure comparison
 #               2026-11-12 - Bounds for the groundwater extension's flow parameters, when set
@@ -16,7 +16,7 @@
 # The shipped table of calibration bounds, one row per parameter of each component type, with the
 # search scale (linear or log) and a note on its meaning. See inst/calibration-bounds.csv.
 .bounds_table <- function() {
-  data.table::fread(system.file("calibration-bounds.csv", package = "pdmS7"),
+  data.table::fread(system.file("calibration-bounds.csv", package = "reach.hydro"),
                     data.table = FALSE, colClasses = list(character = "type"))
 }
 

@@ -3,7 +3,7 @@
 # Description:  The rain comparison's data in: gauge names, the search, the gauges looked up
 #               and downloaded, with reach.io replaced by fakes, and the files onto one step
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Hand-built station lists, readings and files in a temporary folder

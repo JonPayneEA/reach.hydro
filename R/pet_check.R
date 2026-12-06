@@ -5,7 +5,7 @@
 #               month, so a PET too high, too low or with the wrong seasons is not blamed on the
 #               rain or the rating
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-29
 # Tier:         1
 # Inputs:       PET, mm per step, with its times; air temperature, deg C, any step, with its

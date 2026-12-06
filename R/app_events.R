@@ -2,8 +2,8 @@
 # Tool:         app_events
 # Description:  Server code for the Events tab of the calibration app: the events workbench
 #               on sliders, saved as a logged trial
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 #               2026-11-08 - Sliders snapped to their step no longer count as moved

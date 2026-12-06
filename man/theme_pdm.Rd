@@ -2,7 +2,7 @@
 % Please edit documentation in R/visuals.R
 \name{theme_pdm}
 \alias{theme_pdm}
-\title{The pdmS7 ggplot2 theme}
+\title{The reach.hydro ggplot2 theme}
 \usage{
 theme_pdm(base_size = 11, base_family = "")
 }
@@ -16,7 +16,7 @@ A ggplot2 theme.
 }
 \description{
 A light theme with horizontal grid lines only, the legend below the plot and plain titles.
-Every \code{autoplot()} method in pdmS7 uses it; add it to your own ggplot2 figures so they
+Every \code{autoplot()} method in reach.hydro uses it; add it to your own ggplot2 figures so they
 match. Needs the ggplot2 package.
 }
 \examples{

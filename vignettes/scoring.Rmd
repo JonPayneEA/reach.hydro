@@ -1,6 +1,6 @@
 ---
 title: "Scoring a simulation: from NSE to POD, FAR and CSI"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{Scoring a simulation: from NSE to POD, FAR and CSI}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -19,7 +19,7 @@ pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa
 A score turns a comparison of two hydrographs into a number. Different numbers answer
 different questions: is the water balance right, are the floods the right size, are low
 flows right, did the model cross the warning threshold when the river did? No single score
-answers all of them, which is why pdmS7 computes a whole scorecard for every run.
+answers all of them, which is why reach.hydro computes a whole scorecard for every run.
 
 This article explains each score, with pictures. Two functions compute them:
 `pdm_scorecard()` for the continuous scores and `pdm_threshold_scores()` for threshold
@@ -136,7 +136,7 @@ From the table come four scores:
 ## What counts as one flood
 
 Counting every time step would make one long flood worth a hundred hits, and a crossing
-one hour late a miss *and* a false alarm. So pdmS7 counts **events**: an event is an
+one hour late a miss *and* a false alarm. So reach.hydro counts **events**: an event is an
 episode above the threshold; exceedances closer together than a minimum gap are one event;
 and a simulated crossing within a timing tolerance of an observed one is a hit.
 

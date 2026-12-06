@@ -1,6 +1,6 @@
 ---
 title: "AR and ARMA error correction, explained"
-author: "pdmS7 documentation"
+author: "reach.hydro documentation"
 vignette: >
   %\VignetteIndexEntry{AR and ARMA error correction, explained}
   %\VignetteEngine{knitr::knitr}
@@ -8,7 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
-library(pdmS7)
+library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -191,7 +191,7 @@ are too long or too short, and unwanted oscillation. Use it on any set before op
 The EA default is one member of a family of AR(3) sets, all sharing the same first
 coefficient and fast root, and differing only in the decay time of the slow root.
 `ar_from_response_time()` builds a member from one timescale, by the same construction as
-`reach.postproc::default_family_ar_parameters()`. pdmS7 offers the model's own time to peak
+`reach.postproc::default_family_ar_parameters()`. reach.hydro offers the model's own time to peak
 from `pdm_response_time()` as that timescale.
 
 ```{r family-plot, fig.cap="A steady error projected by members of the default family, labelled by their principal decay time, at 15-minute steps."}
@@ -272,7 +272,7 @@ basins <- file.path(tempdir(), "ar-basins")
 output <- file.path(tempdir(), "ar-projects")
 unlink(c(basins, output), recursive = TRUE)
 sample <- synthetic_basins(basins, n = 8, years = 2, dt = 1, seed = 21)
-old <- options(pdmS7.user = "Ann Custodian", pdmS7.role = "custodian")
+old <- options(reach.hydro.user = "Ann Custodian", reach.hydro.role = "custodian")
 limited <- identical(toupper(Sys.getenv("_R_CHECK_LIMIT_CORES_")), "TRUE")
 cores <- if (limited) 2L else min(4L, max(1L, parallel::detectCores() - 1L))
 # The made-up basins' rain is biased by a known factor, so the rainfall factor is searched.
@@ -374,11 +374,11 @@ matter. Whichever you use, judge it on events it was not fitted to.
 # Sign conventions
 
 The same model can be written with opposite signs, and mixing them up turns a stable model
-into an unstable one. pdmS7 follows IMFS, Deltares and reach.postproc:
+into an unstable one. reach.hydro follows IMFS, Deltares and reach.postproc:
 
 | Convention | Written as | EA 2024 default |
 |---|---|---|
-| Deltares, IMFS, reach.postproc, pdmS7 | next error = a1 × current + a2 × previous + a3 × earlier | a = 1.765, -0.72625, -0.040656 |
+| Deltares, IMFS, reach.postproc, reach.hydro | next error = a1 × current + a2 × previous + a3 × earlier | a = 1.765, -0.72625, -0.040656 |
 | Moore (2007), equation 31 | coefficients phi = -a | phi = -1.765, 0.72625, 0.040656 |
 
 `error_updater(ar = )` takes the Deltares values, so a set can be copied from IMFS or
@@ -389,7 +389,7 @@ reach.postproc unchanged.
 An ARMA model adds **moving-average** (MA) terms: the next error also depends on recent
 *surprises*, the parts of recent errors the AR terms did not predict. They let the model react
 to a sudden change, such as a shift in the rating, without the long memory of the AR part.
-pdmS7 supports them, with `error_updater(ar = , ma = )` and
+reach.hydro supports them, with `error_updater(ar = , ma = )` and
 `fit_error_updater(order = c(p, q))`, and Moore (2007) describes them, but IMFS uses AR only.
 Start with AR(3); add an MA term only if a hindcast shows it helps.
 

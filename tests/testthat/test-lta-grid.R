@@ -3,7 +3,7 @@
 # Description:  read_lta_grid() reads a long-term average grid laid out as HadUK-Grid's 30-year
 #               averages are, crops it, keeps every cell in its place; lta_at() looks up points
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       Synthetic NetCDF grids written to a temporary folder

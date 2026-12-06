@@ -2,8 +2,8 @@
 # Tool:         postproc_settings
 # Description:  Reads and checks the settings for the error correction, the YAML file
 #               postprocess_site() runs from (postprocessing-plan.md, 7_postprocessing)
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Tier:         1
 # Inputs:       A settings file like inst/examples/postproc.yml, a folder holding one, or
@@ -30,7 +30,7 @@
 #' Read the settings for the error correction
 #'
 #' Reads a settings file like the one in `system.file("examples", "postproc.yml", package =
-#' "pdmS7")`, checks it and fills in the defaults, for [postprocess_site()]. A catchment's
+#' "reach.hydro")`, checks it and fills in the defaults, for [postprocess_site()]. A catchment's
 #' folder stands for the `postproc.yml` in it.
 #'
 #' Each key in the file is the name of a setting. The file groups them for reading
@@ -45,7 +45,7 @@
 #' @seealso [postprocess_site()], [read_site_settings()]
 #' @export
 #' @examples
-#' s <- read_postproc_settings(system.file("examples", "postproc.yml", package = "pdmS7"))
+#' s <- read_postproc_settings(system.file("examples", "postproc.yml", package = "reach.hydro"))
 #' s$key_lead_h
 read_postproc_settings <- function(x) {
   if (inherits(x, "pdm_postproc_settings")) {

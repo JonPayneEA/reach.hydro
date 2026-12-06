@@ -4,7 +4,7 @@
 #               up, catchment_status() reads what each module left and writes index.md, the
 #               catchment's front door; and the helpers that place a module's files
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       A catchment folder
@@ -25,7 +25,7 @@
 
 # Where a file of the rain comparison's goes in its output folder: the cache to cache/, every
 # other CSV to tables/, every PNG to plots/, the rest at the top. The subfolder is made when
-# missing. A cache file left at the top by pdmS7 0.71 or earlier is moved into cache/, so an
+# missing. A cache file left at the top by reach.hydro 0.71 or earlier is moved into cache/, so an
 # old folder keeps its downloads and extracts.
 .rain_out <- function(folder, name) {
   sub <- ifelse(name %in% .rain_cache_files, "cache",
@@ -41,14 +41,14 @@
   path
 }
 
-# A module's record of its run, kept in its handoff.yml: when it ran, with which pdmS7, its
+# A module's record of its run, kept in its handoff.yml: when it ran, with which reach.hydro, its
 # headline for index.md, and the checksum of every earlier module's hand-off it read, so
 # catchment_status() can tell when one of those has been run again since.
 .module_record <- function(module, headline, catchment = NULL, read = character(0)) {
   sums <- if (!is.null(catchment) && length(read)) .handoff_checksums(catchment, read)
   c(list(name = module,
          run = format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC"),
-         pdmS7 = as.character(utils::packageVersion("pdmS7")),
+         reach.hydro = as.character(utils::packageVersion("reach.hydro")),
          headline = as.character(headline)),
     if (length(sums)) list(read = as.list(sums)))
 }
@@ -83,7 +83,7 @@
 #' it, with no rain of its own: it takes the rain `1_rain` recommends.
 #'
 #' ```r
-#' library(pdmS7)
+#' library(reach.hydro)
 #' new_catchment("My_River", practice = TRUE)
 #' review_rating("My_River")         # the rating, into My_River/2_rating
 #' compare_rain("My_River")          # the rain comparison, into My_River/1_rain
@@ -122,7 +122,7 @@ new_catchment <- function(folder, practice = FALSE) {
   if (file.exists(postproc_file)) {
     kept <- c(kept, postproc_file)
   } else {
-    file.copy(system.file("examples", "postproc.yml", package = "pdmS7"), postproc_file)
+    file.copy(system.file("examples", "postproc.yml", package = "reach.hydro"), postproc_file)
   }
   if (practice) kept <- c(kept, .write_rating_practice(file.path(folder, "data")))
   if (length(kept)) {
@@ -144,7 +144,7 @@ new_catchment <- function(folder, practice = FALSE) {
 # site.yml for a catchment folder: the template, with the rain taken from 1_rain rather than a
 # file; for practice, filled in for the practice catchment of new_rain_site().
 .catchment_site_yml <- function(practice) {
-  template <- readLines(system.file("examples", "site.yml", package = "pdmS7"), warn = FALSE)
+  template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"), warn = FALSE)
   fill <- c("  rain: rain.csv" = paste(
     "  # rain: not given, so the rain comes from 1_rain/handoff.yml beside this file,",
     "once compare_rain() has run"))
@@ -174,7 +174,7 @@ new_catchment <- function(folder, practice = FALSE) {
 #' What has been run in a catchment's folder
 #'
 #' Reads each module's `handoff.yml` in a catchment folder made by [new_catchment()]: when it
-#' ran, with which pdmS7, and its headline. A module is out of date when an earlier module it
+#' ran, with which reach.hydro, and its headline. A module is out of date when an earlier module it
 #' read has been run again since: each module records the checksum of every hand-off it read,
 #' and one that no longer matches marks it. Nothing is rerun; the status says what to rerun.
 #' A rerun upstream that changed nothing material still marks the later module, which errs on
@@ -186,7 +186,7 @@ new_catchment <- function(folder, practice = FALSE) {
 #' @param folder The catchment's folder.
 #' @param write Write `index.md` in the folder.
 #' @return A `pdm_catchment_status` data frame, one row a module: `module`, `run` (the time,
-#'   UTC, or `NA`), `pdmS7`, `headline` and `status` ("ok", "not run" or "out of date: ...");
+#'   UTC, or `NA`), `reach.hydro`, `headline` and `status` ("ok", "not run" or "out of date: ...");
 #'   with the attributes `name` (the site's name from `site.yml`, else the folder's) and
 #'   `start` (the report to read first). Printed as `index.md` reads.
 #' @seealso [new_catchment()]
@@ -201,7 +201,7 @@ catchment_status <- function(folder, write = TRUE) {
   rows <- lapply(.modules, function(m) {
     file <- file.path(folder, m, "handoff.yml")
     if (!file.exists(file)) {
-      return(data.frame(module = m, run = NA_character_, pdmS7 = NA_character_,
+      return(data.frame(module = m, run = NA_character_, reach.hydro = NA_character_,
                         headline = "", status = "not run"))
     }
     record <- tryCatch(yaml::read_yaml(file)$module, error = function(e) NULL)
@@ -212,7 +212,7 @@ catchment_status <- function(folder, write = TRUE) {
                run = if (length(record$run)) as.character(record$run) else {
                  format(file.mtime(file), "%Y-%m-%d %H:%M", tz = "UTC")
                },
-               pdmS7 = if (length(record$pdmS7)) as.character(record$pdmS7) else NA_character_,
+               reach.hydro = if (length(record$reach.hydro)) as.character(record$reach.hydro) else NA_character_,
                headline = if (length(record$headline)) as.character(record$headline) else "",
                status = if (length(changed)) {
                  paste0("out of date: ", paste(changed, collapse = ", "), " run again since")
@@ -245,8 +245,8 @@ catchment_status <- function(folder, write = TRUE) {
   cell <- function(v) ifelse(is.na(v) | !nzchar(v), "", gsub("|", "/", v, fixed = TRUE))
   c(paste("#", attr(x, "name")),
     "",
-    sprintf("Written by catchment_status(), pdmS7 %s, %s UTC.",
-            utils::packageVersion("pdmS7"), format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC")),
+    sprintf("Written by catchment_status(), reach.hydro %s, %s UTC.",
+            utils::packageVersion("reach.hydro"), format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC")),
     "",
     "| Module | Run (UTC) | Headline | Status |",
     "|---|---|---|---|",

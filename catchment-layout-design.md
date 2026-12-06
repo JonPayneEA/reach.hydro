@@ -76,7 +76,7 @@ Learn one module's shape and you know them all. A later module reads only an ear
 Written again after any module runs, and printed by `catchment_status("My_River")`:
 
 ```
-My River at My Gauge                                   pdmS7 0.72.0
+My River at My Gauge                                   reach.hydro 0.72.0
 
   Module         Run                 Headline                                   Status
   1_rain         2026-12-05 09:12    thiessen recommended; 3 warnings           ok
@@ -115,7 +115,7 @@ A rain review alone is `new_catchment("My_River")`, fill in `rain.yml`, then
 
 The rating review now runs only inside the rain comparison, and only when the balance fails.
 As a module it runs on request, whatever the balance. It calls reach.rate, which owns every
-rating method; pdmS7 lays out the folder and passes the results on. It holds what was built in
+rating method; reach.hydro lays out the folder and passes the results on. It holds what was built in
 0.67.0 and 0.68.0, moved out of `1_rain`:
 
 1. **The record read back:** the applied rating recovered from stage and flow
@@ -177,7 +177,7 @@ autoregressive (AR) model, and decays over the lead time. Choosing that AR is a 
 consequential as the calibration, and today it sits outside the catchment's evidence. As a
 module it runs on the calibrated model, on request, and hands on the parameters to go live.
 
-reach.postproc owns every AR method, as reach.rate owns the ratings. pdmS7 supplies the series,
+reach.postproc owns every AR method, as reach.rate owns the ratings. reach.hydro supplies the series,
 lays out the folder and passes the results on. reach.postproc goes in Suggests, checked when
 the module runs.
 
@@ -217,15 +217,15 @@ updating as hydrometry owns the rating. Run with `postprocess_site("My_River")`;
 marks it out of date in `index.md`. Its headline reads, for example, "AR(3) fitted from 14
 floods: 2-hour MAE down 41%; roots stable".
 
-pdmS7's own `fit_error_updater()` and `error_updater()` stay, for the hindcast and
+reach.hydro's own `fit_error_updater()` and `error_updater()` stay, for the hindcast and
 forecast-updating articles, but the module uses reach.postproc's methods throughout, so the
 parameters that go live are worked out by one implementation.
 
 Built in 0.76.0 (`postprocessing-plan.md`), with three departures. The errors leave out the
 calibration's mask rather than `1_rain`'s. The floods are every one `3_checks` kept, not those
-above a threshold. The scoring at fixed lead times is pdmS7's: reach.postproc's
+above a threshold. The scoring at fixed lead times is reach.hydro's: reach.postproc's
 `fixed_lead_ar()` takes about 70 seconds a set for a year of 15-minute steps, as it forecasts
-from each origin in turn, so pdmS7 takes the same correction for the whole series at once from
+from each origin in turn, so reach.hydro takes the same correction for the whole series at once from
 the weights a forecast puts on each starting error. The sets, their checks, their roots and
 every other method are reach.postproc's, and a test holds the two corrections equal.
 

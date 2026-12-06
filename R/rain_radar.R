@@ -7,7 +7,7 @@
 #               from inst/scripts/compare_rain.R unchanged in what they compute
 #               (compare-rain-refactor-plan.md); the files kept between runs stay in the script
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       H19 daily files through h19_radar(); the gauges' rain, mm per step

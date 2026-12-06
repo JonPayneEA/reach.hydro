@@ -3,8 +3,8 @@
 # Description:  The calibration app's Trade-offs tab: search a Pareto front and log it, draw a
 #               logged front for any pair of objectives, click a set to see its flow and
 #               scores, and keep it as a trial
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

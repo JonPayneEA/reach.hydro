@@ -6,7 +6,7 @@
 #               inst/scripts/compare_rain.R unchanged in what they compute
 #               (compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The rain comparison's measures, one row a series; its events and series

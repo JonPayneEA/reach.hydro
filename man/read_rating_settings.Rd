@@ -16,7 +16,7 @@ empty is \code{NULL}. The attributes \code{file} and \code{mtime} say where the 
 when that file was last changed.
 }
 \description{
-Reads a settings file like the one in \code{system.file("examples", "rating.yml", package = "pdmS7")}, checks it and fills in the defaults, for \code{\link[=review_rating]{review_rating()}}. A catchment's
+Reads a settings file like the one in \code{system.file("examples", "rating.yml", package = "reach.hydro")}, checks it and fills in the defaults, for \code{\link[=review_rating]{review_rating()}}. A catchment's
 folder stands for the \code{rating.yml} in it.
 }
 \details{
@@ -30,7 +30,7 @@ settings file is in. File names stay as given: they are found in \code{data_fold
 problem found is reported at once.
 }
 \examples{
-s <- read_rating_settings(system.file("examples", "rating.yml", package = "pdmS7"))
+s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach.hydro"))
 s$candidate_rating
 }
 \seealso{

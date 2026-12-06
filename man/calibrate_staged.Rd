@@ -20,7 +20,7 @@ calibrate_staged(
   log_offset = 0.01,
   start = c("flow", "soil"),
   baseflow_fraction = 0.7,
-  cores = getOption("pdmS7.cores", 1L),
+  cores = getOption("reach.hydro.cores", 1L),
   mask = NULL,
   band = NULL
 )

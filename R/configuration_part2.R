@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         configuration
 # Description:  calibrate_pdm(): single-objective calibration, multi-start, log scales
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -116,7 +116,7 @@
 #' independent, so the result is the same as running them one after another. Each process is a
 #' fresh R session (a socket cluster, which works on Windows) and takes a few seconds to start,
 #' so more than one core pays only for long records or large budgets. Defaults to the
-#' `pdmS7.cores` option, which [calibrate_project()] sets from its own `cores`, or 1.
+#' `reach.hydro.cores` option, which [calibrate_project()] sets from its own `cores`, or 1.
 #' @param archive Optional function of the full simulated flow returning one number. When given,
 #' every trial's parameters and that number are kept, and returned as `trials`. Calibration
 #' projects use it to record the headline score of each trial, from which the equally good
@@ -161,7 +161,7 @@ calibrate_pdm <- function(
   log_scale = character(0), volume_weight = 0, start = c("flow", "soil"),
   baseflow_fraction = 0.7, start_flow = NULL, archive = NULL, events = NULL,
   event_weights = c(nse = 1, peak = 0.5, timing = 0.5), event_share = 0.5,
-  event_screen = list(), cores = getOption("pdmS7.cores", 1L), boxcox_lambda = 0.5,
+  event_screen = list(), cores = getOption("reach.hydro.cores", 1L), boxcox_lambda = 0.5,
   weights = NULL, mask = NULL, band = NULL
 ) {
   # Outline: check the arguments; map the parameters onto a unit box (log-scaled where asked);

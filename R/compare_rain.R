@@ -4,7 +4,7 @@
 #               against the river's flow, the series ranked, the best recommended for
 #               calibration and handed to calibrate_site.R, with the plots and the report
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       Settings from read_rain_settings(), or a rain.yml

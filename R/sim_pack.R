@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         sim_pack
 # Description:  PACK simulation alone and coupled to the PDM
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-05
 # Modified:     2026-11-01 - Compiled snowpack by default; R loop as reference
@@ -18,7 +18,7 @@
 #' @param state NULL for an empty pack, or a complete FlodePackState.
 #' @return data.table with snow fluxes, final_state and water_balance attributes.
 #' @export
-# Runs PACK over a series. The compiled engine is used unless options(pdmS7.engine = "r") asks for
+# Runs PACK over a series. The compiled engine is used unless options(reach.hydro.engine = "r") asks for
 # the R loop, which exists as the reference implementation.
 sim_pack <- function(precipitation_mm, temperature_c, params = pack_presets(),
                      timestep_min = 60L, state = NULL) {
@@ -34,7 +34,7 @@ sim_pack <- function(precipitation_mm, temperature_c, params = pack_presets(),
   )
   model <- if (S7::S7_inherits(params, FlodePackModel)) params else pack_from_config(params)
   if (is.null(state)) state <- FlodePackState()
-  if (!identical(getOption("pdmS7.engine", "auto"), "r")) {
+  if (!identical(getOption("reach.hydro.engine", "auto"), "r")) {
     # Compiled snowpack; results agree with the R loop below (see R/engine.R).
     res <- .pack_engine_run(model, precipitation_mm, temperature_c, state, timestep_min / 60)
     output <- res$output

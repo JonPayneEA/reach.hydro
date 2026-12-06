@@ -3,8 +3,8 @@
 # Description:  balance_diagnosis() sets the gap against Fu's range and the rain's and the
 #               flow's bounds, tells floods above the top of the rating from those below, dates
 #               a change, and ranks the suspects as each case is built to show
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-27
 # Tier:         1
 # Inputs:       Four calendar years of daily synthetic rain, evaporation and flow

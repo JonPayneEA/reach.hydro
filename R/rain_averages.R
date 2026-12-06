@@ -6,7 +6,7 @@
 #               long-term average at each cell. Moved from inst/scripts/compare_rain.R
 #               unchanged in what they compute (compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
-# Author:       pdmS7 contributors
+# Author:       reach.hydro contributors
 # Created:      2026-11-30
 # Tier:         1
 # Inputs:       The gauges' rain, mm per step, one column a gauge; their positions and the

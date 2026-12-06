@@ -1,8 +1,8 @@
 # Builds the demo project for the screenshots in vignettes/app-events.Rmd: a synthetic
 # catchment calibrated in three stages from the standard preset with no time delay, which
 # leaves the largest peaks low and early. Run from this folder: Rscript build.R
-suppressMessages(library(pdmS7))
-options(pdmS7.user = "A Hydrologist", pdmS7.role = "custodian")
+suppressMessages(library(reach.hydro))
+options(reach.hydro.user = "A Hydrologist", reach.hydro.role = "custodian")
 rain <- synthetic_rain("2019-10-01", years = 4, dt = 1, seed = 11)
 forcing <- data.frame(time = rain$time, rain = rain$rain, pet = rain$pet)
 truth <- pdm_presets("standard")

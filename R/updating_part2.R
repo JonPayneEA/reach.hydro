@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         updating
 # Description:  Forecast updating: ARMA error prediction (Eq. 31-42) and fitting
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-11-01 - ARMA updating runs in the compiled core by default
@@ -30,14 +30,14 @@
 #' @export
 # Corrects a forecast with the ARMA model: run the recursion over the known errors to get the
 # innovations, project the errors beyond the origin, and add them to the forecast (or multiply,
-# on the log scale). The compiled core is used unless options(pdmS7.engine = "r").
+# on the log scale). The compiled core is used unless options(reach.hydro.engine = "r").
 update_forecast <- function(updater, observed_history, simulated_history, forecast) {
   .check(
     is.numeric(forecast) && length(forecast) > 0 && all(is.finite(forecast)),
     "forecast must be finite"
   )
   eta <- .errors(observed_history, simulated_history, updater@scale, updater@offset)
-  if (!identical(getOption("pdmS7.engine", "auto"), "r")) {
+  if (!identical(getOption("reach.hydro.engine", "auto"), "r")) {
     # Compiled ARMA recursion; results agree with the R loop below (see R/engine.R).
     return(.engine_update_forecast(updater, observed_history, simulated_history, forecast))
   }

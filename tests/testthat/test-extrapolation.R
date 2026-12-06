@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-extrapolation
 # Description:  Tests for the wettest-year hold-out, the rating flag and equally good sets
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-02
 # Modified:     2026-11-02 - Add extrapolation tests
 # Tier:         1
@@ -53,7 +53,7 @@ quick_auto <- function(folder, maxit = 6) {
 # Guards: water years run October to September and are ranked by their peak
 test_that("wettest_years labels, ranks and holds back the largest years", {
   d <- daily_record()
-  expect_equal(pdmS7:::.water_year(as.POSIXct(c("2012-09-30", "2012-10-01"), tz = "UTC")),
+  expect_equal(reach.hydro:::.water_year(as.POSIXct(c("2012-09-30", "2012-10-01"), tz = "UTC")),
                c("2011-12", "2012-13"))
   w <- wettest_years(d$time, d$observed, 2)
   expect_equal(w$water_year[w$held], c("2012-13", "2015-16"))
@@ -80,17 +80,17 @@ test_that("registration holds back the wettest years and flags flows above the r
   expect_equal(vapply(years, function(y) y$water_year, ""), c("2012-13", "2015-16"))
   expect_equal(reg$scorecard$highest_gauged_m3s, limit)
   expect_equal(reg$scorecard$tie_tolerance, 0.02)
-  held <- pdmS7:::.held_rows(reg$scorecard)
+  held <- reach.hydro:::.held_rows(reg$scorecard)
   check <- reg$rating_check$windows
   expect_equal(check$wettest$steps_above, sum(d$observed[held] > limit))
   expect_equal(check$calibration$highest_m3s,
-               max(d$observed[pdmS7:::.scored_rows(reg$scorecard, "calibration")]))
+               max(d$observed[reach.hydro:::.scored_rows(reg$scorecard, "calibration")]))
   # Held rows are scored by nothing but the test.
   for (w in c("calibration", "validation")) {
-    expect_length(intersect(pdmS7:::.scored_rows(reg$scorecard, w), held), 0)
+    expect_length(intersect(reach.hydro:::.scored_rows(reg$scorecard, w), held), 0)
   }
   # Older projects record no held years and hold nothing back.
-  expect_length(pdmS7:::.held_rows(list(calibration = list(first_row = 1, last_row = 9))), 0)
+  expect_length(reach.hydro:::.held_rows(list(calibration = list(first_row = 1, last_row = 9))), 0)
   as_person("Ann Custodian", "custodian", "ann")
   bad <- function(...) {
     f <- tempfile("bad-")
@@ -144,13 +144,13 @@ test_that("calibrate_pdm archives trials and equally good sets are thinned", {
   set.seed(2)
   tr <- data.table::data.table(score = c(0.9, 0.95, 0.94, 0.5, 0.949999), a = c(1, 2, 3, 4, 2))
   unit <- matrix(c(0.1, 0.2, 0.3, 0.4, 0.2), ncol = 1)
-  good <- pdmS7:::.equally_good(tr, unit, "higher", 0.02)
+  good <- reach.hydro:::.equally_good(tr, unit, "higher", 0.02)
   expect_equal(vapply(good$sets, function(s) s$score, 0), c(0.95, 0.94))
   expect_equal(good$within, 3L)
-  expect_length(pdmS7:::.equally_good(tr, unit, "higher", 0.5, max_sets = 2)$sets, 2)
-  low <- pdmS7:::.equally_good(tr, unit, "lower", 0.1)
+  expect_length(reach.hydro:::.equally_good(tr, unit, "higher", 0.5, max_sets = 2)$sets, 2)
+  low <- reach.hydro:::.equally_good(tr, unit, "lower", 0.1)
   expect_equal(low$sets[[1]]$score, 0.5)
-  expect_null(pdmS7:::.equally_good(tr[0], unit[0, , drop = FALSE], "higher", 0.1))
+  expect_null(reach.hydro:::.equally_good(tr[0], unit[0, , drop = FALSE], "higher", 0.1))
 })
 
 # Guards: the test reveals the held years once, with peaks, spread and the rating flag
@@ -166,7 +166,7 @@ test_that("the test scores the held years with the spread of equally good sets",
   validate_candidate(folder, "Fine")
   test <- test_candidate(folder, "Final")
   card <- read_entry(folder, 2)$scorecard
-  held <- pdmS7:::.held_rows(card)
+  held <- reach.hydro:::.held_rows(card)
   sim <- read.csv(file.path(folder, test$series$file))$simulated_m3s
   expect_equal(test$wettest$scores$nse, pdm_scorecard(sim[held], d$observed[held])[["nse"]])
   y <- test$wettest$years[[1]]

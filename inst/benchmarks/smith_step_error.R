@@ -1,14 +1,14 @@
 # ============================================================ #
 # Tool:         smith_step_error
 # Description:  Error of the Smith cubic solver against adaptive RK4 by time step
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Claude Code (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-31
 # Modified:     2026-10-31 - Add Smith step error sweep
 # Tier:         1
 # Inputs:       None; three years of synthetic 15-minute forcing, aggregated to each step
 # Outputs:      Console table; supports the 1-hour threshold in pdm_model()
-# Dependencies: pdmS7
+# Dependencies: reach.hydro
 # ============================================================ #
 # Usage, from the package root:
 #   Rscript inst/benchmarks/smith_step_error.R
@@ -16,7 +16,7 @@
 if (requireNamespace("pkgload", quietly = TRUE) && file.exists("DESCRIPTION")) {
   pkgload::load_all(".", quiet = TRUE)
 } else {
-  library(pdmS7)
+  library(reach.hydro)
 }
 
 set.seed(20261101)

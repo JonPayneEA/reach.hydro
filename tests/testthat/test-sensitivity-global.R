@@ -2,8 +2,8 @@
 # Tool:         test_sensitivity_global
 # Description:  Morris and Sobol indices on functions whose indices are known in closed form,
 #               and the wrapper on a model
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-18
 # Modified:     2026-11-18 - First version
 # Tier:         1

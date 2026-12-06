@@ -1,12 +1,12 @@
-# pdmS7: configurable PDM for Flode conventions <img src="man/figures/logo.png" align="right" height="139" alt="pdmS7 logo" />
+# reach.hydro: configurable PDM for Flode conventions <img src="man/figures/logo.png" align="right" height="139" alt="reach.hydro logo" />
 
-pdmS7 is a probability-distributed rainfall-runoff model (Moore, 2007) built to calibrate
+reach.hydro is a probability-distributed rainfall-runoff model (Moore, 2007) built to calibrate
 conceptual models fairly, record each calibration so it can be defended, and compare the result
 with machine-learning models on equal terms. **New here?** Start with
-[Where to start](https://jonpayneea.github.io/PDMS7/articles/reading-paths.html), which gives a
+[Where to start](https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html), which gives a
 reading order for modellers, Stewards, Owners, forecasters and the LSTM team.
 
-pdmS7 is **Tier 1 (experimental)** under the Flode governance tiers. Each pull request runs
+reach.hydro is **Tier 1 (experimental)** under the Flode governance tiers. Each pull request runs
 the test suite on Ubuntu (`tests.yaml`). The full Flode checks, R CMD check with the articles
 on Windows and Ubuntu plus lint and coverage, run by hand from the Actions tab
 (`full-checks.yaml`).
@@ -23,120 +23,120 @@ R >= 4.3 is required. For users of the installable source archive:
 
 ```r
 install.packages(c("S7", "data.table", "yaml", "logger"))
-install.packages("pdmS7_0.4.0.tar.gz", repos = NULL, type = "source")
+install.packages("reach.hydro_0.4.0.tar.gz", repos = NULL, type = "source")
 ```
 
 The package contains compiled code (the model core in C, with a thin C++ wrapper for R), so
 installing from source needs a compiler: Rtools on Windows, the Xcode command line tools on macOS, or the usual build tools on Linux. The cpp11
 package is needed at build time only.
 
-For developers, extract the full project, open R in `pdmS7/`, and use
+For developers, extract the full project, open R in `reach.hydro/`, and use
 `renv::restore()`. The lockfile also records the testing and documentation tools.
 Do not copy the previous machine's `renv/library` directory.
 
 ## Articles
 
-The [package website](https://jonpayneea.github.io/PDMS7/) carries illustrated articles,
+The [package website](https://jonpayneea.github.io/reach.hydro/) carries illustrated articles,
 each built from a vignette in `vignettes/` with live examples and plots.
 
 Getting started:
 
-- [Where to start](https://jonpayneea.github.io/PDMS7/articles/reading-paths.html): a reading
+- [Where to start](https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html): a reading
   order for each role
-- [Preparing your data](https://jonpayneea.github.io/PDMS7/articles/data-preparation.html):
+- [Preparing your data](https://jonpayneea.github.io/reach.hydro/articles/data-preparation.html):
   from EA sources, through reach.io, to model files, with a checklist
-- [Your first model run](https://jonpayneea.github.io/PDMS7/articles/example-workflow.html):
+- [Your first model run](https://jonpayneea.github.io/reach.hydro/articles/example-workflow.html):
   from your own data files to a scored, calibrated and saved model
-- [Synthetic rivers: try everything on a known answer](https://jonpayneea.github.io/PDMS7/articles/synthetic-rivers.html):
+- [Synthetic rivers: try everything on a known answer](https://jonpayneea.github.io/reach.hydro/articles/synthetic-rivers.html):
   stochastic rain, a known model and a realistic gauge, with no data needed
 
 How the model works:
 
-- [How the PDM works](https://jonpayneea.github.io/PDMS7/articles/pdm-explained.html): the
+- [How the PDM works](https://jonpayneea.github.io/reach.hydro/articles/pdm-explained.html): the
   model in plain English, with pictures of it running and what each setting does
-- [How the snow model works](https://jonpayneea.github.io/PDMS7/articles/snowpack-explained.html):
+- [How the snow model works](https://jonpayneea.github.io/reach.hydro/articles/snowpack-explained.html):
   a winter of the PACK snow model, rain on snow, and what each setting does
-- [Model equations](https://jonpayneea.github.io/PDMS7/articles/model-equations.html): every
+- [Model equations](https://jonpayneea.github.io/reach.hydro/articles/model-equations.html): every
   equation, with Moore (2007) numbering and implementation notes
 
 Model options:
 
-- [Choosing model components](https://jonpayneea.github.io/PDMS7/articles/model-options.html):
+- [Choosing model components](https://jonpayneea.github.io/reach.hydro/articles/model-options.html):
   the five capacity distributions, three recharge rules, routing forms and the solver
-- [Reading the response](https://jonpayneea.github.io/PDMS7/articles/reading-responses.html):
+- [Reading the response](https://jonpayneea.github.io/reach.hydro/articles/reading-responses.html):
   a training guide to what each soil store, recharge rule and groundwater store does to the flow,
   and what to look for in a river's record
-- [Using the groundwater extension](https://jonpayneea.github.io/PDMS7/articles/groundwater-extension.html):
+- [Using the groundwater extension](https://jonpayneea.github.io/reach.hydro/articles/groundwater-extension.html):
   abstraction, losses below the gauge, springs and well levels: preparing the data, calibrating
   and checking
-- [The two-zone PDM](https://jonpayneea.github.io/PDMS7/articles/two-zone-pdm.html):
+- [The two-zone PDM](https://jonpayneea.github.io/reach.hydro/articles/two-zone-pdm.html):
   a small fast zone for catchments with a sharp spike, and how to tell whether it earns its place
-- [Starting a run: cold, warm and hot](https://jonpayneea.github.io/PDMS7/articles/starting-states.html)
+- [Starting a run: cold, warm and hot](https://jonpayneea.github.io/reach.hydro/articles/starting-states.html)
 
 Calibration:
 
-- [Calibrating a catchment from start to finish](https://jonpayneea.github.io/PDMS7/articles/calibration-journey.html):
+- [Calibrating a catchment from start to finish](https://jonpayneea.github.io/reach.hydro/articles/calibration-journey.html):
   the whole journey in plain English, from the data to sign-off, with flow diagrams of each
   step and a small calibration run live
-- [How automatic calibration works](https://jonpayneea.github.io/PDMS7/articles/auto-calibration.html):
+- [How automatic calibration works](https://jonpayneea.github.io/reach.hydro/articles/auto-calibration.html):
   bounds and locked parameters, search scales, the three search methods, several starts and
   their cost, the objectives (weighted scores and the multi-objective trade-off), staged
   calibration, calibrating for floods, and how the candidate is chosen
-- [How the model structure is chosen](https://jonpayneea.github.io/PDMS7/articles/choosing-structure.html):
+- [How the model structure is chosen](https://jonpayneea.github.io/reach.hydro/articles/choosing-structure.html):
   the recharge rule, soil store and groundwater store, one at a time, by a stated rule, then a
   full comparison carried through validation and a final test
-- [Getting the floods right](https://jonpayneea.github.io/PDMS7/articles/floods.html):
+- [Getting the floods right](https://jonpayneea.github.io/reach.hydro/articles/floods.html):
   why a good score can hide bad floods; finding, checking and choosing the events, by share
   or by a flow such as half QMED; calibrating and inspecting them; the structure question
-- [Tailoring calibration to the largest events in the app](https://jonpayneea.github.io/PDMS7/articles/app-events.html)
-- [Checking the data and the events](https://jonpayneea.github.io/PDMS7/articles/checks.html):
+- [Tailoring calibration to the largest events in the app](https://jonpayneea.github.io/reach.hydro/articles/app-events.html)
+- [Checking the data and the events](https://jonpayneea.github.io/reach.hydro/articles/checks.html):
   every check before and after calibrating, in the order to run them
-- [Catchment rainfall from gauges and radar](https://jonpayneea.github.io/PDMS7/articles/rainfall.html):
+- [Catchment rainfall from gauges and radar](https://jonpayneea.github.io/reach.hydro/articles/rainfall.html):
   Thiessen polygons, multiquadric surfaces and conditional merging of gauges with radar
-- [Scoring a simulation](https://jonpayneea.github.io/PDMS7/articles/scoring.html): NSE, KGE,
+- [Scoring a simulation](https://jonpayneea.github.io/reach.hydro/articles/scoring.html): NSE, KGE,
   flow-duration signatures, POD, FAR and CSI at warning thresholds, and thresholds from the
   record (QMED, Q1, Q5)
-- [Comparing calibrations and PDM for PCs files](https://jonpayneea.github.io/PDMS7/articles/comparing-calibrations.html):
+- [Comparing calibrations and PDM for PCs files](https://jonpayneea.github.io/reach.hydro/articles/comparing-calibrations.html):
   reading and writing `*.inp` files, and setting two calibrations side by side
-- [Larger floods: extrapolation and the rating](https://jonpayneea.github.io/PDMS7/articles/extrapolation.html):
+- [Larger floods: extrapolation and the rating](https://jonpayneea.github.io/reach.hydro/articles/extrapolation.html):
   the wettest years held back, the spread of equally good fits, and flows above the highest
   gauging
-- [Calibrating many catchments](https://jonpayneea.github.io/PDMS7/articles/many-catchments.html):
+- [Calibrating many catchments](https://jonpayneea.github.io/reach.hydro/articles/many-catchments.html):
   a step-by-step guide to `calibrate_batch()`
-- [Many catchments: what automatic calibration recovers, and what limits it](https://jonpayneea.github.io/PDMS7/articles/large-sample.html):
+- [Many catchments: what automatic calibration recovers, and what limits it](https://jonpayneea.github.io/reach.hydro/articles/large-sample.html):
   30 synthetic catchments with known truths; which parameters a record pins down, the search
   or the record as the limit, and events scored across a batch
 
 Records and review:
 
-- [Calibration records](https://jonpayneea.github.io/PDMS7/articles/calibration-log.html):
+- [Calibration records](https://jonpayneea.github.io/reach.hydro/articles/calibration-log.html):
   the audit trail from project start to sign-off, the report, tracing operational runs, and
   inside the logs: the folders, entries, checksum chain and run log
-- [Reviewing a calibration: a Steward's guide](https://jonpayneea.github.io/PDMS7/articles/steward-guide.html):
+- [Reviewing a calibration: a Steward's guide](https://jonpayneea.github.io/reach.hydro/articles/steward-guide.html):
   what to check in the report, warning signs, and what signing off means
 
 Forecasting:
 
-- [Forecast updating](https://jonpayneea.github.io/PDMS7/articles/forecast-updating.html):
+- [Forecast updating](https://jonpayneea.github.io/reach.hydro/articles/forecast-updating.html):
   state correction and ARMA error prediction
-- [AR and ARMA error correction, explained](https://jonpayneea.github.io/PDMS7/articles/ar-error-correction.html):
+- [AR and ARMA error correction, explained](https://jonpayneea.github.io/reach.hydro/articles/ar-error-correction.html):
   what the coefficients mean, the EA 2024 default and its family, roots, sign conventions,
   fitting, and where the method stops working
-- [Testing forecasts with hindcasts](https://jonpayneea.github.io/PDMS7/articles/hindcasts.html):
+- [Testing forecasts with hindcasts](https://jonpayneea.github.io/reach.hydro/articles/hindcasts.html):
   the model's response time, IMFS-style AR post-processing, and skill against persistence at
   every lead time
 
 Under the bonnet:
 
-- [The C core: speed, equivalence and other languages](https://jonpayneea.github.io/PDMS7/articles/compiled-core.html)
+- [The C core: speed, equivalence and other languages](https://jonpayneea.github.io/reach.hydro/articles/compiled-core.html)
 
 Help:
 
-- [Glossary](https://jonpayneea.github.io/PDMS7/articles/glossary.html): every term the
+- [Glossary](https://jonpayneea.github.io/reach.hydro/articles/glossary.html): every term the
   articles use, in plain English
-- [Troubleshooting](https://jonpayneea.github.io/PDMS7/articles/troubleshooting.html): common
+- [Troubleshooting](https://jonpayneea.github.io/reach.hydro/articles/troubleshooting.html): common
   errors and what to do
-- [Further reading](https://jonpayneea.github.io/PDMS7/articles/further-reading.html): the
+- [Further reading](https://jonpayneea.github.io/reach.hydro/articles/further-reading.html): the
   literature behind the model, the scores and the benchmark
 
 The PACK implementation is in `R/pack_model.R`, `R/pack_step.R` and `R/sim_pack.R`, with
@@ -145,17 +145,17 @@ defaults in `inst/config/pack.yml`.
 The source archive includes built HTML vignettes. After installation:
 
 ```r
-browseVignettes("pdmS7")
-vignette("pdm-explained", package = "pdmS7")
-vignette("snowpack-explained", package = "pdmS7")
-vignette("example-workflow", package = "pdmS7")
+browseVignettes("reach.hydro")
+vignette("pdm-explained", package = "reach.hydro")
+vignette("snowpack-explained", package = "reach.hydro")
+vignette("example-workflow", package = "reach.hydro")
 ```
 
 Editable R Markdown sources live in `vignettes/`. They explain the equations,
 component functions, units and assumptions in plain English, with process diagrams
 and executable examples. The workflow uses synthetic forcing and observations;
 it demonstrates calibration, held-out validation and checkpoint restart, not
-field performance. Rebuild with `R CMD build pdmS7` after restoring development
+field performance. Rebuild with `R CMD build reach.hydro` after restoring development
 dependencies. No numerical APIs changed in this documentation release.
 
 The full project download also provides standalone HTML readers in
@@ -169,12 +169,12 @@ New to R or the PDM? Start here. A settings file says where the data are and whi
 use; a script does the rest and writes a plain-English summary of what it found.
 
 ```r
-library(pdmS7)
+library(reach.hydro)
 new_site("My_River")       # a folder: site.yml, and data/ with a note on the files it needs
 # Put the CSV files in My_River/data, fill in section 1 of My_River/site.yml, then:
 settings <- read_site_settings("My_River/site.yml")  # reads and checks it
 settings                                              # what will be run
-source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 ```
 
 To practise first, `new_site("Practice", practice = TRUE)` makes a folder ready to run: six
@@ -220,10 +220,10 @@ template beside your data, fill in the area, the time step, the files and the bo
 run the script from that folder:
 
 ```r
-file.copy(system.file("examples", "rain.yml", package = "pdmS7"), "rain.yml")
+file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), "rain.yml")
 file.edit("rain.yml")
 rain_settings <- read_rain_settings("rain.yml")   # checked; change any of them in R
-source(system.file("scripts", "compare_rain.R", package = "pdmS7"))
+source(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
 ```
 
 To look at H19 on its own first, `inst/scripts/check_h19.R` checks a folder's layouts and plots
@@ -232,10 +232,10 @@ the radar at a point and over a polygon through time, with a map of the total.
 ## Quick start
 
 ```r
-library(pdmS7)
+library(reach.hydro)
 
 config <- read_pdm_config(
-  system.file("config", "standard.yml", package = "pdmS7")
+  system.file("config", "standard.yml", package = "reach.hydro")
 )
 config$area_km2 <- 44  # supply your catchment area
 

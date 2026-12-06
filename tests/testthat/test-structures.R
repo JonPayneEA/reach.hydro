@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-structures
 # Description:  Tests for bounds, structure sets, log-scale search and comparisons
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add structure comparison tests
 # Tier:         1
@@ -176,10 +176,10 @@ test_that("parallel comparison gives the same ranking as serial", {
 # never returns the other's structures
 test_that("comparisons in the same second get separate names", {
   now <- as.POSIXct("2026-11-06 12:00:00", tz = "UTC")
-  expect_equal(pdmS7:::.new_comparison_id(list(), now), "comparison-20261106T120000")
+  expect_equal(reach.hydro:::.new_comparison_id(list(), now), "comparison-20261106T120000")
   taken <- list(list(comparison = "comparison-20261106T120000"), list(type = "note"),
                 list(comparison = "comparison-20261106T120000-2"))
-  expect_equal(pdmS7:::.new_comparison_id(taken, now), "comparison-20261106T120000-3")
+  expect_equal(reach.hydro:::.new_comparison_id(taken, now), "comparison-20261106T120000-3")
   folder <- comparison_project()
   set <- structure_set(c("standard", "rectangular"))
   ids <- vapply(1:3, function(i) {

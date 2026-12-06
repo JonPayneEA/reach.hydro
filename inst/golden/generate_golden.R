@@ -1,14 +1,14 @@
 # ============================================================ #
 # Tool:         generate_golden
 # Description:  Write golden test files for the PDM core from the R reference loop
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Claude Code (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-31
 # Modified:     2026-10-31 - Initial golden file generator
 # Tier:         1
 # Inputs:       None; fixed synthetic forcing and parameter sets
 # Outputs:      CSV files in inst/golden/ (see README.md there)
-# Dependencies: pdmS7
+# Dependencies: reach.hydro
 # ============================================================ #
 # Usage, from the package root:
 #   Rscript inst/golden/generate_golden.R
@@ -17,10 +17,10 @@
 if (requireNamespace("pkgload", quietly = TRUE) && file.exists("DESCRIPTION")) {
   pkgload::load_all(".", quiet = TRUE)
 } else {
-  library(pdmS7)
+  library(reach.hydro)
 }
 out_dir <- file.path("inst", "golden")
-options(pdmS7.engine = "r")  # expected values come from the R reference loop
+options(reach.hydro.engine = "r")  # expected values come from the R reference loop
 fmt <- function(x) sprintf("%.17g", x)
 write_table <- function(df, name) {
   df[] <- lapply(df, function(col) if (is.numeric(col)) fmt(col) else col)
@@ -37,8 +37,8 @@ pet <- pmax(0, 0.15 + 0.1 * sin(seq_len(n) / 12))
 write_table(data.frame(rain_mm = rain, pet_mm = pet), "forcing.csv")
 
 # Column names and order follow pdm_params in src/pdm_core.h; state arrays follow its layout.
-model_params <- function(model) pdmS7:::.engine_params(model)
-pack_state <- function(state) pdmS7:::.engine_pack_state(state)
+model_params <- function(model) reach.hydro:::.engine_params(model)
+pack_state <- function(state) reach.hydro:::.engine_pack_state(state)
 
 cases <- list(
   default = list(model = pdm_model(), fraction = 0.5),
@@ -171,8 +171,8 @@ write_table(
   data.frame(precipitation_mm = precipitation, temperature_c = temperature, pet_mm = snow_pet),
   "pack_forcing.csv"
 )
-snow_params <- function(model) pdmS7:::.pack_engine_params(model)
-snow_state <- function(state) pdmS7:::.pack_pack_state(state)
+snow_params <- function(model) reach.hydro:::.pack_engine_params(model)
+snow_state <- function(state) reach.hydro:::.pack_pack_state(state)
 deep <- FlodePackState(dry_mm = 150, wet_mm = 10, anchor_mm = 120, anchor_fraction = 0.6,
                        fresh_mm = 30)
 pack_cases <- list(
@@ -271,7 +271,7 @@ for (i in seq_len(nrow(correction_cases))) {
   fluxes <- utils::read.csv(file.path(out_dir, paste0(cc$pdm_case, "_fluxes.csv")))
   observed_flow[i] <- cc$flow_factor * fluxes$q_end_m3s[nrow(fluxes)]
   if (cc$expected_code != 0) next
-  start <- pdmS7:::.engine_unpack_state(
+  start <- reach.hydro:::.engine_unpack_state(
     utils::read.csv(file.path(out_dir, paste0(cc$pdm_case, "_final_state.csv")))$value,
     initial_state(pd$model, 0.5, surface = pd$surface, groundwater = pd$groundwater)
   )

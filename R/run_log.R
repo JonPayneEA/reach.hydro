@@ -1,12 +1,12 @@
 # ============================================================ #
 # Tool:         run_log
 # Description:  Opt-in log of model runs, with approval against signed-off calibrations
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-01
 # Modified:     2026-11-01 - Add the run log and approval register
 # Tier:         1
-# Inputs:       options(pdmS7.run_log, pdmS7.register) or PDMS7_RUN_LOG, PDMS7_REGISTER
+# Inputs:       options(reach.hydro.run_log, reach.hydro.register) or REACH_HYDRO_RUN_LOG, REACH_HYDRO_REGISTER
 # Outputs:      One CSV row per run_pdm() call
 # Dependencies: data.table; yaml; tools (MD5)
 # ============================================================ #
@@ -26,9 +26,9 @@
   force(expr)
 }
 
-# The run log CSV, from options(pdmS7.run_log) or PDMS7_RUN_LOG; NULL when logging is off.
+# The run log CSV, from options(reach.hydro.run_log) or REACH_HYDRO_RUN_LOG; NULL when logging is off.
 .run_log_path <- function() {
-  path <- .setting("pdmS7.run_log", "PDMS7_RUN_LOG")
+  path <- .setting("reach.hydro.run_log", "REACH_HYDRO_RUN_LOG")
   if (is.na(path) || !nzchar(path)) NULL else path
 }
 
@@ -42,7 +42,7 @@
 .canonical <- function(x) {
   if (inherits(x, "S7_object")) {
     props <- S7::props(x)
-    return(c(list(class = sub("^pdmS7::", "", class(x)[1L])), lapply(props, .canonical)))
+    return(c(list(class = sub("^reach.hydro::", "", class(x)[1L])), lapply(props, .canonical)))
   }
   if (is.numeric(x)) return(as.numeric(x))
   # A multi-zone model's zones are a list of models.
@@ -109,18 +109,18 @@ pdm_fingerprint <- function(x) {
 #' fingerprint. A sign-off is `current` when it is the project's latest decision, and
 #' `superseded` when the project was later reopened or signed off again.
 #'
-#' Set `options(pdmS7.register = "path/to/register.yml")` or the environment variable
-#' `PDMS7_REGISTER`, and the run log marks every run as `approved`, `superseded` or
+#' Set `options(reach.hydro.register = "path/to/register.yml")` or the environment variable
+#' `REACH_HYDRO_REGISTER`, and the run log marks every run as `approved`, `superseded` or
 #' `unapproved`. Runs are never blocked.
 #'
 #' @param register Path of a register YAML file, or project folders. Defaults to the
-#'   `pdmS7.register` option or `PDMS7_REGISTER`.
+#'   `reach.hydro.register` option or `REACH_HYDRO_REGISTER`.
 #' @return A data.table: `project`, `path`, `entry`, `fingerprint`, `status`,
 #'   `signed_off_by`, `signed_off_at`. Unreadable projects are listed with status
 #'   `unreadable`.
 #' @seealso [pdm_fingerprint()], [read_run_log()], [calibration_log]
 #' @export
-approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7_REGISTER")) {
+approved_configurations <- function(register = .setting("reach.hydro.register", "REACH_HYDRO_REGISTER")) {
   .check(is.character(register) && length(register) > 0 && all(nzchar(register)),
          "Name a register file or project folders")
   rows <- lapply(.register_projects(register), function(folder) {
@@ -177,7 +177,7 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
 # Looks a run's fingerprint up in the register: approved (matches a current sign-off), superseded
 # (matches only an earlier one), unapproved (matches none), or NA when no register is set.
 .approval <- function(fingerprint) {
-  register <- .setting("pdmS7.register", "PDMS7_REGISTER")
+  register <- .setting("reach.hydro.register", "REACH_HYDRO_REGISTER")
   if (is.na(register) || !nzchar(register)) {
     return(list(approval = NA_character_, project = NA_character_, sign_off = NA_character_))
   }
@@ -205,18 +205,18 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
 .run_record <- function(model, forcing, seconds, error) {
   fingerprint <- tryCatch(pdm_fingerprint(model), error = function(e) NA_character_)
   approval <- .approval(fingerprint)
-  user <- .setting("pdmS7.user", "PDMS7_USER")
+  user <- .setting("reach.hydro.user", "REACH_HYDRO_USER")
   n <- if (is.data.frame(forcing)) nrow(forcing) else NA_integer_
   data.table::data.table(
     timestamp = .timestamp(), user = if (nzchar(user)) user else NA_character_,
-    login = .login(), tag = .text_or_na(getOption("pdmS7.run_tag")),
+    login = .login(), tag = .text_or_na(getOption("reach.hydro.run_tag")),
     fingerprint = fingerprint,
     data_md5 = tryCatch(.data_md5(forcing), error = function(e) NA_character_),
     rows = n, start = .time_text(forcing, 1L), end = .time_text(forcing, n),
     dt_hours = tryCatch(model@dt, error = function(e) NA_real_),
     area_km2 = tryCatch(model@area_km2, error = function(e) NA_real_),
     engine = if (.engine_wanted()) "c" else "r",
-    pdmS7 = as.character(utils::packageVersion("pdmS7")),
+    reach.hydro = as.character(utils::packageVersion("reach.hydro")),
     r = paste(R.version$major, R.version$minor, sep = "."),
     seconds = round(seconds, 3), status = if (is.null(error)) "ok" else "error",
     message = if (is.null(error)) NA_character_ else conditionMessage(error),
@@ -241,7 +241,7 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
   if (file.exists(path)) {
     header <- names(data.table::fread(path, nrows = 0L))
     .check(identical(header, names(record)), paste0(
-      label, " ", path, " has different columns from this version of pdmS7 (",
+      label, " ", path, " has different columns from this version of reach.hydro (",
       toString(setdiff(union(header, names(record)), intersect(header, names(record)))),
       "); start a new file"
     ))
@@ -255,7 +255,7 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
     .write_run(.run_record(model, forcing, proc.time()[["elapsed"]] - started, error)),
     error = function(e) {
       if (!.run_log_state$warned) {
-        warning("pdmS7 run log not written: ", conditionMessage(e), call. = FALSE)
+        warning("reach.hydro run log not written: ", conditionMessage(e), call. = FALSE)
         .run_log_state$warned <- TRUE
       }
     }
@@ -264,10 +264,10 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
 
 #' Read the run log
 #'
-#' With `options(pdmS7.run_log = "path/to/runs.csv")` or the environment variable
-#' `PDMS7_RUN_LOG` set, every call of [run_pdm()], and so [sim_pdm()] and
+#' With `options(reach.hydro.run_log = "path/to/runs.csv")` or the environment variable
+#' `REACH_HYDRO_RUN_LOG` set, every call of [run_pdm()], and so [sim_pdm()] and
 #' [sim_snow_pdm()], appends one row to that CSV file: when, who (declared name and login),
-#' an optional `tag` from `options(pdmS7.run_tag = )`, the model's [pdm_fingerprint()], a
+#' an optional `tag` from `options(reach.hydro.run_tag = )`, the model's [pdm_fingerprint()], a
 #' checksum of the forcing, the period, engine and versions, run time, and whether the run
 #' succeeded, with the error message if not. With a register set (see
 #' [approved_configurations()]), `approval` is `approved`, `superseded` or `unapproved`, with
@@ -281,14 +281,14 @@ approved_configurations <- function(register = .setting("pdmS7.register", "PDMS7
 #' @return A data.table, one row per run; `timestamp`, `start` and `end` are UTC date-times.
 #' @examples
 #' log <- tempfile(fileext = ".csv")
-#' old <- options(pdmS7.run_log = log, pdmS7.run_tag = "example")
+#' old <- options(reach.hydro.run_log = log, reach.hydro.run_tag = "example")
 #' run_pdm(pdm_model(), data.frame(rain = c(0, 5, 0), pet = 0.1))
 #' options(old)
 #' read_run_log(log)
 #' @export
 read_run_log <- function(path = .run_log_path()) {
   .check(is.character(path) && length(path) == 1L && file.exists(path),
-         "No run log found; set options(pdmS7.run_log = ) or pass its path")
+         "No run log found; set options(reach.hydro.run_log = ) or pass its path")
   text <- c("fingerprint", "data_md5", "message", "project", "sign_off", "tag")
   data.table::fread(path, colClasses = list(character = text))
 }

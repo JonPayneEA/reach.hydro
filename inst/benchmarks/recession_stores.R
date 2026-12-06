@@ -3,20 +3,20 @@
 # Description:  Can the groundwater store be identified from the record? Made-up catchments
 #               with each store and two recharge rules, each fitted with all four stores, and
 #               four rules for choosing among them
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-07 - First version
 # Tier:         1
 # Inputs:       None: synthetic rain and known truths
 # Outputs:      inst/extdata/recession_stores.csv, one row per truth and candidate store
-# Dependencies: pdmS7; parallel
+# Dependencies: reach.hydro; parallel
 # ============================================================ #
 #
 # Usage, from the package root: Rscript inst/benchmarks/recession_stores.R
 # About 64 staged calibrations of seven years of hourly data; about 25 minutes on one core.
 
-library(pdmS7)
+library(reach.hydro)
 
 stores <- list(
   linear = list(type = "linear", kb = 1500),

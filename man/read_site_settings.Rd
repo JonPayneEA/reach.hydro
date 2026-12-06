@@ -30,7 +30,7 @@ flow off the curve, used when there is no rain comparison), \code{highest_gauged
 settings came from.
 }
 \description{
-Reads a settings file like the one in \code{system.file("examples", "site.yml", package = "pdmS7")}, checks it, fills in the defaults and makes every path absolute. Load the
+Reads a settings file like the one in \code{system.file("examples", "site.yml", package = "reach.hydro")}, checks it, fills in the defaults and makes every path absolute. Load the
 settings into R, look at them, change any of them, then run the starter script, which
 uses a \code{settings} object it finds in the session:
 }
@@ -38,7 +38,7 @@ uses a \code{settings} object it finds in the session:
 \if{html}{\out{<div class="sourceCode r">}}\preformatted{settings <- read_site_settings("my_site.yml")
 settings                       # what will be run
 settings$effort <- "quick"     # change anything, as in the file
-source(system.file("scripts", "calibrate_site.R", package = "pdmS7"))
+source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 }\if{html}{\out{</div>}}
 
 Relative paths are taken from the folder the settings file is in; data files from the
@@ -57,6 +57,6 @@ the rating's band for the peak tolerance and the flow off the curve to leave out
 rain comparison, those two come from its hand-off, which carries the rating's on.
 }
 \examples{
-settings <- read_site_settings(system.file("examples", "site.yml", package = "pdmS7"))
+settings <- read_site_settings(system.file("examples", "site.yml", package = "reach.hydro"))
 settings$area_km2
 }

@@ -5,8 +5,8 @@
 #               are missing or out of date and stops after them while stop_after_checks is
 #               true; diagnose_site() and input_uncertainty() stop, naming calibrate_site(),
 #               before 4_calibration exists; the summary's Markdown becomes report blocks
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       The practice site of new_site(practice = TRUE), in a temporary folder
@@ -116,7 +116,7 @@ test_that("output: keeps the modules apart in a folder of their own", {
 # Guards: calibration_mode: manual registers for the app and stops; the app opens the site's
 # project and starts from the candidate; a candidate proposed by hand is then validated
 test_that("calibration_mode: manual registers the data for the app, with no search", {
-  withr::local_options(pdmS7.user = "A Tester", pdmS7.role = "custodian")
+  withr::local_options(reach.hydro.user = "A Tester", reach.hydro.role = "custodian")
   folder <- practice_site()
   on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)
   settings <- read_site_settings(file.path(folder, "site.yml"))

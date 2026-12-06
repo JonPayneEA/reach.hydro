@@ -1,14 +1,14 @@
 # ============================================================ #
 # Tool:         time_solvers
 # Description:  Time the cubic groundwater solvers and the R and compiled engines
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Claude Code (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-31
 # Modified:     2026-10-31 - Add compiled engine and 15-minute series
 # Tier:         1
 # Inputs:       None; synthetic daily and 15-minute forcing from fixed seeds
 # Outputs:      Console report in markdown; figures apply to the machine used
-# Dependencies: pdmS7; data.table
+# Dependencies: reach.hydro; data.table
 # ============================================================ #
 # Usage, from the package root:
 #   Rscript inst/benchmarks/time_solvers.R
@@ -19,7 +19,7 @@
 if (requireNamespace("pkgload", quietly = TRUE) && file.exists("DESCRIPTION")) {
   pkgload::load_all(".", quiet = TRUE)
 } else {
-  library(pdmS7)
+  library(reach.hydro)
 }
 
 n_steps <- as.integer(Sys.getenv("PDM_BENCH_STEPS", "10600"))
@@ -80,9 +80,9 @@ for (solver in c("adaptive", "smith")) {
   row(paste("daily, compiled,", solver), t_daily[[solver]], n_steps)
 }
 if (time_r_engine) {
-  options(pdmS7.engine = "r")
+  options(reach.hydro.engine = "r")
   t_r <- timed(function() run_sim(daily, "adaptive", 1440L))
-  options(pdmS7.engine = "auto")
+  options(reach.hydro.engine = "auto")
   row("daily, R loop, adaptive", t_r, n_steps)
 }
 t_quarter <- list()
@@ -96,7 +96,7 @@ lean_cfg <- with_solver(config, "adaptive")
 lean_cfg$dt <- 0.25
 lean_model <- pdm_from_config(lean_cfg)
 lean_state <- initial_state(lean_model)
-t_lean <- timed(function() pdmS7:::.run_flow(lean_model, quarter, lean_state, "q_m3s"))
+t_lean <- timed(function() reach.hydro:::.run_flow(lean_model, quarter, lean_state, "q_m3s"))
 row("15-minute, compiled, adaptive, flow only", t_lean, n_quarter)
 
 diff_of <- function(forcing, minutes) {

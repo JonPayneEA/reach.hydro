@@ -2,8 +2,8 @@
 # Tool:         rainfall_merge
 # Description:  Catchment rainfall from rain gauges and radar: Thiessen polygons, multiquadric
 #               interpolation of the gauges, and conditional merging of gauges and radar
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-07
 # Modified:     2026-11-26 - block kriging (kriging, ked); linear methods' weights once per
 #               set of gauges reporting

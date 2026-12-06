@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         test-model
 # Description:  Tests for water balance, restarts and the outlet delay
-# Flode Module: standalone; target reach.hydro
+# Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
 # Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
@@ -146,7 +146,7 @@ test_that("negative PE adds its whole depth to the soil store, in both engines",
   expect_true(any(forcing$pet < 0))
   start <- initial_state(model, soil_fraction = 0.3)
   compiled <- run_pdm(model, forcing, start)
-  old <- options(pdmS7.engine = "r")
+  old <- options(reach.hydro.engine = "r")
   on.exit(options(old), add = TRUE)
   reference <- run_pdm(model, forcing, start)
   expect_equal(compiled$output$q_m3s, reference$output$q_m3s, tolerance = 1e-10)

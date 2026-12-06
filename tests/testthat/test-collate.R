@@ -1,8 +1,8 @@
 # ============================================================ #
 # Tool:         test-collate
 # Description:  Every file in R/ is named in DESCRIPTION's Collate field, so the package builds
-# Flode Module: standalone; target reach.hydro
-# Author:       pdmS7 contributors
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
 # Created:      2026-11-26
 # Tier:         1
 # Inputs:       DESCRIPTION and the R/ folder of the source tree
