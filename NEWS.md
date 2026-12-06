@@ -1,5 +1,15 @@
 # reach.hydro (development version)
 
+- **The 2025 QMED equation and urban adjustment.** `qmed_cds(generation = "2025")` implements the
+  recalibrated equation of UKCEH's "FEH 2025 statistical method update" (issue 1.4), which takes
+  `SAAR9120`, `FARL2015` and `BFIHOST19SCALED`. `qmed_urban(generation = "2025")` and
+  `urban_adjustment_factor(generation = "2025")` implement its recalibrated urban factor, capped at
+  10, which the report says applies to every catchment. The report's worked example (Dover Beck at
+  Lowdham) reproduces: rural QMED 3.823 m3/s with its 95 per cent interval, and the urban step.
+  The report prints its constants to four decimals, so exact Table 3 coefficients give 3.825, and
+  the tests say so. The only interval is the 95 per cent one, with exponent 1.96. The 2008
+  equation is unchanged. Donor transfer and pooling for 2025 are not yet implemented.
+
 - **The descriptor catalogue knows the 2025 vintages, and keeps them apart.** It now lists
   `SAAR6190`, `SAAR9120`, `FARL2015`, `URBEXT2015`, `BFIHOST19` and `BFIHOST19SCALED`, from UKCEH's
   "New FEH Catchment Descriptors 2025" (issue 3.2). They are different quantities from `SAAR`

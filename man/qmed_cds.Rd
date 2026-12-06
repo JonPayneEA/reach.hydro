@@ -8,13 +8,14 @@ qmed_cds(cds, level = 0.95, generation = "2008")
 }
 \arguments{
 \item{cds}{A \code{\link[=catchment_descriptors]{catchment_descriptors()}} object, or a data frame with one row per site and the
-columns \code{AREA}, \code{SAAR}, \code{FARL} and \code{BFIHOST}.}
+columns \code{AREA}, \code{SAAR}, \code{FARL} and \code{BFIHOST} (2008), or \code{AREA}, \code{SAAR9120}, \code{FARL2015} and
+\code{BFIHOST19SCALED} (2025).}
 
-\item{level}{The interval level, \code{0.68} or \code{0.95}. Other levels are not given in the report and
-are refused.}
+\item{level}{The interval level. \code{0.68} or \code{0.95} for 2008, \code{0.95} only for 2025. Other levels
+are not given in the reports and are refused.}
 
-\item{generation}{The method generation. Only \code{"2008"} is implemented. The original FEH
-equation (1999) is not, because its coefficients are not verified here.}
+\item{generation}{The method generation, \code{"2008"} or \code{"2025"}. The original FEH equation (1999)
+is not implemented, because its coefficients are not verified here.}
 }
 \value{
 A \code{\link[=flood_estimate]{flood_estimate()}} with the QMED in m3/s, its interval and its provenance.
@@ -31,14 +32,24 @@ a file in \code{inst/feh} that names the source and the worked example they repr
 \code{\link[=feh_sources]{feh_sources()}}.
 }
 \details{
-\strong{Descriptor vintages.} The equation was fitted with SAAR (1961 to 1990, also called
-SAAR6190), FARL and BFIHOST as they stood in 2008. The newer \code{SAAR9120}, \code{FARL2015},
-\code{URBEXT2015}, \code{BFIHOST19} and \code{BFIHOST19SCALED} (UKCEH, 2025) are different quantities, and
-the package does not convert between them. Passing a newer vintage as if it were the old one
-gives a different answer, and the report's own worked example uses the older values. New QMED
-and pooling equations for the newer descriptors are due with WINFAP 6 and are not implemented.
+\strong{The 2025 equation.} With \code{generation = "2025"} the function uses the recalibrated
+equation of the FEH 2025 statistical method update (UKCEH, 2025, Table 3):
+\deqn{\ln \mathrm{QMED} = 1.920553 + 0.849896 \ln \mathrm{AREA} - 1.725942
+(1000/\mathrm{SAAR9120}) + 3.044989 \ln \mathrm{FARL2015} - 3.438080\,
+\mathrm{BFIHOST19SCALED}^2}
+It needs \code{SAAR9120}, \code{FARL2015} and \code{BFIHOST19SCALED}, the newer descriptors. Its only interval
+is the 95 per cent one, QMED divided and multiplied by the factorial standard error 1.4307 to the
+power 1.96. The report says the equation must never be used without donor transfer.
 
-The interval is QMED divided and multiplied by the factorial standard error raised to the
+\strong{Descriptor vintages.} The 2008 equation was fitted with SAAR (1961 to 1990, also called
+SAAR6190), FARL and BFIHOST as they stood in 2008. The newer \code{SAAR9120}, \code{FARL2015},
+\code{URBEXT2015}, \code{BFIHOST19} and \code{BFIHOST19SCALED} are different quantities, and the package does
+not convert between them. The 2025 report (section 3) says WINFAP 5 has used \code{BFIHOST19} in the
+2008 equation in place of \code{BFIHOST}, although the equation was fitted with \code{BFIHOST}. This
+function takes \code{BFIHOST} for the 2008 equation, as the 2008 report's worked example does, and
+never \code{BFIHOST19}. Passing the wrong vintage gives a different answer.
+
+The 2008 interval is QMED divided and multiplied by the factorial standard error raised to the
 power 1 for 68 per cent and 2 for 95 per cent, as the report defines them (section 4.6.2). The
 factorial standard error is 1.431.
 }
