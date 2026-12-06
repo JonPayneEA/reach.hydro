@@ -1,0 +1,418 @@
+url: https://jonpayneea.github.io/PDMS7/
+
+template:
+  bootstrap: 5
+  light-switch: true
+  bslib:
+    # Light mode: warm paper
+    bg: "#f4f0e6"
+    fg: "#2b2b2b"
+    primary: "#1f5f7a"
+    navbar-light-bg: "#e8e2d4"
+    # Dark mode: river navy
+    body-bg-dark: "#0f1b2a"
+    body-color-dark: "#dce6f0"
+    body-secondary-bg-dark: "#16263a"
+    body-tertiary-bg-dark: "#132234"
+    body-emphasis-color-dark: "#f2f6fa"
+    border-color-dark: "#2a3d55"
+    link-color-dark: "#5bb8e0"
+    link-hover-color-dark: "#8fd0ec"
+    code-color-dark: "#f0a8c8"
+    navbar-dark-bg: "#0b1522"
+
+navbar:
+  structure:
+    left: [intro, articles, reference, guides, news]
+    right: [search, github, lightswitch]
+  components:
+    intro:
+      text: Get started
+      href: articles/reading-paths.html
+    guides:
+      text: Guides
+      menu:
+      - text: Performance and the compiled core
+        href: performance.html
+      - text: Solver timing
+        href: https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md
+      - text: Benchmark protocol
+        href: benchmark-protocol.html
+      - text: Calibration log design
+        href: calibration-log-design.html
+      - text: Validation
+        href: validation.html
+      - text: Code review
+        href: code-review.html
+      - text: Multi-objective calibration
+        href: multi-objective.html
+      - text: Snow model notes
+        href: snow-model.html
+      - text: Source notes
+        href: source-notes.html
+      - text: Roadmap
+        href: roadmap.html
+    github:
+      icon: fa-github
+      href: https://github.com/JonPayneEA/PDMS7
+      aria-label: GitHub
+
+articles:
+- title: Getting started
+  navbar: Getting started
+  contents:
+  - reading-paths
+  - data-preparation
+  - settings-files
+  - example-workflow
+  - synthetic-rivers
+- title: How the model works
+  navbar: How the model works
+  contents:
+  - pdm-explained
+  - snowpack-explained
+  - model-equations
+- title: Model options
+  navbar: Model options
+  contents:
+  - model-options
+  - reading-responses
+  - groundwater-extension
+  - two-zone-pdm
+  - starting-states
+- title: Calibration
+  navbar: Calibration
+  contents:
+  - calibration-journey
+  - auto-calibration
+  - choosing-structure
+  - floods
+  - trade-offs
+  - app-events
+  - checks
+  - rainfall
+  - rain-comparison
+  - scoring
+  - comparing-calibrations
+  - extrapolation
+  - many-catchments
+  - large-sample
+- title: Robustness and uncertainty
+  navbar: Robustness and uncertainty
+  contents:
+  - robust-calibration
+  - fair-errors
+  - global-sensitivity
+  - forecast-choice
+  - stress-tests
+  - bayesian-calibration
+  - ensemble-verification
+- title: Records and review
+  navbar: Records and review
+  contents:
+  - calibration-log
+  - steward-guide
+- title: Forecasting
+  navbar: Forecasting
+  contents:
+  - forecast-updating
+  - ar-error-correction
+  - hindcasts
+- title: Under the bonnet
+  navbar: Under the bonnet
+  contents:
+  - compiled-core
+- title: Help
+  navbar: Help
+  contents:
+  - glossary
+  - troubleshooting
+  - further-reading
+
+redirects:
+- ["articles/calibration.html", "articles/auto-calibration.html"]
+- ["articles/calibration-study.html", "articles/large-sample.html"]
+- ["articles/events.html", "articles/large-sample.html"]
+- ["articles/log-structure.html", "articles/calibration-log.html"]
+
+reference:
+- title: Building a model
+  desc: Construct a PDM from components, presets or a configuration file.
+  contents:
+  - pdm_model
+  - pdm_presets
+  - pdm_from_config
+  - read_pdm_config
+  - write_pdm_config
+  - read_pdm_inp
+  - load_pdm_model
+  - parameter_catalog
+  - FlodePdmModel
+  - PDMModel
+- title: Soil moisture capacity distributions
+  desc: The probability-distributed store that gives the model its name.
+  contents:
+  - FlodeCapacityDistribution
+  - CapacityDistribution
+  - FlodeParetoCapacity
+  - ParetoCapacity
+  - FlodeRectangularCapacity
+  - RectangularCapacity
+  - FlodeExponentialCapacity
+  - ExponentialCapacity
+  - FlodeTriangularCapacity
+  - TriangularCapacity
+  - FlodeLognormalCapacity
+  - LognormalCapacity
+  - capacity_cdf
+  - capacity_pdf
+  - capacity_mean
+  - capacity_from_storage
+  - storage_from_capacity
+- title: Recharge
+  desc: Drainage from the soil store to groundwater.
+  contents:
+  - FlodeRecharge
+  - Recharge
+  - FlodeStandardRecharge
+  - StandardRecharge
+  - FlodeSplitRecharge
+  - FlodeUnrestrictedSplitRecharge
+  - SplitRecharge
+  - FlodeDemandRecharge
+  - DemandRecharge
+  - recharge_depth
+- title: Routing
+  desc: Surface and groundwater stores.
+  contents:
+  - FlodeRouting
+  - Routing
+  - FlodeCascadeRouting
+  - CascadeRouting
+  - FlodePowerRouting
+  - PowerRouting
+  - FlodeExponentialRouting
+  - ExponentialRouting
+  - linear_routing
+  - quadratic_routing
+  - cubic_routing
+  - power_routing
+  - groundwater_extension
+  - fit_well_level
+  - two_zone_config
+  - routing_flow
+  - storage_for_flow
+  - transfer_coefficients
+- title: Running the model
+  desc: States, starts and simulation.
+  contents:
+  - FlodePdmState
+  - PDMState
+  - initial_state
+  - initial_state_from_flow
+  - spin_up
+  - run_pdm
+  - sim_pdm
+  - pdm_step
+  - soil_step
+  - route_step
+- title: Snowpack
+  desc: The PACK snow model, alone or feeding the PDM.
+  contents:
+  - FlodePackModel
+  - FlodePackState
+  - pack_presets
+  - pack_from_config
+  - pack_step
+  - sim_pack
+  - sim_snow_pdm
+- title: Synthetic rivers
+  desc: Stochastic rain and known-answer catchments, for demonstrations and method tests.
+  contents:
+  - synthetic_catchment
+  - synthetic_basins
+  - synthetic_rain
+  - fit_rain
+  - rain_parameters
+  - rain_statistics
+- title: Preparing data
+  desc: Read hydrometric exports, align them, convert units, fill gaps and check the result; each step is noted and recorded in the calibration log.
+  contents:
+  - read_hydro_series
+  - align_series
+  - convert_units
+  - fill_gaps
+  - zero_negatives
+  - check_inputs
+  - water_balance
+  - balance_diagnosis
+  - rating_follow_up
+  - radar_by_season
+  - radar_season_factors
+  - test_season_factors
+  - clock_check
+  - gauge_influence
+  - flow_quality
+  - pet_check
+  - oudin_pet
+  - preparation_notes
+- title: Calibration
+  contents:
+  - calibrate_project
+  - candidate_model
+  - event_run
+  - calibrate_pdm
+  - calibrate_staged
+  - pdm_stages
+  - calibration_checks
+  - calibrate_pdm_multi
+  - pareto_choose
+  - pareto_validate
+  - pareto_band
+  - plot.pdm_pareto
+  - pdm_objectives
+  - boxcox_flow
+  - flow_weights
+  - calibration_mask
+  - peak_band
+  - tolerate
+  - fc_range
+  - review_calibration
+  - review_batch
+  - pdm_sensitivity
+  - compare_forecasts
+  - split_sample_test
+  - calibrate_bayes
+  - prior_uniform
+  - priors_from_table
+  - posterior_band
+  - ensemble_scores
+  - crps_ensemble
+  - brier_score
+  - pdm_scorecard
+  - pdm_threshold_scores
+  - flow_markers
+  - pareto_front
+- title: Batch calibration
+  desc: The same logged protocol for many basins, resumable after any interruption.
+  contents:
+  - calibrate_batch
+- title: Calibrating one site
+  desc: >
+    The four calibration modules, the error correction after them, and the settings they
+    and the starter script, inst/scripts/calibrate_site.R, read.
+  contents:
+  - check_record
+  - calibrate_site
+  - diagnose_site
+  - input_uncertainty
+  - postprocess_site
+  - read_postproc_settings
+  - new_site
+  - read_site_settings
+  - scoring_inputs
+  - new_catchment
+  - catchment_status
+  - review_rating
+  - read_rating_settings
+  - compare_rain
+  - new_rain_site
+  - read_rain_settings
+  - write_calibration_inputs
+  - read_calibration_inputs
+- title: CAMELS-GB
+  desc: CAMELS-GB v2 catchments, as the Input_Analysis_Pipeline prepares them, as batch input.
+  contents:
+  - camels_read
+  - camels_forcing
+  - camels_windows
+  - camels_batch_folders
+- title: Comparing structures
+  desc: Calibrate several model structures alike and rank them on held-out data.
+  contents:
+  - compare_structures
+  - compare_calibrations
+  - recommend_structure
+  - structure_set
+  - calibration_bounds
+- title: Calibration log
+  desc: An append-only, tamper-evident record of manual and automatic calibration.
+  contents:
+  - calibration_log
+  - wettest_years
+  - read_project
+  - verify_project
+  - build_report
+  - calibration_app
+  - event_workbench
+- title: Run log
+  desc: An opt-in record of every model run, checked against signed-off calibrations.
+  contents:
+  - read_run_log
+  - approved_configurations
+  - pdm_fingerprint
+- title: Events
+  desc: Rainfall-runoff events and response time from the records alone, and model scores event by event.
+  contents:
+  - find_events
+  - response_time_dmca
+  - event_scores
+  - batch_events
+  - screen_events
+  - gauge_response
+  - event_states
+- title: Catchment rainfall
+  desc: Catchment-average rain from gauges and radar, by Thiessen polygons, multiquadric interpolation or conditional merging.
+  contents:
+  - merge_rainfall
+  - rainfall_field
+  - rainfall_variogram
+  - h19_radar
+  - h19_layouts
+  - h19_processed
+  - read_lta_grid
+  - lta_at
+- title: Reports from scripts
+  desc: Blocks for a self-contained HTML report, and the HOW TO READ notes of a script read back as text.
+  contents:
+  - report_blocks
+  - write_report
+  - in_summary
+  - read_plot_notes
+  - read_boundary
+  - distance_to_boundary
+- title: Standard visuals
+  desc: The house style (Okabe-Ito colours with fixed meanings), figure sizes for screens, reports, slides and journals, and the standard run plots in base R and ggplot2.
+  contents:
+  - pdm_colours
+  - theme_pdm
+  - pdm_save
+  - pdm_series
+  - calibration_path
+  - plot.pdm_calibration_checks
+  - plot.pdm_events
+- title: Recession analysis
+  desc: How fast flow falls against how high it is, and the groundwater store it points to.
+  contents:
+  - recession_analysis
+  - plot_recession
+- title: Hindcasts and lead-time scores
+  desc: Rerun past forecasts from many origins and score each lead time against persistence.
+  contents:
+  - pdm_hindcast
+  - hindcast_scores
+  - plot_hindcast
+  - pdm_response_time
+  - ar_from_response_time
+- title: Forecast updating
+  desc: State correction and ARMA error prediction (Moore 2007, Eq. 28-42).
+  contents:
+  - FlodeStateUpdater
+  - StateUpdater
+  - state_updater
+  - correct_state
+  - FlodeErrorUpdater
+  - ErrorUpdater
+  - error_updater
+  - fit_error_updater
+  - update_forecast

@@ -1,12 +1,16 @@
-# This file is part of the standard setup for testthat.
-# It is recommended that you do not modify it.
-#
-# Where should you do additional test configuration?
-# Learn more about the roles of various files in:
-# * https://r-pkgs.org/testing-design.html#sec-tests-files-overview
-# * https://testthat.r-lib.org/articles/special-files.html
+# ============================================================ #
+# Tool:         testthat
+# Description:  Configurable PDM framework: testthat
+# Flode Module: standalone; target reach.hydro
+# Author:       Codex (AI-generated); human maintainer attribution not supplied
+# Created:      2026-10-04
+# Modified:     2026-10-05 - CX: Align with Flode Tier 3 target conventions
+# Tier:         1
+# Inputs:       Typed S7 components; depths in mm; time in hours
+# Outputs:      Validated S7 objects or hydrological values with documented units
+# Dependencies: S7; data.table; yaml; logger (structured logging; no fastverse equivalent)
+# ============================================================ #
 
 library(testthat)
-library(reach.hydro)
-
-test_check("reach.hydro")
+library(pdmS7)
+test_check("pdmS7")

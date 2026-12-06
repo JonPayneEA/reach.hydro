@@ -1,0 +1,241 @@
+---
+title: "How the snow model works"
+author: "pdmS7 documentation"
+vignette: >
+  %\VignetteIndexEntry{How the snow model works}
+  %\VignetteEngine{knitr::knitr}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(pdmS7)
+knitr::opts_chunk$set(
+  error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
+  fig.height = 3.6, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60, echo = FALSE
+)
+source("diagram.R")
+pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa7b0")
+```
+
+Snow upsets a rainfall-runoff model. Snow that falls today may not reach the river for
+weeks, and then arrive all at once in a thaw, sometimes on top of heavy rain. pdmS7 handles
+this with PACK, a snow model developed at the Institute of Hydrology for real-time
+forecasting. PACK sits in front of the PDM: it takes precipitation and temperature, holds
+back what falls as snow, and passes on water to the PDM only as it melts and drains.
+
+This article explains how it works in plain terms, with a winter of the model running. The
+equations are in an appendix, and in full on the [Model equations](model-equations.html)
+page. For the PDM itself, see [How the PDM works](pdm-explained.html).
+
+# The idea in one picture
+
+```{r diagram, fig.height=5.2, fig.cap="Snow is held back before it reaches the PDM. Rain on bare ground goes straight through."}
+draw_process("snow")
+```
+
+The pack has two parts:
+
+- a **dry store**: the snow and ice, measured as the depth of water it would make if melted
+  (its *water equivalent*; 10 mm of water equivalent is roughly 10 cm of fresh snow);
+- a **wet store**: liquid water held inside the pack, like water in a sponge.
+
+Each hour, PACK asks three questions:
+
+1. **Is it snowing or raining?** Below a threshold temperature, precipitation is snow and
+   joins the dry store. Above it, it is rain.
+2. **How much melts?** Above a melt threshold, snow melts in proportion to how warm it is.
+   Meltwater moves to the wet store.
+3. **How much drains out?** The wet store drains, slowly at first and faster once it is
+   holding more than a small fraction of the pack. What drains, plus any rain on snow-free
+   ground, goes on to the PDM as *effective rainfall*.
+
+# A winter
+
+Here is a winter of 75 days: mild at first, a long cold spell, then a gradual thaw, with one
+warm, wet day in the thaw.
+
+```{r winter-data}
+set.seed(12)
+days <- 75
+n <- 24 * days
+hour <- seq_len(n) - 1
+time <- seq(as.POSIXct("2023-12-01", tz = "UTC"), by = 3600, length.out = n)
+seasonal <- 2 - 6 * sin(pi * pmin(hour / (24 * 50), 1))
+seasonal[hour > 24 * 50] <- 2 + (hour[hour > 24 * 50] - 24 * 50) / (24 * 25) * 6
+temperature <- seasonal + 3 * sin(2 * pi * (hour %% 24 - 9) / 24) + stats::rnorm(n, 0, 0.7)
+precipitation <- ifelse(stats::runif(n) < 0.06, stats::rgamma(n, 0.8, scale = 2.5), 0)
+warm_wet <- 24 * 58 + seq_len(24)
+precipitation[warm_wet[1:12]] <- 3
+temperature[warm_wet] <- 7
+snow <- sim_pack(precipitation, temperature, pack_presets())
+```
+
+```{r winter, fig.height=7, fig.cap="A winter in PACK. From the top: temperature against the snow (dashed) and melt (dotted) thresholds; precipitation, as snow and rain; the dry and wet stores; and the water passed on to the PDM, against the precipitation that fell."}
+par(mfrow = c(4, 1), mar = c(1.2, 4.5, 0.6, 0.6), oma = c(2.5, 0, 0, 0))
+plot(time, temperature, type = "l", col = pal[2], xaxt = "n", xlab = "",
+     ylab = "Temperature (C)")
+abline(h = c(0, 1), lty = c(2, 3), col = pal[5])
+plot(time, snow$snowfall_mm, type = "h", col = pal[1], xaxt = "n", xlab = "",
+     ylab = "Precipitation (mm)", ylim = c(0, max(precipitation)))
+lines(time, snow$rainfall_mm, type = "h", col = pal[2])
+legend("topleft", c("snow", "rain"), col = pal[1:2], lwd = 2, bty = "n", horiz = TRUE)
+plot(time, snow$dry_snow_mm, type = "l", lwd = 2, col = pal[1], xaxt = "n", xlab = "",
+     ylab = "Snow (mm water)")
+lines(time, snow$wet_snow_mm, lwd = 2, col = pal[3])
+legend("topleft", c("dry store", "wet store"), col = pal[c(1, 3)], lwd = 2, bty = "n",
+       horiz = TRUE)
+plot(time, cumsum(precipitation), type = "l", lwd = 2, col = pal[7], xlab = "",
+     ylab = "Total (mm)")
+lines(time, cumsum(snow$effective_rain_mm), lwd = 2, col = pal[1])
+legend("topleft", c("precipitation that fell", "water passed to the PDM"),
+       col = pal[c(7, 1)], lwd = 2, bty = "n")
+```
+
+Three things to see:
+
+- **Snow is held back.** Through the cold spell the dry store grows to about
+  `r round(max(snow$dry_snow_mm))` mm, and the water passed to the PDM falls behind the
+  precipitation (bottom panel): the gap between the lines is the water stored in the pack.
+- **The thaw pays it back.** As temperatures rise, the pack melts and the gap closes. By the
+  end the pack has gone and the two totals meet again: every millimetre comes out eventually.
+- **The wet store stays small.** It holds only a few per cent of the pack before it starts to
+  drain freely, so meltwater passes through within hours.
+
+# Rain on snow
+
+The most dangerous moment is warm rain on a ripe pack. The rain itself reaches the river,
+and the warmth melts snow at the same time.
+
+```{r rain-on-snow, fig.cap="The warm, wet day in the thaw. Hourly precipitation (bars) and the water passed to the PDM (line). The pack adds meltwater to the rain."}
+window <- 24 * 57 + seq_len(24 * 3)
+par(mar = c(3, 4.5, 0.6, 0.6))
+plot(time[window], precipitation[window], type = "h", lwd = 3, col = pal[7], xlab = "",
+     ylab = "mm per hour", ylim = c(0, max(precipitation[window], snow$effective_rain_mm[window])))
+lines(time[window], snow$effective_rain_mm[window], lwd = 2, col = pal[1])
+legend("topright", c("precipitation", "water to the PDM"), col = pal[c(7, 1)], lwd = c(3, 2),
+       bty = "n")
+fell <- sum(precipitation[window])
+released <- sum(snow$effective_rain_mm[window])
+c(precipitation_mm = round(fell, 1), released_to_pdm_mm = round(released, 1))
+```
+
+Over these three days `r round(fell)` mm of precipitation fell, but `r round(released)` mm
+reached the PDM: the extra came out of the pack. A forecast that ignored the snow would have
+missed it.
+
+# How much of the catchment is covered?
+
+A deep pack covers the whole catchment. As it thins, bare patches appear first where the snow
+was shallowest, and rain on those patches goes straight through. PACK tracks the covered
+share with a *depletion curve*: the less water the pack holds, the less ground it covers.
+Fresh snow resets the cover to complete for a while, because new snow falls everywhere.
+
+```{r cover, fig.cap="Snow cover through the winter. Cover is complete while the pack is deep or freshly topped up, and shrinks as the pack thins in the thaw."}
+par(mar = c(3, 4.5, 0.6, 0.6))
+plot(time, 100 * snow$snow_cover_fraction, type = "l", lwd = 2, col = pal[1], xlab = "",
+     ylab = "Snow-covered (%)", ylim = c(0, 100))
+```
+
+# What each setting does
+
+Each panel changes one setting and shows the running total of water passed to the PDM, so
+the timing of the release can be compared.
+
+```{r settings, fig.height=5.6, fig.cap="Cumulative water passed to the PDM as each setting is lowered (light), left at its default (dark) and raised (orange). Steeper is earlier."}
+base <- pack_presets()
+settings <- list(
+  list(name = "melt_factor_mmh_c", label = "Melt factor (mm per hour per degree)",
+       values = c(0.08, 0.16667, 0.33)),
+  list(name = "melt_threshold_c", label = "Melt threshold (C)", values = c(-1, 1, 3)),
+  list(name = "snow_threshold_c", label = "Snow threshold (C)", values = c(-1, 0, 2)),
+  list(name = "adc_depth_mm", label = "Water content for full cover (mm)",
+       values = c(25, 100, 300))
+)
+par(mfrow = c(2, 2), mar = c(2, 4.5, 1.6, 0.6))
+for (s in settings) {
+  totals <- lapply(s$values, function(v) {
+    p <- base
+    p[[s$name]] <- v
+    cumsum(sim_pack(precipitation, temperature, p)$effective_rain_mm)
+  })
+  plot(time, totals[[2]], type = "n", ylim = c(0, max(unlist(totals))), xlab = "",
+       ylab = "mm", main = s$label, cex.main = 0.9)
+  cols <- c(pal[7], pal[1], pal[2])
+  for (i in 1:3) lines(time, totals[[i]], col = cols[i], lwd = c(1.5, 2, 1.5)[i])
+}
+```
+
+| Setting | What it changes |
+|---|---|
+| `melt_factor_mmh_c` | How fast snow melts for each degree of warmth. Larger means earlier, sharper thaws |
+| `melt_threshold_c` | The temperature above which snow melts. Higher delays the thaw |
+| `snow_threshold_c` | The temperature below which precipitation falls as snow. Higher means more snow and more held back |
+| `adc_depth_mm` | How much water the pack needs to cover the whole catchment. Larger means bare patches appear sooner as the pack thins: more rain passes straight through, but less snow is left in the sun to melt each hour. Here the slower melt wins and the release comes a little later |
+| `lower_rate_h`, `upper_rate_h`, `retention_fraction` | How quickly the wet store drains. These shape the release over hours, not weeks |
+| `precipitation_factor` | Scales all precipitation, as the PDM's `fc` does for rain; use one or the other |
+
+The defaults come from the parameter file of an operational system; their time units are not
+stated in the source and are assumed to be hourly. Treat them as a starting point to
+calibrate, not as values for a particular catchment.
+
+# Snow and the PDM together
+
+`sim_snow_pdm()` runs PACK and the PDM together: PACK's water passed on becomes the PDM's
+rainfall. Here is the river flow from the same winter, with and without the snow model.
+
+```{r coupled, fig.cap="River flow from the same winter, treating all precipitation as rain (light) and with the snow held back by PACK (dark). The snow model removes the winter floods that could not happen and moves the water into the thaw."}
+config <- list(pdm = pdm_presets("standard"), snow = pack_presets())
+config$pdm$area_km2 <- 40
+config$pdm$recharge$kg <- 300
+with_snow <- sim_snow_pdm(precipitation, temperature, rep(0.02, n), params = config,
+                          timestep_min = 60L)
+no_snow <- sim_pdm(precipitation, rep(0.02, n), config$pdm, timestep_min = 60L)
+par(mar = c(3, 4.5, 0.6, 0.6))
+plot(time, no_snow$qsim_cms, type = "l", col = pal[7], lwd = 1.5, xlab = "",
+     ylab = "River flow (m3/s)", ylim = c(0, max(no_snow$qsim_cms, with_snow$qsim_cms)))
+lines(time, with_snow$qsim_cms, col = pal[1], lwd = 2)
+legend("topleft", c("all precipitation as rain", "with the snow model"), col = pal[c(7, 1)],
+       lwd = 2, bty = "n")
+```
+
+Without the snow model, storms through December and January raise floods that could not
+have happened, because that precipitation fell as snow. With it, the cold spell is quiet, and
+the warm, wet day in the thaw brings by far the largest flood: about
+`r round(max(with_snow$qsim_cms))` m3/s, against `r round(max(no_snow$qsim_cms))` m3/s
+without the snow, because meltwater adds to the rain.
+
+When the two models are used together, keep the PDM's rainfall factor `fc` at 1 and adjust
+precipitation only with PACK's `precipitation_factor`, so it is not corrected twice.
+
+# The equations, briefly
+
+In this appendix, depths are millimetres of water over the catchment, $T$ is temperature
+and $h$ the internal time step in hours. The full set, with the details of the
+implementation, is on the [Model equations](model-equations.html) page.
+
+**Rain or snow.** Precipitation $p$ is snow when $T<T_s$ and rain otherwise.
+
+**Melt.** With snow-covered fraction $F$, melt factor $f$ and melt threshold $T_m$, the melt
+is limited by the snow available:
+
+$$m=\min\left(W+p_{\mathrm{snow}},\;F f\max(0,T-T_m)\,h\right).$$
+
+**Drainage.** Rain on the covered part and meltwater join the wet store $S$. It drains through
+a slow outlet always, and a faster one above a retention level $S_c=r\,(S+W)$:
+
+$$D=h\left[k_1S+k_2\max(S-S_c,0)\right],$$
+
+limited to what is there, and zero below the drainage threshold temperature.
+
+**Water passed on.** $p_{\mathrm{effective}}=D+(1-F)\,p_{\mathrm{rain}}$: drainage, plus rain
+on bare ground.
+
+**Cover.** With total water content $\theta=W+S$ and $\theta_c$ the content for full cover,
+$F=\min\left(1,\log(1+\theta)/\log(1+\theta_c)\right)$, reset to full cover by fresh snow.
+
+# Further reading
+
+- [Your first model run](example-workflow.html) runs the PDM on your own data; add
+  `sim_snow_pdm()` where snow matters.
+- Institute of Hydrology. *PACK: A Pragmatic Snowmelt Model for Real-time Use.*
+  [NORA 15304](https://nora.nerc.ac.uk/id/eprint/15304/1/N015304CR.pdf).
