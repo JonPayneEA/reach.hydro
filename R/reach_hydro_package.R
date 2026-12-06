@@ -53,10 +53,46 @@
 # Suppress R CMD CHECK notes for data.table's non-standard evaluation
 utils::globalVariables(c(".SD", ".N", ".I", ".GRP", ".", ":="))
 
-.onAttach <- function(libname, pkgname) {
-  packageStartupMessage(
-    "reach.hydro ", utils::packageVersion("reach.hydro"),
-    " | PDM flood forecasting (Moore 2007) and design hydrology | ",
-    "Forecasting and Warning Team"
+# The startup logo: a river with two bends, the name in the first and the version in the second,
+# then what the package is for. Drawn in plain ASCII so no console, code page or log garbles it.
+# The version slot is nine characters wide, between the second bend's banks; a development
+# version such as 0.77.0.9000 shows as 0.77.0. Raw strings keep the backslashes as they are.
+.reach_logo <- function(version) {
+  version <- sub("^([0-9]+[.][0-9]+[.][0-9]+).*$", "\\1", as.character(version))
+  version <- substr(version, 1L, 9L)
+  pad <- 9L - nchar(version)
+  slot <- paste0(strrep(" ", pad %/% 2L), version, strrep(" ", pad - pad %/% 2L))
+  river <- c(
+    r"---(             /____________\)---",
+    r"---(          /_/ reach.hydro ~\_\                     /_______\)---",
+    r"---(        //   /------------\ ~ \_\                // 0.77.0  \\)---",
+    r"---(     /_/  /-/              \-\~  \_\           // ~/-------\~ \_\)---",
+    r"---(  __/  ~//                    \-\   \_\      //~ //         \\~  \_)---",
+    r"---(    ~/-/                         \-\   \____/  //             \-\)---",
+    r"---(  --/                               \-\  ~   //                  \-)---",
+    r"---(                                       \----/)---"
   )
+  river <- sub(" 0.77.0  ", slot, river, fixed = TRUE)
+  c(river,
+    r"---()---",
+    r"---(  PDM flood forecasting and design hydrology)---",
+    r"---()---",
+    r"---(  Methods   PDM (Moore 2007) / FEH / ReFH2 / FSR)---",
+    r"---(  Team      Forecasting and Warning Team)---",
+    r"---(  Fleet     Flode)---"
+  )
+}
+
+.onAttach <- function(libname, pkgname) {
+  version <- utils::packageVersion("reach.hydro")
+  # The logo is for a person at a console. Scripts, CI and R CMD check get the one line.
+  if (interactive() && isTRUE(getOption("reach.hydro.logo", TRUE))) {
+    packageStartupMessage(paste(.reach_logo(version), collapse = "\n"))
+  } else {
+    packageStartupMessage(
+      "reach.hydro ", version,
+      " | PDM flood forecasting (Moore 2007) and design hydrology | ",
+      "Forecasting and Warning Team"
+    )
+  }
 }

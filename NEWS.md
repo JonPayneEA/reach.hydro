@@ -1,5 +1,9 @@
 # reach.hydro (development version)
 
+- **A startup logo.** In an interactive session, attaching the package draws a river with the name
+  and version in its bends, in plain ASCII, then what the package is for. Scripts, CI and
+  `R CMD check` get the one-line message as before. `options(reach.hydro.logo = FALSE)` turns the
+  logo off.
 - **pdmS7 is now part of reach.hydro.** The package that was pdmS7 (last release 0.77.0) is the PDM
   of reach.hydro, and its git history is kept. The entries below were written when the package was
   called pdmS7. Read `pdmS7::` in them as `reach.hydro::`.
