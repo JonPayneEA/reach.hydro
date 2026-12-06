@@ -158,6 +158,9 @@ reference:
   contents:
   - qmed_cds
   - qmed_donor_adjust
+  - urban_adjustment_factor
+  - qmed_urban
+  - urban_adjust_growth
 - title: Building a model
   desc: Construct a PDM from components, presets or a configuration file.
   contents:
