@@ -51,15 +51,22 @@ design flood, and CI bounds.}
 }
 }
 \description{
-Implements the FEH pooling procedure:
+\strong{Deprecated. This is not the FEH pooled method.} It stacks the donor series, each standardised
+by its own QMED, and fits one distribution to the stack. The FEH instead weights each station's
+L-moment ratios, by record length and by distance from the subject, and fits the growth curve to
+the weighted ratios. The two give different growth curves. Use \code{\link[=pooling_group]{pooling_group()}},
+\code{\link[=pooled_growth_curve]{pooled_growth_curve()}} and \code{\link[=flood_quantile]{flood_quantile()}}, which follow the 2008 procedure and are checked
+against its worked example. This function stays for the present so existing scripts run.
+}
+\details{
+What it does:
 \enumerate{
 \item Standardise each donor AMAX series by its QMED (index flood).
 \item Fit a regional GLO/GEV growth curve to the pooled standardised series.
 \item Scale by the subject site's QMED (from gauged data or catchment
 descriptors) to give design floods.
 }
-}
-\details{
+
 The pooling group should be assembled externally (e.g., from NRFA data
 based on catchment similarity) and passed as a named list.
 }

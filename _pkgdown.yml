@@ -154,6 +154,14 @@ reference:
   - feh_step
   - write_provenance
   - feh_sources
+- title: Pooling and the growth curve
+  desc: The 2008 FEH procedure, checked against its worked example.
+  contents:
+  - similarity_distance
+  - pooling_group
+  - pooled_growth_curve
+  - growth_factor
+  - flood_quantile
 - title: QMED from catchment descriptors
   desc: The 2008 FEH statistical procedures update, checked against its worked example.
   contents:

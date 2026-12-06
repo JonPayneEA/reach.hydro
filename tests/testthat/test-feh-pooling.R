@@ -1,0 +1,287 @@
+# Pooling, checked against the worked example of Science Report SC050050 section 6.7: catchment
+# 37017 (Blackwater at Stisted), Tables 6.4 to 6.7. The numbers below were read from the printed
+# tables. The tables print to four decimal places, so comparisons allow for that.
+
+# Table 6.4: the gauged pooling group. AREA, SAAR, FARL and 1 - FPEXT as printed, and the SDM.
+t64 <- data.frame(
+  id = c("37017", "37020", "36005", "33051", "38004", "33018", "35008", "34003", "30005", "33055",
+         "20003", "39037", "21027", "54106", "33012"),
+  n = c(34, 33, 39, 34, 44, 39, 37, 44, 35, 27, 41, 31, 29, 17, 43),
+  AREA = c(140.38, 132.96, 155.85, 140.09, 136.69, 132.65, 126.98, 161.41, 123.50, 101.80, 162.76,
+           136.48, 155.39, 185.16, 137.99),
+  SAAR = c(579, 588, 580, 599, 625, 661, 577, 669, 646, 579, 724, 772, 774, 677, 585),
+  FARL = c(0.994, 0.982, 0.994, 0.993, 0.999, 0.986, 0.996, 0.974, 0.973, 0.999, 0.987, 1.000,
+           0.997, 0.993, 0.992),
+  one_minus_fpext = c(0.9312, 0.9341, 0.9236, 0.9482, 0.9462, 0.9373, 0.9012, 0.9149, 0.9075,
+                      0.9386, 0.9548, 0.9237, 0.9300, 0.9583, 0.8793),
+  sdm = c(0, 0.1159, 0.1690, 0.2010, 0.2277, 0.2785, 0.3638, 0.4044, 0.4046, 0.4577, 0.5447,
+          0.5588, 0.5731, 0.5752, 0.5812),
+  stringsAsFactors = FALSE)
+
+# Table 6.6: gauged. Sample L-CV and L-skew, and the printed weights and pooled results.
+t66 <- list(
+  t2 = c(0.2232, 0.2062, 0.3074, 0.2403, 0.3050, 0.2633, 0.3174, 0.2953, 0.2881, 0.3455, 0.4042,
+         0.4243, 0.3271, 0.3482, 0.2799),
+  t3 = c(-0.0910, -0.2121, 0.1389, -0.1358, 0.1621, 0.2481, 0.0979, 0.2420, 0.0937, 0.3105,
+         0.2200, 0.3945, 0.2429, 0.3741, 0.0729),
+  w_cv = c(0.6526, 0.0327, 0.0309, 0.0288, 0.0291, 0.0270, 0.0247, 0.0246, 0.0237, 0.0218,
+           0.0221, 0.0211, 0.0207, 0.0184, 0.0218),
+  w_skew = c(0.1690, 0.0835, 0.0778, 0.0686, 0.0721, 0.0642, 0.0578, 0.0592, 0.0552, 0.0487,
+             0.0542, 0.0494, 0.0481, 0.0379, 0.0542),
+  pooled = c(0.2514, 0.0976))
+
+# Table 6.7: ungauged. A different group: 37017 is out and 54018 is in.
+t67 <- list(
+  id = c("37020", "36005", "33051", "38004", "33018", "35008", "34003", "30005", "33055", "20003",
+         "39037", "21027", "54106", "33012", "54018"),
+  n = c(33, 39, 34, 44, 39, 37, 44, 35, 27, 41, 31, 29, 17, 43, 41),
+  sdm = c(0.1159, 0.1690, 0.2010, 0.2277, 0.2785, 0.3638, 0.4044, 0.4046, 0.4577, 0.5447, 0.5588,
+          0.5731, 0.5752, 0.5812, 0.5952),
+  t2 = c(0.2062, 0.3074, 0.2403, 0.3050, 0.2633, 0.3174, 0.2953, 0.2881, 0.3455, 0.4042, 0.4243,
+         0.3271, 0.3482, 0.2799, 0.1546),
+  t3 = c(-0.2121, 0.1389, -0.1358, 0.1621, 0.2481, 0.0979, 0.2420, 0.0937, 0.3105, 0.2200, 0.3945,
+         0.2429, 0.3741, 0.0729, 0.1323),
+  b_cv = c(0.00275, 0.00308, 0.00326, 0.00339, 0.00363, 0.00398, 0.00414, 0.00414, 0.00433,
+           0.00462, 0.00466, 0.00471, 0.00471, 0.00473, 0.00478),
+  c_cv = c(0.00082, 0.00069, 0.00079, 0.00061, 0.00069, 0.00072, 0.00061, 0.00077, 0.00100,
+           0.00065, 0.00087, 0.00093, 0.00163, 0.00062, 0.00065),
+  w_cv = c(0.0886, 0.0838, 0.0781, 0.0790, 0.0732, 0.0671, 0.0666, 0.0644, 0.0592, 0.0599, 0.0571,
+           0.0560, 0.0498, 0.0590, 0.0582),
+  b_skew = c(0.00850, 0.01120, 0.01256, 0.01356, 0.01517, 0.01721, 0.01795, 0.01796, 0.01875,
+             0.01972, 0.01985, 0.01997, 0.01999, 0.02003, 0.02014),
+  c_skew = c(0.00885, 0.00741, 0.00857, 0.00653, 0.00741, 0.00784, 0.00653, 0.00831, 0.01097,
+             0.00703, 0.00946, 0.01016, 0.01829, 0.00669, 0.00703),
+  w_skew = c(0.0945, 0.0880, 0.0776, 0.0816, 0.0726, 0.0654, 0.0669, 0.0624, 0.0551, 0.0612,
+             0.0559, 0.0544, 0.0428, 0.0613, 0.0603),
+  pooled = c(0.2958, 0.1357))
+
+subject_37017 <- function() {
+  catchment_descriptors(AREA = 140.38, SAAR = 579, FARL = 0.994, FPEXT = 1 - 0.9312)
+}
+
+make_group <- function(id, n, sdm, t2, t3, gauged) {
+  PoolingGroup(members = data.frame(id = id, n = as.integer(n), sdm = sdm, t2 = t2, t3 = t3,
+                                    stringsAsFactors = FALSE),
+               subject = subject_37017(), gauged = gauged,
+               provenance = feh_provenance("test group", "test"))
+}
+
+test_that("the coefficient file is verified and usable", {
+  expect_true(feh_sources()$usable[feh_sources()$id == "pooling_2008"])
+})
+
+test_that("the similarity distance reproduces Table 6.4 for all 15 sites", {
+  stations <- data.frame(id = t64$id, AREA = t64$AREA, SAAR = t64$SAAR, FARL = t64$FARL,
+                         FPEXT = 1 - t64$one_minus_fpext)
+  d <- similarity_distance(subject_37017(), stations)
+  expect_reproduces_source(round(unname(d), 4), t64$sdm, "Table 6.4, SDM", tolerance = 1e-8)
+  expect_identical(names(d), t64$id)
+})
+
+test_that("the distance is zero to itself, symmetric and NA when a descriptor is missing", {
+  s <- subject_37017()
+  same <- data.frame(AREA = 140.38, SAAR = 579, FARL = 0.994, FPEXT = 1 - 0.9312)
+  expect_equal(similarity_distance(s, same), 0)
+  other <- catchment_descriptors(AREA = 100, SAAR = 800, FARL = 0.9, FPEXT = 0.1)
+  there <- data.frame(AREA = 140.38, SAAR = 579, FARL = 0.994, FPEXT = 0.0688)
+  back <- data.frame(AREA = 100, SAAR = 800, FARL = 0.9, FPEXT = 0.1)
+  expect_equal(similarity_distance(other, there), similarity_distance(s, back))
+  gap <- data.frame(AREA = c(100, NA), SAAR = 800, FARL = 0.9, FPEXT = 0.1)
+  expect_true(is.na(similarity_distance(s, gap)[2]))
+  expect_error(similarity_distance(catchment_descriptors(AREA = 1, SAAR = 800), same), "FARL, FPEXT")
+  expect_error(similarity_distance(s, data.frame(AREA = 1)), "lack")
+})
+
+test_that("the gauged weights and pooled L-moments reproduce Table 6.6", {
+  g <- make_group(t64$id, t64$n, t64$sdm, t66$t2, t66$t3, gauged = TRUE)
+  curve <- pooled_growth_curve(g)
+  expect_reproduces_source(round(curve@weights$w_cv, 4), t66$w_cv, "Table 6.6, L-CV weights",
+                           tolerance = 6e-4)
+  # The printed SDM and L-moments are rounded, so a weight can differ in its fourth place.
+  expect_reproduces_source(round(curve@weights$w_skew, 4), t66$w_skew,
+                           "Table 6.6, L-skew weights", tolerance = 3e-3)
+  expect_reproduces_source(round(curve@t2, 4), t66$pooled[1], "Table 6.6, pooled L-CV")
+  expect_reproduces_source(curve@t3, t66$pooled[2], "Table 6.6, pooled L-skew", tolerance = 2e-3)
+  expect_equal(sum(curve@weights$w_cv), 1)
+  expect_equal(sum(curve@weights$w_skew), 1)
+})
+
+test_that("the ungauged b, c, weights and pooled L-moments reproduce Table 6.7", {
+  g <- make_group(t67$id, t67$n, t67$sdm, t67$t2, t67$t3, gauged = FALSE)
+  curve <- pooled_growth_curve(g)
+  w <- curve@weights
+  expect_reproduces_source(round(w$b_cv, 5), t67$b_cv, "Table 6.7, b (L-CV)", tolerance = 3e-3)
+  expect_reproduces_source(round(w$c_cv, 5), t67$c_cv, "Table 6.7, c (L-CV)", tolerance = 2e-2)
+  expect_reproduces_source(round(w$b_skew, 5), t67$b_skew, "Table 6.7, b (L-skew)",
+                           tolerance = 3e-3)
+  expect_reproduces_source(round(w$c_skew, 5), t67$c_skew, "Table 6.7, c (L-skew)",
+                           tolerance = 2e-2)
+  expect_reproduces_source(round(w$w_cv, 4), t67$w_cv, "Table 6.7, L-CV weights", tolerance = 6e-4)
+  expect_reproduces_source(round(w$w_skew, 4), t67$w_skew, "Table 6.7, L-skew weights",
+                           tolerance = 6e-4)
+  expect_reproduces_source(round(curve@t2, 4), t67$pooled[1], "Table 6.7, pooled L-CV")
+  expect_reproduces_source(round(curve@t3, 4), t67$pooled[2], "Table 6.7, pooled L-skew")
+})
+
+test_that("a gauged subject's own record carries the large L-CV weight, and the skew weights do not", {
+  g <- make_group(t64$id, t64$n, t64$sdm, t66$t2, t66$t3, gauged = TRUE)
+  w <- pooled_growth_curve(g)@weights
+  expect_gt(w$w_cv[1], 0.6)
+  expect_lt(w$w_skew[1], 0.2)
+  expect_equal(w$b_skew[1], 0)
+})
+
+test_that("weights fall with distance and rise with record length", {
+  g <- make_group(c("a", "b", "c"), c(40, 40, 80), c(0.1, 0.5, 0.5), c(0.2, 0.2, 0.2),
+                  c(0.1, 0.1, 0.1), gauged = FALSE)
+  w <- pooled_growth_curve(g)@weights
+  expect_gt(w$w_cv[1], w$w_cv[2])
+  expect_gt(w$w_cv[3], w$w_cv[2])
+  expect_gt(w$w_skew[1], w$w_skew[2])
+})
+
+test_that("the GLO growth curve returns the L-moments it was fitted to", {
+  # Equation 8.4 as printed has the opposite exponent and returns the negatives of these.
+  for (case in list(c(0.2514, 0.0976), c(0.2958, 0.1357), c(0.15, -0.2), c(0.3, 0.4))) {
+    g <- make_group(c("a", "b"), c(50, 50), c(0.1, 0.2), rep(case[1], 2), rep(case[2], 2), FALSE)
+    cu <- pooled_growth_curve(g)
+    q <- function(F) .glo_growth(cu@kappa, cu@beta, 1 / (1 - F))
+    l1 <- stats::integrate(q, 0, 1)$value
+    l2 <- stats::integrate(function(F) q(F) * (2 * F - 1), 0, 1)$value
+    l3 <- stats::integrate(function(F) q(F) * (6 * F^2 - 6 * F + 1), 0, 1)$value
+    expect_equal(l2 / l1, case[1], tolerance = 1e-5)
+    expect_equal(l3 / l2, case[2], tolerance = 1e-5)
+  }
+})
+
+test_that("growth factors are 1 at two years, rise with return period and are logistic at zero skew", {
+  g <- make_group(c("a", "b"), c(50, 50), c(0.1, 0.2), c(0.25, 0.25), c(0.1, 0.1), FALSE)
+  cu <- pooled_growth_curve(g)
+  z <- growth_factor(cu, c(2, 10, 50, 100, 1000))
+  expect_equal(z[1], 1)
+  expect_true(all(diff(z) > 0))
+  expect_gt(z[4], 2)
+  g0 <- make_group(c("a", "b"), c(50, 50), c(0.1, 0.2), c(0.25, 0.25), c(0, 0), FALSE)
+  c0 <- pooled_growth_curve(g0)
+  expect_equal(c0@beta, 0.25)
+  expect_equal(growth_factor(c0, 11), 1 + 0.25 * log(10))
+})
+
+test_that("return periods outside the procedure's range are refused", {
+  g <- make_group(c("a", "b"), c(50, 50), c(0.1, 0.2), c(0.25, 0.25), c(0.1, 0.1), FALSE)
+  cu <- pooled_growth_curve(g)
+  expect_error(growth_factor(cu, 1500), "1000 years")
+  expect_error(growth_factor(cu, 1), "above 1")
+  expect_error(growth_factor(cu, NA_real_), "above 1")
+  expect_error(growth_factor(1, 10), "pooled_growth_curve")
+})
+
+test_that("the curve's provenance records the weights, the parameters and the sign correction", {
+  g <- make_group(t67$id, t67$n, t67$sdm, t67$t2, t67$t3, gauged = FALSE)
+  p <- pooled_growth_curve(g)@provenance
+  expect_true("pooling_2008" %in% p$sources)
+  expect_match(paste(p$warnings, collapse = " "), "omits a minus")
+  expect_match(paste(p$warnings, collapse = " "), "Only the GLO")
+  steps <- vapply(p$steps, `[[`, character(1), "step")
+  expect_true(all(c("weights", "pooled L-moments", "GLO") %in% steps))
+})
+
+# ---- Group formation, on made-up stations ------------------------------------------------
+
+synthetic_stations <- function() {
+  set.seed(1)
+  n <- 14
+  tab <- data.frame(id = sprintf("S%02d", seq_len(n)),
+                    AREA = 100 + 20 * seq_len(n), SAAR = 800 + 10 * seq_len(n),
+                    FARL = 0.99, FPEXT = 0.05, URBEXT2000 = 0.01,
+                    pooling_suitable = TRUE, stringsAsFactors = FALSE)
+  amax <- lapply(tab$id, function(i) stats::setNames(rgamma(60, 4, 0.2), 1960:2019))
+  names(amax) <- tab$id
+  list(tab = tab, amax = amax)
+}
+
+subject_site <- function() catchment_descriptors(AREA = 100, SAAR = 800, FARL = 0.99, FPEXT = 0.05)
+
+test_that("an ungauged group takes the nearest stations until it holds the station-years asked for", {
+  s <- synthetic_stations()
+  gs <- gauged_stations(s$tab, s$amax, release = "made up")
+  g <- pooling_group(subject_site(), gs, min_years = 500)
+  expect_false(g@gauged)
+  expect_identical(g@members$id, sprintf("S%02d", 1:9))
+  expect_equal(sum(g@members$n), 540)
+  expect_true(all(diff(g@members$sdm) > 0))
+  g2 <- pooling_group(subject_site(), gs, min_years = 480)
+  expect_equal(nrow(g2@members), 8L)
+  expect_match(paste(vapply(g@provenance$steps, `[[`, character(1), "reason"), collapse = " "),
+               "made up")
+})
+
+test_that("a gauged group puts the subject's station first, at distance zero", {
+  s <- synthetic_stations()
+  gs <- gauged_stations(s$tab, s$amax)
+  g <- pooling_group(station_descriptors(gs, "S05"), gs, gauged_id = "S05", min_years = 500)
+  expect_true(g@gauged)
+  expect_identical(g@members$id[1], "S05")
+  expect_equal(g@members$sdm[1], 0)
+  expect_false(anyDuplicated(g@members$id) > 0)
+  expect_equal(sum(g@members$n), 540)
+})
+
+test_that("stations that are urban, unsuitable, too short or incomplete are left out and said so", {
+  s <- synthetic_stations()
+  s$tab$URBEXT2000[1] <- 0.05
+  s$tab$pooling_suitable[2] <- FALSE
+  s$tab$FPEXT[3] <- NA
+  s$amax[["S04"]] <- s$amax[["S04"]][1:3]
+  gs <- gauged_stations(s$tab, s$amax)
+  g <- pooling_group(subject_site(), gs, min_years = 300)
+  expect_false(any(c("S01", "S02", "S03", "S04") %in% g@members$id))
+  why <- paste(vapply(g@provenance$steps, `[[`, character(1), "reason"), collapse = " ")
+  expect_match(why, "not rural")
+  expect_match(why, "not suitable for pooling")
+  expect_match(why, "lacked a distance descriptor")
+  expect_match(why, "fewer than 4 annual maxima")
+})
+
+test_that("a group short of the years asked for warns, and bad input fails clearly", {
+  s <- synthetic_stations()
+  gs <- gauged_stations(s$tab, s$amax)
+  expect_warning(pooling_group(subject_site(), gs, min_years = 5000), "Only 840 station-years")
+  expect_error(pooling_group(subject_site(), gs, gauged_id = "nope"), "gauged_id")
+  expect_error(pooling_group(subject_site(), s$tab), "gauged_stations")
+  expect_error(pooling_group(subject_site(), gs, min_years = -1), "min_years")
+})
+
+test_that("a station table without URBEXT2000 is flagged as unchecked for rurality", {
+  s <- synthetic_stations()
+  s$tab$URBEXT2000 <- NULL
+  gs <- gauged_stations(s$tab, s$amax)
+  g <- pooling_group(subject_site(), gs, min_years = 300)
+  why <- paste(vapply(g@provenance$steps, `[[`, character(1), "reason"), collapse = " ")
+  expect_match(why, "rurality was not checked")
+})
+
+test_that("a group goes through to a flood quantile, with and without an urban adjustment", {
+  s <- synthetic_stations()
+  gs <- gauged_stations(s$tab, s$amax, release = "made up")
+  curve <- pooled_growth_curve(pooling_group(subject_site(), gs))
+  qmed <- flood_estimate("QMED", 10, "m3/s", feh_provenance("QMED", "test"))
+  q <- flood_quantile(qmed, curve, 100)
+  expect_equal(q@value, 10 * growth_factor(curve, 100))
+  expect_identical(q@quantity, "100-year flood")
+  expect_length(q@lower, 0L)
+  uaf <- urban_adjustment_factor(0.175, 23.2)
+  qu <- flood_quantile(qmed, curve, 100, uaf = uaf)
+  expect_equal(qu@value, 10 * uaf * urban_adjust_growth(growth_factor(curve, 100), 100, uaf))
+  expect_match(paste(qu@provenance$warnings, collapse = " "), "1999 form")
+  expect_error(flood_quantile(10, curve, 100), "qmed")
+  expect_error(flood_quantile(qmed, curve, c(10, 100)), "one value")
+})
+
+test_that("printing a group and a curve works", {
+  s <- synthetic_stations()
+  gs <- gauged_stations(s$tab, s$amax)
+  g <- pooling_group(subject_site(), gs)
+  expect_output(print(g), "Pooling group: 9 stations, 540 station-years")
+  expect_output(print(pooled_growth_curve(g)), "Pooled GLO growth curve")
+})

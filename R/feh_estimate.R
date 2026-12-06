@@ -80,10 +80,10 @@ S7::method(print, FloodEstimate) <- function(x, ...) {
   cat(x@quantity, "\n", sep = "")
   has <- length(x@lower) > 0L
   for (i in seq_along(x@value)) {
-    cat("  ", format(x@value[i]), " ", x@unit, sep = "")
+    cat("  ", format(x@value[i], digits = 4), " ", x@unit, sep = "")
     if (has) {
-      cat("  (", format(100 * x@level), "% interval ", format(x@lower[i]), " to ",
-          format(x@upper[i]), ")", sep = "")
+      cat("  (", format(100 * x@level), "% interval ", format(x@lower[i], digits = 4), " to ",
+          format(x@upper[i], digits = 4), ")", sep = "")
     }
     cat("\n")
   }

@@ -121,6 +121,21 @@ test_that("print.FehStatFit runs without error", {
 # FEH VOL 3 — POOLED
 # =============================================================================
 
+# feh_pooled() is deprecated and warns on every call. These tests are about its behaviour, so they
+# mute that one warning and keep any other.
+quiet_pooled <- function(...) {
+  withCallingHandlers(feh_pooled(...), deprecatedWarning = function(w) invokeRestart("muffleWarning"))
+}
+
+test_that("feh_pooled is deprecated and says plainly that it is not the FEH pooled method", {
+  expect_warning(feh_pooled(donor_list = list(D1 = .amax), subject_qmed = 95, n_boot = 0L),
+                 "not the FEH pooled method")
+  w <- tryCatch(feh_pooled(donor_list = list(D1 = .amax), subject_qmed = 95, n_boot = 0L),
+                deprecatedWarning = function(w) conditionMessage(w))
+  expect_match(w, "pooling_group()", fixed = TRUE)
+  expect_match(w, "weights each station's L-moment ratios", fixed = TRUE)
+})
+
 test_that("feh_pooled returns FehPooledFit with correct structure", {
   set.seed(7)
   donors <- list(
@@ -128,8 +143,8 @@ test_that("feh_pooled returns FehPooledFit with correct structure", {
     D2 = rgev_sim(25, xi = 90,  alpha = 28, k = -0.12),
     D3 = rgev_sim(20, xi = 110, alpha = 35, k = -0.08)
   )
-  fit <- feh_pooled(subject_amax = .amax, donor_list = donors,
-                    n_boot = 0L)
+  fit <- quiet_pooled(subject_amax = .amax, donor_list = donors,
+                      n_boot = 0L)
   expect_s3_class(fit, "FehPooledFit")
   expect_equal(fit$n_donors, 3L)
   expect_gt(fit$pooled_years, 0)
@@ -137,12 +152,12 @@ test_that("feh_pooled returns FehPooledFit with correct structure", {
 })
 
 test_that("feh_pooled errors without subject_amax and subject_qmed", {
-  expect_error(feh_pooled(donor_list = list(D1 = .amax)), "subject_amax or subject_qmed")
+  expect_error(quiet_pooled(donor_list = list(D1 = .amax)), "subject_amax or subject_qmed")
 })
 
 test_that("feh_pooled accepts direct subject_qmed", {
   donors <- list(D1 = .amax)
-  fit <- feh_pooled(donor_list = donors, subject_qmed = 95, n_boot = 0L)
+  fit <- quiet_pooled(donor_list = donors, subject_qmed = 95, n_boot = 0L)
   expect_equal(fit$subject_qmed, 95)
 })
 

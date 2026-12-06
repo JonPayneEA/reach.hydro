@@ -465,13 +465,19 @@ metrics (`nse()`, `kge()`, `pbias()`, `far()`, `gof_metrics()`) and the `reach.i
 fit <- feh_single_site(amax, dist = "glo", n_boot = 1000)
 fit$growth_curve
 
-# Pooled analysis with donor sites
-fit_pool <- feh_pooled(
-  subject_amax = amax,
-  donor_list   = list(site_a = amax_a, site_b = amax_b),
-  dist         = "glo"
-)
-fit_pool$growth_curve
+# Pooled analysis, 2008 procedure: stations from the NRFA Peak Flow Dataset
+stations <- read_nrfa_peak_flows("NRFAPeakFlow_v15", suitable_for = "pooling")
+subject  <- catchment_descriptors(AREA = 140.4, SAAR = 579, FARL = 0.994, FPEXT = 0.069,
+                                  BFIHOST = 0.493)
+group    <- pooling_group(subject, stations)
+curve    <- pooled_growth_curve(group)
+growth_factor(curve, c(10, 100))
+
+# QMED from descriptors, and the flood of a given return period
+qmed <- qmed_cds(subject)
+flood_quantile(qmed, curve, return_period = 100)
+
+# feh_pooled() is deprecated: it is not the FEH pooled method
 
 # POT analysis
 peaks <- peaks_over_threshold(flow, dates, threshold = 150)
