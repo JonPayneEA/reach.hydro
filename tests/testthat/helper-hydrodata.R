@@ -69,7 +69,7 @@
   if (requireNamespace("reach.io", quietly = TRUE)) reach.io::as_data_table(x) else x$readings
 }
 
-skip_if_not_installed <- function() {
+skip_if_no_reach_io <- function() {
   skip_if_not(requireNamespace("reach.io", quietly = TRUE),
               "reach.io not installed")
 }
