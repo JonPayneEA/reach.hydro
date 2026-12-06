@@ -31,6 +31,7 @@ Each coefficient arrives with the source document it comes from. Held so far:
   update (UKCEH, 2025), Table 3.
 - `qmed_donor_multi_2025`: the multiple-donor transfer and its error correlation (section 4).
 - `pooling_2025`: SDM5, the 800 station-year group, the 2025 weights and the L-CV urban adjustment (sections 6, 13.1 and 13.3).
+- `qmed_gauged_2025`: gauged QMED and its standard error (sections 13.2 and 13.3).
 - `urban_adjustment_2025`: the recalibrated urban adjustment factor, from the same report,
   section 5.1 and Table 5.
 - `urban_adjustment_1999`: the urban adjustment factor and the growth curve adjustment, from the

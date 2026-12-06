@@ -408,3 +408,56 @@ qmed_donor_adjust <- function(subject, donor_observed, donor_cds, distance_km,
   p <- feh_warning(p, "No interval is given: the report gives none for an adjusted estimate.")
   flood_estimate("QMED", adjusted, "m3/s", p)
 }
+
+#' Gauged QMED and its interval (2025)
+#'
+#' QMED from a gauged annual maximum series, by the FEH 2025 statistical method update (UKCEH,
+#' 2025, sections 13.2 and 13.3). QMED is the median of the logged annual maxima, exponentiated.
+#' For an even number of years it is the geometric mean of the two middle values. Assuming the
+#' series is generalised logistic, the standard error of ln QMED is
+#' \eqn{se = 2\beta/\sqrt{n}}, with \eqn{\beta} the GLO parameter from the series' own sample
+#' L-CV and L-skew, and the 95 per cent interval is QMED divided and multiplied by
+#' \eqn{e^{1.96\,se}}.
+#'
+#' The report says a gauged QMED should have no donor transfer, urban adjustment or other
+#' modification. Only years the NRFA treats as valid should be given: excluded years are the
+#' caller's to remove. Whether the record is suitable for QMED is also the caller's to decide.
+#'
+#' The interval formula reproduces the Cynon at Abercynon example from its printed standard error
+#' and the Avon Water example to 0.1 per cent. The report prints the AMAX of neither, so the
+#' standard error is not rebuilt from a printed record.
+#'
+#' @param amax Annual maxima, m3/s, positive, valid years only, at least 4.
+#' @param level Only `0.95`.
+#' @return A QMED [FloodEstimate] with `lower` and `upper`. The standard error is in the
+#'   provenance.
+#' @references UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update.
+#' @seealso [qmed_cds()], [qmed_donor_transfer()]
+#' @examples
+#' qmed_gauged(c(12.1, 15.4, 9.8, 22.3, 18.0, 13.6, 11.2, 30.5, 16.7, 14.2))
+#' @export
+qmed_gauged <- function(amax, level = 0.95) {
+  .check(is.numeric(amax) && length(amax) >= 4L && all(is.finite(amax)) && all(amax > 0),
+         "amax must be at least 4 finite, positive annual maxima")
+  .check(is.numeric(level) && length(level) == 1L && isTRUE(all.equal(level, 0.95)),
+         "Only the 95 per cent interval is given by the 2025 report")
+  co <- .feh_coef("qmed_gauged_2025")
+  n <- length(amax)
+  q <- exp(stats::median(log(amax)))
+  lm <- sample_lmom(amax)
+  .check(is.finite(lm$t2) && lm$t2 > 0 && abs(lm$t3) < 1,
+         "The sample L-moments are outside the range of a GLO fit")
+  kappa <- -lm$t3
+  beta <- if (abs(kappa) < 1e-8) lm$t2 else
+    lm$t2 * kappa * sin(pi * kappa) / (kappa * pi * (kappa + lm$t2) - lm$t2 * sin(pi * kappa))
+  se <- co$values$se_factor * beta / sqrt(n)
+  f <- exp(co$values$level_exponent * se)
+  p <- feh_provenance("Gauged QMED", "FEH 2025 (UKCEH, 2025)",
+                      inputs = list(n = n, level = level), sources = co$id)
+  p <- feh_step(p, "QMED", "Exponentiated median of ln AMAX", value = q)
+  p <- feh_step(p, "standard error", "se = 2 beta / sqrt(n), beta from the sample L-moments (GLO)",
+                value = c(t2 = lm$t2, t3 = lm$t3, beta = beta, se = se))
+  p <- feh_warning(p, paste0("A gauged QMED takes no donor transfer, urban adjustment or other ",
+                             "modification (section 13.2). Remove excluded years first."))
+  flood_estimate("QMED", q, "m3/s", p, lower = q / f, upper = q * f, level = 0.95)
+}

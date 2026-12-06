@@ -170,6 +170,7 @@ reference:
   - qmed_cds
   - qmed_donor_adjust
   - qmed_donor_transfer
+  - qmed_gauged
   - urban_adjustment_factor
   - qmed_urban
   - urban_adjust_growth
