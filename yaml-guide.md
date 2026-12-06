@@ -17,6 +17,35 @@ Templates for every settings file are in `system.file("examples", package = "rea
 Model templates are in `system.file("config", package = "reach.hydro")`. Each template carries a
 comment on every key. This guide is the map; the templates are the detail.
 
+### 1.1 Choosing a route
+
+Four routes cover most work. Pick by what you hold and what you want out.
+
+```mermaid
+flowchart TD
+    start{{"What do you want to do?"}}
+    start -->|"Run or build one PDM"| m1["Model file route"]
+    start -->|"One gauge, the full workflow"| c1["Catchment route"]
+    start -->|"One gauge, calibration only"| s1["Single site route"]
+    start -->|"Many basins, calibrated alike"| b1["Batch route"]
+
+    m1 --> m2["Write or copy a model YAML"]
+    m2 --> m3["read_pdm_config or load_pdm_model"]
+    m3 --> m4["Run, calibrate or save the model"]
+
+    c1 --> c2["new_catchment"]
+    c2 --> c3["Edit rating.yml, rain.yml, site.yml, postproc.yml"]
+    c3 --> c4["Modules 1 to 7, one call each"]
+
+    s1 --> s2["new_site"]
+    s2 --> s3["Edit site.yml"]
+    s3 --> s4["read_site_settings then the calibration script"]
+
+    b1 --> b2["One folder per basin with basin.yml"]
+    b2 --> b3["calibrate_batch"]
+    b3 --> b4["batch_status, batch_results, review_batch"]
+```
+
 ## 2. Rules common to every file
 
 - **Unknown keys are errors.** A misspelt key is refused by name, so it cannot be ignored without
@@ -98,6 +127,26 @@ Component types:
 
 `parameter_catalog()` lists every parameter with units, domain and provenance. A wrong type
 fails with the list of valid ones. A wrong parameter name fails as an unused argument.
+
+The path a model file takes when it is read:
+
+```mermaid
+flowchart LR
+    f["model.yml"] --> e{{"Contains !expr?"}}
+    e -->|"Yes"| x1["Refused: expressions not permitted"]
+    e -->|"No"| y["Parse YAML, no code evaluated"]
+    y --> z{{"Has a zones map?"}}
+    z -->|"Yes"| mz["Multi-zone build"]
+    z -->|"No"| sz["Single-zone build"]
+    sz --> k{{"Top-level keys known?"}}
+    k -->|"No"| x2["Error naming the key"]
+    k -->|"Yes"| r["Each component built from its type"]
+    mz --> r
+    r --> v{{"Type and parameters valid?"}}
+    v -->|"No"| x3["Error: valid types, or unused argument"]
+    v -->|"Yes"| ok["Validated configuration list"]
+    ok --> lm["load_pdm_model returns the model"]
+```
 
 ### 3.2 Groundwater extension
 
@@ -213,6 +262,42 @@ Run `review_rating()` first, because the rain comparison's water balance reads
 file already there. `new_catchment(path, practice = TRUE)` fills it with made-up data, with faults
 on purpose, for the modules to find. `new_site()` is the single-file version for a calibration
 alone.
+
+The same chain as a map of what each module reads and writes. Dashed arrows are optional
+inputs.
+
+```mermaid
+flowchart LR
+    rating["rating.yml"] --> rr["review_rating"]
+    rr --> h2[("2_rating/handoff.yml")]
+
+    rain["rain.yml"] --> cr["compare_rain"]
+    h2 --> cr
+    cr --> h1[("1_rain/handoff.yml")]
+
+    site["site.yml"] --> ck["check_record"]
+    ck --> h3[("3_checks")]
+    h1 -.-> cs
+    h2 -.-> cs
+    h3 --> cs["calibrate_site"]
+    site --> cs
+    cs --> h4[("4_calibration")]
+
+    h4 --> dg["diagnose_site"]
+    h4 --> iu["input_uncertainty"]
+    dg --> h5[("5_diagnostics")]
+    iu --> h6[("6_uncertainty")]
+
+    pp["postproc.yml"] -.-> ps["postprocess_site"]
+    h4 --> ps
+    h3 --> ps
+    ps --> h7[("7_postprocessing")]
+
+    h1 --> idx["index.md via catchment_status"]
+    h2 --> idx
+    h4 --> idx
+    h7 --> idx
+```
 
 ## 5. Settings file reference
 
@@ -333,6 +418,22 @@ mask_periods:
 registers the data and stops, ready for `calibration_app()`. `both` searches, then opens the app
 to refine. All trials go in one log, `4_calibration/project`.
 
+```mermaid
+flowchart TD
+    cm{{"calibration_mode"}}
+    cm -->|"auto"| a1["calibrate_site searches"]
+    a1 --> a2["Proposes the best result as candidate"]
+    a2 --> a3["Validates it"]
+    cm -->|"manual"| m1["calibrate_site registers the data and stops"]
+    m1 --> m2["calibration_app: each trial logged with reasoning"]
+    m2 --> m3["Run calibrate_site again to validate"]
+    cm -->|"both"| b1["calibrate_site searches"]
+    b1 --> b2["calibration_app refines the candidate"]
+    b2 --> m3
+    a3 --> log[("4_calibration/project: one log of every trial")]
+    m3 --> log
+```
+
 `choices: auto` takes every automatic choice that a null setting leaves open, records each with
 its reason, and marks the run for review. `choices: manual` takes each setting's own default. A
 setting you give wins in both. Run `review_calibration()` afterwards.
@@ -420,6 +521,29 @@ diagnose_site(settings)            # 5_diagnostics
 input_uncertainty(settings)        # 6_uncertainty
 postprocess_site("My_River/site.yml")   # 7_postprocessing, from postproc.yml
 catchment_status("My_River")       # index.md: what has run, what is stale
+```
+
+The first run stops twice on purpose. This is the route through those stops:
+
+```mermaid
+flowchart TD
+    a["new_catchment"] --> b["Fill data/ and the YAML"]
+    b --> c["review_rating"]
+    c --> d["compare_rain"]
+    d --> g{{"gauge_ids empty?"}}
+    g -->|"Yes"| g2["Lists nearby gauges with a map, then stops"]
+    g2 --> g3["Put chosen WISKI IDs in rain.yml"]
+    g3 --> d
+    g -->|"No"| e["Rain comparison written to 1_rain"]
+    e --> f["read_site_settings, then check_record"]
+    f --> s{{"stop_after_checks true?"}}
+    s -->|"Yes"| s2["Read 3_checks/report.html, then stop"]
+    s2 --> s3["Set stop_after_checks to false"]
+    s3 --> h
+    s -->|"No"| h["calibrate_site"]
+    h --> i["diagnose_site and input_uncertainty"]
+    i --> j["postprocess_site"]
+    j --> k["catchment_status"]
 ```
 
 ### 6.2 Try it on made-up data first
@@ -510,6 +634,27 @@ calibrate_batch("basins", "batch_out", structure = "my_structure.yml")
 ```
 
 A basin that names its own `config:` in `basin.yml` overrides it.
+
+What a batch does for each basin, and how it recovers:
+
+```mermaid
+flowchart TD
+    run["calibrate_batch"] --> q["Every basin queued in batch-status.csv"]
+    q --> step{{"Next step in the basin's log?"}}
+    step -->|"Done already"| skip["Skipped"]
+    step -->|"Not done"| do["Start project, register data, select structure"]
+    do --> cal["Automatic calibration"]
+    cal --> cand["Propose candidate, then validate"]
+    cand --> t{{"test = TRUE?"}}
+    t -->|"Yes"| test["Test once on the held-back window"]
+    t -->|"No"| fin
+    test --> fin["Basin recorded as finished"]
+    skip --> fin
+    do -->|"Error"| fail["Failure and reason recorded; batch moves on"]
+    fail --> fix["Fix the cause"]
+    fix --> run
+    fin --> out["batch_results and review_batch"]
+```
 
 ### 6.7 Build, tweak and save a model
 
