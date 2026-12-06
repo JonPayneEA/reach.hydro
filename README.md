@@ -6,6 +6,20 @@ with machine-learning models on equal terms. **New here?** Start with
 [Where to start](https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html), which gives a
 reading order for modellers, Stewards, Owners, forecasters and the LSTM team.
 
+This is what you see when the package loads in an interactive session. `reach_info()` prints the
+fact sheet that goes with it.
+
+```text
+             /____________\
+          /_/ reach.hydro ~\_\                     /_______\
+        //   /------------\ ~ \_\                //  x.y.z  \\
+     /_/  /-/              \-\~  \_\           // ~/-------\~ \_\
+  __/  ~//                    \-\   \_\      //~ //         \\~  \_
+    ~/-/                         \-\   \____/  //             \-\
+  --/                               \-\  ~   //                  \-
+                                       \----/
+```
+
 reach.hydro is **Tier 1 (experimental)** under the Flode governance tiers. Each pull request runs
 the test suite on Ubuntu (`tests.yaml`). The full Flode checks, R CMD check with the articles
 on Windows and Ubuntu plus lint and coverage, run by hand from the Actions tab
@@ -14,7 +28,7 @@ Human maintainer attribution, independent review and catchment validation are
 outstanding; this is not a declaration of operational approval.
 
 The model implements Moore (2007), [doi:10.5194/hess-11-483-2007](https://doi.org/10.5194/hess-11-483-2007),
-with all five Appendix A capacity distributions, three recharge schemes, six
+with all five Appendix A capacity distributions, four recharge schemes, six
 routing choices, calibration, restartable states, and forecast updating.
 
 ## Install
@@ -62,7 +76,7 @@ How the model works:
 Model options:
 
 - [Choosing model components](https://jonpayneea.github.io/reach.hydro/articles/model-options.html):
-  the five capacity distributions, three recharge rules, routing forms and the solver
+  the five capacity distributions, four recharge rules, routing forms and the solver
 - [Reading the response](https://jonpayneea.github.io/reach.hydro/articles/reading-responses.html):
   a training guide to what each soil store, recharge rule and groundwater store does to the flow,
   and what to look for in a river's record

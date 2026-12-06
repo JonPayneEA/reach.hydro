@@ -14,6 +14,15 @@
   published. ReFH1 (Kjeldsen 2007) is public and will be rebuilt from that document, with every
   coefficient checked against it. Until then, `fsr_params()` and `fsr_run()` remain the unit
   hydrograph route to a design hydrograph.
+- **A startup logo.** In an interactive session, attaching the package draws a river with the name
+  and version in its bends, in plain ASCII, then a fact sheet of what it holds. Scripts, CI and
+  `R CMD check` get the one-line message as before. `options(reach.hydro.logo = FALSE)` turns the
+  logo off.
+- **`reach_info()` prints the startup fact sheet on demand.** It shows the version, the counts of
+  distributions, recharge schemes, routing schemes and presets, and the status, which makes it
+  useful in a bug report. `reach_info(logo = TRUE)` adds the river. The README shows the same river.
+- **Recharge scheme counts corrected.** The README, the package help and two comments said three
+  recharge schemes. There are four: `standard`, `demand`, `split` and `split_unrestricted`.
 - **pdmS7 is now part of reach.hydro.** The package that was pdmS7 (last release 0.77.0) is the PDM
   of reach.hydro, and its git history is kept. The entries below were written when the package was
   called pdmS7. Read `pdmS7::` in them as `reach.hydro::`.

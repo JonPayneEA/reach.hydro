@@ -273,7 +273,12 @@ test_that("the DMCA episode, the raw peaks and the inputs are left as they were"
     a$created <- NULL
     a
   }
-  expect_equal(as.data.frame(r), as.data.frame(again))
+  bare <- function(x) {
+    x <- as.data.frame(x)
+    attr(x, "provenance") <- NULL
+    x
+  }
+  expect_equal(bare(r), bare(again))
   expect_equal(strip(r), strip(again))
 })
 

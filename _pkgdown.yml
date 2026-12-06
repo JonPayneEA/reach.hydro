@@ -137,6 +137,9 @@ redirects:
 - ["articles/log-structure.html", "articles/calibration-log.html"]
 
 reference:
+- title: About the package
+  contents:
+  - reach_info
 - title: Catchment-descriptor methods (FEH foundations)
   desc: Typed inputs, stations, estimates and the audit trail. The methods that use them follow.
   contents:
