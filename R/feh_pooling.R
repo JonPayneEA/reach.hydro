@@ -457,7 +457,10 @@ flood_quantile <- function(qmed, curve, return_period, uaf = NULL) {
   .check(is.numeric(return_period) && length(return_period) == 1L, "return_period must be one value")
   z <- growth_factor(curve, return_period)
   q <- qmed@value
-  p <- feh_provenance(paste0(return_period, "-year flood"), "FEH 2008 (SC050050), index-flood method",
+  y25 <- "pooling_2025" %in% curve@provenance$sources
+  p <- feh_provenance(paste0(return_period, "-year flood"),
+                      if (y25) "FEH 2025 (UKCEH, 2025), index-flood method"
+                      else "FEH 2008 (SC050050), index-flood method",
                       inputs = list(qmed = q, return_period = return_period, uaf = uaf),
                       sources = unique(c(qmed@provenance$sources, curve@provenance$sources)))
   p <- feh_step(p, "growth factor", "From the pooled GLO growth curve", value = z)
@@ -467,9 +470,13 @@ flood_quantile <- function(qmed, curve, return_period, uaf = NULL) {
     p <- feh_step(p, "urban adjustment", paste0("Growth factor by equation 18.4 and QMED scaled ",
                                                  "by the urban adjustment factor (FEH Volume 3)"),
                   value = c(uaf = uaf, growth = z))
-    p <- feh_warning(p, "The urban adjustment is the 1999 form, applied to a 2008 pooled curve.")
+    p <- feh_warning(p, if (y25) {
+      paste0("A 2025 curve already carries the urban adjustment of L-CV. Passing uaf applies the ",
+             "1999 adjustment on top and double counts it.")
+    } else "The urban adjustment is the 1999 form, applied to a 2008 pooled curve.")
   }
-  p <- feh_step(p, "quantile", "QMED multiplied by the growth factor (equation 8.16)", value = q * z)
+  p <- feh_step(p, "quantile", if (y25) "QMED multiplied by the growth factor"
+                else "QMED multiplied by the growth factor (equation 8.16)", value = q * z)
   p <- feh_warning(p, "No interval is given: the sources held do not give the growth curve's uncertainty.")
   flood_estimate(paste0(return_period, "-year flood"), q * z, "m3/s", p)
 }
