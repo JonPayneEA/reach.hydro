@@ -344,3 +344,30 @@ test_that("a higher rain_min leaves fewer, shorter wet runs in the rain windows"
   expect_lte(median(high$rain_wet_h / (high$rain_end - high$rain_start + 1)),
              median(low$rain_wet_h / (low$rain_end - low$rain_start + 1)))
 })
+
+# ---- The flood-windows panel draws ----------------------------------------------------------
+
+test_that("a flood-windows panel draws from find_events output, with and without trimming", {
+  # Regression: a loop variable in the panel overwrote the baseflow vector, so drawing failed.
+  river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
+  rain <- river$forcing$rain
+  for (gap in list(NULL, 6)) {
+    ev <- screen_events(find_events(rain, river$observed, river$forcing$time, dt = 1,
+                                    max_rain_gap_h = gap),
+                        river$observed, exclude = c("small_rise", "gaps"))
+    floods <- ev[ev$use & is.finite(ev$peak_flow), ]
+    window_h <- data.frame(rain = floods$rain_end - floods$rain_start + 1,
+                           flow = floods$flow_end - floods$flow_start + 1,
+                           wet = floods$rain_wet_h, gap = floods$rain_gap_h)
+    top <- order(floods$peak_flow, decreasing = TRUE)[1:2]
+    grDevices::pdf(NULL)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    graphics::par(mfrow = c(1, 2))
+    for (k in seq_along(top)) {
+      expect_no_error(
+        .plot_flood_window(k, top[k], floods, river$forcing$time, river$observed,
+                           attr(ev, "baseflow"), rain, window_h, attr(ev, "response")$response_h,
+                           1, attr(ev, "rain_min")))
+    }
+  }
+})
