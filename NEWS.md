@@ -16,6 +16,13 @@
   They differ for the GEV by up to 0.15 per cent at 1000 years, because UKFE uses the published
   rational approximation of the GEV shape and this package solves it exactly.
 
+- **FEH 2025 worked example.** `inst/scripts/feh_2025_worked_example.R` runs the 2025 method on the
+  report's Dover Beck example, step by step, and prints each value beside the one in the report.
+  Thirteen of fourteen comparisons agree within the report's rounding. The fourteenth is the
+  donor-adjusted QMED, where the report's own Table 11 gives 3.856 against its printed 3.797.
+- `flood_quantile()` now labels an estimate from a 2025 curve as 2025, and warns if `uaf` is also
+  passed, because a 2025 curve already carries the urban adjustment of L-CV.
+
 - **Gauged QMED (2025).** `qmed_gauged()` gives QMED as the exponentiated median of ln AMAX, with the
   2025 standard error `2 beta / sqrt(n)` and 95 per cent interval. The interval formula reproduces
   Cynon at Abercynon from its printed standard error, and Avon Water to 0.1 per cent. The report

@@ -409,3 +409,16 @@ test_that("a 2025 pooling group de-urbanises L-CV, allows urban stations and sto
                              gs, generation = "2025"), "SAAR9120")
   expect_s3_class(plot(g, type = "lmoments", curve = curve), "reach.hydro::PoolingGroup")
 })
+
+test_that("a 2025 flood quantile is labelled 2025 and warns if uaf is also passed", {
+  curve <- pooled_growth_curve(make_group_2025(t12$n, t12$sdm, t12$t2, t12$t3))
+  qm <- flood_estimate("QMED", 4.406, "m3/s", feh_provenance("x", "x"))
+  q <- flood_quantile(qm, curve, 100)
+  expect_match(q@provenance$generation, "2025")
+  expect_false(any(grepl("double counts", unlist(q@provenance$warnings))))
+  both <- flood_quantile(qm, curve, 100, uaf = 1.1)
+  expect_true(any(grepl("double counts", unlist(both@provenance$warnings))))
+  # a 2008 curve keeps its label
+  old <- pooled_growth_curve(make_group(t67$id, t67$n, t67$sdm, t67$t2, t67$t3, gauged = FALSE))
+  expect_match(flood_quantile(qm, old, 100)@provenance$generation, "2008")
+})
