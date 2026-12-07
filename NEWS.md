@@ -2,8 +2,8 @@
 
 - **FEH 2025 worked example.** `inst/scripts/feh_2025_worked_example.R` runs the 2025 method on the
   report's Dover Beck example, step by step, and prints each value beside the one in the report.
-  Thirteen of fourteen comparisons agree within the report's rounding. The fourteenth is the
-  donor-adjusted QMED, where the report's own Table 11 gives 3.856 against its printed 3.797.
+  The package finds the eight donors and the pooling group itself from the NRFA Peak Flow Dataset
+  (not bundled), prints each station's discordancy, and compares every step with the report.
 - `flood_quantile()` now labels an estimate from a 2025 curve as 2025, and warns if `uaf` is also
   passed, because a 2025 curve already carries the urban adjustment of L-CV.
 
@@ -22,12 +22,23 @@
   now records its `generation`, and a `PooledGrowthCurve` keeps `t2_pooled`, the L-CV before the
   urban adjustment. For 2025 multiply the curve by the urban QMED and pass no `uaf`.
 
-- **Donor transfer from several donors (2025).** `qmed_donor_transfer()` implements the
-  multiple-donor procedure of the FEH 2025 statistical method update: weights `alpha = solve(Omega, b)`
-  from the model error correlation, eight donors recommended. The weights reproduce Table 11 of the
-  report. The adjusted QMED of its worked example does not: the printed donor table gives 3.854 m3/s
-  against the report's 3.797, by the report's stated algebra, which UKFE shares. The tests record the
-  gap and the function says so. No interval is returned.
+- **Donor transfer from several donors (2025), found from station data.**
+  `qmed_donor_transfer()` implements the multiple-donor procedure of the FEH 2025 statistical method
+  update: weights `alpha = solve(Omega, b)` from the model error correlation, eight donors
+  recommended. Give it a `gauged_stations()` object and it finds the donors itself: the nearest
+  stations by centroid distance that are suitable for QMED and rural (`URBEXT2015` within the
+  equation's limit of 0.03). Each donor's gauged QMED is divided by its own 2025 urban adjustment
+  factor before use. That step reproduces the report's printed 3.797 m3/s. An earlier version of this
+  entry said the report's worked example did not reproduce and the cause was unknown. That was a
+  missing step in this package, not an error in the report, and it is corrected here. No interval is
+  returned.
+
+- **Pooling reports discordancy.** `pooling_discordancy()` gives the Hosking and Wallis (1997)
+  discordancy of each station on L-CV, L-skew and L-kurtosis, with the critical value for the group
+  size. `pooling_group()` now computes it, adds a `discordancy` column, and warns and names any
+  discordant station. It keeps them: the FEH advises interrogating a discordant station, not
+  dropping it, and `exclude =` lets you see the effect of leaving one out. The formula matches UKFE's
+  printed values on the same L-moments.
 
 - **The 2025 QMED equation and urban adjustment.** `qmed_cds(generation = "2025")` implements the
   recalibrated equation of UKCEH's "FEH 2025 statistical method update" (issue 1.4), which takes
