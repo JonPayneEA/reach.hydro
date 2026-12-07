@@ -1,5 +1,14 @@
 # reach.hydro (development version)
 
+- **Two ways to tighten a stretched rain window.** `find_events()` takes `max_rain_gap_h`. A merged
+  flood's rain window runs from its first burst to its last and can hold long dry spells. With the
+  option, the window's bursts (runs of steps above `rain_min`, joined across dry gaps of that many
+  hours or fewer) are found and only the one with the most rain is kept, from its first to its last
+  wet step. Rain in the other bursts no longer counts against the event, so its `rain_mm` falls and its
+  runoff ratio rises. The new column `rain_trimmed_mm` says by how much. For light rain that did not
+  drive the flow, raise `rain_min`. The rain comparison reads both as `event_max_rain_gap_h` and
+  `event_rain_min` in `rain.yml`; both are `null` (off) by default.
+
 - **Rain windows say how wet they are.** The event table from `find_events()` gains `rain_wet_h`, the
   hours in the rain window with rain above `rain_min`, and `rain_gap_h`, its longest dry run. A merged
   flood's rain window runs from its first burst to its last, so it can hold days of dry time. On five
