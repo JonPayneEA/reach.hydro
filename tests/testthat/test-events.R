@@ -297,3 +297,50 @@ test_that("rain bursts join across short dry gaps and split across long ones", {
   expect_equal(nrow(.rain_bursts(w, 10L)), 1L)
   expect_equal(.rain_bursts(rep(FALSE, 4), 2L)$to, 4L)
 })
+
+# ---- Cutting a rain window down to its main burst ----------------------------------------------
+
+test_that(".trim_rain_gaps keeps the burst with the most rain, from its first to its last wet step", {
+  #        1  2  3  4  5  6  7  8  9 10 11 12 13 14 15 16
+  rain <- c(0, 1, 1, 0, 0, 0, 0, 0, 0, 5, 6, 0, 0.05, 0, 2, 0)
+  rows <- cbind(rain_start = 1L, rain_end = 16L, flow_start = 2L, flow_end = 16L)
+  out <- .trim_rain_gaps(rows, rain, dt = 1, rain_min = 0.2, max_gap_h = 2)
+  expect_equal(unname(out[1, c("rain_start", "rain_end")]), c(10L, 11L))
+  # three dry steps (12 to 14) are allowed, so step 15 joins the burst at 10 and 11
+  mid <- .trim_rain_gaps(rows, rain, dt = 1, rain_min = 0.2, max_gap_h = 3)
+  expect_equal(unname(mid[1, c("rain_start", "rain_end")]), c(10L, 15L))
+  # six dry steps (4 to 9) are allowed, so steps 2 and 3 join as well
+  wide <- .trim_rain_gaps(rows, rain, dt = 1, rain_min = 0.2, max_gap_h = 6)
+  expect_equal(unname(wide[1, c("rain_start", "rain_end")]), c(2L, 15L))
+  # no wet step at all: left alone
+  dry <- .trim_rain_gaps(rows, rep(0, 16), dt = 1, rain_min = 0.2, max_gap_h = 3)
+  expect_equal(unname(dry[1, c("rain_start", "rain_end")]), c(1L, 16L))
+})
+
+test_that("max_rain_gap_h shortens merged rain windows and reports the rain it cut", {
+  river <- synthetic_catchment(years = 3, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1,
+               area_km2 = river$truth$area_km2)
+  plain <- do.call(find_events, args)
+  cut <- do.call(find_events, c(args, max_rain_gap_h = 6))
+  expect_identical(nrow(plain), nrow(cut))
+  expect_true(all(plain$rain_trimmed_mm == 0))
+  expect_true(all(cut$rain_start >= plain$rain_start & cut$rain_end <= plain$rain_end))
+  expect_true(any(cut$rain_end - cut$rain_start < plain$rain_end - plain$rain_start))
+  expect_true(all(cut$rain_trimmed_mm >= -1e-9))
+  expect_equal(cut$rain_mm + cut$rain_trimmed_mm, plain$rain_mm, tolerance = 1e-8)
+  expect_true(all(cut$rain_gap_h <= plain$rain_gap_h))
+  expect_equal(attr(cut, "max_rain_gap_h"), 6)
+  expect_identical(plain$flow_start, cut$flow_start)
+  expect_error(find_events(river$forcing$rain, river$observed, dt = 1, max_rain_gap_h = -1),
+               "max_rain_gap_h")
+})
+
+test_that("a higher rain_min leaves fewer, shorter wet runs in the rain windows", {
+  river <- synthetic_catchment(years = 3, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
+  low <- do.call(find_events, c(args, rain_min = 0.1))
+  high <- do.call(find_events, c(args, rain_min = 1))
+  expect_lte(median(high$rain_wet_h / (high$rain_end - high$rain_start + 1)),
+             median(low$rain_wet_h / (low$rain_end - low$rain_start + 1)))
+})

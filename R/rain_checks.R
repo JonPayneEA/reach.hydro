@@ -118,12 +118,13 @@
 # attributes) and `window_h` (the rain window, its wet hours and longest dry gap, and the flow
 # window, hours).
 .rain_events <- function(rains, flow, time, step_hours, area_km2, max_response_h,
-                         independent) {
+                         independent, rain_min = NULL, max_rain_gap_h = NULL) {
   average <- rowMeans(as.data.frame(rains), na.rm = TRUE)
   average[!is.finite(average)] <- 0
   raw <- find_events(average, ifelse(is.finite(flow), flow, NA_real_), time,
                      dt = step_hours, max_response_h = max_response_h,
-                     area_km2 = area_km2, independent = independent)
+                     area_km2 = area_km2, independent = independent, rain_min = rain_min,
+                     max_rain_gap_h = max_rain_gap_h)
   rain_min <- attr(raw, "rain_min")
   found <- screen_events(raw, flow, exclude = c("small_rise", "gaps"))
   baseflow <- attr(found, "baseflow")

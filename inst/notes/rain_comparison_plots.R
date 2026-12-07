@@ -126,8 +126,9 @@
 #   baseflow line runs under the hydrograph from rise to recession.
 # Worry if: the rain window runs on for days after the peak (later rain counted against the
 #   event: lower event_max_response_h); its wet hours are a small share of the window, or its
-#   longest dry run is long (trickle or a gap between bursts is stretching it: raise rain_min,
-#   or set event_independent = FALSE for one event per burst); it starts after the rain (the event's own rain is
+#   longest dry run is long (a gap between bursts is stretching it: set event_max_rain_gap_h to
+#   keep each window's main burst, or event_independent = FALSE for one event per burst); its wet
+#   hours are a small share of it (trickle is stretching it: raise event_rain_min); it starts after the rain (the event's own rain is
 #   missed: a ratio near or above 1); the baseflow line cuts across the rise or rides high
 #   above the start of the hydrograph (the quick flow is over- or under-stated).
 

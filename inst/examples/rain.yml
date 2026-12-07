@@ -157,5 +157,13 @@ other_rain:
 events:
   event_max_response_h: 150 # the longest response time searched, h: lower it if windows run on
   event_independent: true   # merge the bursts of one event into one; false keeps one per burst
+  # A merged event's rain window runs from its first burst to its last, so it can hold dry gaps,
+  # or a trickle of light rain that did not drive the flow. The flood-windows plot titles give
+  # each window's wet hours and longest dry run. If the gaps are long, set the gap below; if
+  # the wet hours are a small share of the window, raise the rain minimum. Both are null (off)
+  # to begin with.
+  event_rain_min: null      # mm/h: rain at or below this is not rain (null: 0.2 at an hourly step)
+  event_max_rain_gap_h: null # h: keep only each window's burst with the most rain, bursts being
+                            # split by dry gaps longer than this (try near the response time)
   missed_share: 0.25        # a series missed a storm below this share of the median's rain
   missed_min_mm: 2          # events the median series gives less rain than this are not scored

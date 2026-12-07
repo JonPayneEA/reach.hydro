@@ -446,8 +446,16 @@
   # bursts. Set either in the settings to override.
   if (!exists("event_max_response_h", inherits = FALSE)) event_max_response_h <- 150
   if (!exists("event_independent", inherits = FALSE)) event_independent <- TRUE
+  # event_rain_min (mm/h) and event_max_rain_gap_h tighten the rain windows. A rain window runs
+  # from an event's first burst to its last, so dry gaps between bursts, or a trickle that
+  # did not drive the flow, can stretch it. Raise event_rain_min to stop light rain counting
+  # as rain; give event_max_rain_gap_h (hours, near the response time) to keep only the burst
+  # with the most rain. Both are NULL by default: the published windows.
+  if (!exists("event_rain_min", inherits = FALSE)) event_rain_min <- NULL
+  if (!exists("event_max_rain_gap_h", inherits = FALSE)) event_max_rain_gap_h <- NULL
   events_found <- .rain_events(rains, flow, grid$time, step_hours, area_km2,
-                                       event_max_response_h, event_independent)
+                               event_max_response_h, event_independent,
+                               event_rain_min, event_max_rain_gap_h)
   average <- events_found$average
   found_floods <- events_found$found
   flood_baseflow <- events_found$baseflow

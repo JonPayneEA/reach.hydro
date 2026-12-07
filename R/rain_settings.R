@@ -35,7 +35,8 @@
     radar_folder = NULL, radar_pattern = "^[0-9]{14}.*\\.nc$", radar_scan_only = FALSE,
     radar_processed_folder = NULL, radar_polygon_id = NULL,
     other_rain_files = NULL,
-    event_max_response_h = 150, event_independent = TRUE, missed_share = 0.25,
+    event_max_response_h = 150, event_independent = TRUE, event_rain_min = NULL,
+    event_max_rain_gap_h = NULL, missed_share = 0.25,
     missed_min_mm = 2)
 }
 
@@ -268,6 +269,10 @@ read_rain_settings <- function(x) {
   named("other_rain_files", "text", "{radar: rain_h19.csv}")
   one("event_max_response_h", "number", check = positive, advice = "a number of hours above 0")
   one("event_independent", "flag", advice = "true or false")
+  one("event_rain_min", "number", nullable = TRUE, check = positive,
+      advice = "a rain intensity in mm/h above 0, or null")
+  one("event_max_rain_gap_h", "number", nullable = TRUE, check = function(x) is.finite(x) && x >= 0,
+      advice = "a number of hours, 0 or more, or null")
   one("missed_share", "number", check = function(x) is.finite(x) && x > 0 && x < 1,
       advice = "a fraction between 0 and 1")
   one("missed_min_mm", "number", check = function(x) is.finite(x) && x >= 0,

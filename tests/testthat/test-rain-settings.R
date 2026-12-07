@@ -165,3 +165,14 @@ test_that("a setting that must be given says what to give", {
   expect_error(read_rain_settings(write_settings("step_hours: null")),
                "step_hours must be given: the time step in hours", fixed = TRUE)
 })
+
+test_that("the event rain window settings default to off, and are checked", {
+  s <- read_rain_settings(template())
+  expect_null(s$event_rain_min)
+  expect_null(s$event_max_rain_gap_h)
+  ok <- read_rain_settings(write_settings("event_rain_min: 0.5", "event_max_rain_gap_h: 12"))
+  expect_equal(ok$event_rain_min, 0.5)
+  expect_equal(ok$event_max_rain_gap_h, 12)
+  expect_error(read_rain_settings(write_settings("event_rain_min: -1")), "event_rain_min")
+  expect_error(read_rain_settings(write_settings("event_max_rain_gap_h: -2")), "event_max_rain_gap_h")
+})

@@ -264,7 +264,7 @@ file names from `data_folder`.
 | `long_term_average` | `lta_rain_file`, `lta_correction`, `correction_from`, `correction_to` | a long-term average grid, and correcting the gauges to it |
 | `radar` | `radar_folder`, `radar_pattern`, `radar_scan_only`, `radar_processed_folder`, `radar_polygon_id` | H19 radar, from the daily files or the yearly extracts |
 | `other_rain` | `other_rain_files` | series built elsewhere, to compare as well |
-| `events` | `event_max_response_h`, `event_independent`, `missed_share`, `missed_min_mm` | the events scored, and when a series missed one |
+| `events` | `event_max_response_h`, `event_independent`, `event_rain_min`, `event_max_rain_gap_h`, `missed_share`, `missed_min_mm` | the events scored, how their rain windows are tightened (both off by default), and when a series missed one |
 
 The rating's settings are in `rating.yml` now (below). `rain.yml` still takes them until
 reach.hydro 0.74.0, and then reviews the rating into `2_rating` itself, with a message.

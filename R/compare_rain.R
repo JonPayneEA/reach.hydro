@@ -147,7 +147,7 @@ print.pdm_radar_layouts <- function(x, ...) {
   ),
   checks = c(
     "G", "area_km2", "as_rain", "boundary", "built", "built_se", "cells_x", "cells_y",
-    "event_independent", "event_max_response_h", "flow", "gauge_names", "gauges", "grid", "h",
+    "event_independent", "event_max_rain_gap_h", "event_max_response_h", "event_rain_min", "flow", "gauge_names", "gauges", "grid", "h",
     "have_positions", "here", "inside_cells", "km", "latitude", "lta", "lta_catchment",
     "lta_gauges", "m", "missed_min_mm", "missed_share", "n", "near", "nearby_file", "nearest",
     "other_rain_files", "output_folder", "pe", "radar_at_gauges", "rain", "rain_variogram",

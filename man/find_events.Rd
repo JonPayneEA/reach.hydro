@@ -15,7 +15,8 @@ find_events(
   independent = TRUE,
   separation = 3,
   trough = 2/3,
-  recession = 0.1
+  recession = 0.1,
+  max_rain_gap_h = NULL
 )
 }
 \arguments{
@@ -59,12 +60,22 @@ A window that ends above \code{start + recession * (peak - start)} is extended w
 falling, up to the flow at that level, the next event or \code{max_response_h}, and stopping where
 the flow rises again by more than 5 per cent. The default is 0.1. \code{NULL} leaves the published
 windows as they are.}
+
+\item{max_rain_gap_h}{Cut each event's rain window down to its main burst. A merged flood's
+rain window runs from its first burst to its last, so it can hold long dry spells, or a trickle
+of rain that did not drive the flow. With a number of hours here, the window's bursts (runs of
+steps above \code{rain_min}, joined across dry gaps of this many hours or fewer) are found and only
+the one with the most rain is kept, from its first to its last wet step. Rain in the other
+bursts is no longer counted against the event, so its \code{rain_mm} falls and its runoff ratio
+rises: \code{rain_trimmed_mm} says by how much. Useful values are near the response time. \code{NULL},
+the default, leaves the windows as DMCA-ESR and the merge made them.}
 }
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
 window (\code{rain_start}, \code{rain_end}) and flow window (\code{flow_start}, \code{flow_end}), their times
 when \code{time} is given, \code{rain_wet_h} (hours in the rain window with rain above \code{rain_min}) and
-\code{rain_gap_h} (its longest dry run), \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
+\code{rain_gap_h} (its longest dry run), \code{rain_trimmed_mm} (rain cut from the window by
+\code{max_rain_gap_h}, 0 without it), \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
 window), and with \code{area_km2}, \code{flow_mm} and \code{quickflow_mm} (flow above the baseflow line)
 and \code{runoff_ratio} (quick flow over rain). Attributes: \code{response} (from
 \code{\link[=response_time_dmca]{response_time_dmca()}}), \code{rain_min}, \code{dt} and \code{baseflow}, the baseflow line.
