@@ -36,11 +36,16 @@ data:
   # and the date format itself. Flow in m3/s; rain and potential evaporation in mm per step.
   flow: flow.csv                 # observed river flow, m3/s
   pet: pet.csv                   # potential evaporation, mm per step (not per day)
-  # One rain file, or several to compare (named; the first is used to calibrate), e.g.
-  # rain:
-  #   thiessen: rain_thiessen.csv
-  #   nearest_gauge: rain_gauge_A.csv
-  rain: rain.csv                 # catchment rain, mm per step. Several files: see above
+  # Rain can be given in three ways. Use ONE of them.
+  #   1. One file (below): the catchment rain, already worked out.
+  #   2. Several files, named, to compare (the first is used to calibrate), e.g.
+  #        rain:
+  #          thiessen: rain_thiessen.csv
+  #          nearest_gauge: rain_gauge_A.csv
+  #   3. From the rain comparison: leave the rain: line out and set rain_comparison: in
+  #      section 3 to compare_rain()'s output folder. The series it recommends is used, with its
+  #      rain error and warnings.
+  rain: rain.csv                 # way 1: one file of catchment rain, mm per step
   # Optional: the single rain gauges the catchment rain is built from, one file each, named.
   # They are checked against the river: which gauge the floods answer to, and which miss storms.
   # rain_gauges:
@@ -126,7 +131,8 @@ choices: manual                 # manual: your settings and defaults only; auto:
 # rain error and its warnings, which the run repeats at its start. Delete the rain: line
 # under data: then, as the rain is given one way or the other, not both. Left null, with no
 # rain: line, the rain comes from 1_rain beside this file, as in a folder new_catchment() made.
-rain_comparison: null            # folder holding compare_rain()'s handoff.yml, e.g. ../Other_River/1_rain
+rain_comparison: null            # way 3 for the rain (see data:): folder holding compare_rain()'s
+                                 # handoff.yml, e.g. ../Other_River/1_rain
 
 # How the forecasts will be used. It is recorded now, and will set how calibration treats the
 # floods' peaks, where a rating is least sure.
