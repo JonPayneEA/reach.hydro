@@ -262,3 +262,38 @@ test_that("recession = NULL gives the published windows and a rise ends the walk
   expect_true(all(utils::head(extended$flow_end, -1)[grew] < utils::tail(extended$rain_start, -1)[grew]))
   expect_error(find_events(river$forcing$rain, river$observed, dt = 1, recession = 2), "recession")
 })
+
+# ---- How wet each rain window is -----------------------------------------------------------
+
+test_that("rain_wet_h and rain_gap_h count wet hours and the longest dry run in each window", {
+  rain <- c(0, 0, 2, 2, 0, 0, 0, 0, 1, 0.05, 2, 0, 0)
+  rows <- cbind(rain_start = 3L, rain_end = 11L, flow_start = 4L, flow_end = 13L)
+  w <- .rain_wetness(rows, rain, dt = 1, rain_min = 0.2)
+  expect_equal(w$wet_h, 4)          # steps 3, 4, 9 and 11
+  expect_equal(w$gap_h, 4)          # steps 5 to 8
+  w2 <- .rain_wetness(rows, rain, dt = 2, rain_min = 0.2)   # intensity is rain / dt
+  expect_equal(w2$wet_h, 8)         # four wet steps of 2 h: 2 mm in 2 h is 1 mm/h; 0.05 mm is dry
+  expect_equal(w2$gap_h, 8)
+})
+
+test_that("find_events reports the wet hours and longest gap, with a merged flood's gap larger", {
+  river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
+  floods <- do.call(find_events, args)
+  bursts <- do.call(find_events, c(args, independent = FALSE))
+  for (e in list(floods, bursts)) {
+    expect_true(all(c("rain_wet_h", "rain_gap_h") %in% names(e)))
+    expect_true(all(e$rain_wet_h <= e$rain_end - e$rain_start + 1))
+    expect_true(all(e$rain_gap_h <= e$rain_end - e$rain_start + 1))
+  }
+  expect_gt(max(floods$rain_gap_h), max(bursts$rain_gap_h))
+})
+
+test_that("rain bursts join across short dry gaps and split across long ones", {
+  w <- c(FALSE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, TRUE)
+  b <- .rain_bursts(w, 2L)
+  expect_equal(b$from, c(2, 10))
+  expect_equal(b$to, c(5, 11))
+  expect_equal(nrow(.rain_bursts(w, 10L)), 1L)
+  expect_equal(.rain_bursts(rep(FALSE, 4), 2L)$to, 4L)
+})

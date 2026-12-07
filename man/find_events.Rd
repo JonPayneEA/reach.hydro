@@ -63,7 +63,8 @@ windows as they are.}
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
 window (\code{rain_start}, \code{rain_end}) and flow window (\code{flow_start}, \code{flow_end}), their times
-when \code{time} is given, \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
+when \code{time} is given, \code{rain_wet_h} (hours in the rain window with rain above \code{rain_min}) and
+\code{rain_gap_h} (its longest dry run), \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
 window), and with \code{area_km2}, \code{flow_mm} and \code{quickflow_mm} (flow above the baseflow line)
 and \code{runoff_ratio} (quick flow over rain). Attributes: \code{response} (from
 \code{\link[=response_time_dmca]{response_time_dmca()}}), \code{rain_min}, \code{dt} and \code{baseflow}, the baseflow line.

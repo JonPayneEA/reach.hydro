@@ -157,7 +157,8 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'
 #' @return A data frame with one row per event: `event`, the first and last rows of its rain
 #'   window (`rain_start`, `rain_end`) and flow window (`flow_start`, `flow_end`), their times
-#'   when `time` is given, `rain_mm`, `peak_row` and `peak_flow` (the largest flow in the flow
+#'   when `time` is given, `rain_wet_h` (hours in the rain window with rain above `rain_min`) and
+#'   `rain_gap_h` (its longest dry run), `rain_mm`, `peak_row` and `peak_flow` (the largest flow in the flow
 #'   window), and with `area_km2`, `flow_mm` and `quickflow_mm` (flow above the baseflow line)
 #'   and `runoff_ratio` (quick flow over rain). Attributes: `response` (from
 #'   [response_time_dmca()]), `rain_min`, `dt` and `baseflow`, the baseflow line.
@@ -511,6 +512,9 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     .event_totals_r(rows, rain, flow, dt, area_km2)
   }
   sm <- totals$summary
+  wet <- .rain_wetness(rows, rain, dt, rain_min)
+  out$rain_wet_h <- wet$wet_h
+  out$rain_gap_h <- wet$gap_h
   out$rain_mm <- sm[, 1]
   out$peak_row <- as.integer(sm[, 2] + 1)
   out$peak_flow <- sm[, 3]
@@ -524,6 +528,20 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   attr(out, "dt") <- dt
   attr(out, "baseflow") <- totals$baseflow
   .as_events(out)
+}
+
+# How much of each rain window is rain. `wet_h` is the hours of steps above `rain_min`, and
+# `gap_h` the longest run of steps at or below it inside the window. A merged flood's window runs
+# from its first burst to its last, so a long gap between bursts, or a window of mostly trickle,
+# shows up here and nowhere else in the table.
+.rain_wetness <- function(rows, rain, dt, rain_min) {
+  wet <- .zero_missing(rain) / dt > rain_min
+  res <- vapply(seq_len(nrow(rows)), function(e) {
+    w <- wet[rows[e, "rain_start"]:rows[e, "rain_end"]]
+    dry <- rle(!w)
+    c(sum(w) * dt, if (any(dry$values)) max(dry$lengths[dry$values]) * dt else 0)
+  }, numeric(2))
+  list(wet_h = res[1L, ], gap_h = res[2L, ])
 }
 
 # The R reference for pdm_event_summary(): per event, rain depth, the peak's 0-based row, the
