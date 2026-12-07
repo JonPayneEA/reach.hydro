@@ -470,3 +470,48 @@
   g <- cumsum(new)
   data.frame(from = tapply(idx, g, min), to = tapply(idx, g, max))
 }
+
+# One panel of flood_windows.png: an event's flow, its baseflow line, the quick flow between them,
+# the rain bursts of its rain window and the rain itself, hung from the top on its own axis. `k` is
+# the panel number and `e` the event's row in `floods`. The rain window is shaded burst by burst
+# (runs of wet steps, joined when the dry gap between them is no longer than the response time), so
+# a merged flood shows its separate bursts and not the dry time between.
+.plot_flood_window <- function(k, e, floods, time, flow, baseflow, average, window_h,
+                               response_h, step_hours, rain_min) {
+  pad <- max(1, round(0.15 * (floods$flow_end[e] - floods$rain_start[e])))
+  w <- max(1, min(floods$rain_start[e], floods$flow_start[e]) - pad):
+    min(length(time), floods$flow_end[e] + pad)
+  t <- time[w]
+  q <- flow[w]
+  base <- baseflow[w]
+  top_q <- max(q, na.rm = TRUE) * 1.35
+  graphics::plot(t, q, type = "n", ylim = c(0, top_q), xlab = "", ylab = "Flow (m3/s)",
+                 main = sprintf("%d. %s: flow window %.0f h\nrain window %.0f h, wet %.0f h, longest dry %.0f h",
+                                k, format(time[floods$rain_start[e]], "%d %b %Y"),
+                                window_h$flow[e], window_h$rain[e], window_h$wet[e],
+                                window_h$gap[e]),
+                 cex.main = 0.85)
+  rs <- floods$rain_start[e]:floods$rain_end[e]
+  is_wet <- .zero_missing(average[rs]) / step_hours > rain_min
+  bursts <- .rain_bursts(is_wet, max(1, round(response_h / step_hours)))
+  for (j in seq_len(nrow(bursts))) {
+    graphics::rect(time[rs[bursts$from[j]]], 0, time[rs[bursts$to[j]]], top_q,
+                   col = grDevices::adjustcolor("#9ec9e2", 0.35), border = NA)
+  }
+  inside <- w >= floods$flow_start[e] & w <= floods$flow_end[e] & is.finite(q) & is.finite(base)
+  if (any(inside)) {
+    graphics::polygon(c(t[inside], rev(t[inside])), c(q[inside], rev(base[inside])),
+                      col = grDevices::adjustcolor("#1B6F80", 0.3), border = NA)
+  }
+  graphics::lines(t, base, lty = 2, col = "grey40")
+  graphics::lines(t, q, lwd = 2, col = "#1B6F80")
+  rain_w <- average[w]
+  top_r <- max(rain_w, 0.1, na.rm = TRUE) * 3
+  graphics::par(new = TRUE)
+  graphics::plot(t, rain_w, type = "h", col = "#3B5BA5", ylim = c(top_r, 0), axes = FALSE,
+                 xlab = "", ylab = "")
+  graphics::axis(4, col.axis = "#3B5BA5")
+  graphics::mtext("Rain, mm per step", side = 4, line = 2.5, cex = 0.7, col = "#3B5BA5")
+  invisible(NULL)
+}
+
