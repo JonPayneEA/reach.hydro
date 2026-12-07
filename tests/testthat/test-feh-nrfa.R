@@ -55,7 +55,7 @@ test_that("a corrupt or unlisted file is refused, and verify = FALSE accepts it"
 })
 
 test_that("a missing manifest or folder is named", {
-  expect_error(read_nrfa_peak_flows(tempfile()), "existing folder")
+  expect_error(read_nrfa_peak_flows(tempfile()), "No folder, zip file")
   d <- tempfile()
   dir.create(d)
   expect_error(read_nrfa_peak_flows(d), "manifest.xml")
@@ -110,4 +110,55 @@ test_that("a real download reads, and agrees with the archive's own amax.csv", {
     expect_setequal(names(mine), names(ref))
     expect_equal(unname(mine), unname(ref[names(mine)]))
   }
+})
+
+# ---- zip and https sources: nothing is kept ----------------------------------------------------
+
+zip_fixture <- function() {
+  dir <- make_nrfa_fixture()
+  zipfile <- tempfile(fileext = ".zip")
+  old <- setwd(dir); on.exit(setwd(old))
+  utils::zip(zipfile, files = list.files(".", recursive = TRUE), flags = "-q")
+  zipfile
+}
+
+test_that("a zip file reads as the folder does, and leaves nothing behind", {
+  zipfile <- zip_fixture()
+  before <- list.files(tempdir(), pattern = "^reach_nrfa_")
+  s <- read_nrfa_peak_flows(zipfile, "qmed")
+  expect_identical(s@stations$id, c("1001", "1002"))
+  expect_identical(list.files(tempdir(), pattern = "^reach_nrfa_"), before)
+})
+
+test_that("an https address is downloaded, verified against the manifest and deleted", {
+  zipfile <- zip_fixture()
+  got <- NULL
+  testthat::local_mocked_bindings(.nrfa_download = function(url, dest) {
+    got <<- url
+    file.copy(zipfile, dest)
+  })
+  s <- read_nrfa_peak_flows("https://example.invalid/peakflow.zip", "qmed")
+  expect_identical(got, "https://example.invalid/peakflow.zip")
+  expect_identical(s@stations$id, c("1001", "1002"))
+})
+
+test_that("a failed download, a non-https address and a missing path are named", {
+  testthat::local_mocked_bindings(.nrfa_download = function(url, dest) stop("offline"))
+  expect_error(read_nrfa_peak_flows("https://example.invalid/x.zip"), "Could not download")
+  expect_error(read_nrfa_peak_flows("http://example.invalid/x.zip"), "Only https")
+  expect_error(read_nrfa_peak_flows(file.path(tempdir(), "nope.zip")), "No folder, zip file")
+})
+
+test_that("a corrupt file in a zip fails the checksum, and a zip with no manifest is refused", {
+  dir <- make_nrfa_fixture()
+  am <- list.files(dir, pattern = "\\.am$", recursive = TRUE, full.names = TRUE)[1]
+  writeLines(c(readLines(am), "1999-01-01 12:00:00Z, 1, 1"), am)
+  zipfile <- tempfile(fileext = ".zip")
+  old <- setwd(dir); on.exit(setwd(old))
+  utils::zip(zipfile, files = list.files(".", recursive = TRUE), flags = "-q")
+  expect_error(read_nrfa_peak_flows(zipfile, "qmed"), "Checksum")
+  empty <- tempfile(fileext = ".zip")
+  writeLines("x", file.path(dir, "readme.txt"))
+  utils::zip(empty, files = "readme.txt", flags = "-q")
+  expect_error(read_nrfa_peak_flows(empty, "qmed"), "No manifest.xml inside")
 })

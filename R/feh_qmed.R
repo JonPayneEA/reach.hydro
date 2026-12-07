@@ -227,41 +227,113 @@ qmed_cds <- function(cds, level = 0.95, generation = "2008") {
   values$weight_1 * exp(-values$rate_1 * d) + (1 - values$weight_1) * exp(-values$rate_2 * d)
 }
 
+# The nearest suitable donors to a site, from a GaugedStations object, as a donor table for
+# qmed_donor_transfer(). Suitable is the NRFA's QMED flag (pooling-suitable stations are included)
+# and a rural catchment (URBEXT2015 within the 2025 equation's limit).
+# Distance is between catchment centroids. The gauged QMED is the exponentiated median of ln AMAX
+# over the years held. The catchment-descriptor QMED is the 2025 equation on the station's own
+# descriptors.
+.qmed_find_donors <- function(stations, easting, northing, n, exclude) {
+  tab <- stations@stations
+  names(tab) <- .cd_normalise(names(tab))
+  need <- c("CENTROIDEASTING", "CENTROIDNORTHING", "AREA", "SAAR9120", "FARL2015",
+            "BFIHOST19SCALED", "URBEXT2015")
+  absent <- setdiff(need, names(tab))
+  if (length(absent)) {
+    stop("The station table lacks ", paste(absent, collapse = ", "), ", which the donor search ",
+         "needs. read_nrfa_peak_flows() supplies them from a recent Peak Flow release.",
+         call. = FALSE)
+  }
+  flag <- rep(FALSE, nrow(tab))
+  for (f in c("QMEDSUITABLE", "POOLINGSUITABLE")) {
+    if (f %in% names(tab)) flag <- flag | (!is.na(tab[[f]]) & tab[[f]])
+  }
+  .check(any(c("QMEDSUITABLE", "POOLINGSUITABLE") %in% names(tab)),
+         paste0("The station table has no qmed_suitable or pooling_suitable column, so donors ",
+                "cannot be chosen. Read it with read_nrfa_peak_flows(suitable_for = \"qmed\")."))
+  complete <- stats::complete.cases(tab[, need])
+  # The 2025 equation is for rural catchments, so a donor's catchment-descriptor QMED is only
+  # defined for URBEXT2015 up to the equation's limit (0.03). The report's Table 11 donors all lie
+  # inside it, and the nearer urban stations are not chosen.
+  limit <- .feh_coef("qmed_cds_2025")$values$rural_urbext_max
+  rural <- !is.na(tab$URBEXT2015) & tab$URBEXT2015 <= limit
+  ok <- flag & complete & rural & !(tab$ID %in% exclude)
+  .check(sum(ok) >= 1L, "No station is suitable as a donor")
+  d <- sqrt((tab$CENTROIDEASTING - easting)^2 + (tab$CENTROIDNORTHING - northing)^2) / 1000
+  idx <- which(ok)
+  idx <- idx[order(d[idx], tab$ID[idx])]
+  if (length(idx) < n) {
+    warning("Only ", length(idx), " suitable donors are available, fewer than the ", n,
+            " asked for.", call. = FALSE)
+  }
+  idx <- idx[seq_len(min(n, length(idx)))]
+  ids <- tab$ID[idx]
+  observed <- vapply(ids, function(i) exp(stats::median(log(stations@amax[[i]]))), numeric(1))
+  cd <- vapply(ids, function(i) {
+    qmed_cds(station_descriptors(stations, i), generation = "2025")@value
+  }, numeric(1))
+  data.frame(id = ids, easting = tab$CENTROIDEASTING[idx], northing = tab$CENTROIDNORTHING[idx],
+             observed = unname(observed), cd = unname(cd), urbext = tab$URBEXT2015[idx],
+             bfihost = tab$BFIHOST19SCALED[idx], stringsAsFactors = FALSE)
+}
+
 #' Donor transfer of QMED from several donors (2025)
 #'
 #' Adjusts a catchment-descriptor QMED with the observed QMED at several gauged donors, by the
 #' procedure of Kjeldsen, Jones and Morris (2014) as adopted in the FEH 2025 statistical method
 #' update (UKCEH, 2025, section 4). With donors `1..n` the adjusted value is
 #'
-#' `ln QMED = ln QMED_cd + sum(alpha_i * (ln QMED_gauged,i - ln QMED_cd,i))`
+#' `ln QMED = ln QMED_cd + sum(alpha_i * (ln QMED_rural,i - ln QMED_cd,i))`
 #'
 #' with `alpha = solve(Omega, b)`. `b` holds the model error correlation between the subject and
 #' each donor, and `Omega` that between each pair of donors, 1 on the diagonal. The correlation is
 #' `0.4814 exp(-0.0333 d) + 0.5186 exp(-0.4610 d)`, with `d` the distance in km between centroids.
 #' The report recommends eight donors, chosen by centroid distance alone.
 #'
-#' The weights reproduce the report's Table 11 to four decimals. The adjusted QMED of its worked
-#' example does **not** reproduce from the printed table (3.854 against 3.797 m3/s), and the cause
-#' is not known. The tests record this. No interval is returned: the report gives a factorial
-#' standard error after transfer only for its worked example.
+#' Each donor's gauged QMED is **de-urbanised** first: divided by its own 2025 urban adjustment
+#' factor ([urban_adjustment_factor()]), which the report applies at every level of urbanisation.
+#' The report says donor transfer and the urban adjustment commute, and this is what makes it so.
+#' Its Table 11 prints the gauged values before this step. With it, the Dover Beck example gives
+#' 3.797 m3/s from the printed rural QMED of 3.823, as the report does. Without it the result is
+#' 3.854. The donor table therefore needs each donor's `urbext` (`URBEXT2015`) and `bfihost`
+#' (`BFIHOST19SCALED`), or `deurbanise = FALSE` if the gauged values are already rural.
 #'
-#' The report says the donor step and the urban adjustment commute. A donor whose observed QMED
-#' is urban must have it de-urbanised first, with [qmed_urban()] inverted, which this function
-#' does not do: give rural values.
+#' Give `donors` as a [gauged_stations()] object, for example from [read_nrfa_peak_flows()], and
+#' the donors are found for you: the `n` nearest stations that the archive flags as suitable for
+#' QMED, by centroid distance alone, with the subject's own station left out through `exclude`.
+#' The weights reproduce the report's Table 11 to four decimals. No interval is returned: the
+#' report gives a factorial standard error after transfer only for its worked example.
 #'
 #' @param subject A rural QMED [FloodEstimate] from [qmed_cds()] with `generation = "2025"`.
-#' @param donors A data frame with one row per donor and columns `easting` and `northing` (the
-#'   donor's centroid, metres), `observed` (gauged QMED, m3/s, rural) and `cd` (its
-#'   catchment-descriptor QMED, m3/s, 2025 equation). A column `id` is kept if present.
+#' @param donors A [gauged_stations()] object, or a data frame with one row per donor and columns
+#'   `easting` and `northing` (the donor's centroid, metres), `observed` (gauged QMED, m3/s) and
+#'   `cd` (its catchment-descriptor QMED, m3/s, 2025 equation), and `urbext` and `bfihost` unless
+#'   `deurbanise = FALSE`. A column `id` is kept if present.
 #' @param easting,northing The subject's centroid, in metres.
-#' @return A [FloodEstimate] for QMED, with the weights in its provenance.
+#' @param n How many donors to use when `donors` is a station set. The report recommends 8.
+#' @param exclude Station ids to leave out of the search, for instance the subject's own station
+#'   when it is to be treated as ungauged.
+#' @param deurbanise Divide each donor's gauged QMED by its urban adjustment factor. On by default.
+#' @return A [FloodEstimate] for QMED, with the donors, weights and urban factors in its
+#'   provenance.
 #' @references UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update.
 #'   Kjeldsen, Jones and Morris (2014), Water Resources Research 50.
-#' @seealso [qmed_cds()], [qmed_donor_adjust()]
+#' @seealso [qmed_cds()], [qmed_urban()], [qmed_donor_adjust()]
 #' @export
-qmed_donor_transfer <- function(subject, donors, easting, northing) {
+qmed_donor_transfer <- function(subject, donors, easting, northing, n = 8L, exclude = NULL,
+                                deurbanise = TRUE) {
   .check(S7::S7_inherits(subject, FloodEstimate) && length(subject@value) == 1L &&
            identical(subject@quantity, "QMED"), "subject must be one QMED estimate from qmed_cds()")
+  .check(is.numeric(easting) && is.numeric(northing) && length(easting) == 1L &&
+           length(northing) == 1L && is.finite(easting) && is.finite(northing),
+         "easting and northing must be one number each, in metres")
+  .check(is.logical(deurbanise) && length(deurbanise) == 1L && !is.na(deurbanise),
+         "deurbanise must be TRUE or FALSE")
+  found <- S7::S7_inherits(donors, GaugedStations)
+  if (found) {
+    .check(is.numeric(n) && length(n) == 1L && n >= 1L && n == round(n), "n must be a whole number")
+    donors <- .qmed_find_donors(donors, easting, northing, n, exclude)
+  }
   .check(is.data.frame(donors) && nrow(donors) >= 1L &&
            all(c("easting", "northing", "observed", "cd") %in% names(donors)),
          "donors must be a data frame with columns easting, northing, observed and cd")
@@ -269,9 +341,16 @@ qmed_donor_transfer <- function(subject, donors, easting, northing) {
   .check(all(vapply(donors[num], function(x) is.numeric(x) && all(is.finite(x)), logical(1))),
          "donor columns easting, northing, observed and cd must be finite numbers")
   .check(all(donors$observed > 0) && all(donors$cd > 0), "donor QMEDs must be positive")
-  .check(is.numeric(easting) && is.numeric(northing) && length(easting) == 1L &&
-           length(northing) == 1L && is.finite(easting) && is.finite(northing),
-         "easting and northing must be one number each, in metres")
+  uaf <- rep(1, nrow(donors))
+  if (deurbanise) {
+    .check(all(c("urbext", "bfihost") %in% names(donors)),
+           paste0("Each donor's gauged QMED must be de-urbanised, which needs the columns urbext ",
+                  "(URBEXT2015) and bfihost (BFIHOST19SCALED). Give them, or set deurbanise = ",
+                  "FALSE if the gauged values are already rural."))
+    uaf <- mapply(function(u, b) urban_adjustment_factor(u, generation = "2025", bfihost = b),
+                  donors$urbext, donors$bfihost)
+  }
+  rural <- donors$observed / uaf
   co <- .feh_coef("qmed_donor_multi_2025")
   n <- nrow(donors)
   d0 <- sqrt((donors$easting - easting)^2 + (donors$northing - northing)^2) / 1000
@@ -280,15 +359,25 @@ qmed_donor_transfer <- function(subject, donors, easting, northing) {
   omega <- .qmed_error_correlation(dd, co$values)
   diag(omega) <- 1
   alpha <- as.vector(solve(omega, .qmed_error_correlation(d0, co$values)))
-  shift <- sum(alpha * (log(donors$observed) - log(donors$cd)))
+  shift <- sum(alpha * (log(rural) - log(donors$cd)))
   p <- feh_provenance("QMED donor transfer", "FEH 2025 (UKCEH, 2025)",
                       inputs = list(subject = subject@value, donors = donors,
                                     easting = easting, northing = northing),
-                      sources = unique(c(subject@provenance$sources, co$id)))
+                      sources = unique(c(subject@provenance$sources, co$id,
+                                         if (deurbanise) "urban_adjustment_2025")))
+  if (found) {
+    p <- feh_step(p, "donors", paste0("The ", n, " nearest stations suitable for QMED, by centroid ",
+                                      "distance: ", paste(donors$id, collapse = ", ")),
+                  value = donors$id)
+  }
   p <- feh_step(p, "distance", "Centroid distance from the subject to each donor (km)", value = d0)
+  if (deurbanise) {
+    p <- feh_step(p, "de-urbanise", "Each donor's gauged QMED divided by its 2025 urban factor",
+                  value = uaf)
+  }
   p <- feh_step(p, "weights", "alpha = solve(Omega, b) from the model error correlation",
                 value = alpha)
-  p <- feh_step(p, "adjustment", "Subject QMED times exp(sum alpha (ln gauged - ln cd))",
+  p <- feh_step(p, "adjustment", "Subject QMED times exp(sum alpha (ln rural - ln cd))",
                 value = exp(shift))
   if (n != co$values$recommended_donors) {
     p <- feh_warning(p, paste0("The report recommends ", co$values$recommended_donors,
@@ -296,8 +385,6 @@ qmed_donor_transfer <- function(subject, donors, easting, northing) {
   }
   p <- feh_warning(p, paste0("No interval is given: the report gives a factorial standard error ",
                              "after transfer only for its worked example."))
-  p <- feh_warning(p, paste0("The worked example's adjusted QMED does not reproduce from the ",
-                             "report's printed donor table; the weights do."))
   flood_estimate("QMED", subject@value * exp(shift), "m3/s", p)
 }
 

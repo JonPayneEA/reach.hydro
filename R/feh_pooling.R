@@ -180,6 +180,8 @@ S7::method(print, PoolingGroup) <- function(x, ...) {
 #' @param subject The subject's [catchment_descriptors()], with `AREA`, `SAAR`, `FARL` and `FPEXT`.
 #' @param stations A [gauged_stations()] object.
 #' @param gauged_id The `id` of the subject's own station if it is gauged, otherwise `NULL`.
+#' @param exclude Station ids to leave out, for instance the subject's own station when it is
+#'   in the set and is to be treated as ungauged, or a discordant station to see its effect.
 #' @param min_years The least number of station-years. The default is the report's 500, or 800
 #'   for `generation = "2025"`.
 #' @param generation `"2008"` or `"2025"`. For 2025, urban stations are allowed (each L-CV is
@@ -194,7 +196,7 @@ S7::method(print, PoolingGroup) <- function(x, ...) {
 #' }
 #' @export
 pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
-                          generation = c("2008", "2025")) {
+                          generation = c("2008", "2025"), exclude = NULL) {
   generation <- match.arg(generation)
   .check(S7::S7_inherits(stations, GaugedStations), "stations must be a gauged_stations() object")
   co <- .feh_coef(if (generation == "2025") "pooling_2025" else "pooling_2008")
@@ -211,6 +213,12 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
   d <- similarity_distance(subject, stations, generation)
   n <- record_length(stations)[tab$ID]
   ok <- !is.na(d) & n >= 4L
+  if (length(exclude)) {
+    .check(is.character(exclude), "exclude must be station ids")
+    unknown <- setdiff(exclude, tab$ID)
+    if (length(unknown)) warning("exclude names stations not in the set: ", .some(unknown), call. = FALSE)
+    ok <- ok & !(tab$ID %in% exclude)
+  }
   skipped <- character(0)
   note <- function(why, flag) {
     if (any(flag)) skipped <<- c(skipped, paste0(sum(flag), " ", why))
@@ -261,6 +269,7 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
   members <- data.frame(id = tab$ID[take], n = as.integer(n[take]), sdm = unname(sdm),
                         t2 = vapply(lm, `[[`, numeric(1), "t2"),
                         t3 = vapply(lm, `[[`, numeric(1), "t3"), stringsAsFactors = FALSE)
+  members$t4 <- vapply(lm, `[[`, numeric(1), "t4")
   if (generation == "2025") {
     members$urbext <- tab$URBEXT2015[take]
     members$t2_gauged <- members$t2
@@ -282,8 +291,70 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
   p <- feh_step(p, "data", paste0("Station data: ", if (is.na(stations@release)) "release not stated"
                                   else stations@release))
   for (s in skipped) p <- feh_step(p, "excluded", s)
+  dis <- .discordancy_table(members)
+  if (!is.null(dis)) {
+    members$discordancy <- dis$d
+    flagged <- dis$id[!is.na(dis$discordant) & dis$discordant]
+    if (length(flagged)) {
+      p <- feh_warning(p, paste0("Discordant stations (D above the critical value ",
+                                 format(dis$critical[1L]), "): ", paste(flagged, collapse = ", "),
+                                 ". The FEH advises interrogating them. They are kept; leave one ",
+                                 "out with exclude = to see its effect."))
+    }
+    p <- feh_step(p, "discordancy", paste0("Hosking and Wallis discordancy of each station on ",
+                                           "L-CV, L-skew and L-kurtosis, critical value ",
+                                           format(dis$critical[1L])),
+                  value = c(max = max(dis$d), flagged = length(flagged)))
+    p$sources <- unique(c(p$sources, "discordancy_hw1997"))
+  }
   PoolingGroup(members = members, subject = subject, gauged = length(target) == 1L,
                provenance = p, generation = generation)
+}
+
+# Discordancy of each station in a group: D_i = (N/3) (u_i - ubar)' S^-1 (u_i - ubar), u = (t2, t3,
+# t4), S the sum of (u_i - ubar)(u_i - ubar)' (Hosking and Wallis 1997, equations 3.1 to 3.3). The
+# critical value is from their table for groups of 5 to 14, and 3 for 15 or more. For a 2025 group
+# t2 is the de-urbanised L-CV, which is the quantity that is pooled.
+.discordancy_table <- function(members) {
+  if (!"t4" %in% names(members)) return(NULL)
+  N <- nrow(members)
+  U <- as.matrix(members[c("t2", "t3", "t4")])
+  if (N < 5L || anyNA(U)) return(NULL)
+  S <- crossprod(sweep(U, 2L, colMeans(U)))
+  if (abs(det(S)) < 1e-14) return(NULL)
+  dev <- sweep(U, 2L, colMeans(U))
+  d <- (N / 3) * rowSums((dev %*% solve(S)) * dev)
+  cv <- .feh_coef("discordancy_hw1997")$values$critical
+  crit <- if (N >= 15L) cv$n15 else cv[[paste0("n", N)]]
+  data.frame(id = members$id, d = d, critical = crit, discordant = d > crit,
+             stringsAsFactors = FALSE)
+}
+
+#' Discordancy of the stations in a pooling group
+#'
+#' The Hosking and Wallis (1997) discordancy measure of each station: how far its L-CV, L-skew and
+#' L-kurtosis lie from those of the rest of the group. A station whose `D` is above the critical
+#' value for a group of that size is flagged. The FEH advises interrogating such stations (UKCEH,
+#' 2025). It does not say to drop them, and neither does this function: [pooling_group()] keeps
+#' them and names them in a warning, and `exclude =` drops one so its effect can be seen.
+#'
+#' For a 2025 group the L-CV is the de-urbanised one, which is what is pooled. UKFE computes the
+#' measure on the gauged L-CV, so its values can differ a little for a group with urban stations.
+#' The measure needs at least 5 stations.
+#'
+#' @param group A [PoolingGroup] from [pooling_group()].
+#' @return A data frame with `id`, `d`, the `critical` value and `discordant`.
+#' @references Hosking, J.R.M. and Wallis, J.R. (1997). Regional Frequency Analysis. Cambridge
+#'   University Press.
+#' @seealso [pooling_group()]
+#' @export
+pooling_discordancy <- function(group) {
+  .check(S7::S7_inherits(group, PoolingGroup), "group must be a pooling_group()")
+  .check("t4" %in% names(group@members),
+         "The group holds no L-kurtosis, so discordancy cannot be computed. Make it with pooling_group().")
+  out <- .discordancy_table(group@members)
+  .check(!is.null(out), "Discordancy needs at least 5 stations with varied L-moments")
+  out
 }
 
 #' The pooled growth curve

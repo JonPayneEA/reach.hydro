@@ -421,3 +421,56 @@ test_that("a 2025 flood quantile is labelled 2025 and warns if uaf is also passe
   old <- pooled_growth_curve(make_group(t67$id, t67$n, t67$sdm, t67$t2, t67$t3, gauged = FALSE))
   expect_match(flood_quantile(qm, old, 100)@provenance$generation, "2008")
 })
+
+# ---- Discordancy (Hosking and Wallis 1997) -------------------------------------------------
+
+disc_group <- function(t2, t3, t4) {
+  n <- length(t2)
+  PoolingGroup(members = data.frame(id = sprintf("D%02d", seq_len(n)), n = rep(50L, n),
+                                    sdm = seq_len(n), t2 = t2, t3 = t3, t4 = t4,
+                                    stringsAsFactors = FALSE),
+               subject = subject_37017(), gauged = FALSE,
+               provenance = feh_provenance("test group", "test"))
+}
+
+test_that("discordancy sums to the number of sites and is invariant to linear rescaling", {
+  set.seed(3)
+  g <- disc_group(runif(9, .1, .3), runif(9, 0, .3), runif(9, .1, .3))
+  d <- pooling_discordancy(g)
+  expect_equal(sum(d$d), 9, tolerance = 1e-8)
+  g2 <- g
+  g2@members$t2 <- g2@members$t2 * 3 + 1
+  expect_equal(pooling_discordancy(g2)$d, d$d, tolerance = 1e-8)
+})
+
+test_that("an outlying station is flagged against the table's critical value", {
+  set.seed(4)
+  t2 <- c(runif(9, .18, .22), .6); t3 <- c(runif(9, .1, .14), .6); t4 <- c(runif(9, .12, .16), .1)
+  d <- pooling_discordancy(disc_group(t2, t3, t4))
+  expect_equal(d$critical[1], 2.491)
+  expect_true(d$discordant[10])
+  expect_false(any(d$discordant[1:9]))
+  expect_equal(which.max(d$d), 10L)
+})
+
+test_that("the critical value follows group size, and groups under 5 or of 15 or more are handled", {
+  set.seed(5)
+  big <- disc_group(runif(16, .1, .3), runif(16, 0, .3), runif(16, .1, .3))
+  expect_equal(pooling_discordancy(big)$critical[1], 3)
+  expect_error(pooling_discordancy(disc_group(c(.1, .2, .3, .25), c(.1, .2, .1, .3), c(.1, .2, .15, .2))),
+               "at least 5")
+  expect_error(pooling_discordancy(1), "pooling_group")
+})
+
+test_that("pooling_group reports discordancy, warns on a flagged station and can exclude it", {
+  s <- synthetic_stations()
+  # make one station clearly different in shape
+  s$amax[["S06"]] <- stats::setNames(c(rep(5, 55), 400, 600, 900, 50, 70), 1960:2019)
+  gs <- gauged_stations(s$tab, s$amax)
+  g <- pooling_group(subject_site(), gs, min_years = 500)
+  expect_true(all(c("t4", "discordancy") %in% names(g@members)))
+  expect_equal(sum(g@members$discordancy), nrow(g@members), tolerance = 1e-6)
+  g2 <- pooling_group(subject_site(), gs, min_years = 500, exclude = "S06")
+  expect_false("S06" %in% g2@members$id)
+  expect_warning(pooling_group(subject_site(), gs, min_years = 500, exclude = "nope"), "not in the set")
+})

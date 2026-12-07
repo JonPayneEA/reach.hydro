@@ -18,7 +18,8 @@ pooling_group(
   stations,
   gauged_id = NULL,
   min_years = NULL,
-  generation = c("2008", "2025")
+  generation = c("2008", "2025"),
+  exclude = NULL
 )
 }
 \arguments{
@@ -41,6 +42,9 @@ and the group holds 800 station-years.}
 
 \item{min_years}{The least number of station-years. The default is the report's 500, or 800
 for \code{generation = "2025"}.}
+
+\item{exclude}{Station ids to leave out, for instance the subject's own station when it is
+in the set and is to be treated as ungauged, or a discordant station to see its effect.}
 }
 \value{
 A \code{PoolingGroup} object.
