@@ -302,9 +302,13 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
 #' negatives of the L-moments it was fitted to, and the Volume 3 form returns them exactly, so the
 #' Volume 3 form is used.
 #'
-#' Only the GLO distribution is implemented.
+#' The GLO is the FEH method. `distribution` offers the others.
 #'
 #' @param group A [PoolingGroup] from [pooling_group()].
+#' @param distribution The growth curve: `"glo"` (the FEH method and the default), `"gev"`,
+#'   `"gumbel"`, `"gno"`, `"pe3"` or `"gpa"`. Any other than the GLO is a standard L-moment fit
+#'   to the pooled L-CV and L-skew, not part of the FEH method, and the provenance says so. The
+#'   Kappa is refused because the reports give no weights for a pooled L-kurtosis.
 #' @param urban For a 2025 group, whether to apply the urban adjustment of L-CV,
 #'   `0.5269^URBEXT2015` times the pooled value, with the subject's `URBEXT2015`. The report
 #'   recommends it for every catchment. The 2025 weights carry no enhancement of the at-site
@@ -320,8 +324,16 @@ pooling_group <- function(subject, stations, gauged_id = NULL, min_years = NULL,
 #' growth_factor(curve, c(10, 100))
 #' }
 #' @export
-pooled_growth_curve <- function(group, urban = TRUE) {
+pooled_growth_curve <- function(group, urban = TRUE, distribution = "glo") {
   .check(S7::S7_inherits(group, PoolingGroup), "group must be a PoolingGroup")
+  .check(is.character(distribution) && length(distribution) == 1L &&
+           distribution %in% names(.dist_names),
+         paste0("distribution must be one of ", paste(names(.dist_names), collapse = ", ")))
+  if (identical(distribution, "kap")) {
+    stop("A pooled Kappa curve is not implemented: it needs a pooled L-kurtosis, and neither FEH ",
+         "report gives weights for one. Pool the L-CV and L-skew with another distribution, or ",
+         "fit the Kappa to a single site with feh_single_site(dist = \"kap\").", call. = FALSE)
+  }
   y25 <- identical(group@generation, "2025")
   co <- .feh_coef(if (y25) "pooling_2025" else "pooling_2008")
   m <- group@members
@@ -344,6 +356,10 @@ pooled_growth_curve <- function(group, urban = TRUE) {
   } else {
     t2 * kappa * sin(pi * kappa) / (kappa * pi * (kappa + t2) - t2 * sin(pi * kappa))
   }
+  # Other distributions: fit to mean 1, L-CV t2 and L-skew t3. The growth factor is the quantile over
+  # the median, so the scale of the index does not matter.
+  params <- if (distribution == "glo") list() else
+    unclass(.dist_fit(list(l1 = 1, l2 = t2, t2 = t2, t3 = t3, t4 = NA_real_), distribution))
   p <- group@provenance
   p$method <- "Pooled growth curve"
   p$sources <- unique(c(p$sources, co$id))
@@ -365,11 +381,19 @@ pooled_growth_curve <- function(group, urban = TRUE) {
                                "Multiply it by the urban QMED, with no further growth-curve ",
                                "adjustment (do not pass uaf to flood_quantile())."))
   }
-  p <- feh_warning(p, paste0("Equation 8.4 of SC050050 omits a minus in the exponent. The Volume 3 ",
-                             "form (equation 15.6), which returns the fitted L-moments, is used."))
-  p <- feh_warning(p, "Only the GLO distribution is implemented.")
+  if (distribution == "glo") {
+    p <- feh_warning(p, paste0("Equation 8.4 of SC050050 omits a minus in the exponent. The Volume 3 ",
+                               "form (equation 15.6), which returns the fitted L-moments, is used."))
+  } else {
+    p <- feh_step(p, "distribution", paste0("The ", .dist_names[[distribution]],
+                                            " distribution fitted to the pooled L-moments"),
+                  value = unlist(params))
+    p <- feh_warning(p, paste0("The FEH statistical method specifies the GLO. This ",
+                               .dist_names[[distribution]], " growth curve is a standard ",
+                               "L-moment fit and is not part of the FEH method."))
+  }
   PooledGrowthCurve(weights = w, t2 = t2, t3 = t3, kappa = kappa, beta = beta, provenance = p,
-                    t2_pooled = t2_pooled)
+                    t2_pooled = t2_pooled, distribution = distribution, params = params)
 }
 
 #' @rdname pooled_growth_curve
@@ -379,7 +403,9 @@ PooledGrowthCurve <- S7::new_class(
   properties = list(weights = S7::class_data.frame, t2 = S7::class_numeric,
                     t3 = S7::class_numeric, kappa = S7::class_numeric, beta = S7::class_numeric,
                     provenance = S7::class_any,
-                    t2_pooled = S7::new_property(S7::class_numeric, default = numeric(0))),
+                    t2_pooled = S7::new_property(S7::class_numeric, default = numeric(0)),
+                    distribution = S7::new_property(S7::class_character, default = "glo"),
+                    params = S7::new_property(S7::class_list, default = list())),
   validator = function(self) {
     if (!inherits(self@provenance, "feh_provenance")) {
       return("provenance must be a feh_provenance record")
@@ -389,7 +415,7 @@ PooledGrowthCurve <- S7::new_class(
 )
 
 S7::method(print, PooledGrowthCurve) <- function(x, ...) {
-  cat("Pooled GLO growth curve\n")
+  cat("Pooled ", toupper(x@distribution), " growth curve\n", sep = "")
   cat("  L-CV ", format(round(x@t2, 4)), ", L-skew ", format(round(x@t3, 4)), "\n", sep = "")
   cat("  kappa ", format(round(x@kappa, 4)), ", beta ", format(round(x@beta, 4)), "\n", sep = "")
   z <- growth_factor(x, c(2, 10, 100))
@@ -418,7 +444,16 @@ growth_factor <- function(curve, return_period) {
     stop("The FEH procedures should not be applied beyond 1000 years (Volume 3, section 18.1.3).",
          call. = FALSE)
   }
-  .glo_growth(curve@kappa, curve@beta, return_period)
+  .curve_growth(curve, return_period)
+}
+
+# The growth factor of a pooled curve at the given return periods, for whichever distribution it uses.
+.curve_growth <- function(curve, return_period) {
+  if (identical(curve@distribution, "glo")) {
+    return(.glo_growth(curve@kappa, curve@beta, return_period))
+  }
+  p <- 1 - 1 / return_period
+  .dist_q(p, curve@params, curve@distribution) / .dist_q(0.5, curve@params, curve@distribution)
 }
 
 # The GLO growth curve of FEH Volume 3 equation 15.6, with no limit on the return period.

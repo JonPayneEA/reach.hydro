@@ -1,5 +1,21 @@
 # reach.hydro (development version)
 
+- **Flood frequency distributions, and two fits corrected.** The package now fits the GLO, GEV,
+  Gumbel, generalised normal, Pearson type III, generalised Pareto and four-parameter Kappa by
+  L-moments, with `qglo()`, `qgev()`, `qgumbel()`, `qgno()`, `qpe3()`, `qgpa()` and `qkap()`.
+  `feh_single_site(dist =)` takes any of them, and `pooled_growth_curve(distribution =)` takes any
+  but the Kappa, which needs a pooled L-kurtosis that neither FEH report gives. Only the GLO is the
+  FEH method, and the provenance of any other curve says so. Each fit is checked by recovering its
+  input L-moments through an independent quadrature of the definition.
+  Two existing fits were wrong and are replaced by exact solves. The GEV missed its L-skew by up to
+  0.03 (at L-skew -0.2 and 0.3). The generalised normal was wrong at every skew: for a mean of 1,
+  L-CV 0.25 and L-skew 0.2 it returned a mean of 0.82, a scale of 0.79 and an L-skew of 0.06, so
+  `feh_single_site(dist = "gno")` gave wrong growth curves. The peaks-over-threshold generalised
+  Pareto fit also mixed two sign conventions, taking its shape from one and its scale from the
+  other, and is fixed. Growth factors now agree with UKFE for the GLO, Gumbel and generalised Pareto.
+  They differ for the GEV by up to 0.15 per cent at 1000 years, because UKFE uses the published
+  rational approximation of the GEV shape and this package solves it exactly.
+
 - **FEH 2025 worked example.** `inst/scripts/feh_2025_worked_example.R` runs the 2025 method on the
   report's Dover Beck example, step by step, and prints each value beside the one in the report.
   Thirteen of fourteen comparisons agree within the report's rounding. The fourteenth is the

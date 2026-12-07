@@ -39,7 +39,9 @@
 #'                    OR a `Flow_Daily` / `Flow_15min` object from reach.io
 #'                    (annual maxima are extracted automatically via [as_amax()]).
 #'                    At least 10 years recommended; 15+ for reliable estimates.
-#' @param dist        Distribution: `"glo"` (default), `"gev"`, or `"gno"`.
+#' @param dist        Distribution: `"glo"` (default, the FEH choice), `"gev"`, `"gumbel"`,
+#'   `"gno"`, `"pe3"`, `"gpa"` or `"kap"` (Kappa, four parameters, fitted with the sample
+#'   L-kurtosis). Only the GLO is the FEH method; the others are standard L-moment fits.
 #' @param return_periods Numeric vector of return periods \[years\].
 #' @param n_boot      Number of bootstrap replicates for CIs. Set to 0 to
 #'                    skip. Default 1000.
@@ -75,7 +77,7 @@ feh_single_site <- function(amax,
                             ci_level     = 0.90,
                             record_name  = NULL) {
 
-  dist <- match.arg(dist, c("glo", "gev", "gno"))
+  dist <- match.arg(dist, names(.dist_names))
 
   # ---- resolve reach.io HydroData input ------------------------------------
   if (.is_hydrodata(amax)) {
@@ -373,24 +375,10 @@ print.FehPotFit <- function(x, ...) {
 # =============================================================================
 
 # Dispatch to distribution-specific L-moment fitter
-.fit_by_dist <- function(lmom, dist) {
-  switch(dist,
-    glo = .glo_fit_lmom(lmom),
-    gev = .gev_fit_lmom(lmom),
-    gno = .gno_fit_lmom(lmom),
-    stop(paste("Unknown distribution:", dist), call. = FALSE)
-  )
-}
+.fit_by_dist <- function(lmom, dist) .dist_fit(lmom, dist)
 
 # Quantile function dispatch
-.qfun <- function(p, params, dist) {
-  switch(dist,
-    glo = qglo(p, params),
-    gev = qgev(p, params),
-    gno = qgno(p, params),
-    stop(paste("Unknown distribution:", dist), call. = FALSE)
-  )
-}
+.qfun <- function(p, params, dist) .dist_q(p, params, dist)
 
 # Build growth curve data.table from fitted params
 # qmed_index: set to QMED for absolute flows, 1 for dimensionless growth factors
@@ -449,15 +437,15 @@ print.FehPotFit <- function(x, ...) {
   boot_gf
 }
 
-# GPD fit by L-moments (Hosking & Wallis 1987)
-# Parameterisation: x(F) = sigma/k * [1 - (1-F)^k], k != 0
+# GPD fit to threshold excesses by L-moments (Hosking and Wallis 1997), with the location fixed at
+# the threshold: x(F) = sigma/k * [1 - (1-F)^k]. Then l1 = sigma/(1+k) and l2 = sigma/((1+k)(2+k)),
+# so k = l1/l2 - 2 and sigma = (1+k) l1. (An earlier version took the shape from one sign
+# convention and the scale from the other.)
 .gpd_fit_lmom <- function(exceedances) {
   lm    <- sample_lmom(exceedances)
-  # tau3 = (1 - 3k) / (3 - k)  =>  k = (1 - 3*tau3) / (3 - tau3)
-  # (only first two L-moments needed for GPD: l1 = sigma/(1-k), l2 = sigma/((1-k)(2-k)))
-  k     <- (1 - 3 * lm$t3) / (3 - lm$t3)
-  sigma <- lm$l2 * (1 - k) * (2 - k)
-  if (sigma <= 0) stop("GPD fit: negative scale parameter.", call. = FALSE)
+  k     <- lm$l1 / lm$l2 - 2
+  sigma <- (1 + k) * lm$l1
+  if (!is.finite(sigma) || sigma <= 0) stop("GPD fit: negative scale parameter.", call. = FALSE)
   list(sigma = sigma, k = k)
 }
 
