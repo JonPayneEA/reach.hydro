@@ -537,7 +537,7 @@
   # HOW TO READ largest_floods_cumulative.png: inst/notes/rain_comparison_plots.R
   if (length(top_floods)) {
     png_of("largest_floods_cumulative.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 2.5, 4.5))
+      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
       is_average <- names_r %in% names(built)
       line_cols <- ifelse(is_average, colours, "grey60")
       for (k in seq_along(top_floods)) {
@@ -592,7 +592,7 @@
 
     # HOW TO READ flood_windows.png: inst/notes/rain_comparison_plots.R
     png_of("flood_windows.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 2.5, 4.5))
+      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
       for (k in seq_along(top_floods)) {
         e <- top_floods[k]
         pad <- max(1, round(0.15 * (floods$flow_end[e] - floods$rain_start[e])))
@@ -603,12 +603,21 @@
         b <- flood_baseflow[w]
         top_q <- max(q, na.rm = TRUE) * 1.35
         graphics::plot(t, q, type = "n", ylim = c(0, top_q), xlab = "", ylab = "Flow (m3/s)",
-                       main = sprintf("%d. %s: rain window %.0f h, flow window %.0f h",
+                       main = sprintf("%d. %s: flow window %.0f h\nrain window %.0f h, wet %.0f h, longest dry %.0f h",
                                       k, format(grid$time[floods$rain_start[e]], "%d %b %Y"),
-                                      window_h$rain[e], window_h$flow[e]),
-                       cex.main = 0.95)
-        graphics::rect(grid$time[floods$rain_start[e]], 0, grid$time[floods$rain_end[e]], top_q,
-                       col = grDevices::adjustcolor("#9ec9e2", 0.35), border = NA)
+                                      window_h$flow[e], window_h$rain[e], window_h$wet[e],
+                                      window_h$gap[e]),
+                       cex.main = 0.85)
+        # The rain window is shaded burst by burst: runs of wet steps, joined when the dry gap
+        # between them is no longer than the response time. A gap longer than that is left
+        # unshaded, so a merged flood shows its separate bursts and not the dry time between.
+        rs <- floods$rain_start[e]:floods$rain_end[e]
+        is_wet <- .zero_missing(average[rs]) / step_hours > events_found$rain_min
+        bursts <- .rain_bursts(is_wet, max(1, round(flood_response_h / step_hours)))
+        for (b in seq_len(nrow(bursts))) {
+          graphics::rect(grid$time[rs[bursts$from[b]]], 0, grid$time[rs[bursts$to[b]]], top_q,
+                         col = grDevices::adjustcolor("#9ec9e2", 0.35), border = NA)
+        }
         inside <- w >= floods$flow_start[e] & w <= floods$flow_end[e] & is.finite(q) & is.finite(b)
         if (any(inside)) {
           graphics::polygon(c(t[inside], rev(t[inside])), c(q[inside], rev(b[inside])),
@@ -627,7 +636,7 @@
       }
       graphics::plot.new()
       graphics::legend("center",
-                       c("Flow", "Baseflow line", "Quick flow", "Rain window",
+                       c("Flow", "Baseflow line", "Quick flow", "Rain burst",
                          "Mean of the series' rain"),
                        col = c("#1B6F80", "grey40", grDevices::adjustcolor("#1B6F80", 0.3),
                                grDevices::adjustcolor("#9ec9e2", 0.6), "#3B5BA5"),

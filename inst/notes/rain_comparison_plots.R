@@ -117,12 +117,17 @@
 # HOW TO READ flood_windows.png
 # One panel per event, the five largest by peak flow: the flow (dark line), the baseflow line
 # the quick flow is measured above (dashed), the quick flow itself (shaded under the flow),
-# the rain window (pale band) and the average of the series' rain each step (bars from the
-# top, right axis). The windows are found by DMCA-ESR from the rain and flow alone.
+# the rain bursts (pale bands) and the average of the series' rain each step (bars from the
+# top, right axis). The windows are found by DMCA-ESR from the rain and flow alone. The rain
+# window runs from the first burst to the last, so a merged flood's window can hold dry time; the
+# bands show only the bursts (wet steps, joined across dry gaps no longer than the response
+# time), and the title gives the window's wet hours and its longest dry run.
 # Good: the rain window covers the burst that drove the rise and ends near the peak; the
 #   baseflow line runs under the hydrograph from rise to recession.
 # Worry if: the rain window runs on for days after the peak (later rain counted against the
-#   event: lower event_max_response_h); it starts after the rain (the event's own rain is
+#   event: lower event_max_response_h); its wet hours are a small share of the window, or its
+#   longest dry run is long (trickle or a gap between bursts is stretching it: raise rain_min,
+#   or set event_independent = FALSE for one event per burst); it starts after the rain (the event's own rain is
 #   missed: a ratio near or above 1); the baseflow line cuts across the rise or rides high
 #   above the start of the hydrograph (the quick flow is over- or under-stated).
 

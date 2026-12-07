@@ -205,7 +205,7 @@ test_that("independent events merge the fragments of one flood", {
 test_that("find_events merges the events of one flood by default", {
   river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
   args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1,
-               area_km2 = river$truth$area_km2)
+               area_km2 = river$truth$area_km2, recession = NULL)
   published <- do.call(find_events, c(args, independent = FALSE))
   floods <- do.call(find_events, args)
   expect_false(attr(published, "independent"))
@@ -218,4 +218,82 @@ test_that("find_events merges the events of one flood by default", {
   }, logical(1))
   expect_true(all(inside))
   expect_error(do.call(find_events, c(args, trough = 2)), "trough")
+})
+
+# ---- Flow windows that run down the recession ------------------------------------------------
+
+test_that("a flow window that ends high on the recession is extended down it", {
+  # A rise from 1 to 11 and a slow recession, with the published window ending at 5.
+  flow <- c(rep(1, 20), 1 + 10 * sin(seq(0, pi / 2, length.out = 10))^2,
+            11 * exp(-seq(1, 80) / 25) + 0.5, rep(0.5, 20))
+  rows <- cbind(rain_start = 18L, rain_end = 25L, flow_start = 21L, flow_end = 45L)
+  out <- .extend_recession(rows, flow, 0.1, 500L)
+  start <- flow[21]
+  peak <- max(flow[21:45])
+  expect_gt(out[1, "flow_end"], 45L)
+  expect_lte(flow[out[1, "flow_end"]], start + 0.1 * (peak - start))
+  expect_gt(flow[45], start + 0.1 * (peak - start))
+  expect_equal(unname(out[1, "flow_start"]), 21L)
+})
+
+test_that("a window already near its start level, or bounded by the next event, is not moved far", {
+  flow <- c(rep(1, 10), 1 + 8 * sin(seq(0, pi, length.out = 30))^2, rep(1, 10))
+  rows <- cbind(rain_start = 8L, rain_end = 20L, flow_start = 11L, flow_end = 40L)
+  expect_equal(unname(.extend_recession(rows, flow, 0.1, 500L)[1, "flow_end"]), 40L)
+  # a second event begins at step 60, so the first window cannot run past step 59
+  flow2 <- c(11 * exp(-seq(0, 100) / 60) + 1)
+  two <- rbind(cbind(rain_start = 1L, rain_end = 5L, flow_start = 2L, flow_end = 20L),
+               cbind(rain_start = 59L, rain_end = 62L, flow_start = 60L, flow_end = 90L))
+  out <- .extend_recession(two, flow2, 0.1, 500L)
+  expect_lt(out[1, "flow_end"], 59L)
+})
+
+test_that("recession = NULL gives the published windows and a rise ends the walk", {
+  river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
+  published <- do.call(find_events, c(args, recession = list(NULL)))
+  extended <- do.call(find_events, args)
+  expect_null(attr(published, "recession"))
+  expect_equal(attr(extended, "recession"), 0.1)
+  expect_identical(published$flow_start, extended$flow_start)
+  expect_true(all(extended$flow_end >= published$flow_end))
+  expect_true(any(extended$flow_end > published$flow_end))
+  grew <- utils::head(extended$flow_end > published$flow_end, -1)
+  expect_true(all(utils::head(extended$flow_end, -1)[grew] < utils::tail(extended$rain_start, -1)[grew]))
+  expect_error(find_events(river$forcing$rain, river$observed, dt = 1, recession = 2), "recession")
+})
+
+# ---- How wet each rain window is -----------------------------------------------------------
+
+test_that("rain_wet_h and rain_gap_h count wet hours and the longest dry run in each window", {
+  rain <- c(0, 0, 2, 2, 0, 0, 0, 0, 1, 0.05, 2, 0, 0)
+  rows <- cbind(rain_start = 3L, rain_end = 11L, flow_start = 4L, flow_end = 13L)
+  w <- .rain_wetness(rows, rain, dt = 1, rain_min = 0.2)
+  expect_equal(w$wet_h, 4)          # steps 3, 4, 9 and 11
+  expect_equal(w$gap_h, 4)          # steps 5 to 8
+  w2 <- .rain_wetness(rows, rain, dt = 2, rain_min = 0.2)   # intensity is rain / dt
+  expect_equal(w2$wet_h, 8)         # four wet steps of 2 h: 2 mm in 2 h is 1 mm/h; 0.05 mm is dry
+  expect_equal(w2$gap_h, 8)
+})
+
+test_that("find_events reports the wet hours and longest gap, with a merged flood's gap larger", {
+  river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
+  floods <- do.call(find_events, args)
+  bursts <- do.call(find_events, c(args, independent = FALSE))
+  for (e in list(floods, bursts)) {
+    expect_true(all(c("rain_wet_h", "rain_gap_h") %in% names(e)))
+    expect_true(all(e$rain_wet_h <= e$rain_end - e$rain_start + 1))
+    expect_true(all(e$rain_gap_h <= e$rain_end - e$rain_start + 1))
+  }
+  expect_gt(max(floods$rain_gap_h), max(bursts$rain_gap_h))
+})
+
+test_that("rain bursts join across short dry gaps and split across long ones", {
+  w <- c(FALSE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE, FALSE, FALSE, TRUE, TRUE)
+  b <- .rain_bursts(w, 2L)
+  expect_equal(b$from, c(2, 10))
+  expect_equal(b$to, c(5, 11))
+  expect_equal(nrow(.rain_bursts(w, 10L)), 1L)
+  expect_equal(.rain_bursts(rep(FALSE, 4), 2L)$to, 4L)
 })

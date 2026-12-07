@@ -114,23 +114,26 @@
 # One common set of events, found on the average of all the series so no series picks its
 # own, screened (small rises and gaps out) and kept where their quick flow is positive.
 # Returns `average` (the series' mean each step, 0 where none), `found` (every event found),
-# `floods` (those kept), `baseflow` and `response_h` (kept before subsetting drops the
-# attributes) and `window_h` (the rain and flow windows, hours).
+# `floods` (those kept), `baseflow`, `response_h` and `rain_min` (kept before subsetting drops the
+# attributes) and `window_h` (the rain window, its wet hours and longest dry gap, and the flow
+# window, hours).
 .rain_events <- function(rains, flow, time, step_hours, area_km2, max_response_h,
                          independent) {
   average <- rowMeans(as.data.frame(rains), na.rm = TRUE)
   average[!is.finite(average)] <- 0
-  found <- screen_events(find_events(average, ifelse(is.finite(flow), flow, NA_real_), time,
-                                     dt = step_hours, max_response_h = max_response_h,
-                                     area_km2 = area_km2, independent = independent),
-                         flow, exclude = c("small_rise", "gaps"))
+  raw <- find_events(average, ifelse(is.finite(flow), flow, NA_real_), time,
+                     dt = step_hours, max_response_h = max_response_h,
+                     area_km2 = area_km2, independent = independent)
+  rain_min <- attr(raw, "rain_min")
+  found <- screen_events(raw, flow, exclude = c("small_rise", "gaps"))
   baseflow <- attr(found, "baseflow")
   response_h <- attr(found, "response")$response_h
   floods <- found[found$use & is.finite(found$quickflow_mm) & found$quickflow_mm > 0, ]
   window_h <- data.frame(rain = (floods$rain_end - floods$rain_start + 1) * step_hours,
-                         flow = (floods$flow_end - floods$flow_start + 1) * step_hours)
+                         flow = (floods$flow_end - floods$flow_start + 1) * step_hours,
+                         wet = floods$rain_wet_h, gap = floods$rain_gap_h)
   list(average = average, found = found, floods = floods, baseflow = baseflow,
-       response_h = response_h, window_h = window_h)
+       response_h = response_h, window_h = window_h, rain_min = rain_min)
 }
 
 # Each series over the common events: its rain over each event's rain window (missing if any
@@ -454,4 +457,15 @@
                winter_wet_steps = ck$lags$wet_steps[2],
                why = ck$why)
   }))
+}
+
+# Runs of wet steps joined into bursts: a dry gap of `max_gap` steps or fewer between wet steps
+# keeps them in one burst. Returns the first and last position of each burst in `is_wet`; a
+# window with no wet step is one burst over the whole window, so something is still drawn.
+.rain_bursts <- function(is_wet, max_gap) {
+  idx <- which(is_wet)
+  if (!length(idx)) return(data.frame(from = 1L, to = length(is_wet)))
+  new <- c(TRUE, diff(idx) - 1L > max_gap)
+  g <- cumsum(new)
+  data.frame(from = tapply(idx, g, min), to = tapply(idx, g, max))
 }

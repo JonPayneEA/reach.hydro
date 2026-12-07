@@ -14,7 +14,8 @@ find_events(
   area_km2 = NULL,
   independent = TRUE,
   separation = 3,
-  trough = 2/3
+  trough = 2/3,
+  recession = 0.1
 )
 }
 \arguments{
@@ -48,11 +49,22 @@ the published method's events unchanged, an event per burst of rain.}
 
 \item{separation, trough}{The independence rule: the least gap between peaks, in response
 times, and the share of the smaller peak the flow must fall below between them.}
+
+\item{recession}{How far down its recession a flow window must run, as the share of the rise
+(peak minus the flow at the window's start) the flow must have fallen to. DMCA-ESR ends a
+flow window where the sign of the flow fluctuation turns, which on a slow recession can be
+while the flow is still well above where it started: the baseflow line then climbs to the
+window's end, and the quick flow, the runoff ratio and the scored window are all too short.
+A window that ends above \code{start + recession * (peak - start)} is extended while the flow keeps
+falling, up to the flow at that level, the next event or \code{max_response_h}, and stopping where
+the flow rises again by more than 5 per cent. The default is 0.1. \code{NULL} leaves the published
+windows as they are.}
 }
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
 window (\code{rain_start}, \code{rain_end}) and flow window (\code{flow_start}, \code{flow_end}), their times
-when \code{time} is given, \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
+when \code{time} is given, \code{rain_wet_h} (hours in the rain window with rain above \code{rain_min}) and
+\code{rain_gap_h} (its longest dry run), \code{rain_mm}, \code{peak_row} and \code{peak_flow} (the largest flow in the flow
 window), and with \code{area_km2}, \code{flow_mm} and \code{quickflow_mm} (flow above the baseflow line)
 and \code{runoff_ratio} (quick flow over rain). Attributes: \code{response} (from
 \code{\link[=response_time_dmca]{response_time_dmca()}}), \code{rain_min}, \code{dt} and \code{baseflow}, the baseflow line.
