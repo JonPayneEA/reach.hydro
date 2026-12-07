@@ -143,6 +143,15 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   whose flow windows overlap are always one flood. Merged events span all their parts, and
 #'   their rain, peak and volumes are worked out afresh. This is the default. `FALSE` gives
 #'   the published method's events unchanged, an event per burst of rain.
+#' @param recession How far down its recession a flow window must run, as the share of the rise
+#'   (peak minus the flow at the window's start) the flow must have fallen to. DMCA-ESR ends a
+#'   flow window where the sign of the flow fluctuation turns, which on a slow recession can be
+#'   while the flow is still well above where it started: the baseflow line then climbs to the
+#'   window's end, and the quick flow, the runoff ratio and the scored window are all too short.
+#'   A window that ends above `start + recession * (peak - start)` is extended while the flow keeps
+#'   falling, up to the flow at that level, the next event or `max_response_h`, and stopping where
+#'   the flow rises again by more than 5 per cent. The default is 0.1. `NULL` leaves the published
+#'   windows as they are.
 #' @param separation,trough The independence rule: the least gap between peaks, in response
 #'   times, and the share of the smaller peak the flow must fall below between them.
 #'
@@ -165,7 +174,7 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #' @export
 find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
                         max_response_h = 150, area_km2 = NULL, independent = TRUE,
-                        separation = 3, trough = 2 / 3) {
+                        separation = 3, trough = 2 / 3, recession = 0.1) {
   rain_min <- rain_min %||% (0.2 * dt^-0.5)
   .check(.scalar(rain_min, 0, strict = TRUE), "rain_min must be a positive intensity, mm/h")
   .check(is.null(time) || length(time) == length(rain), "time must match rain in length")
@@ -174,6 +183,8 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   .check(isTRUE(independent) || isFALSE(independent), "independent must be TRUE or FALSE")
   .check(.scalar(separation, 0), "separation must be a nonnegative number of response times")
   .check(.scalar(trough, 0, 1), "trough must lie between 0 and 1")
+  .check(is.null(recession) || .scalar(recession, 0, 1),
+         "recession must lie between 0 and 1, or be NULL for the published flow windows")
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
   columns <- c("rain_start", "rain_end", "flow_start", "flow_end")
   if (.engine_wanted()) {
@@ -196,8 +207,12 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   if (independent) {
     rows <- .independent_rows(rows, flow, dt, response$response_h, separation, trough)
   }
+  if (!is.null(recession) && nrow(rows)) {
+    rows <- .extend_recession(rows, flow, recession, ceiling(max_response_h / dt))
+  }
   out <- .event_table(rows, rain, flow, time, dt, area_km2, response, rain_min)
   attr(out, "independent") <- independent
+  attr(out, "recession") <- recession
   out
 }
 
@@ -234,6 +249,49 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   }
   rownames(out) <- NULL
   out
+}
+
+# Lets each flow window run on down its recession. DMCA-ESR ends a flow window where the sign of
+# the flow fluctuation turns, which on a slow recession can be while the flow is still far above
+# where it started, so the baseflow line climbs to the window's end and the quick flow is
+# understated. Here a window whose last flow is above `start + recession * (peak - start)` is
+# extended while the flow keeps falling, to the first step at or below that level or, failing
+# that, to the lowest flow before it rises again (a rise of more than 5 per cent over the lowest
+# so far ends the walk, and small wobbles are tolerated). It never runs into the next event's
+# windows, nor on for more than `max_steps`. A window already at that level is left alone.
+.extend_recession <- function(rows, flow, recession, max_steps) {
+  rows <- rows[order(rows[, "flow_start"]), , drop = FALSE]
+  n <- length(flow)
+  q <- flow
+  q[!is.finite(q)] <- NA_real_
+  k <- nrow(rows)
+  for (e in seq_len(k)) {
+    a <- rows[e, "flow_start"]
+    b <- rows[e, "flow_end"]
+    span <- q[a:b]
+    if (all(is.na(span))) next
+    peak <- max(span, na.rm = TRUE)
+    target <- q[a] + recession * (peak - q[a])
+    if (is.na(q[b]) || is.na(target) || q[b] <= target) next
+    limit <- if (e < k) min(rows[e + 1L, c("rain_start", "flow_start")]) - 1L else n
+    limit <- min(limit, b + max_steps, n)
+    low <- q[b]
+    best <- b
+    j <- b
+    while (j < limit) {
+      j <- j + 1L
+      if (is.na(q[j])) break
+      if (q[j] <= low) {
+        low <- q[j]
+        best <- j
+        if (low <= target) break
+      } else if (q[j] > 1.05 * low) {
+        break
+      }
+    }
+    rows[e, "flow_end"] <- best
+  }
+  rows
 }
 
 # The DMCA correlation for half-windows 1..h_max, in R: the reference for the compiled
