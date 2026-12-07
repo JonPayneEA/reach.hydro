@@ -9,7 +9,7 @@
 # Created:      2026-12-06
 # Modified:     2026-12-07 - Donors and pooling group are found from station data, not typed in
 # Tier:         1
-# Inputs:       The folder of an extracted NRFA Peak Flow Dataset (see below). The subject's
+# Inputs:       The NRFA Peak Flow Dataset zip, its https address or a folder (see below). The subject's
 #               descriptors and centroid, from the report
 # Outputs:      A printed comparison, the group's discordancy, and the provenance of the estimate
 # Dependencies: reach.hydro, and the NRFA Peak Flow Dataset (not bundled: it is not ours to ship)
@@ -17,11 +17,14 @@
 #
 # Source: UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update, issue 1.4.
 #
-# Download the Peak Flow Dataset from the NRFA website and extract it. Then run, from R:
-#   Sys.setenv(REACH_NRFA_DIR = "path/to/extracted/folder")
+# The Peak Flow Dataset is read straight from the NRFA's zip, or from an https address of it. It
+# is unpacked into R's temporary folder, checked against its manifest and deleted when the read
+# ends, so there is nothing to extract, store or manage. Run, from R:
 #   source(system.file("scripts", "feh_2025_worked_example.R", package = "reach.hydro"))
+# after setting the location once per session:
+#   Sys.setenv(REACH_NRFA_DATA = "path/to/NRFAPeakFlow.zip")     # or the https address of the zip
 # or from a shell:
-#   Rscript inst/scripts/feh_2025_worked_example.R path/to/extracted/folder
+#   Rscript inst/scripts/feh_2025_worked_example.R path/to/NRFAPeakFlow.zip
 #
 # Only the subject catchment is entered by hand, as it would be for any site of your own. Replace
 # the block marked INPUT with its descriptors and centroid. The report's printed donor table and
@@ -33,11 +36,11 @@
 suppressPackageStartupMessages(library(reach.hydro))
 
 args <- commandArgs(trailingOnly = TRUE)
-nrfa_dir <- if (length(args)) args[[1]] else Sys.getenv("REACH_NRFA_DIR")
-if (!nzchar(nrfa_dir) || !dir.exists(nrfa_dir)) {
-  stop("Give the folder of an extracted NRFA Peak Flow Dataset, as the first argument or in the ",
-       "REACH_NRFA_DIR environment variable. This script finds the donors and the pooling group ",
-       "from it. It is not bundled with the package.", call. = FALSE)
+nrfa_dir <- if (length(args)) args[[1]] else Sys.getenv("REACH_NRFA_DATA")
+if (!nzchar(nrfa_dir)) {
+  stop("Give the NRFA Peak Flow Dataset zip, its https address, or an unpacked folder, as the first ",
+       "argument or in the REACH_NRFA_DATA environment variable. The script finds the donors and ",
+       "the pooling group from it. It is not bundled with the package.", call. = FALSE)
 }
 
 results <- data.frame(step = character(), package = numeric(), report = numeric(),

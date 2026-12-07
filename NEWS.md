@@ -33,6 +33,12 @@
   missing step in this package, not an error in the report, and it is corrected here. No interval is
   returned.
 
+- **No dataset to manage.** `read_nrfa_peak_flows()` now takes the NRFA zip as downloaded, or an
+  `https://` address of it, as well as an unpacked folder. A zip or download is unpacked into R's
+  temporary folder, checked against its manifest and deleted when the call ends. The package still
+  bundles nothing. The download path is tested with a stand-in for the network and has not been run
+  against the NRFA site. The example script reads `REACH_NRFA_DATA` for this.
+
 - **Pooling reports discordancy.** `pooling_discordancy()` gives the Hosking and Wallis (1997)
   discordancy of each station on L-CV, L-skew and L-kurtosis, with the critical value for the group
   size. `pooling_group()` now computes it, adds a `discordancy` column, and warns and names any

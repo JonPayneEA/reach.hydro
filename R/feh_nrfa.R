@@ -8,7 +8,7 @@
 # Author:       Forecasting and Warning Team
 # Created:      2026-12-06
 # Tier:         1
-# Inputs:       A folder of NRFA peak flow files, unzipped by the user
+# Inputs:       The NRFA peak flow zip, its https address, or an unpacked folder
 # Outputs:      A validated GaugedStations object
 # Dependencies: tools
 # ============================================================ #
@@ -104,7 +104,7 @@
 .nrfa_manifest <- function(dir) {
   path <- file.path(dir, "manifest.xml")
   if (!file.exists(path)) {
-    stop("No manifest.xml in ", dir, ". Give the folder the NRFA zip unpacks to.", call. = FALSE)
+    stop("No manifest.xml in ", dir, ". Give the NRFA zip, or the folder it unpacks to.", call. = FALSE)
   }
   text <- paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
   attr <- function(name) {
@@ -118,12 +118,48 @@
          sub('^<file checksum="[0-9a-fA-F]{32}">([^<]+)</file>$', "\\1", files)))
 }
 
+# Where the files are. A folder is used as it is. A zip is unpacked, and an https address is first
+# downloaded, both into the session's temporary folder, which the caller deletes on exit. Nothing is
+# kept between sessions. A zip entry that would land outside the folder is refused. Returns the
+# folder that holds manifest.xml.
+.nrfa_download <- function(url, dest) {
+  utils::download.file(url, dest, mode = "wb", quiet = TRUE)
+}
+
+.nrfa_resolve <- function(source, scratch) {
+  if (dir.exists(source)) return(source)
+  zip <- source
+  if (grepl("^https://", source)) {
+    zip <- file.path(scratch, "download.zip")
+    ok <- tryCatch({ .nrfa_download(source, zip); file.exists(zip) },
+                   error = function(e) stop("Could not download ", source, ": ",
+                                            conditionMessage(e), call. = FALSE))
+    .check(ok, paste0("Could not download ", source))
+  } else if (grepl("^[a-zA-Z]+://", source)) {
+    stop("Only https addresses are read, not ", source, call. = FALSE)
+  }
+  .check(file.exists(zip), paste0("No folder, zip file or https address at ", source))
+  entries <- utils::unzip(zip, list = TRUE)$Name
+  unsafe <- entries[grepl("(^|/)\\.\\.(/|$)", entries) | grepl("^(/|[A-Za-z]:)", entries)]
+  if (length(unsafe)) {
+    stop("The zip holds paths that leave its folder, such as ", unsafe[1L], ". It was not opened.",
+         call. = FALSE)
+  }
+  out <- file.path(scratch, "peakflow")
+  utils::unzip(zip, exdir = out)
+  hit <- list.files(out, pattern = "^manifest\\.xml$", recursive = TRUE, full.names = TRUE)
+  .check(length(hit) >= 1L, paste0("No manifest.xml inside ", source))
+  dirname(hit[order(nchar(hit))][1L])
+}
+
 #' Read the NRFA Peak Flow Dataset
 #'
 #' Reads the National River Flow Archive's Peak Flow Dataset into a [gauged_stations()] object:
 #' the catchment descriptors, the centroid and outlet grid references, and the annual maxima of
-#' each station. Unzip the archive's download first and give the folder that holds `manifest.xml`.
-#' The package bundles no station data. The files are read as text and never run.
+#' each station. Give it the archive's zip as downloaded, an https address of that zip, or a folder
+#' it has been unpacked to. A zip or a download is unpacked into R's temporary folder and deleted
+#' when the call ends, so there is nothing to store or manage. The package bundles no station data.
+#' The files are read as text and never run.
 #'
 #' The checksum of each file read is compared with the manifest, so a corrupt or altered file is
 #' an error. The release named in the manifest is kept in the object and in the provenance of
@@ -137,7 +173,8 @@
 #' read and names the station, because the package does not guess what it should be. The archive
 #' has a few such values, which look like typing slips.
 #'
-#' @param dir The folder that holds `manifest.xml`.
+#' @param dir The downloaded zip file, an `https://` address of it, or the folder that holds
+#'   `manifest.xml`. The checksums are checked whichever you give.
 #' @param suitable_for Which stations to read: `"pooling"` for those the archive judges suitable
 #'   for pooling, `"qmed"` for those suitable for QMED (which includes the pooling ones), or
 #'   `"all"`.
@@ -157,8 +194,14 @@ read_nrfa_peak_flows <- function(dir, suitable_for = c("pooling", "qmed", "all")
                                  invalid = c("error", "na")) {
   suitable_for <- match.arg(suitable_for)
   invalid <- match.arg(invalid)
-  .check(is.character(dir) && length(dir) == 1L && dir.exists(dir),
-         "dir must be an existing folder")
+  .check(is.character(dir) && length(dir) == 1L && !is.na(dir) && nzchar(dir),
+         "dir must be a folder, a zip file or an https address")
+  if (!dir.exists(dir)) {
+    scratch <- tempfile("reach_nrfa_")
+    dir.create(scratch)
+    on.exit(unlink(scratch, recursive = TRUE, force = TRUE), add = TRUE)
+    dir <- .nrfa_resolve(dir, scratch)
+  }
   .check(is.logical(verify) && length(verify) == 1L && !is.na(verify), "verify must be TRUE or FALSE")
   man <- .nrfa_manifest(dir)
   cd3 <- list.files(dir, pattern = "\\.cd3$", recursive = TRUE, full.names = FALSE)
