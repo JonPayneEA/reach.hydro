@@ -351,6 +351,7 @@ reference:
   - scoring_inputs
   - new_catchment
   - catchment_status
+  - run_catchment
   - review_rating
   - read_rating_settings
   - compare_rain

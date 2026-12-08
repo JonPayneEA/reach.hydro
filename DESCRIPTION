@@ -50,7 +50,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'rain_stage_checks.R' 'rain_stage_decide.R' 'rain_stage_report.R' 'compare_rain.R'
     'rain_site.R' 'progress.R' 'flow_markers.R' 'pdm_inp.R' 'compare_calibrations.R'
     'multizone.R' 'gauge_response.R' 'report_decisions.R' 'well_level.R' 'camels.R'
-    'site_settings.R' 'rain_settings.R' 'calibration_inputs.R' 'calibration_mask.R'
+    'site_settings.R' 'rain_settings.R' 'run_catchment.R' 'calibration_inputs.R' 'calibration_mask.R'
     'review.R' 'catchment.R' 'rating_settings.R' 'rating_review.R' 'calib_common.R'
     'calib_checks.R' 'calib_calibrate.R' 'calib_diagnose.R' 'calib_uncertainty.R'
     'postproc_settings.R' 'postproc_core.R' 'postprocess_site.R'
