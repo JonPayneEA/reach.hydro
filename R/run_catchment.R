@@ -135,15 +135,17 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
          "2_rating" = review_rating(folder),
          "1_rain" = compare_rain(file.path(folder, "rain.yml")),
          "3_checks" = check_record(site),
-         "4_calibration" = {
-           s <- read_site_settings(site)
-           # The gate after 3_checks has stood in for stop_after_checks by now.
-           s$stop_after_checks <- FALSE
-           calibrate_site(s)
-         },
+         "4_calibration" = .run_calibration(site),
          "5_diagnostics" = diagnose_site(site),
          "6_uncertainty" = input_uncertainty(site),
          "7_postprocessing" = postprocess_site(site))
+}
+
+# The calibration, with stop_after_checks off: the gate after 3_checks has stood in for it by now.
+.run_calibration <- function(site) {
+  s <- read_site_settings(site)
+  s$stop_after_checks <- FALSE
+  calibrate_site(s)
 }
 
 # After a module has run: NULL to carry on, or a list(module, why) to stop, having said what

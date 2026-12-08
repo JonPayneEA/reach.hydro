@@ -29,7 +29,8 @@ stamp <- function(folder, module, read = character(0), headline = "done") {
 }
 
 # Replaces every module's function with one that stamps its hand-off and records the call.
-mock_modules <- function(folder, calls, action_needed = FALSE, candidate = TRUE) {
+mock_modules <- function(folder, calls, action_needed = FALSE, candidate = TRUE,
+                         env = parent.frame()) {
   rec <- function(module, value, read = character(0)) {
     function(...) {
       calls$ran <- c(calls$ran, module)
@@ -46,13 +47,12 @@ mock_modules <- function(folder, calls, action_needed = FALSE, candidate = TRUE)
       recommended = data.frame(series = "thiessen"), handoff = list(warnings = "one warning"),
       folder = file.path(folder, "1_rain")), class = "pdm_rain_comparison"), "2_rating"),
     check_record = rec("3_checks", list()),
-    calibrate_site = rec("4_calibration", list(model = if (candidate) "m")),
+    .run_calibration = rec("4_calibration", list(model = if (candidate) "m")),
     diagnose_site = rec("5_diagnostics", list(), "4_calibration"),
     input_uncertainty = rec("6_uncertainty", list(), "4_calibration"),
     postprocess_site = rec("7_postprocessing", list()),
-    read_site_settings = function(x) list(stop_after_checks = TRUE),
     .calib_has_candidate = function(...) candidate,
-    .env = asNamespace("reach.hydro"))
+    .package = "reach.hydro", .env = env)
 }
 
 test_that("it runs the rating, then stops at the rain gate and says what to read", {
@@ -152,7 +152,7 @@ test_that("a rain comparison that ended early stops the run", {
     compare_rain = function(...) {
       stamp(folder, "1_rain")
       structure(list(), class = "pdm_gauge_search")
-    }, .env = asNamespace("reach.hydro"))
+    }, .package = "reach.hydro")
   out <- suppressMessages(run_catchment(folder, proceed = TRUE, postprocess = FALSE))
   expect_identical(out$stopped$module, "1_rain")
   expect_match(out$stopped$why, "ended early")
