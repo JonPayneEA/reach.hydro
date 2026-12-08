@@ -1,5 +1,16 @@
 # reach.hydro (development version)
 
+- **One call runs a catchment: `run_catchment(folder)`.** It reads `catchment_status()`, runs the first
+  module that has not run or is out of date, and repeats. It runs the same functions as each module
+  by hand, so a result is the same either way. Changing a setting and calling it again reruns what
+  the change reaches and nothing else. It stops where a person decides, and says what it found and
+  which line to change: after the rain comparison (the series recommended and its warnings), after
+  the rating review (only when the rating needs work) and after the record checks, which replaces
+  `stop_after_checks`. Call it again to carry on, or pass `proceed = TRUE` (or gate names) to run
+  through. It always stops for a rain comparison that ended early and for a manual calibration with
+  no candidate. A module with no settings file is skipped, with the reason. It adds no new
+  thresholds: each gate reads a flag the module already sets.
+
 - **Two ways to tighten a stretched rain window.** `find_events()` takes `max_rain_gap_h`. A merged
   flood's rain window runs from its first burst to its last and can hold long dry spells. With the
   option, the window's bursts (runs of steps above `rain_min`, joined across dry gaps of that many
