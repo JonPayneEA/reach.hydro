@@ -31,6 +31,9 @@
   validation = "validation",
   output = "output",
   stop_after_checks = "stop_after_checks",
+  check_max_missing_pct = "check_max_missing_pct",
+  check_min_floods = "check_min_floods",
+  check_max_set_aside_pct = "check_max_set_aside_pct",
   effort = "effort",
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
@@ -300,6 +303,22 @@ read_site_settings <- function(x) {
   s$output <- as.character(or(s$output, "."))
   s$output <- if (s$output %in% c(".", "./")) home else from(s$output, home)
   s$stop_after_checks <- !identical(s$stop_after_checks, FALSE)
+  # The limits run_catchment() stops at after the checks (the first two) and notes (the third).
+  limit <- function(key, default, lo, hi, what, whole = FALSE) {
+    v <- suppressWarnings(as.numeric(or(s[[key]], default)))
+    if (length(v) != 1 || !is.finite(v) || v < lo || v > hi || (whole && v != round(v))) {
+      fail(key, " must be ", what, ".")
+      v <- default
+    }
+    v
+  }
+  s$check_max_missing_pct <- limit("check_max_missing_pct", 25, 0, 100,
+                                   "the share of missing flow, in per cent, above which the run stops (0 to 100)")
+  s$check_min_floods <- limit("check_min_floods", 10, 0, Inf,
+                              "the fewest floods the screening must keep (a whole number, 0 or more)",
+                              whole = TRUE)
+  s$check_max_set_aside_pct <- limit("check_max_set_aside_pct", 25, 0, 100,
+                                     "the share of floods set aside, in per cent, above which a note is made (0 to 100)")
   # auto: calibrate_site() runs the search; manual: it registers the data for the app and
   # stops; both: the search, then the app for refinement.
   s$calibration_mode <- as.character(or(s$calibration_mode, "auto"))

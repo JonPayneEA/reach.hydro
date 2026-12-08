@@ -302,6 +302,24 @@ check_record <- function(settings) {
     },
     if (length(odd)) sprintf("Rain gauges to check: %s.", paste(odd, collapse = ", ")),
     if (!is.null(s$calibration_inputs)) s$calibration_inputs$warnings)
+  # What stops run_catchment() before it calibrates, and what it only notes. A stop is a record
+  # that cannot support a calibration; a note is worth reading and need not block.
+  kept <- sum(events$use)
+  set_aside_pct <- if (nrow(events)) 100 * sum(!events$use) / nrow(events) else 0
+  stops <- c(
+    if (rec$runoff_ratio > 1) sprintf("More flow than rain over the record (runoff ratio %.2f).", rec$runoff_ratio),
+    if (rec$loss_over_pet > 1) sprintf("More water lost than evaporation can take (%.2f of PE).", rec$loss_over_pet),
+    if (missing_flow > s$check_max_missing_pct) {
+      sprintf("Flow is missing for %.1f%% of the steps (the limit is %g%%).", missing_flow, s$check_max_missing_pct)
+    },
+    if (kept < s$check_min_floods) {
+      sprintf("Only %d flood%s kept after screening (the least is %d).", kept, if (kept == 1) "" else "s", s$check_min_floods)
+    })
+  notes <- c(
+    if (set_aside_pct > s$check_max_set_aside_pct) {
+      sprintf("%.0f%% of the floods were set aside (the limit for a note is %g%%): look at the rain.", set_aside_pct, s$check_max_set_aside_pct)
+    },
+    if (length(wb$change$message)) sprintf("The runoff ratio shifts after %s.", wb$change$after_year))
   headline <- sprintf("runoff ratio %.2f, losses over PE %.2f; %d floods, %d set aside",
                       rec$runoff_ratio, rec$loss_over_pet, nrow(events), sum(!events$use))
   handoff <- .calib_finish(
@@ -322,6 +340,8 @@ check_record <- function(settings) {
          recessions = list(slope = recessions$slope, ci = recessions$ci,
                            nearest = recessions$nearest),
          gauges_to_check = as.list(odd),
+         stops = as.list(stops),
+         notes = as.list(notes),
          warnings = as.list(warnings)),
     report, sprintf("%s: the record checked", s$name), read = c("1_rain", "2_rating"))
   say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))

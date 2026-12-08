@@ -1,5 +1,14 @@
 # reach.hydro (development version)
 
+- **`run_catchment()` stops a record that cannot support a calibration.** `check_record()` now hands on
+  `stops` and `notes`. A stop is more flow than rain over the record, more water lost than evaporation
+  can take, more flow missing than `check_max_missing_pct` (default 25) or fewer floods kept than
+  `check_min_floods` (default 10). A share of floods set aside above `check_max_set_aside_pct` (default
+  25) and a shift in the runoff ratio are only noted. A stop halts the run before calibration and
+  `proceed = TRUE` does not pass it: only `proceed = "checks"`, by name. The checks gate now honours
+  `stop_after_checks`: with it false a sound record goes straight on, its notes still printed. The
+  three limits are new `site.yml` settings. The defaults are judgement, not tuned on data.
+
 - **One call runs a catchment: `run_catchment(folder)`.** It reads `catchment_status()`, runs the first
   module that has not run or is out of date, and repeats. It runs the same functions as each module
   by hand, so a result is the same either way. Changing a setting and calling it again reruns what

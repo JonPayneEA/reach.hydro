@@ -35,7 +35,17 @@
 #' again to carry on: the module that stopped is now `ok`, so the next one runs.
 #' * `rain`: after the rain comparison, the series it recommends and its warnings.
 #' * `rating`: after the rating review, only when it says the rating needs work.
-#' * `checks`: after the record checks, replacing `stop_after_checks` in `site.yml`.
+#' * `checks`: after the record checks, while `stop_after_checks` is true in `site.yml` (its
+#'   default). Set it to false once you are content to calibrate after the checks without
+#'   reading them first; their notes are still printed.
+#'
+#' A record that fails the checks stops the run before calibration, whatever `stop_after_checks`
+#' says, and `proceed = TRUE` does not pass it: only `proceed = "checks"`, by name, does. It
+#' fails when there is more flow than rain, more water lost than evaporation can take, more
+#' flow missing than `check_max_missing_pct` (default 25) or fewer floods kept than
+#' `check_min_floods` (default 10). A share of floods set aside above `check_max_set_aside_pct`
+#' (default 25) and a shift in the runoff ratio are only noted. These defaults are judgement,
+#' not tuned on data: move them in `site.yml` for a catchment that needs it.
 #'
 #' It also stops, whatever `proceed` says, when there is nothing to carry on with: a rain
 #' comparison that ended early to ask for a gauge search or radar layouts, and a calibration
@@ -68,6 +78,7 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
   .check(isTRUE(proceed) || isFALSE(proceed) ||
            (is.character(proceed) && all(proceed %in% names(.gate_names))),
          "proceed must be TRUE, FALSE or gate names: rain, rating, checks")
+  explicit <- if (is.character(proceed)) proceed else character(0)
   through <- if (isTRUE(proceed)) names(.gate_names) else if (isFALSE(proceed)) character(0) else proceed
   folder <- normalizePath(folder)
   .check(file.exists(file.path(folder, "site.yml")), paste("There is no site.yml in", folder))
@@ -81,6 +92,19 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
     skipped <- pending$skipped
     if (is.null(pending$module) || pending$module %in% ran) break
     module <- pending$module
+    if (module == "4_calibration" && !"checks" %in% explicit) {
+      stops <- .run_check_stops(folder)
+      if (length(stops)) {
+        stopped <- list(module = "3_checks", why = paste0(
+          "The record fails the checks, so nothing is calibrated:\n  - ",
+          paste(stops, collapse = "\n  - "),
+          "\nFix the data and run run_catchment(\"", folder, "\") again. To calibrate anyway, ",
+          "name the gate: proceed = \"checks\" (proceed = TRUE does not pass it). The limits are ",
+          "check_max_missing_pct and check_min_floods in site.yml."))
+        message(stopped$why)
+        break
+      }
+    }
     message("== ", module, " ==")
     result <- .run_module(folder, module)
     ran <- c(ran, module)
@@ -113,6 +137,19 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
     if (!done) return(list(module = m, skipped = skipped))
   }
   list(module = NULL, skipped = skipped)
+}
+
+# What 3_checks says stops a calibration, from its hand-off: character(0) when nothing does.
+.run_check_stops <- function(folder) {
+  file <- file.path(folder, "3_checks", "handoff.yml")
+  if (!file.exists(file)) return(character(0))
+  as.character(unlist(tryCatch(yaml::read_yaml(file)$stops, error = function(e) NULL)))
+}
+
+# Whether site.yml asks to stop and read the checks (its default), as read_site_settings() sees it.
+.run_stop_after_checks <- function(folder) {
+  site <- tryCatch(yaml::read_yaml(file.path(folder, "site.yml")), error = function(e) list())
+  !identical(site$stop_after_checks, FALSE)
 }
 
 # Why a module cannot be run here, or NULL.
@@ -166,13 +203,19 @@ run_catchment <- function(folder, proceed = FALSE, postprocess = TRUE) {
                      "run_catchment() again."))
   }
   gate <- names(.gate_names)[.gate_names == module]
+  if (module == "3_checks") {
+    # The checks' notes are said whether or not the run stops to read them.
+    notes <- as.character(unlist(result$handoff$notes))
+    if (length(notes)) message("Notes from the checks:\n  - ", paste(notes, collapse = "\n  - "))
+    if (!.run_stop_after_checks(folder)) return(NULL)
+  }
   if (!length(gate) || gate %in% through) return(NULL)
   if (module == "2_rating" && !isTRUE(result$follow_up$action_needed)) return(NULL)
   found <- switch(module,
     "1_rain" = .run_rain_finding(result),
     "2_rating" = sprintf("The rating needs work: %s. %s", result$follow_up$verdict,
                          result$follow_up$why),
-    "3_checks" = "The record is checked and nothing is calibrated yet.")
+    "3_checks" = "The record is checked and nothing is calibrated yet (stop_after_checks is true).")
   next_step <- switch(module,
     "1_rain" = "Read 1_rain/report.html. To change the choice, edit rain.yml.",
     "2_rating" = "Read 2_rating/report.html, settle the rating, then run again.",
