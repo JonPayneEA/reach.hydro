@@ -17,7 +17,8 @@
 # in step.
 .postproc_defaults <- function() {
   list(
-    lead_times_h = c(1, 2, 3, 4, 5, 6), key_lead_h = 2, lower_limit = 0,
+    lead_times_h = c(1, 2, 3, 4, 5, 6), horizon_days = 3, extra_lead_times_h = NULL,
+    forecast_run_steps_h = NULL, forecast_run_after_peak_h = NULL, key_lead_h = 2, lower_limit = 0,
     candidates = c("default", "family", "fitted", "arma"), order = 3, ma_order = 1,
     propwet = NULL, dplbar = NULL, dpsbar = NULL, urbext = NULL,
     boxcox_lambda = 0.3, warning_thresholds_m3s = NULL,
@@ -93,11 +94,37 @@ read_postproc_settings <- function(x) {
   } else {
     s$lead_times_h <- sort(as.numeric(leads))
   }
-  number("key_lead_h", positive, "a lead time in hours, one of lead_times_h")
-  if (is.numeric(s$lead_times_h) && is.numeric(s$key_lead_h) &&
-      !any(abs(s$lead_times_h - s$key_lead_h) < 1e-9)) {
-    fail("key_lead_h must be one of lead_times_h (", paste(s$lead_times_h, collapse = ", "),
-         "), not ", s$key_lead_h, ".")
+  number("horizon_days", function(x) x == round(x) && x >= 1 && x <= 7,
+         "a whole number of days, 1 to 7 (IMFS runs 3 or 5), or null", nullable = TRUE)
+  extra <- unlist(s$extra_lead_times_h)
+  if (empty(s$extra_lead_times_h)) {
+    s["extra_lead_times_h"] <- list(NULL)
+  } else if (!is.numeric(extra) || anyNA(extra) || any(extra <= 0) || any(extra > 168) ||
+             anyDuplicated(extra)) {
+    fail("extra_lead_times_h must be lead times in hours, each above 0 and at most 168 ",
+         "(7 days), none repeated, or null.")
+  } else {
+    s$extra_lead_times_h <- sort(as.numeric(extra))
+  }
+  number("forecast_run_steps_h", positive,
+         "the hours between the forecast runs drawn, above 0, or null for whole hours", nullable = TRUE)
+  after <- unlist(s$forecast_run_after_peak_h)
+  if (empty(s$forecast_run_after_peak_h)) {
+    s["forecast_run_after_peak_h"] <- list(NULL)
+  } else if (!is.numeric(after) || anyNA(after) || any(after <= 0) || any(after > 72) ||
+             anyDuplicated(after)) {
+    fail("forecast_run_after_peak_h must be hours after the peak to draw forecast runs from, ",
+         "each above 0 and at most 72, none repeated, or null.")
+  } else {
+    s$forecast_run_after_peak_h <- sort(as.numeric(after))
+  }
+  number("key_lead_h", positive, "a lead time in hours, one of the lead times scored")
+  if (is.numeric(s$lead_times_h) && is.numeric(s$key_lead_h)) {
+    scored <- tryCatch(.pp_leads(s), error = function(e) s$lead_times_h)
+    if (!any(abs(scored - s$key_lead_h) < 1e-9)) {
+      fail("key_lead_h must be one of lead_times_h (", paste(scored, collapse = ", "),
+           "), not ", s$key_lead_h, ".")
+    }
   }
   number("lower_limit", is.finite, "a flow in m3/s, or null for no limit", nullable = TRUE)
   sets <- unlist(s$candidates)

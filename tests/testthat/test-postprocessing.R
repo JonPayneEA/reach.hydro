@@ -50,7 +50,7 @@ test_that("a key may sit at the top level or in any group", {
 test_that("every problem is reported at once", {
   # A key the module does not know stops the reading at once, naming it.
   expect_error(read_postproc_settings(postproc_file("colour: red")), "colour")
-  file <- postproc_file(c("lead_times_h: [1, 3]", "key_lead_h: 2", "order: 4",
+  file <- postproc_file(c("lead_times_h: [1, 3]", "horizon_days: null", "key_lead_h: 2", "order: 4",
                           "candidates: [default, tjar]", "propwet: 0.4", "ma_order: 3",
                           "boxcox_lambda: 2", "warning_thresholds_m3s: [5, -1]"))
   err <- tryCatch(read_postproc_settings(file), error = conditionMessage)
@@ -405,4 +405,182 @@ test_that("postprocess_site() writes 7_postprocessing", {
   # The catchment's status lists it.
   status <- catchment_status(folder, write = FALSE)
   expect_identical(status$status[status$module == "7_postprocessing"], "ok")
+})
+
+test_that("the horizon builds the lead times out to 3 or 5 days, and extra times are added", {
+  s <- read_postproc_settings(postproc_file(character(0)))
+  expect_identical(s$horizon_days, 3)
+  expect_identical(.pp_leads(s), c(1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36, 48, 72))
+  s5 <- read_postproc_settings(postproc_file("horizon_days: 5"))
+  expect_identical(max(.pp_leads(s5)), 120)
+  expect_true(all(c(96, 120) %in% .pp_leads(s5)))
+  # null scores lead_times_h alone, and extra times join whichever set there is.
+  s0 <- read_postproc_settings(postproc_file(c("horizon_days: null", "extra_lead_times_h: [30, 60]")))
+  expect_identical(.pp_leads(s0), c(1, 2, 3, 4, 5, 6, 30, 60))
+  # A lead time given twice, in lead_times_h and the grid, is scored once.
+  expect_false(anyDuplicated(.pp_leads(read_postproc_settings(postproc_file("lead_times_h: [1, 2, 24]")))) > 0)
+  # The key lead time may be any of the lead times scored.
+  expect_identical(read_postproc_settings(postproc_file("key_lead_h: 24"))$key_lead_h, 24)
+  expect_error(read_postproc_settings(postproc_file("key_lead_h: 7")), "key_lead_h must be one of")
+})
+
+test_that("the horizon and the extra lead times are checked", {
+  expect_error(read_postproc_settings(postproc_file("horizon_days: 4.5")), "horizon_days")
+  expect_error(read_postproc_settings(postproc_file("horizon_days: 8")), "horizon_days")
+  expect_error(read_postproc_settings(postproc_file("extra_lead_times_h: [30, 30]")), "extra_lead_times_h")
+  expect_error(read_postproc_settings(postproc_file("extra_lead_times_h: [200]")), "extra_lead_times_h")
+})
+
+test_that("the forecast path is the correction at every lead, run once forward", {
+  # An AR(3) set: the path agrees with the correction at each lead time from the weights.
+  a <- c(1.2, -0.4, 0.1)
+  e <- c(0.8, 0.5, 0.2)
+  path <- .pp_forecast_path(a, numeric(), e, numeric(), 40)
+  for (L in c(1, 2, 7, 40)) expect_equal(path[L], sum(.pp_lead_weights(a, L) * e))
+  # An ARMA(2,1) set: the same with the innovations.
+  a <- c(1.1, -0.3)
+  b <- 0.4
+  e <- c(0.6, 0.3)
+  r <- 0.2
+  path <- .pp_forecast_path(a, b, e, r, 30)
+  for (L in c(1, 3, 12, 30)) {
+    w <- .pp_arma_lead_weights(a, b, L)
+    expect_equal(path[L], sum(w$errors * e) + sum(w$innovations * r))
+  }
+  # The update fades: far enough ahead it is nothing.
+  expect_lt(abs(.pp_forecast_path(c(0.9, 0, 0), numeric(), c(1, 1, 1), numeric(), 400)[400]), 1e-6)
+})
+
+test_that("the rain centre is the rain-weighted step, and the runs step from it to the peak", {
+  rain <- c(0, 0, 2, 0, 4, 0, 0, 0)
+  expect_identical(.pp_rain_centre(rain, 2L, 6L), 4L)          # (3*2 + 5*4) / 6 = 4.33
+  expect_identical(.pp_rain_centre(rep(0, 8), 2L, 6L), 4L)     # no rain: the middle of the window
+  expect_identical(.pp_rain_centre(rain, NA_integer_, 6L), NA_integer_)
+  # The furthest origin is the rain centre; whole hours step towards the peak, the last at it.
+  expect_identical(.pp_run_leads(5), c(5, 4, 3, 2, 1, 0))
+  expect_identical(.pp_run_leads(19.75), c(19.75, 16, 12, 8, 4, 0))
+  expect_lte(length(.pp_run_leads(100)), 8L)
+  expect_identical(.pp_run_leads(0.5), c(0.5, 0))
+  # A step of our own, and runs after the peak as negative leads.
+  expect_identical(.pp_run_leads(12, step_h = 6), c(12, 6, 0))
+  expect_identical(.pp_run_leads(6, after_h = c(6, 3)), c(6, 5, 4, 3, 2, 1, 0, -3, -6))
+  expect_error(.pp_run_leads(24, step_h = 1), "at most 12")
+})
+
+test_that("the forecast run settings are read and checked", {
+  s <- read_postproc_settings(postproc_file(character(0)))
+  expect_null(s$forecast_run_steps_h)
+  expect_null(s$forecast_run_after_peak_h)
+  s <- read_postproc_settings(postproc_file(c("forecast_run_steps_h: 3",
+                                              "forecast_run_after_peak_h: [6, 3]")))
+  expect_identical(s$forecast_run_steps_h, 3)
+  expect_identical(s$forecast_run_after_peak_h, c(3, 6))
+  expect_error(read_postproc_settings(postproc_file("forecast_run_steps_h: 0")), "forecast_run_steps_h")
+  expect_error(read_postproc_settings(postproc_file("forecast_run_after_peak_h: [3, 3]")),
+               "forecast_run_after_peak_h")
+  expect_error(read_postproc_settings(postproc_file("forecast_run_after_peak_h: [100]")),
+               "forecast_run_after_peak_h")
+})
+
+test_that("the forecast runs table has a row a step, from the rain centre to the peak, out to the horizon", {
+  n <- 800
+  dt <- 1
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
+  observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
+  simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
+  errors <- observed - simulated
+  rain <- numeric(n)
+  rain[286:290] <- c(1, 2, 3, 2, 1)           # centred on step 288, 12 hours before the peak
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12,
+                       rain_start = 286L, rain_end = 290L)
+  tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                        simulated, rain, dt, time_to_peak_h = 6, horizon_h = 72)
+  # Furthest first, so the panels run left to right in time: the rain centre, then stepping
+  # in whole hours (12 hours at 2 hours a step) to the peak.
+  expect_identical(unique(tab$peak_lead_h), c(12, 10, 8, 6, 4, 2, 0))
+  expect_identical(unique(tab[, c("peak_lead_h", "rain_centre")])$rain_centre, c(TRUE, rep(FALSE, 6)))
+  expect_identical(unique(tab$origin[tab$rain_centre]), time[288])
+  one <- tab[tab$peak_lead_h == 4, ]
+  # One row a step, from 6 hours before the furthest origin to the end of the event window, or
+  # the horizon after this origin if that is later;
+  # every run counts its hours from the observed peak, and carries the rain.
+  expect_identical(range(one$from_peak_h), c(-18, 80))   # to the end of the event window
+  expect_identical(range(one$lead_h), c(-14, 84))
+  expect_true(all(is.na(one$updated[one$lead_h <= 0])))
+  expect_false(anyNA(one$updated[one$lead_h > 0 & one$lead_h <= 72]))   # the forecast stops at the horizon
+  expect_identical(one$rain[one$from_peak_h == -12], 3)
+  # The first step ahead is the simulation plus the set's weight times the error at the origin.
+  step1 <- one[one$lead_h == 1, ]
+  expect_equal(step1$updated, simulated[297] + 0.9 * errors[296])
+  # The event's flow window comes with every row, in hours from the peak.
+  expect_identical(unique(tab$window_start_h), -30)
+  expect_identical(unique(tab$window_end_h), 80)
+  # The event window shows whole even where it outruns the horizon of an early origin: the
+  # observed flow runs to its end, the forecast stops at the horizon.
+  long <- .pp_runs_table(transform(floods, end = 380L), c(0.9, 0, 0), numeric(), errors, numeric(),
+                         time, observed, simulated, rain, dt, 6, horizon_h = 24)
+  early <- long[long$rain_centre, ]
+  expect_identical(max(early$from_peak_h), 80)
+  expect_false(anyNA(early$observed))
+  expect_true(all(is.na(early$updated[early$lead_h > 24])))
+  expect_false(anyNA(early$updated[early$lead_h > 0 & early$lead_h <= 24]))
+  # A flood with no rain window is forecast from a time to peak before its peak instead.
+  floods$rain_start <- NA_integer_
+  none <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                         simulated, rain, dt, 6, 72)
+  expect_identical(max(none$peak_lead_h), 6)
+  # Runs after the peak, and a step of our own.
+  floods$rain_start <- 286L
+  after <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                          simulated, rain, dt, 6, 72, step_h = 6, after_peak_h = c(3, 6))
+  expect_identical(unique(after$peak_lead_h), c(12, 6, 0, -3, -6))
+  expect_identical(unique(after$origin[after$peak_lead_h == -3]), time[303])
+  # No origin is made where the errors are missing, and no floods gives an empty table.
+  floods$rain_start <- 286L
+  errors[285:289] <- NA
+  expect_false(12 %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time,
+                                      observed, simulated, rain, dt, 6, 72)$peak_lead_h)
+  expect_identical(nrow(.pp_runs_table(floods[0, ], c(0.9), numeric(), errors, numeric(), time,
+                                       observed, simulated, rain, dt, 6, 72)), 0L)
+})
+
+test_that("the forecast runs draw, a panel for each origin, with the rain and the lead times", {
+  n <- 800
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
+  observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
+  simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
+  rain <- numeric(n)
+  rain[284:292] <- 1
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12,
+                       rain_start = 284L, rain_end = 292L)
+  tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), observed - simulated, numeric(), time,
+                        observed, simulated, rain, 1, 6, 72)
+  floods$time <- time[floods$peak]
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file), add = TRUE)
+  grDevices::png(file, width = 2400, height = 530)
+  expect_no_error(.pp_draw_runs(tab, floods, c(1, 6, 24, 72), "grey50", "#0072B2", "AR(3)", 2))
+  grDevices::dev.off()
+  expect_gt(file.size(file), 5000)
+  # Nothing to draw is no error.
+  expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 2))
+  expect_identical(.pp_lead_title(0), "At the peak")
+  expect_identical(.pp_lead_title(6), "+6 h")
+  expect_identical(.pp_lead_title(-3), "3 h after the peak")
+  expect_identical(.pp_lead_title(19.75, centre = TRUE), "Rain centre, +19.8 h")
+})
+
+test_that("every internal helper the error correction calls exists", {
+  # postprocess_site() only runs where reach.postproc is installed, so a helper lost in an edit
+  # would show only there. Reading the code's own calls finds it anywhere.
+  skip_if_not_installed("codetools")
+  ns <- asNamespace("reach.hydro")
+  mine <- c("postprocess_site", grep("^\\.pp_", ls(ns, all.names = TRUE), value = TRUE))
+  mine <- mine[vapply(mine, function(f) is.function(get(f, envir = ns)), NA)]
+  called <- unique(unlist(lapply(mine, function(f) {
+    codetools::findGlobals(get(f, envir = ns), merge = FALSE)$functions
+  })))
+  wanted <- grep("^\\.(pp|calib)_", called, value = TRUE)
+  missing <- wanted[!vapply(wanted, exists, NA, envir = ns, inherits = FALSE)]
+  expect_identical(missing, character(0))
 })
