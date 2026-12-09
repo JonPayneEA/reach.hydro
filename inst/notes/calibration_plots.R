@@ -331,13 +331,19 @@
 # Worry if: a set sits above the dashed line (updating makes the forecast worse), or the sets
 #   gain over the whole window but not over the floods, which is where the forecasts matter.
 
-# HOW TO READ floods_updated.png
-# The three largest validation floods. At the forecast origin (the vertical line) the set
-# takes the errors so far and corrects the simulated flow over the shaded hours ahead.
+# HOW TO READ forecast_runs.png
+# The three largest validation floods, a row each, forecast from three origins (the vertical
+# line): on the rising limb, at the peak and on the recession. From each origin the set takes
+# the errors so far and corrects the simulated flow out to the horizon, 3 or 5 days. Black is
+# the observed flow, grey the simulation with no updating, colour the updated forecast; a point
+# marks each lead time scored, and the ring the key lead time.
 # Good: the updated line starts on the observed and drifts back to the simulated, closer to
-#   the observed than the simulated is.
-# Worry if: the updated line overshoots the observed peak, or moves away from it: the error at
-#   the origin was not one that persists.
+#   the observed than the simulated is, and does so from every origin, not only at the peak.
+# Worry if: the updated line overshoots the observed peak or moves away from it (the error at
+#   the origin was not one that persists), or the rising-limb runs do no better than the
+#   simulation (the update cannot help before the peak, where most warnings are made). Beyond
+#   the first day the lines should meet: the rain is as it fell, so a gap there is the model's,
+#   not the update's.
 
 # HOW TO READ root_contributions.png
 # What each root adds to the correction of an error of 1 that has held for the last few

@@ -50,7 +50,7 @@ test_that("a key may sit at the top level or in any group", {
 test_that("every problem is reported at once", {
   # A key the module does not know stops the reading at once, naming it.
   expect_error(read_postproc_settings(postproc_file("colour: red")), "colour")
-  file <- postproc_file(c("lead_times_h: [1, 3]", "key_lead_h: 2", "order: 4",
+  file <- postproc_file(c("lead_times_h: [1, 3]", "horizon_days: null", "key_lead_h: 2", "order: 4",
                           "candidates: [default, tjar]", "propwet: 0.4", "ma_order: 3",
                           "boxcox_lambda: 2", "warning_thresholds_m3s: [5, -1]"))
   err <- tryCatch(read_postproc_settings(file), error = conditionMessage)
@@ -405,4 +405,99 @@ test_that("postprocess_site() writes 7_postprocessing", {
   # The catchment's status lists it.
   status <- catchment_status(folder, write = FALSE)
   expect_identical(status$status[status$module == "7_postprocessing"], "ok")
+})
+
+test_that("the horizon builds the lead times out to 3 or 5 days, and extra times are added", {
+  s <- read_postproc_settings(postproc_file(character(0)))
+  expect_identical(s$horizon_days, 3)
+  expect_identical(.pp_leads(s), c(1, 2, 3, 4, 5, 6, 9, 12, 18, 24, 36, 48, 72))
+  s5 <- read_postproc_settings(postproc_file("horizon_days: 5"))
+  expect_identical(max(.pp_leads(s5)), 120)
+  expect_true(all(c(96, 120) %in% .pp_leads(s5)))
+  # null scores lead_times_h alone, and extra times join whichever set there is.
+  s0 <- read_postproc_settings(postproc_file(c("horizon_days: null", "extra_lead_times_h: [30, 60]")))
+  expect_identical(.pp_leads(s0), c(1, 2, 3, 4, 5, 6, 30, 60))
+  # A lead time given twice, in lead_times_h and the grid, is scored once.
+  expect_false(anyDuplicated(.pp_leads(read_postproc_settings(postproc_file("lead_times_h: [1, 2, 24]")))) > 0)
+  # The key lead time may be any of the lead times scored.
+  expect_identical(read_postproc_settings(postproc_file("key_lead_h: 24"))$key_lead_h, 24)
+  expect_error(read_postproc_settings(postproc_file("key_lead_h: 7")), "key_lead_h must be one of")
+})
+
+test_that("the horizon and the extra lead times are checked", {
+  expect_error(read_postproc_settings(postproc_file("horizon_days: 4.5")), "horizon_days")
+  expect_error(read_postproc_settings(postproc_file("horizon_days: 8")), "horizon_days")
+  expect_error(read_postproc_settings(postproc_file("extra_lead_times_h: [30, 30]")), "extra_lead_times_h")
+  expect_error(read_postproc_settings(postproc_file("extra_lead_times_h: [200]")), "extra_lead_times_h")
+})
+
+test_that("the forecast path is the correction at every lead, run once forward", {
+  # An AR(3) set: the path agrees with the correction at each lead time from the weights.
+  a <- c(1.2, -0.4, 0.1)
+  e <- c(0.8, 0.5, 0.2)
+  path <- .pp_forecast_path(a, numeric(), e, numeric(), 40)
+  for (L in c(1, 2, 7, 40)) expect_equal(path[L], sum(.pp_lead_weights(a, L) * e))
+  # An ARMA(2,1) set: the same with the innovations.
+  a <- c(1.1, -0.3)
+  b <- 0.4
+  e <- c(0.6, 0.3)
+  r <- 0.2
+  path <- .pp_forecast_path(a, b, e, r, 30)
+  for (L in c(1, 3, 12, 30)) {
+    w <- .pp_arma_lead_weights(a, b, L)
+    expect_equal(path[L], sum(w$errors * e) + sum(w$innovations * r))
+  }
+  # The update fades: far enough ahead it is nothing.
+  expect_lt(abs(.pp_forecast_path(c(0.9, 0, 0), numeric(), c(1, 1, 1), numeric(), 400)[400]), 1e-6)
+})
+
+test_that("the forecast runs table has a row a step, three origins a flood, out to the horizon", {
+  n <- 800
+  dt <- 1
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
+  observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
+  simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
+  errors <- observed - simulated
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
+  tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                        simulated, dt, time_to_peak_h = 6, horizon_h = 72)
+  expect_setequal(unique(tab$run), c("rising", "at the peak", "falling"))
+  one <- tab[tab$run == "at the peak", ]
+  # From 12 hours before the origin to the horizon, one row a step; updated only after it.
+  expect_identical(range(one$lead_h), c(-12, 72))
+  expect_identical(nrow(one), 85L)
+  expect_true(all(is.na(one$updated[one$lead_h <= 0])))
+  expect_false(anyNA(one$updated[one$lead_h > 0]))
+  # The origins are two times to peak either side of the peak.
+  expect_identical(unique(one$origin), time[300])
+  expect_identical(unique(tab$origin[tab$run == "rising"]), time[288])
+  expect_identical(unique(tab$origin[tab$run == "falling"]), time[312])
+  # The first step ahead is the simulation plus the set's weight times the error at the origin.
+  step1 <- one[one$lead_h == 1, ]
+  expect_equal(step1$updated, simulated[301] + 0.9 * errors[300])
+  # No origin is made where the errors are missing, and no floods gives an empty table.
+  errors[285:290] <- NA
+  expect_false("rising" %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(),
+                                            time, observed, simulated, dt, 6, 72)$run)
+  expect_identical(nrow(.pp_runs_table(floods[0, ], c(0.9), numeric(), errors, numeric(), time,
+                                       observed, simulated, dt, 6, 72)), 0L)
+})
+
+test_that("the forecast runs draw, one panel a run, with the lead times marked", {
+  n <- 800
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
+  observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
+  simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
+  tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), observed - simulated, numeric(), time,
+                        observed, simulated, 1, 6, 72)
+  floods$time <- time[floods$peak]
+  file <- tempfile(fileext = ".png")
+  on.exit(unlink(file), add = TRUE)
+  grDevices::png(file, width = 1800, height = 540)
+  expect_no_error(.pp_draw_runs(tab, floods, c(1, 6, 24, 72), "grey50", "#0072B2", "AR(3)", 6))
+  grDevices::dev.off()
+  expect_gt(file.size(file), 5000)
+  # Nothing to draw is no error.
+  expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 6))
 })

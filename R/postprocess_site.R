@@ -237,9 +237,13 @@ postprocess_site <- function(settings, postproc = NULL) {
 
   # ---- The scores ---------------------------------------------------------------------------
 
-  say("   Scored at %s hours ahead", paste(pp$lead_times_h, collapse = ", "))
-  leads <- .pp_lead_steps(pp$lead_times_h, dt)
-  key_steps <- leads[match(pp$key_lead_h, pp$lead_times_h)]
+  leads_h <- .pp_leads(pp)
+  say("   Scored at %s hours ahead", paste(leads_h, collapse = ", "))
+  leads <- .pp_lead_steps(leads_h, dt)
+  .check(!anyNA(leads), sprintf(paste("These lead times are not a whole number of the model's",
+                                      "%g-minute steps: %s"), step_min,
+                                paste(leads_h[is.na(leads)], collapse = ", ")))
+  key_steps <- leads[match(pp$key_lead_h, leads_h)]
   .check(!is.na(key_steps), sprintf(paste("key_lead_h, %g hours, is not a whole number of the",
                                           "model's %g-minute steps"), pp$key_lead_h, step_min))
   corrections <- lapply(stats::setNames(names(sets), names(sets)), function(n) {
@@ -295,11 +299,19 @@ postprocess_site <- function(settings, postproc = NULL) {
   # the recommended set, else the best that passes, else the best of all.
   shown <- .pp_judged(set_table, recommendation$set)
   if (nrow(val_floods) && !is.na(shown)) {
-    .calib_png(out("floods_updated.png"), function() {
-      .pp_draw_floods(val_floods, sets, shown, time, observed, simulated, errors, colours, dt,
-                      origin_h = 2 * pp$key_lead_h, horizon_h = max(pp$lead_times_h),
-                      ma = ma[[shown]], innovations = innovations[[shown]])
-    }, width = 1800, height = 720)
+    # The forecast runs, out to the horizon: each large flood from its rising limb, its peak and
+    # its recession.
+    forecast_runs <- .pp_runs_table(val_floods, sets[[shown]]@coefficients, ma[[shown]],
+                                    errors, innovations[[shown]], time, observed, simulated, dt,
+                                    time_to_peak, max(leads_h))
+    data.table::fwrite(forecast_runs, out("forecast_runs.csv"))
+    big_floods <- val_floods[order(-val_floods$peak_flow), , drop = FALSE]
+    big_floods <- big_floods[seq_len(min(3, nrow(big_floods))), , drop = FALSE]
+    big_floods$time <- time[big_floods$peak]
+    .calib_png(out("forecast_runs.png"), function() {
+      .pp_draw_runs(forecast_runs, big_floods, leads_h, colours[["none"]], colours[[shown]],
+                    sets[[shown]]@label, pp$key_lead_h)
+    }, width = 1800, height = 420 * max(1, length(unique(forecast_runs$flood))) + 120)
   }
 
   listed <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
@@ -339,7 +351,21 @@ postprocess_site <- function(settings, postproc = NULL) {
          "- For testing only: work the sets out again at 15 minutes before they go live."
        },
        "")
-  report$plot("floods_updated.png", "The largest validation floods, updated from one origin")
+  if (file.exists(out("forecast_runs.png"))) {
+    note("### The forecast runs", "",
+         sprintf(paste("Each of the largest validation floods, forecast from three origins: on",
+                       "the rising limb, at the peak and on the recession (two times to peak,",
+                       "%.1f hours, either side). Each panel runs from the origin to %g hours, %g",
+                       "days, with the rain as it fell. The black line is the observed flow, the",
+                       "grey the simulation and the coloured line the updated forecast; a point",
+                       "marks each lead time scored. The update fades as the error it carries",
+                       "decays, so the forecast returns to the simulation. At the longer lead times",
+                       "the rain is known, so the scores measure the model, not a forecast: a",
+                       "forecast rain adds its own error (see the rain errors below)."),
+                time_to_peak, max(leads_h), max(leads_h) / 24), "",
+         "See forecast_runs.csv.", "")
+    report$plot("forecast_runs.png", "The forecast runs, out to the horizon")
+  }
 
   # ---- The diagnostics -----------------------------------------------------------------------
 
@@ -635,6 +661,8 @@ postprocess_site <- function(settings, postproc = NULL) {
            floods = list(calibration = nrow(cal_floods), fitted_to = nrow(fit_floods),
                          validation = nrow(val_floods)),
            key_lead_h = pp$key_lead_h,
+           lead_times_h = as.list(leads_h),
+           horizon_h = max(leads_h),
            sets = set_record,
            left_out = if (length(dropped)) dropped,
            recommendation = list(
@@ -822,125 +850,6 @@ print.pdm_postprocessing <- function(x, ...) {
                        legend = c("No updating", paste0(set_table$label, tag)))
     }
   }
-}
-
-# The largest validation floods, each updated from one origin before its peak.
-.pp_draw_floods <- function(val_floods, sets, shown, time, observed, simulated, errors, colours,
-                            dt, origin_h, horizon_h, ma = numeric(), innovations = NULL) {
-  big <- val_floods[order(-val_floods$peak_flow), ][seq_len(min(3, nrow(val_floods))), ]
-  graphics::par(mfrow = c(1, 3), mar = c(4.2, 4.5, 3, 1))
-  horizon <- round(horizon_h / dt)
-  for (i in seq_len(nrow(big))) {
-    origin <- big$peak[i] - round(origin_h / dt)
-    w <- max(1, origin - round(12 / dt)):min(length(time), origin + round(12 / dt))
-    h <- (w - origin) * dt
-    ahead <- origin + seq_len(horizon)
-    ahead <- ahead[ahead <= length(time)]
-    p <- sets[[shown]]@order
-    q <- length(ma)
-    seed <- errors[origin - seq_len(p) + 1L]
-    seed_r <- if (q) innovations[origin - seq_len(q) + 1L] else numeric()
-    updated <- if (all(is.finite(c(seed, seed_r))) && origin > max(p, q)) {
-      simulated[ahead] + vapply(seq_along(ahead), function(L) {
-        w <- .pp_arma_lead_weights(sets[[shown]]@coefficients, ma, L)
-        sum(w$errors * seed) + sum(w$innovations * seed_r)
-      }, 0)
-    } else rep(NA_real_, length(ahead))
-    graphics::plot(h, observed[w], type = "n", las = 1,
-                   ylim = range(c(observed[w], simulated[w], updated), na.rm = TRUE),
-                   xlab = "Hours from the forecast origin", ylab = "Flow (m3/s)",
-                   main = sprintf("Flood of %s, peak %.1f m3/s", format(time[big$peak[i]],
-                                                                        "%d %b %Y"),
-                                  big$peak_flow[i]), cex.main = 1)
-    graphics::rect(0, -1e9, horizon_h, 1e9, col = "#F4F4F4", border = NA)
-    graphics::abline(v = 0, col = "#999999")
-    graphics::lines(h, simulated[w], col = colours[["none"]], lwd = 2)
-    graphics::lines(h, observed[w], col = "#000000", lwd = 2)
-    graphics::lines((ahead - origin) * dt, updated, col = colours[[shown]], lwd = 3)
-    if (i == 1) {
-      graphics::legend("topleft", bty = "n", cex = 0.8, lwd = c(2, 2, 3),
-                       col = c("#000000", colours[["none"]], colours[[shown]]),
-                       legend = c("Observed", "Simulated, no updating",
-                                  paste(sets[[shown]]@label, "updated")))
-    }
-  }
-}
-
-# What each root contributes to the correction of a steady error of 1, lead time by lead time.
-.pp_draw_contributions <- function(contributions, set_table, colours) {
-  graphics::par(mfrow = c(1, nrow(set_table)), mar = c(4.2, 4.5, 3, 1))
-  for (n in set_table$set) {
-    z <- contributions[contributions$set == n, ]
-    total <- stats::aggregate(contribution ~ lead_h, z, sum)
-    graphics::plot(total$lead_h, total$contribution, type = "l", lwd = 3, col = colours[[n]],
-                   ylim = range(c(0, z$contribution, total$contribution)), las = 1,
-                   xlab = "Lead time (hours)", ylab = "Correction of an error of 1",
-                   main = set_table$label[set_table$set == n], cex.main = 1)
-    graphics::abline(h = 0, col = "#999999")
-    for (k in unique(z$root)) {
-      graphics::lines(z$lead_h[z$root == k], z$contribution[z$root == k], lty = k + 1,
-                      col = "#333333")
-    }
-    if (n == set_table$set[1]) {
-      graphics::legend("right", bty = "n", cex = 0.8,
-                       lty = c(1, unique(z$root) + 1), lwd = c(3, rep(1, length(unique(z$root)))),
-                       col = c(colours[[n]], rep("#333333", length(unique(z$root)))),
-                       legend = c("All roots", paste("Root", unique(z$root))))
-    }
-  }
-}
-
-# The error's autocorrelation and partial autocorrelation, by part of the record.
-.pp_draw_structure <- function(structure_table, dt) {
-  graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.5, 3, 1))
-  part_colours <- c("whole record" = "#000000", floods = "#0072B2", "rising limbs" = "#D55E00",
-                    recessions = "#009E73")
-  for (what in c("acf", "pacf")) {
-    graphics::plot(NA, xlim = range(structure_table$lag_h), ylim = c(-0.5, 1), las = 1,
-                   xlab = "Lag (hours)", ylab = if (what == "acf") "Autocorrelation" else {
-                     "Partial autocorrelation"
-                   }, main = if (what == "acf") "How long the error persists" else {
-                     "What each lag adds"
-                   }, cex.main = 1)
-    graphics::abline(h = 0, col = "#999999")
-    for (n in unique(structure_table$part)) {
-      z <- structure_table[structure_table$part == n, ]
-      graphics::lines(z$lag_h, z[[what]], lwd = 2, col = part_colours[[n]])
-    }
-    if (what == "acf") {
-      parts <- unique(structure_table$part)
-      graphics::legend("bottomleft", bty = "n", cex = 0.85, lwd = 2,
-                       col = part_colours[parts], legend = parts)
-    }
-  }
-}
-
-# Each validation flood's peak timing error against the gain from updating.
-.pp_draw_timing <- function(timing, label, key_lead_h) {
-  graphics::par(mar = c(4.2, 4.5, 3, 1))
-  graphics::plot(timing$timing_error_h, timing$gain_pct, pch = 19, col = "#0072B2", las = 1,
-                 cex = 1 + 2 * timing$observed_peak / max(timing$observed_peak, na.rm = TRUE),
-                 xlab = "Model's peak timing error (hours, positive when late)",
-                 ylab = sprintf("Gain from updating at %g hours (%%)", key_lead_h),
-                 main = sprintf("Validation floods, %s", label), cex.main = 1)
-  graphics::abline(h = 0, v = 0, col = "#999999")
-}
-
-# Proof of concept: event-triggered AR against a set, from origins on each validation flood's
-# rising limb.
-.pp_draw_et_ar <- function(summary, label, colour) {
-  graphics::par(mar = c(4.2, 4.5, 3, 1))
-  top <- max(unlist(summary[c("mae_none", "mae_set", "mae_et_ar")]), na.rm = TRUE)
-  graphics::plot(summary$lead_h, summary$mae_none, type = "l", lwd = 2, lty = 2, las = 1,
-                 col = "#0072B2", ylim = c(0, top * 1.05), xlab = "Lead time (hours)",
-                 ylab = "Mean absolute error (m3/s)",
-                 main = "Proof of concept, not for operational use: event-triggered AR",
-                 cex.main = 1)
-  graphics::lines(summary$lead_h, summary$mae_set, lwd = 2, col = colour)
-  graphics::lines(summary$lead_h, summary$mae_et_ar, lwd = 2, lty = 4, col = "#D55E00")
-  graphics::legend("topleft", bty = "n", cex = 0.85, lwd = 2, lty = c(2, 1, 4),
-                   col = c("#0072B2", colour, "#D55E00"),
-                   legend = c("No updating", label, "Event-triggered AR"))
 }
 
 # Proof of concept 4: event-triggered AR, switched from a steady to an event set when the rain

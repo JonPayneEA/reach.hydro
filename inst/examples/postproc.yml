@@ -11,9 +11,15 @@
 # another step, such as an hourly trial, is run for testing only: its sets must be worked out
 # again at 15 minutes before they go live.
 
-# The lead times scored, in hours, and the one the recommendation is judged at.
+# The lead times scored, in hours, and the one the recommendation is judged at. The runs go out
+# to horizon_days, as IMFS runs them: 3 or 5 days. The horizon adds hourly lead times to 6 hours,
+# then 9, 12, 18, 24, 36, 48 and 72 hours, and for 5 days 96 and 120 as well. lead_times_h are
+# always scored too, and extra_lead_times_h adds any others (at most 168 hours). A lead time must
+# be a whole number of the model's steps. null for horizon_days scores lead_times_h alone.
 scoring:
   lead_times_h: [1, 2, 3, 4, 5, 6]
+  horizon_days: 3           # 3 or 5 as IMFS runs them; any whole number of days, 1 to 7, or null
+  extra_lead_times_h: null  # more lead times, in hours, such as [30, 60]
   key_lead_h: 2
   lower_limit: 0            # the flow, m3/s, below which an update is held, as IMFS holds it
 

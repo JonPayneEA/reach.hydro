@@ -1,5 +1,18 @@
 # reach.hydro (development version)
 
+- **The error correction runs out to 3 or 5 days, and its report shows each forecast run.**
+  `postproc.yml` takes `horizon_days` (default 3; 3 or 5 as IMFS runs them; any whole number of days
+  from 1 to 7; `null` scores `lead_times_h` alone). The horizon adds the lead times 9, 12, 18, 24, 36,
+  48 and 72 hours to the hourly ones, and 96 and 120 hours for 5 days. `extra_lead_times_h` adds any
+  others, up to 168 hours, and the key lead time may be any lead time scored. The old single-origin
+  figure of the largest floods is replaced by `forecast_runs.png` and `forecast_runs.csv`: each of the
+  three largest validation floods forecast from its rising limb, its peak and its recession, out to
+  the horizon, with the observed flow, the simulation, the updated forecast and a point at each
+  lead time scored. The rain is as it fell, so the longer lead times measure the model, not a
+  forecast; the report says so. The hand-off records `lead_times_h` and `horizon_h`. The check that
+  `key_lead_h` is among the lead times now counts the horizon's, so a file that listed only
+  `lead_times_h` and a key lead time outside it needs `horizon_days: null` to fail as before.
+
 - **`run_catchment()` stops a record that cannot support a calibration.** `check_record()` now hands on
   `stops` and `notes`. A stop is more flow than rain over the record, more water lost than evaporation
   can take, more flow missing than `check_max_missing_pct` (default 25) or fewer floods kept than
