@@ -35,8 +35,18 @@ again to carry on: the module that stopped is now \code{ok}, so the next one run
 \itemize{
 \item \code{rain}: after the rain comparison, the series it recommends and its warnings.
 \item \code{rating}: after the rating review, only when it says the rating needs work.
-\item \code{checks}: after the record checks, replacing \code{stop_after_checks} in \code{site.yml}.
+\item \code{checks}: after the record checks, while \code{stop_after_checks} is true in \code{site.yml} (its
+default). Set it to false once you are content to calibrate after the checks without
+reading them first; their notes are still printed.
 }
+
+A record that fails the checks stops the run before calibration, whatever \code{stop_after_checks}
+says, and \code{proceed = TRUE} does not pass it: only \code{proceed = "checks"}, by name, does. It
+fails when there is more flow than rain, more water lost than evaporation can take, more
+flow missing than \code{check_max_missing_pct} (default 25) or fewer floods kept than
+\code{check_min_floods} (default 10). A share of floods set aside above \code{check_max_set_aside_pct}
+(default 25) and a shift in the runoff ratio are only noted. These defaults are judgement,
+not tuned on data: move them in \code{site.yml} for a catchment that needs it.
 
 It also stops, whatever \code{proceed} says, when there is nothing to carry on with: a rain
 comparison that ended early to ask for a gauge search or radar layouts, and a calibration

@@ -22,9 +22,9 @@ fake_catchment <- function(rating = TRUE, rain = TRUE) {
   folder
 }
 
-stamp <- function(folder, module, read = character(0), headline = "done") {
+stamp <- function(folder, module, read = character(0), headline = "done", extra = list()) {
   dir.create(file.path(folder, module), showWarnings = FALSE)
-  yaml::write_yaml(list(module = .module_record(module, headline, folder, read)),
+  yaml::write_yaml(c(list(module = .module_record(module, headline, folder, read)), extra),
                    file.path(folder, module, "handoff.yml"))
 }
 
@@ -46,7 +46,12 @@ mock_modules <- function(folder, calls, action_needed = FALSE, candidate = TRUE,
     compare_rain = rec("1_rain", structure(list(
       recommended = data.frame(series = "thiessen"), handoff = list(warnings = "one warning"),
       folder = file.path(folder, "1_rain")), class = "pdm_rain_comparison"), "2_rating"),
-    check_record = rec("3_checks", list()),
+    check_record = function(...) {
+      calls$ran <- c(calls$ran, "3_checks")
+      stamp(folder, "3_checks", extra = list(stops = as.list(calls$stops),
+                                             notes = as.list(calls$notes)))
+      list(handoff = list(stops = as.list(calls$stops), notes = as.list(calls$notes)))
+    },
     .run_calibration = rec("4_calibration", list(model = if (candidate) "m")),
     diagnose_site = rec("5_diagnostics", list(), "4_calibration"),
     input_uncertainty = rec("6_uncertainty", list(), "4_calibration"),
@@ -166,4 +171,75 @@ test_that("it checks its inputs", {
   empty <- tempfile("empty-"); dir.create(empty)
   on.exit(unlink(empty, recursive = TRUE), add = TRUE)
   expect_error(run_catchment(empty), "site.yml")
+})
+
+test_that("a record that fails the checks stops before calibration, and proceed = TRUE does not pass it", {
+  folder <- fake_catchment()
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  calls <- new.env()
+  calls$stops <- "Flow is missing for 40.0% of the steps (the limit is 25%)."
+  mock_modules(folder, calls)
+  expect_message(out <- run_catchment(folder, proceed = TRUE, postprocess = FALSE), "fails the checks")
+  expect_identical(out$stopped$module, "3_checks")
+  expect_match(out$stopped$why, "40.0% of the steps")
+  expect_false("4_calibration" %in% calls$ran)
+  # Called again, with 3_checks now ok, it still stops: the record has not changed.
+  out <- suppressMessages(run_catchment(folder, proceed = TRUE, postprocess = FALSE))
+  expect_identical(out$stopped$module, "3_checks")
+  expect_false("4_calibration" %in% calls$ran)
+})
+
+test_that("naming the checks gate calibrates a record that failed", {
+  folder <- fake_catchment()
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  calls <- new.env()
+  calls$stops <- "Only 3 floods kept after screening (the least is 10)."
+  mock_modules(folder, calls)
+  # Naming only the checks still stops at the rain gate, which comes first.
+  out <- suppressMessages(run_catchment(folder, proceed = "checks", postprocess = FALSE))
+  expect_identical(out$stopped$module, "1_rain")
+  expect_false("4_calibration" %in% calls$ran)
+  out <- suppressMessages(run_catchment(folder, proceed = c("rain", "checks"), postprocess = FALSE))
+  expect_null(out$stopped)
+  expect_true(all(c("4_calibration", "6_uncertainty") %in% calls$ran))
+})
+
+test_that("with stop_after_checks false a sound record goes straight on, and notes are said", {
+  folder <- fake_catchment()
+  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+  writeLines(c("site:", "  name: Fake", "stop_after_checks: false"), file.path(folder, "site.yml"))
+  calls <- new.env()
+  calls$notes <- "40% of the floods were set aside (the limit for a note is 25%): look at the rain."
+  mock_modules(folder, calls)
+  expect_message(out <- run_catchment(folder, proceed = "rain", postprocess = FALSE),
+                 "set aside")
+  expect_null(out$stopped)
+  expect_true(all(c("3_checks", "4_calibration", "6_uncertainty") %in% calls$ran))
+})
+
+test_that("check_record() hands on what stops a calibration and what is only noted", {
+  file <- new_site(file.path(tempdir(), "checks_limits"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  settings <- read_site_settings(file)
+  settings$check_min_floods <- 100000
+  settings$check_max_set_aside_pct <- 0
+  out <- suppressMessages(check_record(settings))
+  expect_match(unlist(out$handoff$stops), "Only [0-9]+ floods? kept")
+  expect_length(out$handoff$notes, 1L)
+  expect_match(unlist(out$handoff$notes), "set aside")
+  # The default limits are met by the practice record.
+  out <- suppressMessages(check_record(read_site_settings(file)))
+  expect_length(out$handoff$stops, 0L)
+})
+
+test_that("the check limits have defaults and are checked", {
+  file <- new_site(file.path(tempdir(), "checks_limits_settings"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  s <- read_site_settings(file)
+  expect_identical(c(s$check_max_missing_pct, s$check_min_floods, s$check_max_set_aside_pct),
+                   c(25, 10, 25))
+  text <- readLines(file)
+  text[startsWith(text, "check_min_floods:")] <- "check_min_floods: 2.5"
+  writeLines(text, file)
+  expect_error(read_site_settings(file), "check_min_floods")
 })

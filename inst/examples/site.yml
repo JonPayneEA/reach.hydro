@@ -63,6 +63,10 @@ output: "."                      # where the numbered result folders go: "." bes
                                  # a catchment's folder; or give a folder of their own
 stop_after_checks: true          # true: check the data, write 3_checks/report.html and stop;
                                  # false: carry on to calibrate
+check_max_missing_pct: 25        # run_catchment() stops before calibrating if more than this % of
+                                 # the flow is missing (0 to 100)
+check_min_floods: 10             # ... or if fewer floods than this are kept after screening
+check_max_set_aside_pct: 25      # it only notes it if more than this % of floods were set aside
 
 # Who calibrates. auto: calibrate_site() searches and proposes the candidate. manual: it
 # registers the data and stops, ready for calibration_app() on this folder, where each trial is
