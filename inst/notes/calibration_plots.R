@@ -332,13 +332,15 @@
 #   gain over the whole window but not over the floods, which is where the forecasts matter.
 
 # HOW TO READ forecast_runs.png
-# The three largest validation floods, a row each, forecast from 6, 5, 4, 3, 2, 1 and 0 hours
-# before the observed peak, left to right from the furthest to the nearest. Every panel has the
-# same time axis, in hours from the observed peak (0, the grey line); the dashed line is when
-# the forecast was issued. From there the set takes the errors so far and corrects the
-# simulated flow. Black is the observed flow, grey the simulation with no updating, colour the
-# updated forecast; a point marks each lead time scored and the ring the key lead time. The
-# title says what the forecast made of the peak: its height and whether it came early or late.
+# The three largest validation floods, a row each, forecast from the centre of the flood's
+# rainfall (the first panel) and from origins stepping in whole hours to the observed peak,
+# left to right from the furthest to the nearest. Every panel has the same time axis, in hours
+# from the observed peak (0, the grey line); the dashed line is when the forecast was issued,
+# and the rain is drawn down from the top. From the dashed line the set takes the errors so far
+# and corrects the simulated flow. Black is the observed flow, grey the simulation with no
+# updating, colour the updated forecast; a point marks each lead time scored and the ring the
+# key lead time. The title says what the forecast made of the peak: its height and whether it
+# came early or late.
 # Good: the forecast peak closes on the observed peak, in height and timing, panel by panel,
 #   and is closer to it than the simulation is.
 # Worry if: the forecast peak stays low or late until the last panel (the warning would come

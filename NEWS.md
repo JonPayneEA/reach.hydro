@@ -6,11 +6,12 @@
   48 and 72 hours to the hourly ones, and 96 and 120 hours for 5 days. `extra_lead_times_h` adds any
   others, up to 168 hours, and the key lead time may be any lead time scored. The old single-origin
   figure of the largest floods is replaced by `forecast_runs.png` and `forecast_runs.csv`: each of the
-  three largest validation floods forecast from 6, 5, 4, 3, 2, 1 and 0 hours before its peak, in panels
-  left to right from the furthest origin to the nearest, on one time axis in hours from the observed
-  peak. Each panel is titled by its lead to the peak and says what the forecast made of the peak: its
-  height, and early or late. A point marks each lead time scored. The panels stop 24 hours after the
-  peak; the CSV holds the whole run to the horizon. The rain is as it fell, so the longer lead times measure the model, not a
+  three largest validation floods forecast from the centre of its rainfall and from origins stepping
+  in whole hours to its peak, in panels left to right from the furthest origin to the nearest, on one
+  time axis in hours from the observed peak, with the rain drawn down from the top. Each panel is
+  titled by its lead to the peak and says what the forecast made of the peak: its height, and early
+  or late. A point marks each lead time scored. The panels stop 24 hours after the peak; the CSV
+  holds the whole run to the horizon. The rain is as it fell, so the longer lead times measure the model, not a
   forecast; the report says so. The hand-off records `lead_times_h` and `horizon_h`. The check that
   `key_lead_h` is among the lead times now counts the horizon's, so a file that listed only
   `lead_times_h` and a key lead time outside it needs `horizon_days: null` to fail as before.

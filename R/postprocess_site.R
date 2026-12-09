@@ -299,11 +299,11 @@ postprocess_site <- function(settings, postproc = NULL) {
   # the recommended set, else the best that passes, else the best of all.
   shown <- .pp_judged(set_table, recommendation$set)
   if (nrow(val_floods) && !is.na(shown)) {
-    # The forecast runs: each large flood forecast from 6, 5, ... 0 hours before its peak, out to
-    # the horizon.
+    # The forecast runs: each large flood forecast from the centre of its rainfall and from
+    # origins stepping towards its peak, out to the horizon.
     forecast_runs <- .pp_runs_table(val_floods, sets[[shown]]@coefficients, ma[[shown]],
-                                    errors, innovations[[shown]], time, observed, simulated, dt,
-                                    .pp_run_peak_leads, max(leads_h))
+                                    errors, innovations[[shown]], time, observed, simulated,
+                                    forcing$rain, dt, time_to_peak, max(leads_h))
     data.table::fwrite(forecast_runs, out("forecast_runs.csv"))
     big_floods <- val_floods[order(-val_floods$peak_flow), , drop = FALSE]
     big_floods <- big_floods[seq_len(min(3, nrow(big_floods))), , drop = FALSE]
@@ -353,17 +353,17 @@ postprocess_site <- function(settings, postproc = NULL) {
        "")
   if (file.exists(out("forecast_runs.png"))) {
     note("### The forecast runs", "",
-         sprintf(paste("Each of the largest validation floods, forecast from %s hours before its",
-                       "peak, left to right from the furthest to the nearest. Every panel has the",
-                       "same time axis, in hours from the observed peak; the dashed line is when",
-                       "the forecast was issued, and the title says what it made of the peak. The",
-                       "black line is the observed flow, the grey the simulation and the coloured",
-                       "line the updated forecast; a point marks each lead time scored. The panels",
-                       "stop 24 hours after the peak: the forecast runs on to %g hours, %g days, in",
+         sprintf(paste("Each of the largest validation floods, forecast from the centre of its",
+                       "rainfall and from origins stepping towards its peak, left to right. Every",
+                       "panel has the same time axis, in hours from the observed peak; the dashed",
+                       "line is when the forecast was issued, and the title says what it made of",
+                       "the peak. The rain is drawn down from the top. The black line is the",
+                       "observed flow, the grey the simulation and the coloured line the updated",
+                       "forecast; a point marks each lead time scored. The panels stop 24 hours",
+                       "after the peak: the forecast runs on to %g hours, %g days, in",
                        "forecast_runs.csv. The rain is as it fell, so the longer lead times",
                        "measure the model, not a forecast: a forecast rain adds its own error (see",
-                       "the rain errors below)."),
-                paste(.pp_run_peak_leads, collapse = ", "), max(leads_h), max(leads_h) / 24), "",
+                       "the rain errors below)."), max(leads_h), max(leads_h) / 24), "",
          "See forecast_runs.csv.", "")
     report$plot("forecast_runs.png", "The forecast runs, out to the horizon")
   }
@@ -771,7 +771,10 @@ print.pdm_postprocessing <- function(x, ...) {
     r <- start[i]:end[i]
     if (any(is.finite(flow[r]))) r[which.max(flow[r])] else NA_integer_
   }, 1L)
-  f <- data.frame(start = start, peak = peak, end = end)
+  # The rain window, when the table has one: the rows the flood's rainfall fell on.
+  rain_at <- function(column) if (column %in% names(e)) at(column)[ok] else rep(NA_integer_, length(start))
+  f <- data.frame(start = start, peak = peak, end = end, rain_start = rain_at("rain_start_time"),
+                  rain_end = rain_at("rain_end_time"))
   f <- f[!is.na(f$peak), , drop = FALSE]
   f$start_time <- time[f$start]
   f$peak_time <- time[f$peak]

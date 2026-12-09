@@ -451,48 +451,72 @@ test_that("the forecast path is the correction at every lead, run once forward",
   expect_lt(abs(.pp_forecast_path(c(0.9, 0, 0), numeric(), c(1, 1, 1), numeric(), 400)[400]), 1e-6)
 })
 
-test_that("the forecast runs table has a row a step, an origin for each lead to the peak, out to the horizon", {
+test_that("the rain centre is the rain-weighted step, and the runs step from it to the peak", {
+  rain <- c(0, 0, 2, 0, 4, 0, 0, 0)
+  expect_identical(.pp_rain_centre(rain, 2L, 6L), 4L)          # (3*2 + 5*4) / 6 = 4.33
+  expect_identical(.pp_rain_centre(rep(0, 8), 2L, 6L), 4L)     # no rain: the middle of the window
+  expect_identical(.pp_rain_centre(rain, NA_integer_, 6L), NA_integer_)
+  # The furthest origin is the rain centre; whole hours step towards the peak, the last at it.
+  expect_identical(.pp_run_leads(5), c(5, 4, 3, 2, 1, 0))
+  expect_identical(.pp_run_leads(19.75), c(19.75, 16, 12, 8, 4, 0))
+  expect_lte(length(.pp_run_leads(100)), 8L)
+  expect_identical(.pp_run_leads(0.5), c(0.5, 0))
+})
+
+test_that("the forecast runs table has a row a step, from the rain centre to the peak, out to the horizon", {
   n <- 800
   dt <- 1
   time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
   observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
   simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
   errors <- observed - simulated
-  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
+  rain <- numeric(n)
+  rain[286:290] <- c(1, 2, 3, 2, 1)           # centred on step 288, 12 hours before the peak
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12,
+                       rain_start = 286L, rain_end = 290L)
   tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
-                        simulated, dt, peak_leads_h = c(6, 3, 0), horizon_h = 72)
-  expect_setequal(unique(tab$peak_lead_h), c(6, 3, 0))
-  # Furthest first, so the panels run left to right in time.
-  expect_identical(unique(tab$peak_lead_h), c(6, 3, 0))
-  one <- tab[tab$peak_lead_h == 3, ]
+                        simulated, rain, dt, time_to_peak_h = 6, horizon_h = 72)
+  # Furthest first, so the panels run left to right in time: the rain centre, then stepping
+  # in whole hours (12 hours at 2 hours a step) to the peak.
+  expect_identical(unique(tab$peak_lead_h), c(12, 10, 8, 6, 4, 2, 0))
+  expect_identical(unique(tab[, c("peak_lead_h", "rain_centre")])$rain_centre, c(TRUE, rep(FALSE, 6)))
+  expect_identical(unique(tab$origin[tab$rain_centre]), time[288])
+  one <- tab[tab$peak_lead_h == 4, ]
   # One row a step, from 6 hours before the furthest origin to the horizon after this one;
-  # every run counts its hours from the observed peak.
-  expect_identical(range(one$from_peak_h), c(-12, 69))
-  expect_identical(range(one$lead_h), c(-9, 72))
+  # every run counts its hours from the observed peak, and carries the rain.
+  expect_identical(range(one$from_peak_h), c(-18, 68))
+  expect_identical(range(one$lead_h), c(-14, 72))
   expect_true(all(is.na(one$updated[one$lead_h <= 0])))
   expect_false(anyNA(one$updated[one$lead_h > 0]))
-  expect_identical(unique(one$origin), time[297])
-  expect_identical(unique(tab$origin[tab$peak_lead_h == 6]), time[294])
-  expect_identical(unique(tab$origin[tab$peak_lead_h == 0]), time[300])
+  expect_identical(one$rain[one$from_peak_h == -12], 3)
   # The first step ahead is the simulation plus the set's weight times the error at the origin.
   step1 <- one[one$lead_h == 1, ]
-  expect_equal(step1$updated, simulated[298] + 0.9 * errors[297])
+  expect_equal(step1$updated, simulated[297] + 0.9 * errors[296])
+  # A flood with no rain window is forecast from a time to peak before its peak instead.
+  floods$rain_start <- NA_integer_
+  none <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                         simulated, rain, dt, 6, 72)
+  expect_identical(max(none$peak_lead_h), 6)
   # No origin is made where the errors are missing, and no floods gives an empty table.
-  errors[290:295] <- NA
-  expect_false(6 %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time,
-                                     observed, simulated, dt, c(6, 3, 0), 72)$peak_lead_h)
+  floods$rain_start <- 286L
+  errors[285:289] <- NA
+  expect_false(12 %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time,
+                                      observed, simulated, rain, dt, 6, 72)$peak_lead_h)
   expect_identical(nrow(.pp_runs_table(floods[0, ], c(0.9), numeric(), errors, numeric(), time,
-                                       observed, simulated, dt, c(6, 0), 72)), 0L)
+                                       observed, simulated, rain, dt, 6, 72)), 0L)
 })
 
-test_that("the forecast runs draw, a panel for each origin, with the lead times marked", {
+test_that("the forecast runs draw, a panel for each origin, with the rain and the lead times", {
   n <- 800
   time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
   observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
   simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
-  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
+  rain <- numeric(n)
+  rain[284:292] <- 1
+  floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12,
+                       rain_start = 284L, rain_end = 292L)
   tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), observed - simulated, numeric(), time,
-                        observed, simulated, 1, .pp_run_peak_leads, 72)
+                        observed, simulated, rain, 1, 6, 72)
   floods$time <- time[floods$peak]
   file <- tempfile(fileext = ".png")
   on.exit(unlink(file), add = TRUE)
@@ -504,4 +528,5 @@ test_that("the forecast runs draw, a panel for each origin, with the lead times 
   expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 2))
   expect_identical(.pp_lead_title(0), "At the peak")
   expect_identical(.pp_lead_title(6), "+6 h")
+  expect_identical(.pp_lead_title(19.75, centre = TRUE), "Rain centre, +19.8 h")
 })
