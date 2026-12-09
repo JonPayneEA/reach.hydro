@@ -299,11 +299,11 @@ postprocess_site <- function(settings, postproc = NULL) {
   # the recommended set, else the best that passes, else the best of all.
   shown <- .pp_judged(set_table, recommendation$set)
   if (nrow(val_floods) && !is.na(shown)) {
-    # The forecast runs, out to the horizon: each large flood from its rising limb, its peak and
-    # its recession.
+    # The forecast runs: each large flood forecast from 6, 5, ... 0 hours before its peak, out to
+    # the horizon.
     forecast_runs <- .pp_runs_table(val_floods, sets[[shown]]@coefficients, ma[[shown]],
                                     errors, innovations[[shown]], time, observed, simulated, dt,
-                                    time_to_peak, max(leads_h))
+                                    .pp_run_peak_leads, max(leads_h))
     data.table::fwrite(forecast_runs, out("forecast_runs.csv"))
     big_floods <- val_floods[order(-val_floods$peak_flow), , drop = FALSE]
     big_floods <- big_floods[seq_len(min(3, nrow(big_floods))), , drop = FALSE]
@@ -311,7 +311,7 @@ postprocess_site <- function(settings, postproc = NULL) {
     .calib_png(out("forecast_runs.png"), function() {
       .pp_draw_runs(forecast_runs, big_floods, leads_h, colours[["none"]], colours[[shown]],
                     sets[[shown]]@label, pp$key_lead_h)
-    }, width = 1800, height = 420 * max(1, length(unique(forecast_runs$flood))) + 120)
+    }, width = 2400, height = 360 * max(1, length(unique(forecast_runs$flood))) + 170)
   }
 
   listed <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
@@ -353,16 +353,17 @@ postprocess_site <- function(settings, postproc = NULL) {
        "")
   if (file.exists(out("forecast_runs.png"))) {
     note("### The forecast runs", "",
-         sprintf(paste("Each of the largest validation floods, forecast from three origins: on",
-                       "the rising limb, at the peak and on the recession (two times to peak,",
-                       "%.1f hours, either side). Each panel runs from the origin to %g hours, %g",
-                       "days, with the rain as it fell. The black line is the observed flow, the",
-                       "grey the simulation and the coloured line the updated forecast; a point",
-                       "marks each lead time scored. The update fades as the error it carries",
-                       "decays, so the forecast returns to the simulation. At the longer lead times",
-                       "the rain is known, so the scores measure the model, not a forecast: a",
-                       "forecast rain adds its own error (see the rain errors below)."),
-                time_to_peak, max(leads_h), max(leads_h) / 24), "",
+         sprintf(paste("Each of the largest validation floods, forecast from %s hours before its",
+                       "peak, left to right from the furthest to the nearest. Every panel has the",
+                       "same time axis, in hours from the observed peak; the dashed line is when",
+                       "the forecast was issued, and the title says what it made of the peak. The",
+                       "black line is the observed flow, the grey the simulation and the coloured",
+                       "line the updated forecast; a point marks each lead time scored. The panels",
+                       "stop 24 hours after the peak: the forecast runs on to %g hours, %g days, in",
+                       "forecast_runs.csv. The rain is as it fell, so the longer lead times",
+                       "measure the model, not a forecast: a forecast rain adds its own error (see",
+                       "the rain errors below)."),
+                paste(.pp_run_peak_leads, collapse = ", "), max(leads_h), max(leads_h) / 24), "",
          "See forecast_runs.csv.", "")
     report$plot("forecast_runs.png", "The forecast runs, out to the horizon")
   }

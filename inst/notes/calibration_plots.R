@@ -332,18 +332,18 @@
 #   gain over the whole window but not over the floods, which is where the forecasts matter.
 
 # HOW TO READ forecast_runs.png
-# The three largest validation floods, a row each, forecast from three origins (the vertical
-# line): on the rising limb, at the peak and on the recession. From each origin the set takes
-# the errors so far and corrects the simulated flow out to the horizon, 3 or 5 days. Black is
-# the observed flow, grey the simulation with no updating, colour the updated forecast; a point
-# marks each lead time scored, and the ring the key lead time.
-# Good: the updated line starts on the observed and drifts back to the simulated, closer to
-#   the observed than the simulated is, and does so from every origin, not only at the peak.
-# Worry if: the updated line overshoots the observed peak or moves away from it (the error at
-#   the origin was not one that persists), or the rising-limb runs do no better than the
-#   simulation (the update cannot help before the peak, where most warnings are made). Beyond
-#   the first day the lines should meet: the rain is as it fell, so a gap there is the model's,
-#   not the update's.
+# The three largest validation floods, a row each, forecast from 6, 5, 4, 3, 2, 1 and 0 hours
+# before the observed peak, left to right from the furthest to the nearest. Every panel has the
+# same time axis, in hours from the observed peak (0, the grey line); the dashed line is when
+# the forecast was issued. From there the set takes the errors so far and corrects the
+# simulated flow. Black is the observed flow, grey the simulation with no updating, colour the
+# updated forecast; a point marks each lead time scored and the ring the key lead time. The
+# title says what the forecast made of the peak: its height and whether it came early or late.
+# Good: the forecast peak closes on the observed peak, in height and timing, panel by panel,
+#   and is closer to it than the simulation is.
+# Worry if: the forecast peak stays low or late until the last panel (the warning would come
+#   too late to use), overshoots the observed peak, or the early panels do no better than the
+#   simulation (the update cannot help before the peak, where most warnings are made).
 
 # HOW TO READ root_contributions.png
 # What each root adds to the correction of an error of 1 that has held for the last few

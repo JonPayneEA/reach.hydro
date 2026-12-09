@@ -451,7 +451,7 @@ test_that("the forecast path is the correction at every lead, run once forward",
   expect_lt(abs(.pp_forecast_path(c(0.9, 0, 0), numeric(), c(1, 1, 1), numeric(), 400)[400]), 1e-6)
 })
 
-test_that("the forecast runs table has a row a step, three origins a flood, out to the horizon", {
+test_that("the forecast runs table has a row a step, an origin for each lead to the peak, out to the horizon", {
   n <- 800
   dt <- 1
   time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
@@ -460,44 +460,48 @@ test_that("the forecast runs table has a row a step, three origins a flood, out 
   errors <- observed - simulated
   floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
   tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
-                        simulated, dt, time_to_peak_h = 6, horizon_h = 72)
-  expect_setequal(unique(tab$run), c("rising", "at the peak", "falling"))
-  one <- tab[tab$run == "at the peak", ]
-  # From 12 hours before the origin to the horizon, one row a step; updated only after it.
-  expect_identical(range(one$lead_h), c(-12, 72))
-  expect_identical(nrow(one), 85L)
+                        simulated, dt, peak_leads_h = c(6, 3, 0), horizon_h = 72)
+  expect_setequal(unique(tab$peak_lead_h), c(6, 3, 0))
+  # Furthest first, so the panels run left to right in time.
+  expect_identical(unique(tab$peak_lead_h), c(6, 3, 0))
+  one <- tab[tab$peak_lead_h == 3, ]
+  # One row a step, from 6 hours before the furthest origin to the horizon after this one;
+  # every run counts its hours from the observed peak.
+  expect_identical(range(one$from_peak_h), c(-12, 69))
+  expect_identical(range(one$lead_h), c(-9, 72))
   expect_true(all(is.na(one$updated[one$lead_h <= 0])))
   expect_false(anyNA(one$updated[one$lead_h > 0]))
-  # The origins are two times to peak either side of the peak.
-  expect_identical(unique(one$origin), time[300])
-  expect_identical(unique(tab$origin[tab$run == "rising"]), time[288])
-  expect_identical(unique(tab$origin[tab$run == "falling"]), time[312])
+  expect_identical(unique(one$origin), time[297])
+  expect_identical(unique(tab$origin[tab$peak_lead_h == 6]), time[294])
+  expect_identical(unique(tab$origin[tab$peak_lead_h == 0]), time[300])
   # The first step ahead is the simulation plus the set's weight times the error at the origin.
   step1 <- one[one$lead_h == 1, ]
-  expect_equal(step1$updated, simulated[301] + 0.9 * errors[300])
+  expect_equal(step1$updated, simulated[298] + 0.9 * errors[297])
   # No origin is made where the errors are missing, and no floods gives an empty table.
-  errors[285:290] <- NA
-  expect_false("rising" %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(),
-                                            time, observed, simulated, dt, 6, 72)$run)
+  errors[290:295] <- NA
+  expect_false(6 %in% .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time,
+                                     observed, simulated, dt, c(6, 3, 0), 72)$peak_lead_h)
   expect_identical(nrow(.pp_runs_table(floods[0, ], c(0.9), numeric(), errors, numeric(), time,
-                                       observed, simulated, dt, 6, 72)), 0L)
+                                       observed, simulated, dt, c(6, 0), 72)), 0L)
 })
 
-test_that("the forecast runs draw, one panel a run, with the lead times marked", {
+test_that("the forecast runs draw, a panel for each origin, with the lead times marked", {
   n <- 800
   time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * (seq_len(n) - 1)
   observed <- 2 + 10 * exp(-((seq_len(n) - 300) / 20)^2)
   simulated <- 2 + 9 * exp(-((seq_len(n) - 305) / 22)^2)
   floods <- data.frame(start = 270L, peak = 300L, end = 380L, peak_flow = 12)
   tab <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), observed - simulated, numeric(), time,
-                        observed, simulated, 1, 6, 72)
+                        observed, simulated, 1, .pp_run_peak_leads, 72)
   floods$time <- time[floods$peak]
   file <- tempfile(fileext = ".png")
   on.exit(unlink(file), add = TRUE)
-  grDevices::png(file, width = 1800, height = 540)
-  expect_no_error(.pp_draw_runs(tab, floods, c(1, 6, 24, 72), "grey50", "#0072B2", "AR(3)", 6))
+  grDevices::png(file, width = 2400, height = 530)
+  expect_no_error(.pp_draw_runs(tab, floods, c(1, 6, 24, 72), "grey50", "#0072B2", "AR(3)", 2))
   grDevices::dev.off()
   expect_gt(file.size(file), 5000)
   # Nothing to draw is no error.
-  expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 6))
+  expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 2))
+  expect_identical(.pp_lead_title(0), "At the peak")
+  expect_identical(.pp_lead_title(6), "+6 h")
 })
