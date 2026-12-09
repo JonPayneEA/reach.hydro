@@ -303,7 +303,9 @@ postprocess_site <- function(settings, postproc = NULL) {
     # origins stepping towards its peak, out to the horizon.
     forecast_runs <- .pp_runs_table(val_floods, sets[[shown]]@coefficients, ma[[shown]],
                                     errors, innovations[[shown]], time, observed, simulated,
-                                    forcing$rain, dt, time_to_peak, max(leads_h))
+                                    forcing$rain, dt, time_to_peak, max(leads_h),
+                                    step_h = pp$forecast_run_steps_h,
+                                    after_peak_h = pp$forecast_run_after_peak_h)
     data.table::fwrite(forecast_runs, out("forecast_runs.csv"))
     big_floods <- val_floods[order(-val_floods$peak_flow), , drop = FALSE]
     big_floods <- big_floods[seq_len(min(3, nrow(big_floods))), , drop = FALSE]
@@ -311,7 +313,8 @@ postprocess_site <- function(settings, postproc = NULL) {
     .calib_png(out("forecast_runs.png"), function() {
       .pp_draw_runs(forecast_runs, big_floods, leads_h, colours[["none"]], colours[[shown]],
                     sets[[shown]]@label, pp$key_lead_h)
-    }, width = 2400, height = 360 * max(1, length(unique(forecast_runs$flood))) + 170)
+    }, width = 340 * max(7, max(table(unique(forecast_runs[, c("flood", "peak_lead_h")])$flood))) + 20,
+       height = 360 * max(1, length(unique(forecast_runs$flood))) + 170)
   }
 
   listed <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
@@ -359,8 +362,8 @@ postprocess_site <- function(settings, postproc = NULL) {
                        "line is when the forecast was issued, and the title says what it made of",
                        "the peak. The rain is drawn down from the top. The black line is the",
                        "observed flow, the grey the simulation and the coloured line the updated",
-                       "forecast; a point marks each lead time scored. The panels stop 24 hours",
-                       "after the peak: the forecast runs on to %g hours, %g days, in",
+                       "forecast; a point marks each lead time scored. Each panel is the length of",
+                       "the event's flow window: the forecast runs on to %g hours, %g days, in",
                        "forecast_runs.csv. The rain is as it fell, so the longer lead times",
                        "measure the model, not a forecast: a forecast rain adds its own error (see",
                        "the rain errors below)."), max(leads_h), max(leads_h) / 24), "",

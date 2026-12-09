@@ -319,7 +319,7 @@ scored, and one is recommended for sign-off; the module never adopts one.
 
 | Group | Keys | What for |
 |---|---|---|
-| `scoring` | `lead_times_h`, `horizon_days`, `extra_lead_times_h`, `key_lead_h`, `lower_limit` | the lead times scored, how far the runs go (3 or 5 days, as IMFS runs them), any extra lead times, the one the recommendation is judged at, and the flow below which an update is held |
+| `scoring` | `lead_times_h`, `horizon_days`, `extra_lead_times_h`, `forecast_run_steps_h`, `forecast_run_after_peak_h`, `key_lead_h`, `lower_limit` | the lead times scored, how far the runs go (3 or 5 days, as IMFS runs them), any extra lead times, the forecast runs drawn (their spacing, and any after the peak), the one the recommendation is judged at, and the flow below which an update is held |
 | `sets` | `candidates`, `order`, `ma_order` | which of `default`, `family`, `fitted` and `arma` to try, the AR order of the fitted and ARMA sets, and the ARMA set's MA order |
 | `feh` | `propwet`, `dplbar`, `dpsbar`, `urbext` | FEH descriptors, to check the model's time to peak; all three of the first or none |
 | `diagnostics` | `boxcox_lambda`, `warning_thresholds_m3s` | the power the sets are tried at on Box-Cox flows, and the flows the warnings are scored at with updating (null takes `site.yml`'s) |

@@ -20,6 +20,15 @@ scoring:
   lead_times_h: [1, 2, 3, 4, 5, 6]
   horizon_days: 3           # 3 or 5 as IMFS runs them; any whole number of days, 1 to 7, or null
   extra_lead_times_h: null  # more lead times, in hours, such as [30, 60]
+
+# The forecast runs the report draws, forecast_runs.png: each large flood forecast from the centre
+# of its rainfall, then every few hours up to its peak, left to right, each panel the length of the
+# event's flow window. forecast_run_steps_h is the gap between runs (null: whole hours, at most 7
+# runs before the peak). forecast_run_after_peak_h adds runs after the peak, in hours, to judge a
+# recession, such as [3, 6]; null draws none. At most 12 runs a flood.
+forecast_runs:
+  forecast_run_steps_h: null
+  forecast_run_after_peak_h: null
   key_lead_h: 2
   lower_limit: 0            # the flow, m3/s, below which an update is held, as IMFS holds it
 

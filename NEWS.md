@@ -10,8 +10,10 @@
   in whole hours to its peak, in panels left to right from the furthest origin to the nearest, on one
   time axis in hours from the observed peak, with the rain drawn down from the top. Each panel is
   titled by its lead to the peak and says what the forecast made of the peak: its height, and early
-  or late. A point marks each lead time scored. The panels stop 24 hours after the peak; the CSV
-  holds the whole run to the horizon. The rain is as it fell, so the longer lead times measure the model, not a
+  or late. A point marks each lead time scored. Each panel is the length of the event's flow window, so a
+  complex recession is shown whole, and the forecast stops at the horizon; the CSV holds the whole
+  run. `forecast_run_steps_h` sets the gap between runs, and `forecast_run_after_peak_h` adds runs
+  after the peak (such as `[3, 6]`), judged on the recession's error, not on a peak. The rain is as it fell, so the longer lead times measure the model, not a
   forecast; the report says so. The hand-off records `lead_times_h` and `horizon_h`. The check that
   `key_lead_h` is among the lead times now counts the horizon's, so a file that listed only
   `lead_times_h` and a key lead time outside it needs `horizon_days: null` to fail as before.

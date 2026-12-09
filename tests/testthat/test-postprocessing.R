@@ -461,6 +461,25 @@ test_that("the rain centre is the rain-weighted step, and the runs step from it 
   expect_identical(.pp_run_leads(19.75), c(19.75, 16, 12, 8, 4, 0))
   expect_lte(length(.pp_run_leads(100)), 8L)
   expect_identical(.pp_run_leads(0.5), c(0.5, 0))
+  # A step of our own, and runs after the peak as negative leads.
+  expect_identical(.pp_run_leads(12, step_h = 6), c(12, 6, 0))
+  expect_identical(.pp_run_leads(6, after_h = c(6, 3)), c(6, 5, 4, 3, 2, 1, 0, -3, -6))
+  expect_error(.pp_run_leads(24, step_h = 1), "at most 12")
+})
+
+test_that("the forecast run settings are read and checked", {
+  s <- read_postproc_settings(postproc_file(character(0)))
+  expect_null(s$forecast_run_steps_h)
+  expect_null(s$forecast_run_after_peak_h)
+  s <- read_postproc_settings(postproc_file(c("forecast_run_steps_h: 3",
+                                              "forecast_run_after_peak_h: [6, 3]")))
+  expect_identical(s$forecast_run_steps_h, 3)
+  expect_identical(s$forecast_run_after_peak_h, c(3, 6))
+  expect_error(read_postproc_settings(postproc_file("forecast_run_steps_h: 0")), "forecast_run_steps_h")
+  expect_error(read_postproc_settings(postproc_file("forecast_run_after_peak_h: [3, 3]")),
+               "forecast_run_after_peak_h")
+  expect_error(read_postproc_settings(postproc_file("forecast_run_after_peak_h: [100]")),
+               "forecast_run_after_peak_h")
 })
 
 test_that("the forecast runs table has a row a step, from the rain centre to the peak, out to the horizon", {
@@ -482,21 +501,40 @@ test_that("the forecast runs table has a row a step, from the rain centre to the
   expect_identical(unique(tab[, c("peak_lead_h", "rain_centre")])$rain_centre, c(TRUE, rep(FALSE, 6)))
   expect_identical(unique(tab$origin[tab$rain_centre]), time[288])
   one <- tab[tab$peak_lead_h == 4, ]
-  # One row a step, from 6 hours before the furthest origin to the horizon after this one;
+  # One row a step, from 6 hours before the furthest origin to the end of the event window, or
+  # the horizon after this origin if that is later;
   # every run counts its hours from the observed peak, and carries the rain.
-  expect_identical(range(one$from_peak_h), c(-18, 68))
-  expect_identical(range(one$lead_h), c(-14, 72))
+  expect_identical(range(one$from_peak_h), c(-18, 80))   # to the end of the event window
+  expect_identical(range(one$lead_h), c(-14, 84))
   expect_true(all(is.na(one$updated[one$lead_h <= 0])))
-  expect_false(anyNA(one$updated[one$lead_h > 0]))
+  expect_false(anyNA(one$updated[one$lead_h > 0 & one$lead_h <= 72]))   # the forecast stops at the horizon
   expect_identical(one$rain[one$from_peak_h == -12], 3)
   # The first step ahead is the simulation plus the set's weight times the error at the origin.
   step1 <- one[one$lead_h == 1, ]
   expect_equal(step1$updated, simulated[297] + 0.9 * errors[296])
+  # The event's flow window comes with every row, in hours from the peak.
+  expect_identical(unique(tab$window_start_h), -30)
+  expect_identical(unique(tab$window_end_h), 80)
+  # The event window shows whole even where it outruns the horizon of an early origin: the
+  # observed flow runs to its end, the forecast stops at the horizon.
+  long <- .pp_runs_table(transform(floods, end = 380L), c(0.9, 0, 0), numeric(), errors, numeric(),
+                         time, observed, simulated, rain, dt, 6, horizon_h = 24)
+  early <- long[long$rain_centre, ]
+  expect_identical(max(early$from_peak_h), 80)
+  expect_false(anyNA(early$observed))
+  expect_true(all(is.na(early$updated[early$lead_h > 24])))
+  expect_false(anyNA(early$updated[early$lead_h > 0 & early$lead_h <= 24]))
   # A flood with no rain window is forecast from a time to peak before its peak instead.
   floods$rain_start <- NA_integer_
   none <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
                          simulated, rain, dt, 6, 72)
   expect_identical(max(none$peak_lead_h), 6)
+  # Runs after the peak, and a step of our own.
+  floods$rain_start <- 286L
+  after <- .pp_runs_table(floods, c(0.9, 0, 0), numeric(), errors, numeric(), time, observed,
+                          simulated, rain, dt, 6, 72, step_h = 6, after_peak_h = c(3, 6))
+  expect_identical(unique(after$peak_lead_h), c(12, 6, 0, -3, -6))
+  expect_identical(unique(after$origin[after$peak_lead_h == -3]), time[303])
   # No origin is made where the errors are missing, and no floods gives an empty table.
   floods$rain_start <- 286L
   errors[285:289] <- NA
@@ -528,5 +566,6 @@ test_that("the forecast runs draw, a panel for each origin, with the rain and th
   expect_no_error(.pp_draw_runs(tab[0, ], floods, c(1, 6), "grey50", "#0072B2", "AR(3)", 2))
   expect_identical(.pp_lead_title(0), "At the peak")
   expect_identical(.pp_lead_title(6), "+6 h")
+  expect_identical(.pp_lead_title(-3), "3 h after the peak")
   expect_identical(.pp_lead_title(19.75, centre = TRUE), "Rain centre, +19.8 h")
 })
