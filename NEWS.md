@@ -1,5 +1,12 @@
 # reach.hydro (development version)
 
+- **The NRFA download now lives in reach.io.** `read_nrfa_peak_flows()` still takes a folder, a zip
+  or an `https://` address, but an address is fetched and unpacked by
+  `reach.io::download_nrfa_peak_flows()`, which is input and output only. reach.hydro keeps the
+  reading, the manifest checksums and the provenance. An address needs a reach.io that has that
+  function (the `epic-edison` branch until it merges); without one the error says so and a zip or
+  folder still works. The live download has not been run against the NRFA site.
+
 - **The error correction runs out to 3 or 5 days, and its report shows each forecast run.**
   `postproc.yml` takes `horizon_days` (default 3; 3 or 5 as IMFS runs them; any whole number of days
   from 1 to 7; `null` scores `lead_times_h` alone). The horizon adds the lead times 9, 12, 18, 24, 36,

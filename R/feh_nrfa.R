@@ -122,22 +122,29 @@
 # downloaded, both into the session's temporary folder, which the caller deletes on exit. Nothing is
 # kept between sessions. A zip entry that would land outside the folder is refused. Returns the
 # folder that holds manifest.xml.
-.nrfa_download <- function(url, dest) {
-  utils::download.file(url, dest, mode = "wb", quiet = TRUE)
+# The download belongs to reach.io, which fetches the zip over https and unpacks it. This wrapper is
+# the only place reach.hydro calls it, so tests can replace the network.
+.nrfa_io_download <- function(url, dest_dir) {
+  if (!requireNamespace("reach.io", quietly = TRUE) ||
+      !"download_nrfa_peak_flows" %in% getNamespaceExports("reach.io")) {
+    stop("Downloading the NRFA Peak Flow Dataset needs a version of the 'reach.io' package that has ",
+         "download_nrfa_peak_flows(). Install it with remotes::install_github(\"JonPayneEA/reach.io\"), ",
+         "or give a zip or a folder instead.", call. = FALSE)
+  }
+  reach.io::download_nrfa_peak_flows(url, dest_dir = dest_dir)
 }
 
 .nrfa_resolve <- function(source, scratch) {
   if (dir.exists(source)) return(source)
-  zip <- source
   if (grepl("^https://", source)) {
-    zip <- file.path(scratch, "download.zip")
-    ok <- tryCatch({ .nrfa_download(source, zip); file.exists(zip) },
-                   error = function(e) stop("Could not download ", source, ": ",
-                                            conditionMessage(e), call. = FALSE))
-    .check(ok, paste0("Could not download ", source))
-  } else if (grepl("^[a-zA-Z]+://", source)) {
+    return(tryCatch(.nrfa_io_download(source, file.path(scratch, "download")),
+                    error = function(e) stop("Could not download ", source, ": ",
+                                             conditionMessage(e), call. = FALSE)))
+  }
+  if (grepl("^[a-zA-Z]+://", source)) {
     stop("Only https addresses are read, not ", source, call. = FALSE)
   }
+  zip <- source
   .check(file.exists(zip), paste0("No folder, zip file or https address at ", source))
   entries <- utils::unzip(zip, list = TRUE)$Name
   unsafe <- entries[grepl("(^|/)\\.\\.(/|$)", entries) | grepl("^(/|[A-Za-z]:)", entries)]
