@@ -859,6 +859,83 @@ print.pdm_postprocessing <- function(x, ...) {
   }
 }
 
+# What each root contributes to the correction of a steady error of 1, lead time by lead time.
+.pp_draw_contributions <- function(contributions, set_table, colours) {
+  graphics::par(mfrow = c(1, nrow(set_table)), mar = c(4.2, 4.5, 3, 1))
+  for (n in set_table$set) {
+    z <- contributions[contributions$set == n, ]
+    total <- stats::aggregate(contribution ~ lead_h, z, sum)
+    graphics::plot(total$lead_h, total$contribution, type = "l", lwd = 3, col = colours[[n]],
+                   ylim = range(c(0, z$contribution, total$contribution)), las = 1,
+                   xlab = "Lead time (hours)", ylab = "Correction of an error of 1",
+                   main = set_table$label[set_table$set == n], cex.main = 1)
+    graphics::abline(h = 0, col = "#999999")
+    for (k in unique(z$root)) {
+      graphics::lines(z$lead_h[z$root == k], z$contribution[z$root == k], lty = k + 1,
+                      col = "#333333")
+    }
+    if (n == set_table$set[1]) {
+      graphics::legend("right", bty = "n", cex = 0.8,
+                       lty = c(1, unique(z$root) + 1), lwd = c(3, rep(1, length(unique(z$root)))),
+                       col = c(colours[[n]], rep("#333333", length(unique(z$root)))),
+                       legend = c("All roots", paste("Root", unique(z$root))))
+    }
+  }
+}
+
+# The error's autocorrelation and partial autocorrelation, by part of the record.
+.pp_draw_structure <- function(structure_table, dt) {
+  graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.5, 3, 1))
+  part_colours <- c("whole record" = "#000000", floods = "#0072B2", "rising limbs" = "#D55E00",
+                    recessions = "#009E73")
+  for (what in c("acf", "pacf")) {
+    graphics::plot(NA, xlim = range(structure_table$lag_h), ylim = c(-0.5, 1), las = 1,
+                   xlab = "Lag (hours)", ylab = if (what == "acf") "Autocorrelation" else {
+                     "Partial autocorrelation"
+                   }, main = if (what == "acf") "How long the error persists" else {
+                     "What each lag adds"
+                   }, cex.main = 1)
+    graphics::abline(h = 0, col = "#999999")
+    for (n in unique(structure_table$part)) {
+      z <- structure_table[structure_table$part == n, ]
+      graphics::lines(z$lag_h, z[[what]], lwd = 2, col = part_colours[[n]])
+    }
+    if (what == "acf") {
+      parts <- unique(structure_table$part)
+      graphics::legend("bottomleft", bty = "n", cex = 0.85, lwd = 2,
+                       col = part_colours[parts], legend = parts)
+    }
+  }
+}
+
+# Each validation flood's peak timing error against the gain from updating.
+.pp_draw_timing <- function(timing, label, key_lead_h) {
+  graphics::par(mar = c(4.2, 4.5, 3, 1))
+  graphics::plot(timing$timing_error_h, timing$gain_pct, pch = 19, col = "#0072B2", las = 1,
+                 cex = 1 + 2 * timing$observed_peak / max(timing$observed_peak, na.rm = TRUE),
+                 xlab = "Model's peak timing error (hours, positive when late)",
+                 ylab = sprintf("Gain from updating at %g hours (%%)", key_lead_h),
+                 main = sprintf("Validation floods, %s", label), cex.main = 1)
+  graphics::abline(h = 0, v = 0, col = "#999999")
+}
+
+# Proof of concept: event-triggered AR against a set, from origins on each validation flood's
+# rising limb.
+.pp_draw_et_ar <- function(summary, label, colour) {
+  graphics::par(mar = c(4.2, 4.5, 3, 1))
+  top <- max(unlist(summary[c("mae_none", "mae_set", "mae_et_ar")]), na.rm = TRUE)
+  graphics::plot(summary$lead_h, summary$mae_none, type = "l", lwd = 2, lty = 2, las = 1,
+                 col = "#0072B2", ylim = c(0, top * 1.05), xlab = "Lead time (hours)",
+                 ylab = "Mean absolute error (m3/s)",
+                 main = "Proof of concept, not for operational use: event-triggered AR",
+                 cex.main = 1)
+  graphics::lines(summary$lead_h, summary$mae_set, lwd = 2, col = colour)
+  graphics::lines(summary$lead_h, summary$mae_et_ar, lwd = 2, lty = 4, col = "#D55E00")
+  graphics::legend("topleft", bty = "n", cex = 0.85, lwd = 2, lty = c(2, 1, 4),
+                   col = c("#0072B2", colour, "#D55E00"),
+                   legend = c("No updating", label, "Event-triggered AR"))
+}
+
 # Proof of concept 4: event-triggered AR, switched from a steady to an event set when the rain
 # over a window reaches a depth. Forecast from an origin each hour on every validation flood's
 # rising limb, with the rain as it fell, against a set from the same origins.

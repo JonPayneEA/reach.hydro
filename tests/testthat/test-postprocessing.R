@@ -569,3 +569,18 @@ test_that("the forecast runs draw, a panel for each origin, with the rain and th
   expect_identical(.pp_lead_title(-3), "3 h after the peak")
   expect_identical(.pp_lead_title(19.75, centre = TRUE), "Rain centre, +19.8 h")
 })
+
+test_that("every internal helper the error correction calls exists", {
+  # postprocess_site() only runs where reach.postproc is installed, so a helper lost in an edit
+  # would show only there. Reading the code's own calls finds it anywhere.
+  skip_if_not_installed("codetools")
+  ns <- asNamespace("reach.hydro")
+  mine <- c("postprocess_site", grep("^\\.pp_", ls(ns, all.names = TRUE), value = TRUE))
+  mine <- mine[vapply(mine, function(f) is.function(get(f, envir = ns)), NA)]
+  called <- unique(unlist(lapply(mine, function(f) {
+    codetools::findGlobals(get(f, envir = ns), merge = FALSE)$functions
+  })))
+  wanted <- grep("^\\.(pp|calib)_", called, value = TRUE)
+  missing <- wanted[!vapply(wanted, exists, NA, envir = ns, inherits = FALSE)]
+  expect_identical(missing, character(0))
+})
