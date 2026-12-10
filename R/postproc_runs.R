@@ -153,7 +153,7 @@
   ids <- sort(unique(table$flood))
   columns <- max(vapply(ids, function(i) length(unique(table$peak_lead_h[table$flood == i])), 1L))
   graphics::par(mfrow = c(length(ids), columns), mar = c(3.6, 3.2, 4.6, 0.6),
-                oma = c(2.6, 2.4, 0.4, 0), mgp = c(2.1, 0.6, 0))
+                oma = c(4.4, 2.4, 0.4, 0), mgp = c(2.1, 0.6, 0))
   for (i in ids) {
     one <- table[table$flood == i, ]
     origins <- unique(one[order(-one$peak_lead_h), c("peak_lead_h", "rain_centre")])
@@ -184,7 +184,9 @@
                 if (abs(shift) < 1e-9) "on time" else sprintf("%g h %s", abs(shift),
                                                               if (shift > 0) "late" else "early"))
       } else "no forecast"
-      flows <- c(z$observed, z$simulated, z$updated)
+      # One scale for the whole row, so the panels can be compared.
+      flows <- c(one$observed[one$from_peak_h <= right], one$simulated[one$from_peak_h <= right],
+                 one$updated[one$from_peak_h <= right])
       top <- max(flows, na.rm = TRUE)
       bottom <- min(flows, na.rm = TRUE)
       room <- 0.25 * (top - bottom)
@@ -196,9 +198,10 @@
       # The rain, down from the top, to a quarter of the panel's height at its heaviest.
       rain <- z$rain
       rain[!is.finite(rain)] <- 0
-      if (max(rain) > 0) {
+      rain_max <- max(c(0, one$rain[one$from_peak_h <= right]), na.rm = TRUE)
+      if (rain_max > 0) {
         step <- stats::median(diff(z$from_peak_h))
-        graphics::rect(z$from_peak_h - step / 2, top + room - room * rain / max(rain),
+        graphics::rect(z$from_peak_h - step / 2, top + room - room * rain / rain_max,
                        z$from_peak_h + step / 2, top + room, col = "#9ec9e2", border = NA)
       }
       graphics::abline(v = 0, col = "#BBBBBB")
@@ -215,16 +218,17 @@
                                 floods$peak_flow[i]), side = 3, line = 3.1, adj = 0, cex = 0.9,
                         font = 2)
       }
-      if (i == ids[1] && first) {
-        graphics::legend("topright", bty = "n", cex = 0.7, lwd = c(2, 2, 3, NA, 6),
-                         pch = c(NA, NA, NA, 19, NA),
-                         col = c("#000000", colour_none, colour_set, colour_set, "#9ec9e2"),
-                         legend = c("Observed", "Simulated, no updating",
-                                    paste(label, "updated"), "Lead time scored", "Rain"))
-      }
     }
   }
   graphics::mtext(paste("Hours from the observed peak. The dashed line is when the forecast was",
                         "issued, +N h before the peak; the first is the centre of the rainfall."),
-                  side = 1, outer = TRUE, line = 1.2, cex = 0.8)
+                  side = 1, outer = TRUE, line = 0.4, cex = 0.8)
+  # The key, once, along the foot of the figure, clear of the panels.
+  graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+  graphics::plot.new()
+  graphics::legend("bottom", horiz = TRUE, bty = "n", cex = 0.85, inset = c(0, 0.004), xpd = NA,
+                   lwd = c(2, 2, 3, NA, 6), pch = c(NA, NA, NA, 19, NA),
+                   col = c("#000000", colour_none, colour_set, colour_set, "#9ec9e2"),
+                   legend = c("Observed", "Simulated, no updating", paste(label, "updated"),
+                              "Lead time scored", "Rain"))
 }

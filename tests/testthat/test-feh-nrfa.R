@@ -133,9 +133,11 @@ test_that("a zip file reads as the folder does, and leaves nothing behind", {
 test_that("an https address is downloaded, verified against the manifest and deleted", {
   zipfile <- zip_fixture()
   got <- NULL
-  testthat::local_mocked_bindings(.nrfa_download = function(url, dest) {
+  testthat::local_mocked_bindings(.nrfa_io_download = function(url, dest_dir) {
     got <<- url
-    file.copy(zipfile, dest)
+    dir.create(dest_dir, recursive = TRUE)
+    utils::unzip(zipfile, exdir = dest_dir)
+    dest_dir
   })
   s <- read_nrfa_peak_flows("https://example.invalid/peakflow.zip", "qmed")
   expect_identical(got, "https://example.invalid/peakflow.zip")
@@ -143,7 +145,7 @@ test_that("an https address is downloaded, verified against the manifest and del
 })
 
 test_that("a failed download, a non-https address and a missing path are named", {
-  testthat::local_mocked_bindings(.nrfa_download = function(url, dest) stop("offline"))
+  testthat::local_mocked_bindings(.nrfa_io_download = function(url, dest_dir) stop("offline"))
   expect_error(read_nrfa_peak_flows("https://example.invalid/x.zip"), "Could not download")
   expect_error(read_nrfa_peak_flows("http://example.invalid/x.zip"), "Only https")
   expect_error(read_nrfa_peak_flows(file.path(tempdir(), "nope.zip")), "No folder, zip file")
