@@ -243,3 +243,36 @@ test_that("the check limits have defaults and are checked", {
   writeLines(text, file)
   expect_error(read_site_settings(file), "check_min_floods")
 })
+
+test_that("the flow quality codes have reach.io defaults and are checked", {
+  file <- new_site(file.path(tempdir(), "flow_codes_settings"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  s <- read_site_settings(file)
+  expect_identical(s$flow_good_codes, c("Good", "1"))
+  expect_identical(s$flow_missing_codes, "Missing")
+  expect_identical(s$flow_flagged_codes, c("Estimated", "Suspect", "Rejected", "2", "3", "4"))
+  expect_identical(s$event_max_flagged_rise_pct, 25)
+  text <- readLines(file)
+  text[startsWith(text, "flow_flagged_codes:")] <- "flow_flagged_codes: [Estimated, Good]"
+  writeLines(text, file)
+  expect_error(read_site_settings(file), "must not share a code")
+})
+
+test_that("a quality code the settings do not name stops the checks and is named", {
+  s <- list(flow_good_codes = c("Good", "1"), flow_missing_codes = "Missing",
+            flow_flagged_codes = c("Estimated", "Suspect"))
+  expect_null(.flow_code_check(NULL, s))
+  expect_silent(.flow_code_check(c("Good", NA, "", "Estimated", "Missing"), s))
+  expect_error(.flow_code_check(c("Good", "Provisional", "Provisional", "Odd"), s),
+               "codes .Provisional., .Odd. that the settings do not name")
+  expect_error(.flow_code_check(c("Good", "Provisional"), s), "code .Provisional. that")
+})
+
+test_that("set-aside reasons are counted by screen reason", {
+  events <- data.frame(flags = c("flagged_peak; gaps", "gaps", "", "flagged_peak"),
+                       use = c(FALSE, FALSE, TRUE, FALSE))
+  r <- .set_aside_reasons(events)
+  expect_identical(r$flagged_peak, 2L)
+  expect_identical(r$gaps, 2L)
+  expect_identical(r$small_rise, 0L)
+})
