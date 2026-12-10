@@ -98,6 +98,9 @@ check_record <- function(settings) {
   rains <- d$rains
   years <- d$years
   missing_flow <- 100 * mean(!is.finite(flow))
+  flow_codes <- attr(d$raw$flow, "quality")
+  flow_codes <- if (!is.null(flow_codes)) flow_codes[match(grid$time, d$raw$flow$time)]
+  .flow_code_check(flow_codes, s)
   writeLines(utils::capture.output(print(check_inputs(forcing, flow, area))),
              file.path(folder, "input_checks.txt"))
   .calib_png(out("series.png"), function() {
@@ -215,7 +218,9 @@ check_record <- function(settings) {
   say("3. Floods and their rain")
   events <- screen_events(find_events(forcing$rain, flow, forcing$time, dt = dt,
                                       area_km2 = area),
-                          flow, highest_gauged_m3s = s$highest_gauged_m3s)
+                          flow, highest_gauged_m3s = s$highest_gauged_m3s,
+                          quality = flow_codes, good_codes = s$flow_good_codes,
+                          max_flagged_rise = s$event_max_flagged_rise_pct / 100)
   data.table::fwrite(events, out("events.csv"))
   pdm_save(events, out("events_balance.png"), type = "balance")
   flagged <- unlist(strsplit(events$flags[nzchar(events$flags)], "; ", fixed = TRUE))
@@ -230,7 +235,10 @@ check_record <- function(settings) {
                nrow(events), sum(!events$use), reasons),
        "- events_balance.png sets each flood's quick flow against its rain. A flood with more",
        "  quick flow than rain is a storm the rain gauges missed: it would teach the model the",
-       "  wrong lesson, so it is set aside. Many of them point to a poor rain record.", "")
+       "  wrong lesson, so it is set aside. Many of them point to a poor rain record.",
+       sprintf("- A flood whose peak, or more than %g%% of whose rise, is flagged or missing is set",
+               s$event_max_flagged_rise_pct),
+       "  aside too: a flagged peak is a line drawn through a gap, not an observation.", "")
   report$plot("events_balance.png", "Each flood's quick flow against its rain")
 
   # Recessions: how the river drains in dry weather says which groundwater store suits it,
@@ -315,7 +323,13 @@ check_record <- function(settings) {
     if (kept < s$check_min_floods) {
       sprintf("Only %d flood%s kept after screening (the least is %d).", kept, if (kept == 1) "" else "s", s$check_min_floods)
     })
+  by_flags <- sum(grepl("flagged_", events$flags) & !events$use)
   notes <- c(
+    if (by_flags > 0) {
+      sprintf(paste0("%d flood%s set aside because the peak or the rise rests on flagged flow. ",
+                     "Scoring still includes the flagged steps unless mask_quality names the codes."),
+              by_flags, if (by_flags == 1) " was" else "s were")
+    },
     if (set_aside_pct > s$check_max_set_aside_pct) {
       sprintf("%.0f%% of the floods were set aside (the limit for a note is %g%%): look at the rain.", set_aside_pct, s$check_max_set_aside_pct)
     },
@@ -336,7 +350,15 @@ check_record <- function(settings) {
                               shift_after = if (length(wb$change$message)) {
                                 wb$change$after_year
                               }),
-         events = list(found = nrow(events), set_aside = sum(!events$use)),
+         events = list(found = nrow(events), set_aside = sum(!events$use),
+                       by_reason = .set_aside_reasons(events)),
+         flow_quality_codes = list(
+           good = as.list(s$flow_good_codes), missing = as.list(s$flow_missing_codes),
+           flagged = as.list(s$flow_flagged_codes),
+           max_flagged_rise_pct = s$event_max_flagged_rise_pct,
+           flagged_share_pct = if (is.null(flow_codes)) NULL else
+             round(100 * mean(!is.na(flow_codes) & nzchar(flow_codes) &
+                                !flow_codes %in% s$flow_good_codes), 2)),
          recessions = list(slope = recessions$slope, ci = recessions$ci,
                            nearest = recessions$nearest),
          gauges_to_check = as.list(odd),
@@ -359,4 +381,33 @@ print.pdm_record_checks <- function(x, ...) {
   cat("  ", h$module$headline, "\n", sep = "")
   if (length(h$warnings)) cat(paste0("  - ", unlist(h$warnings)), sep = "\n")
   invisible(x)
+}
+
+
+# Stops the checks, naming the code, when the flow carries a quality code that the settings call
+# neither good, missing nor flagged. Guessing would let a mislabelled code count a flagged peak
+# as good; the settings (flow_good_codes, flow_missing_codes, flow_flagged_codes) say what each
+# code means.
+.flow_code_check <- function(codes, s) {
+  if (is.null(codes)) return(invisible(NULL))
+  seen <- unique(as.character(codes))
+  seen <- seen[!is.na(seen) & nzchar(seen)]
+  unknown <- setdiff(seen, c(s$flow_good_codes, s$flow_missing_codes, s$flow_flagged_codes))
+  if (length(unknown)) {
+    stop("The flow has quality code", if (length(unknown) > 1) "s" else "", " ",
+         toString(sQuote(unknown, FALSE)), " that the settings do not name. Add ",
+         if (length(unknown) > 1) "each" else "it",
+         " to flow_good_codes, flow_missing_codes or flow_flagged_codes in the settings file.",
+         call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+# How many floods each screen reason set aside: a flood with two reasons counts under both.
+.set_aside_reasons <- function(events) {
+  out <- list()
+  for (r in c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak", "flagged_rise")) {
+    out[[r]] <- sum(grepl(r, events$flags, fixed = TRUE) & !events$use)
+  }
+  out
 }

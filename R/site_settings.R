@@ -34,6 +34,10 @@
   check_max_missing_pct = "check_max_missing_pct",
   check_min_floods = "check_min_floods",
   check_max_set_aside_pct = "check_max_set_aside_pct",
+  flow_good_codes = "flow_good_codes",
+  flow_missing_codes = "flow_missing_codes",
+  flow_flagged_codes = "flow_flagged_codes",
+  event_max_flagged_rise_pct = "event_max_flagged_rise_pct",
   effort = "effort",
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
@@ -319,6 +323,30 @@ read_site_settings <- function(x) {
                               whole = TRUE)
   s$check_max_set_aside_pct <- limit("check_max_set_aside_pct", 25, 0, 100,
                                      "the share of floods set aside, in per cent, above which a note is made (0 to 100)")
+  # The flow's quality codes, as reach.io writes them: good ones, gaps and flagged ones (estimated,
+  # suspect, rejected). A code in the data that none of these names stops the checks, so a
+  # mislabelled code cannot count a flagged peak as good.
+  codes <- function(key, default) {
+    v <- or(s[[key]], default)
+    v <- as.character(unlist(v))
+    if (!length(v) || anyNA(v) || !all(nzchar(v))) {
+      fail(key, " must be a list of quality codes, such as [Good, \"1\"].")
+      v <- default
+    }
+    v
+  }
+  s$flow_good_codes <- codes("flow_good_codes", c("Good", "1"))
+  s$flow_missing_codes <- codes("flow_missing_codes", "Missing")
+  s$flow_flagged_codes <- codes("flow_flagged_codes",
+                                c("Estimated", "Suspect", "Rejected", "2", "3", "4"))
+  clash <- intersect(s$flow_good_codes, c(s$flow_missing_codes, s$flow_flagged_codes))
+  clash <- union(clash, intersect(s$flow_missing_codes, s$flow_flagged_codes))
+  if (length(clash)) {
+    fail("flow_good_codes, flow_missing_codes and flow_flagged_codes must not share a code, but ",
+         toString(clash), " is in two.")
+  }
+  s$event_max_flagged_rise_pct <- limit("event_max_flagged_rise_pct", 25, 0, 100,
+    "the share of a flood's rise, in per cent, that may be flagged or missing before the flood is set aside (0 to 100)")
   # auto: calibrate_site() runs the search; manual: it registers the data for the app and
   # stops; both: the search, then the app for refinement.
   s$calibration_mode <- as.character(or(s$calibration_mode, "auto"))

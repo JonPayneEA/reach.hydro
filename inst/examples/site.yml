@@ -68,6 +68,14 @@ check_max_missing_pct: 25        # run_catchment() stops before calibrating if m
 check_min_floods: 10             # ... or if fewer floods than this are kept after screening
 check_max_set_aside_pct: 25      # it only notes it if more than this % of floods were set aside
 
+# The flow file's quality codes, as reach.io writes them. A flood is set aside if its peak, or
+# more than event_max_flagged_rise_pct % of its rise, is flagged or missing: a flagged peak is
+# someone's line through a gap, not an observation. A code in none of the lists stops the checks.
+flow_good_codes: [Good, "1"]
+flow_missing_codes: [Missing]
+flow_flagged_codes: [Estimated, Suspect, Rejected, "2", "3", "4"]
+event_max_flagged_rise_pct: 25
+
 # Who calibrates. auto: calibrate_site() searches and proposes the candidate. manual: it
 # registers the data and stops, ready for calibration_app() on this folder, where each trial is
 # logged with its reasoning. both: the search, then the app to refine the candidate. Either way

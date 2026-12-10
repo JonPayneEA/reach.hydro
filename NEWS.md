@@ -1,5 +1,20 @@
 # reach.hydro (development version)
 
+- **Floods that rest on flagged flow are set aside.** `screen_events()` takes `quality`, the code at
+  each step, and raises `flagged_peak` (the peak step carries a code that is not good) and
+  `flagged_rise` (more than `max_flagged_rise` of the steps from the start of the rise to the peak
+  are flagged or missing). Both leave the event out by default. A flagged step on the recession
+  alone leaves it in. Without `quality` nothing changes. A peak someone drew through a gap is not
+  an observation, so the event goes, not its weight.
+  The record checks (module 3) read the codes from the flow file and take four new keys in
+  `site.yml`: `flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes` (defaults follow
+  reach.io: `Good` and `1` are good, `Missing` is a gap, `Estimated`, `Suspect`, `Rejected` and
+  `2` to `4` are flagged) and `event_max_flagged_rise_pct` (25, untuned). A code in none of the
+  lists stops the checks and is named, so a mislabelled code cannot pass as good. The handoff
+  records how many floods each screen reason set aside and the flagged share of the flow.
+  Calibration scoring is not changed by this: `mask_quality` remains the lever there, and the
+  checks now say how many floods flags removed. Rain flags and level gap filling are not yet done.
+
 - **The error correction runs out to 3 or 5 days, and its report shows each forecast run.**
   `postproc.yml` takes `horizon_days` (default 3; 3 or 5 as IMFS runs them; any whole number of days
   from 1 to 7; `null` scores `lead_times_h` alone). The horizon adds the lead times 9, 12, 18, 24, 36,
