@@ -314,7 +314,7 @@ postprocess_site <- function(settings, postproc = NULL) {
       .pp_draw_runs(forecast_runs, big_floods, leads_h, colours[["none"]], colours[[shown]],
                     sets[[shown]]@label, pp$key_lead_h)
     }, width = 340 * max(7, max(table(unique(forecast_runs[, c("flood", "peak_lead_h")])$flood))) + 20,
-       height = 360 * max(1, length(unique(forecast_runs$flood))) + 170)
+       height = 360 * max(1, length(unique(forecast_runs$flood))) + 230)
   }
 
   listed <- function(x) if (length(x)) paste(x, collapse = "; ") else "none"
