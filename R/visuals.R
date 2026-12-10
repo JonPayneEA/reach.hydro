@@ -22,7 +22,11 @@
 .pdm_roles <- c(
   observed = "#000000", simulated = "#0072B2", rain = "#56B4E9", alternative = "#D55E00",
   calibration = "#999999", validation = "#E69F00", threshold = "#CC79A7", flag = "#D55E00",
-  reference = "#999999", text = "#333333", grid = "#E5E5E5"
+  reference = "#999999", text = "#333333", grid = "#E5E5E5",
+  # Why a flood was set aside (screen_events()): drawn hollow, and told apart by colour here and
+  # by the legend, so a reason keeps its colour in every figure and report.
+  flagged_peak = "#D55E00", flagged_rise = "#E69F00", gap = "#999999",
+  quickflow_above_rain = "#CC79A7", small_rise = "#009E73"
 )
 
 # How strongly the window bands are filled.
@@ -44,6 +48,7 @@
 #' | `threshold` | reddish purple | dashed lines at warning thresholds |
 #' | `flag` | vermillion | markers on anything flagged |
 #' | `reference` | grey | guide lines |
+#' | `flagged_peak`, `flagged_rise`, `gap`, `quickflow_above_rain`, `small_rise` | vermillion, orange, grey, reddish purple, bluish green | a flood set aside, by the reason ([screen_events()]), and missing flow |
 #'
 #' Use `pdm_colours()` in your own figures so they match. `pdm_palette()` gives colours in a
 #' fixed order for plots with several series of equal standing, such as methods or catchments.
