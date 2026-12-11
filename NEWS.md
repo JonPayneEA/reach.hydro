@@ -1,5 +1,15 @@
 # reach.hydro (development version)
 
+- **Plots for the flags and the gaps.** A flood set aside is now drawn hollow in the colour of the
+  reason that set it aside (flagged peak, flagged rise, gaps, quick flow above rain, small rise) in
+  `plot()` and `autoplot()` of the events, and the reasons are named in the legend. The five reasons
+  are new roles in `pdm_colours()`. `flow_quality()` now keeps the record, and `plot()` and
+  `autoplot()` of it draw three figures: `type = "band"` (the flagged share by flow band),
+  `"year"` (by water year) and `"record"` (the flow with flagged steps and missing steps marked,
+  and with `events` and `event`, the flood's window shaded and its rise darker). The record checks
+  write `flow_quality_by_band.png` and, for the largest flood set aside for flagged flow,
+  `flagged_flood.png` into `3_checks`.
+
 - **Floods that rest on flagged flow are set aside.** `screen_events()` takes `quality`, the code at
   each step, and raises `flagged_peak` (the peak step carries a code that is not good) and
   `flagged_rise` (more than `max_flagged_rise` of the steps from the start of the rise to the peak

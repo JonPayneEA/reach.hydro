@@ -276,3 +276,24 @@ test_that("set-aside reasons are counted by screen reason", {
   expect_identical(r$gaps, 2L)
   expect_identical(r$small_rise, 0L)
 })
+
+test_that("the record checks report flagged floods and draw them when the flow has codes", {
+  file <- new_site(file.path(tempdir(), "checks_flags"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  flow_file <- file.path(dirname(file), "data", "flow.csv")
+  d <- data.table::fread(flow_file)
+  d$quality <- "Good"
+  d$quality[order(d$value, decreasing = TRUE)[1:60]] <- "Estimated"
+  data.table::fwrite(d, flow_file)
+  out <- suppressMessages(check_record(read_site_settings(file)))
+  reasons <- out$handoff$events$by_reason
+  expect_gt(reasons$flagged_peak + reasons$flagged_rise, 0L)
+  expect_gt(out$handoff$flow_quality_codes$flagged_share_pct, 0)
+  plots <- file.path(dirname(file), "3_checks", "plots")
+  expect_true(all(file.exists(file.path(plots, c("flow_quality_by_band.png", "flagged_flood.png")))))
+  expect_match(paste(unlist(out$handoff$notes), collapse = " "), "rests on flagged flow")
+  # A code the settings do not name stops the checks.
+  d$quality[5000] <- "Provisional"
+  data.table::fwrite(d, flow_file)
+  expect_error(suppressMessages(check_record(read_site_settings(file))), "Provisional")
+})

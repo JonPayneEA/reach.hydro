@@ -35,6 +35,7 @@ forms of colour blindness, and gives each colour one meaning:
    \code{threshold} \tab reddish purple \tab dashed lines at warning thresholds \cr
    \code{flag} \tab vermillion \tab markers on anything flagged \cr
    \code{reference} \tab grey \tab guide lines \cr
+   \code{flagged_peak}, \code{flagged_rise}, \code{gap}, \code{quickflow_above_rain}, \code{small_rise} \tab vermillion, orange, grey, reddish purple, bluish green \tab a flood set aside, by the reason (\code{\link[=screen_events]{screen_events()}}), and missing flow \cr
 }
 
 
