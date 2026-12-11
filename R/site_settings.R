@@ -38,6 +38,10 @@
   flow_missing_codes = "flow_missing_codes",
   flow_flagged_codes = "flow_flagged_codes",
   event_max_flagged_rise_pct = "event_max_flagged_rise_pct",
+  rain_good_codes = "rain_good_codes",
+  rain_missing_codes = "rain_missing_codes",
+  rain_flagged_codes = "rain_flagged_codes",
+  event_max_flagged_rain_pct = "event_max_flagged_rain_pct",
   effort = "effort",
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
@@ -335,18 +339,24 @@ read_site_settings <- function(x) {
     }
     v
   }
-  s$flow_good_codes <- codes("flow_good_codes", c("Good", "1"))
-  s$flow_missing_codes <- codes("flow_missing_codes", "Missing")
-  s$flow_flagged_codes <- codes("flow_flagged_codes",
-                                c("Estimated", "Suspect", "Rejected", "2", "3", "4"))
-  clash <- intersect(s$flow_good_codes, c(s$flow_missing_codes, s$flow_flagged_codes))
-  clash <- union(clash, intersect(s$flow_missing_codes, s$flow_flagged_codes))
-  if (length(clash)) {
-    fail("flow_good_codes, flow_missing_codes and flow_flagged_codes must not share a code, but ",
-         toString(clash), " is in two.")
+  for (v in c("flow", "rain")) {
+    good <- paste0(v, "_good_codes")
+    miss <- paste0(v, "_missing_codes")
+    flag <- paste0(v, "_flagged_codes")
+    s[[good]] <- codes(good, c("Good", "1"))
+    s[[miss]] <- codes(miss, "Missing")
+    s[[flag]] <- codes(flag, c("Estimated", "Suspect", "Rejected", "2", "3", "4"))
+    clash <- intersect(s[[good]], c(s[[miss]], s[[flag]]))
+    clash <- union(clash, intersect(s[[miss]], s[[flag]]))
+    if (length(clash)) {
+      fail(good, ", ", miss, " and ", flag, " must not share a code, but ",
+           toString(clash), " is in two.")
+    }
   }
   s$event_max_flagged_rise_pct <- limit("event_max_flagged_rise_pct", 25, 0, 100,
     "the share of a flood's rise, in per cent, that may be flagged or missing before the flood is set aside (0 to 100)")
+  s$event_max_flagged_rain_pct <- limit("event_max_flagged_rain_pct", 0, 0, 100,
+    "the share of a flood's rain window, in per cent, that may be flagged before the flood is set aside (0 to 100)")
   # auto: calibrate_site() runs the search; manual: it registers the data for the app and
   # stops; both: the search, then the app for refinement.
   s$calibration_mode <- as.character(or(s$calibration_mode, "auto"))

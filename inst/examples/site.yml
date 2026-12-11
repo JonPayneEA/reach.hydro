@@ -76,6 +76,14 @@ flow_missing_codes: [Missing]
 flow_flagged_codes: [Estimated, Suspect, Rejected, "2", "3", "4"]
 event_max_flagged_rise_pct: 25
 
+# The same for the rain file: a flood whose rain window holds a flagged step (more than
+# event_max_flagged_rain_pct % of its steps; 0 means any) is set aside, as that rain may have
+# missed the burst that drove the peak. Flagged rain outside floods is counted, not changed.
+rain_good_codes: [Good, "1"]
+rain_missing_codes: [Missing]
+rain_flagged_codes: [Estimated, Suspect, Rejected, "2", "3", "4"]
+event_max_flagged_rain_pct: 0
+
 # Who calibrates. auto: calibrate_site() searches and proposes the candidate. manual: it
 # registers the data and stops, ready for calibration_app() on this folder, where each trial is
 # logged with its reasoning. both: the search, then the app to refine the candidate. Either way

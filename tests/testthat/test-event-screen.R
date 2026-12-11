@@ -121,3 +121,28 @@ test_that("good_codes and max_flagged_rise decide what counts", {
   expect_error(screen_events(e, f$flow, quality = rep("Good", 3)), "one code a step")
   expect_error(screen_events(e, f$flow, quality = q, max_flagged_rise = 2), "between 0 and 1")
 })
+
+test_that("a flagged step in an event's rain window sets the event aside", {
+  f <- flag_fixture()
+  e <- f$events
+  rain_q <- rep("Good", f$n)
+  rain_q[e$rain_start[2]] <- "Estimated"
+  s <- screen_events(e, f$flow, min_rise = 0, rain_quality = rain_q)
+  expect_match(s$flags[2], "flagged_rain")
+  expect_false(s$use[2])
+  expect_true(all(s$use[-2]))
+  expect_gt(s$flagged_rain_share[2], 0)
+  # Flagged rain outside every rain window leaves the events alone.
+  outside <- rep("Good", f$n)
+  gap <- setdiff(seq_len(f$n), unlist(Map(seq.int, e$rain_start, e$rain_end)))
+  outside[gap[1]] <- "Suspect"
+  s2 <- screen_events(e, f$flow, min_rise = 0, rain_quality = outside)
+  expect_false(any(grepl("flagged_rain", s2$flags)))
+  # A looser share lets a mostly good window through; nothing is raised without codes.
+  loose <- screen_events(e, f$flow, min_rise = 0, rain_quality = rain_q, max_flagged_rain = 1)
+  expect_false(any(grepl("flagged_rain", loose$flags)))
+  expect_false("flagged_rain_share" %in% names(screen_events(e, f$flow, min_rise = 0)))
+  expect_error(screen_events(e, f$flow, rain_quality = rep("Good", 3)), "one code a step")
+  expect_error(screen_events(e, f$flow, rain_quality = rain_q, max_flagged_rain = -1),
+               "between 0 and 1")
+})
