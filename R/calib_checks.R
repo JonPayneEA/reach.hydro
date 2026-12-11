@@ -249,6 +249,24 @@ check_record <- function(settings) {
                s$event_max_flagged_rain_pct),
        "  have missed the burst that drove the peak.", "")
   report$plot("events_balance.png", "Each flood's quick flow against its rain")
+  # Where the flow's quality codes fall, and what a flood set aside for flagged flow looked like.
+  if (!is.null(flow_codes)) {
+    fq <- flow_quality(grid$time, flow, flow_codes, good = s$flow_good_codes,
+                       missing = s$flow_missing_codes)
+    if (!is.null(fq$by_band)) {
+      pdm_save(fq, out("flow_quality_by_band.png"), type = "band")
+      report$plot("flow_quality_by_band.png",
+                  "The share of flow flagged in each flow band: flags that rise towards the peaks matter most")
+      pick <- which(!events$use & grepl("flagged_", events$flags))
+      if (length(pick)) {
+        biggest <- pick[which.max(events$peak_flow[pick])]
+        pdm_save(fq, out("flagged_flood.png"), type = "record", events = events,
+                 event = biggest)
+        report$plot("flagged_flood.png",
+                    "The largest flood set aside for flagged flow: its window shaded, its rise darker")
+      }
+    }
+  }
 
   # Recessions: how the river drains in dry weather says which groundwater store suits it,
   # before any model is run.

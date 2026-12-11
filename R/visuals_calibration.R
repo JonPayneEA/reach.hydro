@@ -36,8 +36,10 @@
 #' can shed no more quick flow than the rain that fell, so a point above the runoff-ratio line
 #' of `max_ratio` means the rain record missed that storm, the area is wrong, or the flow is.
 #' Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
-#' events ([screen_events()]) are drawn hollow; when the table has a `period` column (from
-#' [calibration_checks()]), events are coloured by window.
+#' events ([screen_events()]) are drawn hollow, in the colour of the reason that set them aside
+#' (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
+#' [pdm_colours()]); when the table has a `period` column (from [calibration_checks()]), the
+#' others are coloured by window.
 #'
 #' @param x,object An event table.
 #' @param type One of the plots above.
@@ -81,7 +83,13 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
   )
 }
 
-# Which group each event is drawn in: its window when known, hollow when screened out.
+# Which group each event is drawn in: its window when known, hollow when screened out, and then
+# by the first reason that set it aside when the table says why (flags).
+.screen_reasons <- c(flagged_peak = "Flagged peak", flagged_rise = "Flagged rise",
+                     flagged_rain = "Flagged rain",
+                     gaps = "Gaps in the flow", quickflow_above_rain = "Quick flow above rain",
+                     small_rise = "Small rise")
+
 .event_groups <- function(x) {
   used <- if ("use" %in% names(x)) x$use %in% TRUE else rep(TRUE, nrow(x))
   window <- if ("period" %in% names(x)) x$period else rep("events", nrow(x))
@@ -91,14 +99,27 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
   label <- ifelse(used, ifelse(window == "events", "Events",
                                paste(toupper(substring(window, 1, 1)), substring(window, 2),
                                      sep = "")), "Screened out")
-  data.frame(label = label, colour = ifelse(used, unname(colour[window]),
-                                            .pdm_roles[["reference"]]),
-             geom = ifelse(used, "point", "open"))
+  out_colour <- ifelse(used, unname(colour[window]), .pdm_roles[["reference"]])
+  if ("flags" %in% names(x)) {
+    reason_role <- c(flagged_peak = "flagged_peak", flagged_rise = "flagged_rise", flagged_rain = "flagged_rain",
+                     gaps = "gap", quickflow_above_rain = "quickflow_above_rain",
+                     small_rise = "small_rise")
+    for (i in which(!used)) {
+      raised <- strsplit(x$flags[i], "; ", fixed = TRUE)[[1]]
+      first <- names(.screen_reasons)[names(.screen_reasons) %in% raised][1]
+      if (!is.na(first)) {
+        label[i] <- unname(.screen_reasons[first])
+        out_colour[i] <- unname(.pdm_roles[reason_role[first]])
+      }
+    }
+  }
+  data.frame(label = label, colour = out_colour, geom = ifelse(used, "point", "open"))
 }
 
 # Points in groups, one layer per group, in a fixed order.
 .event_points <- function(xv, yv, groups) {
-  order <- c("Events", "Calibration", "Validation", "Wettest", "Outside", "Screened out")
+  order <- c("Events", "Calibration", "Validation", "Wettest", "Outside", unname(.screen_reasons),
+             "Screened out")
   present <- intersect(order, unique(groups$label))
   do.call(rbind, lapply(rev(present), function(g) {
     k <- groups$label == g

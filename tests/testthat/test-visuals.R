@@ -128,3 +128,82 @@ test_that("pdm_save writes PNG, PDF and SVG at the presets", {
   expect_true(file.exists(pdm_save(ggplot2::autoplot(s), file.path(dir, "f.png"),
                                    preset = "slide")))
 })
+
+# ---- Flags and the reasons a flood was set aside -----------------------------------------
+
+flags_fixture <- function() {
+  set.seed(4)
+  n <- 24 * 365 * 2
+  time <- seq(as.POSIXct("2019-10-01", tz = "UTC"), by = "hour", length.out = n)
+  forcing <- data.frame(rain = ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 0), pet = 0.05)
+  flow <- run_pdm(pdm_model(area_km2 = 20), forcing)$output$q_m3s
+  events <- find_events(forcing$rain, flow, time, dt = 1, area_km2 = 20)
+  code <- rep("Good", n)
+  code[events$peak_row[c(1, 4)]] <- "Estimated"
+  code[seq.int(events$flow_start[2], events$peak_row[2] - 1L)] <- "Suspect"
+  flow[events$flow_start[7] + 0:6] <- NA
+  code[is.na(flow)] <- "Missing"
+  events <- screen_events(find_events(forcing$rain, flow, time, dt = 1, area_km2 = 20), flow,
+                          quality = code)
+  list(time = time, flow = flow, code = code, events = events)
+}
+
+test_that("a flood set aside for flagged rain is drawn in its own colour", {
+  skip_if_not_installed("ggplot2")
+  f <- flags_fixture()
+  ev <- f$events
+  i <- which(!ev$use)[1]
+  ev$flags[i] <- "flagged_rain"
+  g <- .event_groups(ev)
+  expect_identical(g$label[i], "Flagged rain")
+  expect_identical(g$colour[i], unname(pdm_colours("flagged_rain")))
+})
+
+test_that("set-aside floods are told apart by reason, hollow, in the reason's colour", {
+  skip_if_not_installed("ggplot2")
+  f <- flags_fixture()
+  g <- .event_groups(f$events)
+  out <- !f$events$use
+  expect_true(all(g$geom[out] == "open"))
+  expect_true(all(g$geom[!out] == "point"))
+  expect_true("Flagged peak" %in% g$label)
+  expect_true("Flagged rise" %in% g$label)
+  expect_identical(unique(g$colour[g$label == "Flagged peak"]), unname(pdm_colours("flagged_peak")))
+  expect_identical(unique(g$colour[g$label == "Flagged rise"]), unname(pdm_colours("flagged_rise")))
+  # A table with no flags column keeps the single hollow group.
+  plain <- f$events[, setdiff(names(f$events), "flags")]
+  expect_true(all(.event_groups(plain)$label[!plain$use] == "Screened out"))
+  expect_s3_class(ggplot2::autoplot(f$events, "balance"), "ggplot")
+})
+
+test_that("flow_quality draws the band, year and record plots", {
+  skip_if_not_installed("ggplot2")
+  f <- flags_fixture()
+  fq <- flow_quality(f$time, f$flow, f$code)
+  expect_true(is.data.frame(fq$record))
+  expect_identical(sum(fq$record$missing), 7L)
+  for (type in c("band", "year", "record")) {
+    expect_s3_class(ggplot2::autoplot(fq, type), "ggplot")
+    file <- tempfile(fileext = ".png")
+    pdm_save(fq, file, type = type)
+    expect_true(file.exists(file))
+    unlink(file)
+  }
+  spec <- .flags_spec(fq, "record", f$events, 1L, NULL, NULL, 48)
+  expect_setequal(spec$bands$label, c("Flood window", "Rise to the peak"))
+  expect_true(all(c("Flow", "Flagged step") %in% spec$series$label))
+  expect_match(spec$subtitle, "of the rise flagged or missing")
+  gap <- .flags_spec(fq, "record", NULL, NULL, "2019-10-01", "2019-12-01", 48)
+  expect_null(gap$bands)
+})
+
+test_that("the flow quality plots refuse what they cannot draw", {
+  skip_if_not_installed("ggplot2")
+  f <- flags_fixture()
+  fq <- flow_quality(f$time, f$flow, f$code)
+  expect_error(ggplot2::autoplot(fq, "record", events = f$events, event = 99999L), "row of one event")
+  expect_error(ggplot2::autoplot(fq, "record", events = data.frame(a = 1), event = 1L), "from find_events")
+  expect_error(ggplot2::autoplot(fq, "record", from = "2030-01-01", to = "2030-02-01"), "no record")
+  none <- flow_quality(f$time, f$flow, NULL)
+  expect_error(ggplot2::autoplot(none, "band"), "nothing to plot")
+})
