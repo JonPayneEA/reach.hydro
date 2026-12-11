@@ -148,6 +148,17 @@ flags_fixture <- function() {
   list(time = time, flow = flow, code = code, events = events)
 }
 
+test_that("a flood set aside for flagged rain is drawn in its own colour", {
+  skip_if_not_installed("ggplot2")
+  f <- flags_fixture()
+  ev <- f$events
+  i <- which(!ev$use)[1]
+  ev$flags[i] <- "flagged_rain"
+  g <- .event_groups(ev)
+  expect_identical(g$label[i], "Flagged rain")
+  expect_identical(g$colour[i], unname(pdm_colours("flagged_rain")))
+})
+
 test_that("set-aside floods are told apart by reason, hollow, in the reason's colour", {
   skip_if_not_installed("ggplot2")
   f <- flags_fixture()

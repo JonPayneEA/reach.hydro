@@ -14,8 +14,10 @@ screen_events(
   quality = NULL,
   good_codes = c("Good", "1"),
   max_flagged_rise = 0.25,
+  rain_quality = NULL,
+  max_flagged_rain = 0,
   exclude = c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak",
-    "flagged_rise")
+    "flagged_rise", "flagged_rain")
 )
 }
 \arguments{
@@ -40,6 +42,12 @@ baseflow.}
 \item{max_flagged_rise}{Largest share of the rise, from the start of the event's flow window
 to its peak, that may be flagged or missing.}
 
+\item{rain_quality}{\code{NULL}, or the quality code of the rain at each step, as text, on the same
+steps as \code{observed}. Uses \code{good_codes}.}
+
+\item{max_flagged_rain}{Largest share of the steps of an event's rain window that may be
+flagged. 0 leaves out an event with any flagged rain step.}
+
 \item{exclude}{Flags that leave an event out (\code{use = FALSE}).}
 }
 \value{
@@ -60,6 +68,7 @@ can leave them out and a reviewer can see why.
    \code{gaps} \tab More than \code{max_gap} of the flow window is missing \tab Yes \cr
    \code{flagged_peak} \tab The peak step carries a quality code that is not good (\code{quality} given) \tab Yes \cr
    \code{flagged_rise} \tab More than \code{max_flagged_rise} of the steps from the start of the rise to the peak are flagged or missing (\code{quality} given) \tab Yes \cr
+   \code{flagged_rain} \tab More than \code{max_flagged_rain} of the steps of the event's rain window carry a rain quality code that is not good (\code{rain_quality} given) \tab Yes \cr
    \code{above_gauging} \tab The peak is above the highest gauged flow \tab No \cr
 }
 
@@ -76,6 +85,12 @@ or rejected is not an observation of that event: someone drew a line through a g
 what a flood model is fitted to, so such an event is left out, not weighted down. Flagged steps
 on the recession alone leave the event in. Give \code{quality}, the code at each step, to switch this
 on; without it neither flag is raised. A step with no code is not flagged.
+
+Rain is held to the same rule. A flood's rain window is its input, so a step in it that the
+owner of the record marked as estimated is not an observation of that storm: rain from a
+donor gauge several kilometres away can miss the burst that drove the peak. Give \code{rain_quality},
+the rain's code at each step, and an event with any flagged step in its rain window (more than
+\code{max_flagged_rain} of them) is left out. Rain flagged outside the events is not touched here.
 
 A peak above the highest gauged flow is flagged but kept: the rating may get its size wrong,
 but rarely its timing, and these are usually the events that matter most. Add

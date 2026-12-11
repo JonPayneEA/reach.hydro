@@ -86,6 +86,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 # Which group each event is drawn in: its window when known, hollow when screened out, and then
 # by the first reason that set it aside when the table says why (flags).
 .screen_reasons <- c(flagged_peak = "Flagged peak", flagged_rise = "Flagged rise",
+                     flagged_rain = "Flagged rain",
                      gaps = "Gaps in the flow", quickflow_above_rain = "Quick flow above rain",
                      small_rise = "Small rise")
 
@@ -100,7 +101,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
                                      sep = "")), "Screened out")
   out_colour <- ifelse(used, unname(colour[window]), .pdm_roles[["reference"]])
   if ("flags" %in% names(x)) {
-    reason_role <- c(flagged_peak = "flagged_peak", flagged_rise = "flagged_rise",
+    reason_role <- c(flagged_peak = "flagged_peak", flagged_rise = "flagged_rise", flagged_rain = "flagged_rain",
                      gaps = "gap", quickflow_above_rain = "quickflow_above_rain",
                      small_rise = "small_rise")
     for (i in which(!used)) {

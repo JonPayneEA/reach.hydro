@@ -277,6 +277,41 @@ test_that("set-aside reasons are counted by screen reason", {
   expect_identical(r$small_rise, 0L)
 })
 
+test_that("the rain codes have defaults, are checked, and flagged rain sets floods aside", {
+  file <- new_site(file.path(tempdir(), "checks_rain_flags"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  s <- read_site_settings(file)
+  expect_identical(s$rain_good_codes, c("Good", "1"))
+  expect_identical(s$rain_missing_codes, "Missing")
+  expect_identical(s$event_max_flagged_rain_pct, 0)
+  text <- readLines(file)
+  text[startsWith(text, "rain_missing_codes:")] <- "rain_missing_codes: [Good]"
+  writeLines(text, file)
+  expect_error(read_site_settings(file), "rain_good_codes, rain_missing_codes")
+  writeLines(sub("rain_missing_codes: \\[Good\\]", "rain_missing_codes: [Missing]", readLines(file)), file)
+  rain_file <- list.files(file.path(dirname(file), "data"), pattern = "rain", full.names = TRUE)[1]
+  d <- data.table::fread(rain_file)
+  d$quality <- "Good"
+  wet <- which(d[[2]] > 2)
+  d$quality[wet[seq(1, length(wet), by = 25)]] <- "Estimated"
+  data.table::fwrite(d, rain_file)
+  out <- suppressMessages(check_record(read_site_settings(file)))
+  expect_gt(out$handoff$events$by_reason$flagged_rain, 0L)
+  expect_gt(out$handoff$rain_quality_codes$flagged_share_pct, 0)
+  expect_match(paste(unlist(out$handoff$notes), collapse = " "), "rain in its window is flagged")
+  d$quality[10] <- "Provisional"
+  data.table::fwrite(d, rain_file)
+  expect_error(suppressMessages(check_record(read_site_settings(file))), "rain has quality code")
+})
+
+test_that("flagged rain outside every flood is counted separately", {
+  events <- data.frame(rain_start = c(3L, 20L), rain_end = c(6L, 24L))
+  codes <- rep("Good", 30)
+  codes[c(4, 10, 11, 22)] <- "Estimated"
+  expect_identical(.flagged_outside_floods(codes, c("Good", "1"), events), 50)
+  expect_identical(.flagged_outside_floods(rep("Good", 5), c("Good", "1"), events), 0)
+})
+
 test_that("the record checks report flagged floods and draw them when the flow has codes", {
   file <- new_site(file.path(tempdir(), "checks_flags"), practice = TRUE)
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)

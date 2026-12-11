@@ -1,8 +1,18 @@
 # reach.hydro (development version)
 
+- **Floods whose rain is flagged are set aside too.** `screen_events()` takes `rain_quality`, the
+  rain's code at each step, and `max_flagged_rain`, and raises `flagged_rain` (more than
+  `max_flagged_rain` of the steps of the event's rain window are flagged; 0 means any) with the
+  same effect as the flow flags. A flagged rain step is not an observation of that storm: a
+  donor gauge can miss the burst that drove the peak. The record checks read the codes from the
+  first rain file and take `rain_good_codes`, `rain_missing_codes`, `rain_flagged_codes` (the same
+  defaults as the flow) and `event_max_flagged_rain_pct` (0, untuned). An unnamed code stops the
+  checks. The handoff records the flagged share of the rain and how much of it lies outside any
+  flood, which the model still receives unchanged: this does not infill or mask rain.
+
 - **Plots for the flags and the gaps.** A flood set aside is now drawn hollow in the colour of the
-  reason that set it aside (flagged peak, flagged rise, gaps, quick flow above rain, small rise) in
-  `plot()` and `autoplot()` of the events, and the reasons are named in the legend. The five reasons
+  reason that set it aside (flagged peak, flagged rise, flagged rain, gaps, quick flow above rain, small rise) in
+  `plot()` and `autoplot()` of the events, and the reasons are named in the legend. The six reasons
   are new roles in `pdm_colours()`. `flow_quality()` now keeps the record, and `plot()` and
   `autoplot()` of it draw three figures: `type = "band"` (the flagged share by flow band),
   `"year"` (by water year) and `"record"` (the flow with flagged steps and missing steps marked,
@@ -23,7 +33,7 @@
   lists stops the checks and is named, so a mislabelled code cannot pass as good. The handoff
   records how many floods each screen reason set aside and the flagged share of the flow.
   Calibration scoring is not changed by this: `mask_quality` remains the lever there, and the
-  checks now say how many floods flags removed. Rain flags and level gap filling are not yet done.
+  checks now say how many floods flags removed. Level gap filling belongs with the rating, in reach.rate.
 
 - **The NRFA download now lives in reach.io.** `read_nrfa_peak_flows()` still takes a folder, a zip
   or an `https://` address, but an address is fetched and unpacked by
