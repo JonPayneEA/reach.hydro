@@ -1,7 +1,7 @@
 - method: Hardy (1971) multiquadric as published, equation not opened
-  reason: The chapter labels the multiquadric Adapted on the code's statement of its form. The paper was not available.
+  reason: The chapter labels the multiquadric Not traced to a published source and states the code's citation. The paper was not available.
 - method: Sinclair and Pegram (2005) conditional merging as published
-  reason: Source not opened. Only the package's own form is described.
+  reason: Source not opened. Only the form the code implements is described.
 - method: DMCA-ESR event detection (Giani et al. 2021, 2022) internals
   reason: Used as documented by find_events(). Treated as a black box here; the algorithm was not checked against the papers.
 - method: Budyko limits and Fu's curve in water_balance() and balance_diagnosis()

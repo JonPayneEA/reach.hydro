@@ -7,4 +7,4 @@
 - method: "Well-level fitting (fit_well_level) and the groundwater-extension calibration workflow"
   reason: "Calibration route, not configuration; the extension's equations and bounds are in this chapter."
 - method: "Large-sample use of the structure set (CAMELS-GB bulk calibration, inst/scripts/camels_bulk.R)"
-  reason: "Batch use of the structure choice on real catchments. Not read as evidence that bounds or tolerances were tuned; I found no record that it changed them."
+  reason: "Batch use of the structure choice on real catchments. Not read as evidence that bounds or tolerances were tuned; no record was found that it changed them."

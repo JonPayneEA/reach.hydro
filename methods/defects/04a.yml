@@ -34,3 +34,6 @@
 - where: "inst/calibration-bounds.csv note for recharge.split.alpha (and its copy in the options table)"
   observed: "Reads 'Share of drainage sent to the surface store'. Split recharge has no soil drainage; alpha is the share of direct runoff."
   expected: "Note says share of direct runoff, as the code and the split_unrestricted row do."
+- where: "src/pdm_core.h header, list of components covered (recharge)"
+  observed: "Lists recharge as standard, split or demand. R/engine.R maps four recharge classes to the core, including FlodeUnrestrictedSplitRecharge (code 3), and the core runs it."
+  expected: "Header lists the unrestricted split as well."

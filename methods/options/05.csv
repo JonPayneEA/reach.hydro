@@ -30,8 +30,8 @@ module,option,default,allowed,effect,label
 5_diagnostics,diagnose_site: sensitivity warm-up and scoring,warm-up rows only; whole record after it,fixed,"No mask, no peak band, validation years included in the sensitivity score",Not traced to a published source
 5_diagnostics,calibration_checks: top,20,"whole number, 1 or more",Largest events summarised per window,Decision
 5_diagnostics,calibration_checks: edge,0.01,0 to 0.5,Share of the searched range within which a parameter counts as at a bound (log scale where searched on logs),Decision
-5_diagnostics,calibration_checks: rain_min,NULL (0.2 x step^-0.5 mm/h),positive mm/h,Smallest rain intensity that counts in find_events(),Published
-5_diagnostics,calibration_checks: max_response_h,150,number of hours,Longest response time searched by DMCA,Published
+5_diagnostics,calibration_checks: rain_min,NULL (0.2 x step^-0.5 mm/h),positive mm/h,Smallest rain intensity that counts in find_events(),Not traced to a published source
+5_diagnostics,calibration_checks: max_response_h,150,number of hours,Longest response time searched by DMCA,Not traced to a published source
 5_diagnostics,calibration_checks: screen,"list() (screen_events defaults, project's highest gauged flow)","list of screen_events() settings, or NULL",Which events are set aside before summarising; NULL summarises every event,Decision
 5_diagnostics,calibration_checks: share within 20%,0.2,fixed,A peak counts as right when within 20% of the observed,Decision
 5_diagnostics,recession_analysis: aggregate_h,24,"positive whole number of steps, in hours",Hours over which flow is averaged and rain summed before the analysis,Decision
@@ -45,7 +45,7 @@ module,option,default,allowed,effect,label
 5_diagnostics,recession_analysis: seed,1,integer,Seed of the bootstrap; the caller's random state is restored,Decision
 5_diagnostics,"recession_analysis: flow, rain, dt, time",none; rain NULL; dt 1; time NULL,"series, mm per step, hours",Inputs; without rain only falling flow selects points,Not traced to a published source
 5_diagnostics,recession_analysis: minimum points,10,fixed,Fewer than ten recession points stops the analysis with an error,Decision
-5_diagnostics,recession_analysis: minimum bin count,3,fixed,Bins with fewer points are dropped from the fit,Adapted
+5_diagnostics,recession_analysis: minimum bin count,3,fixed,Bins with fewer points are dropped from the fit,Not traced to a published source
 5_diagnostics,recession_analysis: missing-block rule,block flow missing if more than 10% of its steps are missing; missing rain counts as 0,fixed,How a block of aggregate_h hours is averaged,Decision
 5_diagnostics,"plot_recession: y, main","NULL, 'Recession analysis'",a second pdm_recession; text,Overlays a second analysis (the model's) in orange,Not traced to a published source
 5_diagnostics,pdm_response_time: flow,none (required),positive m3/s,Steady-state flow at which the pulse is applied,Decision
@@ -60,15 +60,15 @@ module,option,default,allowed,effect,label
 5_diagnostics,pdm_threshold_scores: min_duration_h,0,nonnegative hours,Events shorter than this are ignored,Decision
 5_diagnostics,pdm_threshold_scores: dt_hours,1 (diagnose_site passes the site's step),positive hours,Converts the three event settings to steps,Decision
 5_diagnostics,pdm_sensitivity: objectives,"nse_loss, boxcox_loss",losses of pdm_objectives(),Losses analysed from the same runs,Decision
-5_diagnostics,pdm_sensitivity: method,morris,"morris, sobol",Screening (Morris) or variance apportioning (Sobol); diagnose_site uses morris,Published
+5_diagnostics,pdm_sensitivity: method,morris,"morris, sobol",Screening (Morris) or variance apportioning (Sobol); diagnose_site uses morris,Not traced to a published source
 5_diagnostics,pdm_sensitivity: r,20 (10 in diagnose_site),"whole number, 2 or more",Morris paths,Decision
-5_diagnostics,pdm_sensitivity: levels,4,"whole number, 2 or more",Morris grid levels; step is levels / (2 (levels - 1)) of the range,Published
+5_diagnostics,pdm_sensitivity: levels,4,"whole number, 2 or more",Morris grid levels; step is levels / (2 (levels - 1)) of the range,Not traced to a published source
 5_diagnostics,pdm_sensitivity: n,500,"whole number, 10 or more",Sobol base sample size; not used by diagnose_site,Decision
 5_diagnostics,pdm_sensitivity: fix_below,0.05,0 to 1,"Parameters whose index (Sobol total, or Morris mu_star over the largest) is below it are marked negligible",Decision
 5_diagnostics,"pdm_sensitivity: warmup, log_offset, log_scale","0, 0.01, none","rows, m3/s, parameter paths",Rows left out; offset for the Box-Cox loss; parameters sampled uniformly in log,Decision
 5_diagnostics,"pdm_sensitivity: start, baseflow_fraction, soil_fraction","flow, 0.7, 0.5",flow or soil; shares,"How each run starts, as in calibrate_pdm()",Decision
 5_diagnostics,"pdm_sensitivity: seed, cores","1, getOption('reach.hydro.cores', 1)","integer, whole number",Random seed (caller's state restored); cores for the runs,Decision
-5_diagnostics,split_sample_test: split,climate,"climate, halves","Dry against wet complete water years, or first against second half of the record",Adapted
+5_diagnostics,split_sample_test: split,climate,"climate, halves","Dry against wet complete water years, or first against second half of the record",Not traced to a published source
 5_diagnostics,split_sample_test: min_share,0.9,share,Share of a water year's flows that must be observed for the year to count; the year must also hold 95% of the longest year's steps,Decision
 5_diagnostics,split_sample_test: log_offset,0.01,positive m3/s,Offset for the Box-Cox score,Decision
 5_diagnostics,"split_sample_test: start, baseflow_fraction, soil_fraction","flow, 0.7, 0.5",flow or soil; shares,How every calibration and scoring run starts,Decision
@@ -85,7 +85,7 @@ module,option,default,allowed,effect,label
 5_diagnostics,compare_forecasts: method,best,best or one method name,"Each lead is judged on the method with the best skill, persistence excluded",Decision
 5_diagnostics,"compare_forecasts: thresholds, threshold_score, rank_on","NULL, csi, skill","named flows; csi, pod, far; skill, threshold",Ranking basis; diagnose_site ranks one candidate on skill,Decision
 5_diagnostics,"hindcast_scores: thresholds, response_time_h","NULL, NULL",named flows; hours,"Adds pod, far and csi by lead; sets lead_ratio",Decision
-5_diagnostics,flow_markers: markers,"QMED, Q1, Q5","QMED, multiples such as 0.5QMED, Q<p>",Flow thresholds from the record,Published
+5_diagnostics,flow_markers: markers,"QMED, Q1, Q5","QMED, multiples such as 0.5QMED, Q<p>",Flow thresholds from the record,Not traced to a published source
 5_diagnostics,flow_markers: complete,0.9,share above 0 and up to 1,Share of a water year's steps that must be observed for its maximum to count,Decision
 5_diagnostics,compare_calibrations: windows,NULL (whole record after warm-up); diagnose_site passes calibration and validation,"named list of c(first, last)",Windows scored,Decision
 5_diagnostics,"compare_calibrations: warmup, start, baseflow_fraction, soil_fraction","0, flow, 0.7, 0.5",rows; flow or soil; shares,Rows never scored and how every model starts,Decision

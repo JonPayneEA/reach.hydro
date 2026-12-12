@@ -9,7 +9,7 @@
   expected: Rows with a missing observation left out, as the lead-time loop does; or a clear error naming the cause.
 - where: R/calib_uncertainty.R, the unsettled-parameters line (bayes$summary$rhat > 1.2)
   observed: 'An rhat of NA (returned by .gelman_rubin() when the within-chain variance is 0, that is a chain that never moved) is not caught: logical indexing by NA returns an NA parameter name, so the
-    summary lists ''NA'' as unsettled. print.pdm_bayes() ignores NA rhat (na.rm = TRUE). I did not reproduce a zero-variance chain.'
+    summary lists ''NA'' as unsettled. print.pdm_bayes() ignores NA rhat (na.rm = TRUE). A zero-variance chain was reproduced by the verifier on a synthetic draws array: .gelman_rubin() returns NA and parameter[rhat > 1.2] returns NA.'
   expected: A parameter with rhat NA reported by name as unsettled.
 - where: R/calib_uncertainty.R, scenarios, storm band and coverage
   observed: The validation scores, floods and coverage use in_val & is.finite(flow) only. The calibration mask (mask_periods, mask_quality) is applied inside the calibration window only, so flow known to

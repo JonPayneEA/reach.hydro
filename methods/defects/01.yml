@@ -4,9 +4,9 @@
 - where: R/rain_inputs.R .rain_on_one_step(); module 1 series
   observed: A value of -2 in a gauge file passes unchanged into the averages, ranking and handoff series (Thiessen -0.617 at that step, series minimum -2). Calibration zeroes negatives, module 1 does not.
   expected: Negative rain should be set to 0 or flagged in module 1 so the ranking and the rain error do not use it.
-- where: R/rain_inputs.R .rain_download_gauges(); R/calib_checks.R rain code screen; written series/*.csv
-  observed: Only the code Missing is acted on. Other flags are counted in gauge_downloads.csv. Gauge files' quality column is ignored. series/*.csv holds time and value only, so module 3 reads no quality codes for rain from 1_rain. Read from the code and the output header; module 3 not run on this.
-  expected: Rain quality codes should reach module 3, or the chapter's flagged-rain screen should say it sees none.
+- where: R/calib_checks.R check_record() flagged-rain screen; 1_rain/series/*.csv written at the end of R/rain_stage_data.R
+  observed: 'Reproduced end to end. Steps: new_catchment(folder, practice = TRUE); compare_rain(folder); check_record(folder). check_record() reads attr(read_hydro_series(first file in s$rain), "quality"). In a catchment folder s$rain comes from 1_rain/handoff.yml, so the first file is 1_rain/series/multiquadric.csv, which holds time and value only. The attribute is NULL, module 3 writes flagged_rain: 0 and flagged_share_pct null in 3_checks/handoff.yml, and the report does not say that no rain codes were seen. This holds for every run that takes its rain from 1_rain. It does not hold for a site.yml with its own rain file that has a quality column: tests/testthat/test-run-catchment.R ("the rain codes have defaults, are checked, and flagged rain sets floods aside") shows that case working. Upstream, .rain_download_gauges writes only time and value and counts flags other than Missing in gauge_downloads.csv; the practice gauge files have no quality column.'
+  expected: The report should say when no rain codes were seen, or the 1_rain series should carry a code column so the screen can run.
 - where: R/rain_ranking.R .rain_recommend(); compare_rain() documentation and vignette
   observed: Documentation says up to three series are recommended. The code adds the best radar series and the fewest-missed average after three averages, so up to five can be recommended.
   expected: Documentation and code should agree on the maximum.

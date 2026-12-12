@@ -45,7 +45,7 @@ Labels are numbered in the register and options files: 1 Published, 2 Adapted, 3
 
 `postproc.yml` sits beside `site.yml`. The file groups keys (`scoring`, `forecast_runs`, `sets`, `feh`, `diagnostics`, `proof_of_concept`) for reading, but a key may sit in any group or at the top. An unknown key is an error naming it, and every problem is reported at once. A key left out takes its default. Without the file the defaults apply.
 
-**[Decision]** Every default below was set by the reach.hydro contributors in `postprocessing-plan.md` (decisions 4, 5 and 7, and the 2026-12-06 and 2026-12-09 additions). None was tuned on real data; the tests use the practice site and hand calculations. Moving `key_lead_h` moves which lead the recommendation is judged at. Moving `candidates`, `order` or `ma_order` changes which sets exist to be recommended. Moving the thresholds or the proof-of-concept settings changes diagnostics only.
+**[Decision]** Every default below was set by the reach.hydro contributors in `postprocessing-plan.md` (decisions 4, 5 and 7, and the sections "The analyses beyond the recommendation" and "As built in 0.77.0", which add the ARMA set, the diagnostics and the proofs of concept). None was tuned on real data; the tests use the practice site and hand calculations. Moving `key_lead_h` moves which lead the recommendation is judged at. Moving `candidates`, `order` or `ma_order` changes which sets exist to be recommended. Moving the thresholds or the proof-of-concept settings changes diagnostics only.
 
 Evidence: `R/postproc_settings.R`, `.postproc_defaults()` and `read_postproc_settings()`; `inst/examples/postproc.yml`; `tests/testthat/test-postprocessing.R`, "the template reads back as the defaults", "every problem is reported at once".
 
@@ -209,7 +209,7 @@ Evidence: `reach.hydro/R/hindcast.R`, `pdm_hindcast()`, `hindcast_scores()`; `R/
 
 **[Not traced to a published source]** An event is an episode with flow above the threshold; dry spells shorter than `gap_h` (24 h) merge episodes and episodes shorter than `min_duration_h` (0) are dropped. A simulated event is a hit if its first crossing lies within `tolerance_h` (6 h) of an observed event's. Pairs are matched one to one, closest first, ties to the earlier observed event. Unmatched observed events are misses, unmatched simulated events false alarms. Missing observations count as below the threshold. Module 7 uses these defaults and cannot change them.
 
-**[Published]** The contingency scores are POD = hits/(hits+misses), FAR = false alarms/(hits+false alarms), CSI = hits/(hits+misses+false alarms), frequency bias = (hits+false alarms)/(hits+misses). The step scores add POFD, the equitable threat score and the Peirce skill score from the step-wise 2 by 2 table. The code cites Jolliffe and Stephenson (2012), *Forecast Verification*, 2nd edition, Wiley. I checked the formulas against the standard definitions; the book itself was not to hand, so no page is given.
+**[Published]** The contingency scores are POD = hits/(hits+misses), FAR = false alarms/(hits+false alarms), CSI = hits/(hits+misses+false alarms), frequency bias = (hits+false alarms)/(hits+misses). The step scores add POFD, the equitable threat score and the Peirce skill score from the step-wise 2 by 2 table. The code cites Jolliffe and Stephenson (2012), *Forecast Verification*, 2nd edition, Wiley. The formulas were recomputed numerically from the 2 by 2 counts and match the code (equation checked numerically and against the repository's source notes; the paper was not available to the authors). The book itself was not to hand, so no page is given.
 
 **[Not traced to a published source]** The averaging rule. The errors in time, peak, size, duration and volume are averaged over the hits only. A miss or a false alarm adds nothing to them, so a model that misses its largest floods can show small errors. Within the table the averaging differs by column:
 
@@ -217,7 +217,7 @@ Evidence: `reach.hydro/R/hindcast.R`, `pdm_hindcast()`, `hindcast_scores()`; `R/
 - `peak_error` is a plain mean of the relative errors `sim_peak / obs_peak - 1`, so a small event counts as much as a large one;
 - `volume_error` is a ratio of sums, total simulated excess over total observed excess minus 1, so large events dominate.
 
-Scores with an empty denominator are `NA`. Few hits give fragile means: the worked example has two events at the higher threshold.
+Scores with an empty denominator are `NA`. Few hits give fragile means: the worked example has very few events at the higher threshold (see its hand count).
 
 Evidence: `reach.hydro/R/thresholds.R`, `pdm_threshold_scores()`, `.find_events()`, `.match_events()`, `.hit_errors()`, `.step_scores()`; tests `test-thresholds.R`, "event scores match a hand count", "matching is one to one and closest first", "step scores follow the contingency definitions".
 
@@ -330,7 +330,7 @@ sets_tab[, c("set", "passed", "eligible", "checks", "mae_none", "mae_updated")]
 unlist(handoff$left_out)
 ```
 
-The `default` set passes no check here and is not eligible, because the model is hourly. The `family` set is left out with the reason shown: the model's time to peak, `r num(handoff$time_to_peak_h, 3)` hours, is `r num(handoff$time_to_peak_h, 3)` steps, under the 4.88 the family needs. The module recommended `r handoff$recommendation$set`, at `r num(sets_tab$mae_updated[sets_tab$set == handoff$recommendation$set])` m3/s MAE at `r key` hours over the validation floods against `r num(sets_tab$mae_none[1])` without updating. The files written are `r length(tables)` tables and `r length(plots)` plots.
+The `default` set passes no check here and is not eligible, because the model is hourly. The `family` set is left out with the reason shown: the model's time to peak, `r num(handoff$time_to_peak_h, 3)` hours, is `r num(handoff$time_to_peak_h, 3)` steps, under the `r num(uniroot(function(s) 1.765 - exp(-1 / s) + exp(-3) - 1, c(2, 20))$root, 3)` steps the family needs. The module recommended `r handoff$recommendation$set`, at `r num(sets_tab$mae_updated[sets_tab$set == handoff$recommendation$set])` m3/s MAE at `r key` hours over the validation floods against `r num(sets_tab$mae_none[1])` without updating. The files written are `r length(tables)` tables and `r length(plots)` plots.
 
 ```{r}
 #| label: fig-roots
@@ -416,7 +416,7 @@ fam
 shortest <- uniroot(function(s) 1.765 - exp(-1 / s) + exp(-3) - 1, c(2, 20))$root
 ```
 
-The time to peak of the practice model at the median flood peak is `r num(tp_h, 3)` hours. At 15 minutes that is `r num(tp_h * 4, 3)` steps and a member exists; at 60 minutes it is `r num(tp_h, 3)` steps and none does. The shortest decay the family allows is `r num(shortest, 4)` steps. The FEH check, with made-up descriptors, gives `r num(feh_h, 3)` hours, a ratio to the model of `r num(rt$feh$ratio, 2)`, flagged: `r rt$feh$flag`.
+The time to peak of the practice model at the median flood peak is `r num(tp_h, 3)` hours. At 15 minutes that is `r num(tp_h * 4, 3)` steps and a member exists; at 60 minutes it is `r num(tp_h, 3)` steps and none does. The shortest decay the family allows is `r num(shortest, 4)` steps. The row with `built` FALSE has `NA` in every coefficient and in `passes_assess`: no member exists at that decay and step, so there is nothing to assess. The FEH check, with made-up descriptors, gives `r num(feh_h, 3)` hours, a ratio to the model of `r num(rt$feh$ratio, 2)`, flagged: `r rt$feh$flag`.
 
 ### The recommendation and its averaging
 
@@ -443,7 +443,7 @@ round(avg, 4)
 tol <- formals(reach.hydro:::.pp_recommend)$tolerance
 ```
 
-The tolerance is `r tol`. The lowest error is the `r colnames(avg)[which.min(avg["pooled_steps", ])]` set when pooled, the `r colnames(avg)[which.min(avg["mean_of_floods", ])]` set by the mean of floods and the `r colnames(avg)[which.min(avg["median_of_floods", ])]` set by the median. Pooled steps give a different figure from the mean of floods, since each step counts once and so long floods count more; I did not test why the figures differ in size.
+The tolerance is `r tol`. The lowest error is the `r colnames(avg)[which.min(avg["pooled_steps", ])]` set when pooled, the `r colnames(avg)[which.min(avg["mean_of_floods", ])]` set by the mean of floods and the `r colnames(avg)[which.min(avg["median_of_floods", ])]` set by the median. Pooled steps give a different figure from the mean of floods, since each step counts once and so long floods count more; The authors did not test why the figures differ in size.
 
 ### Threshold scoring and its averaging
 

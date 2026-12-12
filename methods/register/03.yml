@@ -16,7 +16,7 @@
 - item: "Whole-record runoff ratio above 1 and losses over PE above 1 as stops"
   label: 3
   where: "The water balance and the first two stops"
-  finding: "Adapted from the Budyko limits (cited in code, source not checked). Fixed in code with no margin, though water_balance() allows 10 per cent in year flags."
+  finding: "Not traced to a published source: the code cites the Budyko limits, and the comparison was not made. Fixed in code with no margin, though water_balance() allows 10 per cent in year flags."
   author_decision: "Confirm no margin on the record, and whether these should be settings."
 - item: "event_max_flagged_rise_pct = 25"
   label: 4
@@ -41,7 +41,7 @@
 - item: "Event-level rule for flagged flow (set the event aside whole)"
   label: 3
   where: "Screening the floods"
-  finding: "No source cited. The rule does not reach calibration scoring; I found no pass of module 3 flags to the events objective of 4_calibration."
+  finding: "No source cited. The rule does not reach calibration scoring; the authors found no pass of module 3 flags to the events objective of 4_calibration."
   author_decision: "Decide whether module 3 flags should also feed the calibration event selection."
 - item: "Quality-code lists and defaults"
   label: 4
@@ -51,8 +51,8 @@
 - item: "Independence rule for merging floods"
   label: 3
   where: "Finding the floods"
-  finding: "Adapted from the FEH Volume 3 chapter 23 rule: response time replaces time to rise, trough compared with the smaller peak, not the first."
-  author_decision: "Confirm the changes are intended, and cite the Handbook in the code."
+  finding: "Not traced to a published source. Nothing in the code, vignettes or NEWS cites FEH Volume 3 section 23, so no check against it was made. The rule uses response time, and compares the trough with the smaller peak."
+  author_decision: "Confirm the rule is intended, and cite its source in the code if there is one."
 - item: "Recession extension of flow windows (0.1, 5 per cent)"
   label: 3
   where: "Finding the floods"
@@ -61,8 +61,8 @@
 - item: "QMED warning threshold of 10 years"
   label: 4
   where: "Flow markers"
-  finding: "The wording attributes 10 years to the Handbook. FEH Volume 3 uses 14 years for the annual-maximum method. QMED calls no FEH function."
-  author_decision: "Correct the threshold or the attribution, and decide whether short records should be refused."
+  finding: "The repository holds no FEH Volume 3 text, so the 10-year warning wording is not traceable to the Handbook. The only related statement is SC050050 (2008), 'short means under 14 years', in R/feh_qmed.R. flow_markers() calls no FEH function."
+  author_decision: "Confirm the threshold, and either source the attribution to the Handbook or drop it."
 - item: "Water-year flag limits (min_complete 0.9, tolerance 0.4, shift 0.25, energy_margin 0.1)"
   label: 4
   where: "The water balance"
@@ -83,3 +83,58 @@
   where: "Clock and PET checks"
   finding: "Decision, untuned. Both run in module 1, not in check_record(). No source cited for clock_check."
   author_decision: "Decide whether module 3 should run them."
+- item: "check_inputs ranges"
+  label: 4
+  where: "Reading the series"
+  finding: "Decision, untuned. Range and consistency limits on the inputs are fixed in code, with no site.yml key."
+  author_decision: "Confirm the ranges."
+- item: "Report wording limits (10 per cent, 0.35 and 0.65)"
+  label: 4
+  where: "The handoff"
+  finding: "Decision, untuned. Fixed in code and used only to word the report."
+  author_decision: "Confirm the limits, and whether they should follow the stop settings."
+- item: "Double-mass curve"
+  label: 3
+  where: "The water balance"
+  finding: "No source cited in the code. The curve is a plain cumulative rain against cumulative flow comparison."
+  author_decision: "Confirm the construction, or cite a source."
+- item: "Baseflow index"
+  label: 3
+  where: "Finding the floods"
+  finding: "Not traced to a published source. The code cites a source for the baseflow line, and the comparison was not made."
+  author_decision: "Confirm the filter and its settings, or cite the source."
+- item: "flow_quality counting rules"
+  label: 4
+  where: "Flow quality"
+  finding: "Decision. The rules for what counts as flagged, gap or good are fixed in code and differ from the screen (see defects)."
+  author_decision: "Confirm one definition across the screen, the shares and flow_quality()."
+- item: "Q<p> uses the type 7 quantile"
+  label: 3
+  where: "Flow markers"
+  finding: "No source cited. stats::quantile default (type 7) is used."
+  author_decision: "Confirm type 7, or name another type."
+- item: "Recession fit defaults"
+  label: 4
+  where: "Supporting functions"
+  finding: "Decision, untuned. Defaults for the fit are fixed in the function arguments."
+  author_decision: "Confirm the defaults."
+- item: "gauge_response limits"
+  label: 3
+  where: "Supporting functions"
+  finding: "Not traced to a published source. The code cites a source, and the comparison was not made. The limits are untuned."
+  author_decision: "Confirm the limits and the source."
+- item: "The screen as a whole"
+  label: 3
+  where: "Screening the floods"
+  finding: "The combination of seven flags, their order and the default exclude list is a design choice with no cited source, and has not been tested on real records."
+  author_decision: "Confirm the set of flags and the default exclude list."
+- item: "Plumbing keys"
+  label: 4
+  where: "Settings keys"
+  finding: "Decision. The keys that name files, windows and stop switches (including proceed and stop_after_checks) are plumbing, not method."
+  author_decision: "Confirm the key names and defaults."
+- item: "Published labels resting on the repository's source notes"
+  label: 3
+  where: "Chapter-wide"
+  finding: "The Published labels (recession slopes, oudin_pet) rest on the equations as the code and the repository's source notes give them, recomputed numerically. The papers were not available to the authors."
+  author_decision: "Confirm the equation numbers and forms against the papers."

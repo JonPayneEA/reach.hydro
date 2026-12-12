@@ -147,3 +147,8 @@
   where: Settings
   finding: Stand-ins chosen in code.
   author_decision: Require real thresholds.
+- item: Published labels resting on the repository's source notes
+  label: 3
+  where: 'The method: threshold scoring (contingency-table formulas)'
+  finding: The formulas (POD, FAR, CSI, bias, POFD, ETS, PSS) were recomputed from 2 by 2 counts and equal the code; the code cites Jolliffe and Stephenson (2012). The paper was not available to the authors.
+  author_decision: Confirm the formulas against Jolliffe and Stephenson (2012).

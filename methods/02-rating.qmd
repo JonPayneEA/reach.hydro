@@ -16,6 +16,7 @@ tab <- function(prefix, cols = c("option", "default", "allowed", "effect", "labe
 }
 pc <- function(x, d = 1) sprintf("%.*f%%", d, 100 * x)
 quiet <- function(x) suppressMessages(suppressWarnings(x))
+pr <- reach.hydro:::.rating_practice_data()
 ```
 
 ## Purpose {#sec-rating-purpose}
@@ -451,7 +452,6 @@ The data are synthetic: two years of hourly made-up flow interpolated onto 15 mi
 #| cache: true
 folder <- file.path(tempdir(), "rating_practice")
 quiet(new_catchment(folder, practice = TRUE))
-pr <- reach.hydro:::.rating_practice_data()
 t0 <- Sys.time()
 x <- quiet(capture.output(r <- review_rating(folder, report = FALSE)))
 secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))

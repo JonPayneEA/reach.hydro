@@ -106,7 +106,7 @@ Tier 2. Why it is here: the rule decides which gauges carry a storm when one is 
 
 **[Decision]** Only `Missing` is acted on, because the code comment says quality control belongs upstream. That was set by the contributors and has not been tested against real flagged records. If `Estimated` or `Suspect` readings were blanked, the averages would renormalise over fewer gauges more often.
 
-The quality codes that matter for floods are handled in module 3, not here. Module 3 reads codes from the first rain file named in the handoff. The files this module writes hold only `time` and `value`, so no quality code can pass through. This is a defect of the join, recorded in the defects file.
+The quality codes that matter for floods are handled in module 3, not here. Module 3 reads codes from the first rain file named in the handoff. The files this module writes hold only `time` and `value`, so no quality code can pass through. This holds for every run that takes its rain from 1_rain, and is recorded in the defects file.
 
 Evidence: `R/rain_stage_data.R` (the series written in the data stage), `R/calib_checks.R` (`rain_codes <- attr(rain_raw, "quality")`).
 
@@ -255,7 +255,7 @@ Evidence: `R/rain_checks.R` (`.rain_weights`), `tests/testthat/test-rain-checks.
 
 Evidence: `R/clock_check.R` (`clock_check`), `R/rain_checks.R` (`.rain_clocks`), `R/drop_one_gauge.R` (`gauge_influence`), `R/rain_influence.R` (`.rain_influence`), `tests/testthat/test-rain-checks.R` ("what each gauge adds").
 
-**[Not traced to a published source]** With radar over the gauges, the module also sets the radar against each gauge day by day (days complete in both with at least 1 mm in both) and decides by season why the raw radar sits apart: it under-reads in winter (shift beyond 15%), the gauges under-catch in winter, it reads high or low all year (offset beyond 15%), or its steps are missing (above 10%). The causes are given in the function's own text. I found no citation.
+**[Not traced to a published source]** With radar over the gauges, the module also sets the radar against each gauge day by day (days complete in both with at least 1 mm in both) and decides by season why the raw radar sits apart: it under-reads in winter (shift beyond 15%), the gauges under-catch in winter, it reads high or low all year (offset beyond 15%), or its steps are missing (above 10%). The causes are those listed in `radar_by_season()`. No citation was found.
 
 Evidence: `R/radar_by_season.R` (`radar_by_season`), `R/rain_checks.R` (`.rain_radar_vs_gauges`), `tests/testthat/test-radar-by-season.R` ("each cause gives its verdict").
 

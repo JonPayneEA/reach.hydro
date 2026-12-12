@@ -56,7 +56,7 @@
 - item: Conditional merge special cases for dry gauges
   label: 3
   where: The radar
-  finding: The merge itself is Adapted (Sinclair and Pegram 2005, source not opened). The special cases for dry gauges and dry radar are the code's own.
+  finding: The code cites Sinclair and Pegram (2005); the comparison with the paper was not made. No citation was found for the special cases for dry gauges and dry radar.
   author_decision: Confirm the special cases.
 - item: Twelve ranking measures, mean of ranks
   label: 3
@@ -168,3 +168,28 @@
   where: How the handoff is gated
   finding: Decision. Proceed removes the stop. A poor ranking never stops the run.
   author_decision: Confirm the gate is wanted by default.
+- item: Multiquadric surface (Hardy 1971, as cited by the code)
+  label: 3
+  where: Surface averages
+  finding: 'The code cites Hardy (1971). The paper was not available, so the comparison was not made. Form: b plus a sum of sqrt(d^2 + c^2) terms, coefficients summing to zero.'
+  author_decision: Confirm the form against Hardy.
+- item: Conditional merging (Sinclair and Pegram 2005, as cited by the code)
+  label: 3
+  where: The radar
+  finding: Cited in R/rainfall_merge.R and vignettes/rainfall.Rmd. Paper not available; comparison not made. Dry-case handling is in .rain_field.
+  author_decision: Confirm against the paper and decide whether the dry cases are intended.
+- item: Event detection DMCA-ESR (Giani et al. 2021, 2022, as cited by the code)
+  label: 3
+  where: Comparing the series
+  finding: find_events() documents its difference from the reference code and a check on three synthetic records. Papers not available.
+  author_decision: Confirm against the papers.
+- item: Budyko (1974) balance limits in water_balance()
+  label: 3
+  where: Comparing the series
+  finding: Cited in code. Source not available; comparison not made. No margin in the ranking, 10 per cent loss margin in year flags.
+  author_decision: Confirm the limits against the source.
+- item: Published labels resting on the repository's source notes
+  label: 3
+  where: Whole chapter
+  finding: The chapter holds no Published label, because no paper was available and no equation was recomputed against a source note.
+  author_decision: Confirm equation numbers against the papers if any label is later raised to Published.

@@ -1,130 +1,149 @@
-- item: "Effort table: starts 2, 3, 4 and budgets 150, 300, 600"
+- item: 'Effort table: starts 2, 3, 4 and budgets 150, 300, 600'
   label: 4
   where: Settings keys
-  finding: "Set by the authors in .calib_plan(). No tuning on real data found in code, tests or vignettes. The practice site's quick run (full windows) took 4.3 minutes and gave calibration and validation NSE of 0.99."
-  author_decision: "Confirm the counts, and whether the budgets should differ from the single-route defaults."
-- item: "Route defaults differ: maxit 200 (calibrate_pdm), 100 (calibrate_pdm_multi), 200 (log_pareto_calibration), 40 (calibrate_project), 200 (calibrate_batch); starts 1, 2, 2, 2, 10; n_samples 64 versus 32 in the staged Pareto stage"
+  finding: Set by the authors in .calib_plan(). No tuning on real data found in code, tests or vignettes. The practice site's quick run (full windows) took several minutes and gave calibration and validation
+    NSE of 0.99.
+  author_decision: Confirm the counts, and whether the budgets should differ from the single-route defaults.
+- item: 'Route defaults differ: maxit 200 (calibrate_pdm), 100 (calibrate_pdm_multi), 200 (log_pareto_calibration), 40 (calibrate_project), 200 (calibrate_batch); starts 1, 2, 2, 2, 10; n_samples 64 versus
+    32 in the staged Pareto stage'
   label: 4
   where: Defaults that differ by route
-  finding: "Each set separately in the function signature. No code, test or vignette explains the differences."
-  author_decision: "Confirm each, or align them."
-- item: "calibrate_pdm default objective rmse, while the project headline is nse"
+  finding: Each set separately in the function signature. No code, test or vignette explains the differences.
+  author_decision: Confirm each, or align them.
+- item: calibrate_pdm default objective rmse, while the project headline is nse
   label: 4
   where: Method 2
-  finding: "rmse is the first value of the match.arg set, so it is the default by position. Every managed route (staged, project, batch, site) uses nse or boxcox."
-  author_decision: "Confirm rmse as the direct-call default."
-- item: "DDS perturbation size r = 0.2, and DDS and L-BFGS-B choice (L-BFGS-B default at about 560 runs per start on 30 synthetic catchments)"
+  finding: rmse is the first value of the match.arg set, so it is the default by position. Every managed route (staged, project, batch, site) uses nse or boxcox.
+  author_decision: Confirm rmse as the direct-call default.
+- item: DDS perturbation size r = 0.2, and DDS and L-BFGS-B choice (L-BFGS-B default at about 560 runs per start on 30 synthetic catchments)
   label: 4
   where: Method 1
-  finding: "r follows the DDS paper. The L-BFGS-B-versus-DDS statement rests on inst/extdata/search_study.csv, synthetic data. The papers could not be opened in this environment."
-  author_decision: "Confirm r, and repeat the search study on real catchments if the default is to be defended."
-- item: "Start rule: flow start with baseflow_fraction 0.7; soil_fraction 0.5"
+  finding: r follows the DDS paper. The L-BFGS-B-versus-DDS statement rests on inst/extdata/search_study.csv, synthetic data. The papers were not available to the authors of this book.
+  author_decision: Confirm r, and repeat the search study on real catchments if the default is to be defended.
+- item: 'Start rule: flow start with baseflow_fraction 0.7; soil_fraction 0.5'
   label: 4
   where: Method 1
-  finding: "Fixed in code, no tuning recorded."
-  author_decision: "Confirm 0.7 and 0.5."
-- item: "log_offset 0.01 m3/s and boxcox_lambda 0.5"
+  finding: Fixed in code, no tuning recorded.
+  author_decision: Confirm 0.7 and 0.5.
+- item: log_offset 0.01 m3/s and boxcox_lambda 0.5
   label: 4
   where: Method 2
-  finding: "Fixed by the authors. No tuning on real data found."
-  author_decision: "Confirm, or set from the site's low-flow range."
-- item: "Box-Cox applied to an NSE loss (not a likelihood) in the boxcox objective"
-  label: 2
-  where: Method 2
-  finding: "McInerney et al. (2017) is cited in the code for comparing powers. The squared-error use is a change from the likelihood use."
-  author_decision: "Confirm the adaptation and cite the source of the formula."
-- item: "Threshold term added to the loss (threshold_weight 1, csi, mean over thresholds, undefined counts 1)"
+  finding: Fixed by the authors. No tuning on real data found.
+  author_decision: Confirm, or set from the site's low-flow range.
+- item: Box-Cox applied to an NSE loss (not a likelihood) in the boxcox objective
   label: 3
   where: Method 2
-  finding: "No citation in code, tests or vignettes for adding a contingency score to the NSE loss. calibrate_site() registers thresholds but never uses them in the objective."
-  author_decision: "Supply a source or accept; say whether calibrate_site should use thresholds."
-- item: "volume_weight 0 (direct) and 1 (stage 1)"
+  finding: McInerney et al. (2017) is cited in the code for comparing powers. The squared-error use is a change from the likelihood use.
+  author_decision: Confirm the adaptation and cite the source of the formula.
+- item: Threshold term added to the loss (threshold_weight 1, csi, mean over thresholds, undefined counts 1)
+  label: 3
+  where: Method 2
+  finding: No citation in code, tests or vignettes for adding a contingency score to the NSE loss. calibrate_site() registers thresholds but never uses them in the objective.
+  author_decision: Supply a source or accept; say whether calibrate_site should use thresholds.
+- item: volume_weight 0 (direct) and 1 (stage 1)
   label: 4
   where: Method 2
-  finding: "Fixed by the authors, no tuning recorded."
-  author_decision: "Confirm."
-- item: "Averaging: pooled NSE over time steps and events, plain mean of peak and timing errors over events, mean over thresholds; reports use the median"
+  finding: Fixed by the authors, no tuning recorded.
+  author_decision: Confirm.
+- item: 'Averaging: pooled NSE over time steps and events, plain mean of peak and timing errors over events, mean over thresholds; reports use the median'
   label: 4
   where: Averaging inside the objectives
-  finding: "Mixed averages chosen in code. The printed peak error is a median where the objective minimises a mean. No source."
-  author_decision: "Decide the single rule for objective and reports."
-- item: "Events objective: weights (1, 0.5, 0.5), event_share 0.5, scale max(response_h, dt), td_max 6, event_budget 300"
+  finding: Mixed averages chosen in code. The printed peak error is a median where the objective minimises a mean. No source.
+  author_decision: Decide the single rule for objective and reports.
+- item: 'Events objective: weights (1, 0.5, 0.5), event_share 0.5, scale max(response_h, dt), td_max 6, event_budget 300'
   label: 4
   where: Method 3
-  finding: "Fixed in code. No tuning on real data found."
-  author_decision: "Confirm each value."
-- item: "Event definition (find_events, DMCA response time) after Giani et al. (2022), scored under the mask"
-  label: 2
+  finding: Fixed in code. No tuning on real data found.
+  author_decision: Confirm each value.
+- item: Event definition (find_events, DMCA response time) after Giani et al. (2022), scored under the mask
+  label: 3
   where: Method 3
-  finding: "The paper is cited in the code. It could not be opened here, so the change from it is stated from the code's comments only."
-  author_decision: "Check the equations against the paper."
-- item: "Calibration mask: never masks high flows; 25 per cent warning"
+  finding: The paper is cited in the code. It was not available to the authors of this book, so the change from it is stated from the code's comments only.
+  author_decision: Check the equations against the paper.
+- item: 'Calibration mask: never masks high flows; 25 per cent warning'
   label: 4
   where: Method 4
-  finding: "The rule is in the function's documentation. The 0.25 share is fixed in code, no tuning."
-  author_decision: "Confirm 0.25."
-- item: "Peak band: interpolated on log flow, factor 0.5, cap 0.5; dead-band scoring (tolerate); peak_tolerance 0 for stage and rated forecasts, 0.5 for own hydrodynamic"
+  finding: The rule is in the function's documentation. The 0.25 share is fixed in code, no tuning.
+  author_decision: Confirm 0.25.
+- item: 'Peak band: interpolated on log flow, factor 0.5, cap 0.5; dead-band scoring (tolerate); peak_tolerance 0 for stage and rated forecasts, 0.5 for own hydrodynamic'
   label: 3
   where: Method 4, peak band
-  finding: "No citation found. The factor and cap are fixed in code. The 0.5 for hydrodynamic_own is a judgement stated in the settings comments."
-  author_decision: "Supply a source for the dead band or accept it as the package's own; confirm 0.5."
-- item: "Flagged-flow and flagged-rain rules (25 per cent of rise, 0 per cent of rain)"
+  finding: No citation found. The factor and cap are fixed in code. The 0.5 for hydrodynamic_own is a judgement stated in the settings comments.
+  author_decision: Supply a source for the dead band or accept it as the package's own; confirm 0.5.
+- item: Flagged-flow and flagged-rain rules (25 per cent of rise, 0 per cent of rain)
   label: 4
   where: Flagged-flow and flagged-rain rules
-  finding: "Defaults fixed in code. The rules are applied in check_record() only. Calibration passes no codes, so they never reach the score."
-  author_decision: "Decide whether calibration should apply them, and confirm the defaults."
-- item: "Stage order, volume weight 1 in stage 1, and the polish over the full bounds"
+  finding: Defaults fixed in code. The rules are applied in check_record() only. Calibration passes no codes, so they never reach the score.
+  author_decision: Decide whether calibration should apply them, and confirm the defaults.
+- item: Stage order, volume weight 1 in stage 1, and the polish over the full bounds
   label: 4
   where: Method 5
-  finding: "Full bounds chosen after a study of 30 synthetic catchments (search_study.csv). Not repeated on real data."
-  author_decision: "Confirm, or repeat on real catchments."
-- item: "Coarse step for stages 1 and 2 (sum rain, mean flow, all-steps mask)"
+  finding: Full bounds chosen after a study of 30 synthetic catchments (search_study.csv). Not repeated on real data.
+  author_decision: Confirm, or repeat on real catchments.
+- item: Coarse step for stages 1 and 2 (sum rain, mean flow, all-steps mask)
   label: 3
   where: Method 5
-  finding: "No citation found."
-  author_decision: "Accept as the package's own, or cite."
-- item: "PA-DDS (Asadzadeh and Tolson 2013) as the multi-objective search"
-  label: 1
-  where: Method 6
-  finding: "Cited in the code. Checked against the code's comments; the paper could not be opened here."
-  author_decision: "Check against the paper."
-- item: "Weighted-sum scalarisation of dds, lbfgsb and nelder_mead; identity plus equal-weight rows; knee rule"
+  finding: No citation found.
+  author_decision: Accept as the package's own, or cite.
+- item: PA-DDS (Asadzadeh and Tolson 2013) as the multi-objective search
   label: 3
   where: Method 6
-  finding: "No citation found. Defaults fixed in code."
-  author_decision: "Accept or cite."
-- item: "KGE loss with alpha as the ratio of standard deviations"
-  label: 1
+  finding: Cited in the code (Asadzadeh and Tolson 2013). The paper was not available to the authors of this book, so the comparison was not made.
+  author_decision: Check against the paper.
+- item: Weighted-sum scalarisation of dds, lbfgsb and nelder_mead; identity plus equal-weight rows; knee rule
+  label: 3
   where: Method 6
-  finding: "Gupta et al. (2009) form. gof_metrics::kge() uses the ratio of coefficients of variation, which is a different statistic (see defects)."
-  author_decision: "Decide which form is the package's KGE."
-- item: "Bayesian likelihood: Box-Cox errors, lag-1 autoregression with rho and s2 profiled out"
+  finding: No citation found. Defaults fixed in code.
+  author_decision: Accept or cite.
+- item: KGE loss with alpha as the ratio of standard deviations
+  label: 3
+  where: Method 6
+  finding: Gupta et al. (2009) form. gof_metrics::kge() uses the ratio of coefficients of variation, which is a different statistic (see defects).
+  author_decision: Decide which form is the package's KGE.
+- item: 'Bayesian likelihood: Box-Cox errors, lag-1 autoregression with rho and s2 profiled out'
   label: 3
   where: Method 7
-  finding: "Cites McInerney et al. (2017) only for the Box-Cox power. The plug-in makes the posterior a profile likelihood. Tests check closed-form values."
-  author_decision: "Supply a source or accept; confirm the plug-in."
-- item: "DREAM(ZS) without the snooker step; jump rate 1 every fifth generation"
-  label: 2
+  finding: Cites McInerney et al. (2017) only for the Box-Cox power. The plug-in makes the posterior a profile likelihood. Tests check closed-form values.
+  author_decision: Supply a source or accept; confirm the plug-in.
+- item: DREAM(ZS) without the snooker step; jump rate 1 every fifth generation
+  label: 3
   where: Method 7
-  finding: "ter Braak and Vrugt (2008) and Vrugt (2016) cited. The deterministic gamma = 1 rule, the omitted snooker step and the archive size 10d are changes. The papers could not be opened here."
-  author_decision: "Confirm the changes against the papers."
-- item: "rhat threshold 1.2, burn-in half, draws 100, probs 0.05/0.5/0.95, bayes_generations 2000"
+  finding: ter Braak and Vrugt (2008) and Vrugt (2016) cited. The deterministic gamma = 1 rule, the omitted snooker step and the archive size 10d are changes. The papers were not available to the authors
+    of this book.
+  author_decision: Confirm the changes against the papers.
+- item: rhat threshold 1.2, burn-in half, draws 100, probs 0.05/0.5/0.95, bayes_generations 2000
   label: 4
   where: Method 7
-  finding: "Fixed in code. In the worked example, 2 of 3 parameters stay above 1.2 at 400 generations."
-  author_decision: "Confirm."
-- item: "Project route: maxit 40, tie tolerance 0.02, equally_good cap 50, markers QMED, Q1, Q5"
+  finding: Fixed in code. In the worked example, 2 of 3 parameters stay above 1.2 at 400 generations.
+  author_decision: Confirm.
+- item: 'Project route: maxit 40, tie tolerance 0.02, equally_good cap 50, markers QMED, Q1, Q5'
   label: 4
   where: Method 8
-  finding: "Fixed in code, no tuning recorded."
-  author_decision: "Confirm."
-- item: "Batch seed from md5 of the basin id plus seed"
+  finding: Fixed in code, no tuning recorded.
+  author_decision: Confirm.
+- item: Batch seed from md5 of the basin id plus seed
   label: 3
   where: Method 8
-  finding: "No citation. It gives each basin a stable seed independent of the others."
-  author_decision: "Accept."
-- item: "No multi-site (joint) calibration route"
+  finding: No citation. It gives each basin a stable seed independent of the others.
+  author_decision: Accept.
+- item: No multi-site (joint) calibration route
   label: 3
   where: Purpose
-  finding: "calibrate_batch fits each basin alone, and nothing averages errors across sites."
-  author_decision: "Confirm none is intended."
+  finding: calibrate_batch fits each basin alone, and nothing averages errors across sites.
+  author_decision: Confirm none is intended.
+- item: Published labels resting on the repository's source notes
+  label: 3
+  where: Method 2 (NSE), Method 6 (KGE loss), options reference table
+  finding: The chapter's one Published label (the NSE loss) rests on the standard definition, recomputed numerically by the verifier. The KGE definitions are labelled Not traced. The repository's source notes do not mention
+    the papers, and the papers were not available to the authors.
+  author_decision: Confirm the equation numbers and the Gupta et al. (2009) and Nash and Sutcliffe (1970) forms against the papers.
+- item: "Calibration mask: periods and quality codes, never masks a flow for being high, a peak-masked event dropped whole"
+  label: 3
+  where: Method 4
+  finding: "No citation in code, tests or vignettes. The rules are in the documentation of calibration_mask() and in test-calibration-mask.R."
+  author_decision: "Accept as the package's own, or cite."
+- item: "posterior_band, compare_calibrations and review_calibration"
+  label: 3
+  where: Method 7 and Method 8
+  finding: "No citation found. Not run in the chapter except posterior_band; compare_calibrations is described from code only."
+  author_decision: "Accept as the package's own, or cite."

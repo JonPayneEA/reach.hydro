@@ -31,8 +31,8 @@ module,option,default,allowed,effect,label
 3_checks,site.yml: (all other keys),as in site.yml,as in the settings reader,"Every key is validated whenever check_record() reads the settings, so a bad value in any key stops module 3. None of the others is used by a check.",Not traced to a published source
 3_checks,check_record(settings),none (required),"path of site.yml, a folder holding one, or settings from read_site_settings()",The only argument. Everything else is read from the settings or fixed in the code (see the fixed values below).,Not traced to a published source
 3_checks,"check_record: fixed, flow and rain codes",none,none,Flow codes come from the flow file; rain codes from the first rain file only. A series with no quality column raises no quality flag and its shares are recorded as null.,Not traced to a published source
-3_checks,"check_record: fixed, stop on whole-record runoff ratio",above 1,none,Stops when the whole-record flow depth exceeds the rain depth. No margin.,Adapted
-3_checks,"check_record: fixed, stop on whole-record losses over PE",above 1,none,Stops when rain minus flow exceeds potential evaporation over the record. No margin (water_balance() allows 10 per cent in its year flags).,Adapted
+3_checks,"check_record: fixed, stop on whole-record runoff ratio",above 1,none,Stops when the whole-record flow depth exceeds the rain depth. No margin.,Not traced to a published source
+3_checks,"check_record: fixed, stop on whole-record losses over PE",above 1,none,Stops when rain minus flow exceeds potential evaporation over the record. No margin (water_balance() allows 10 per cent in its year flags).,Not traced to a published source
 3_checks,"check_record: fixed, missing flow words",10 per cent,none,Report wording and handoff warning only: above 10 per cent missing flow the report says it is a lot. The stop is check_max_missing_pct.,Decision
 3_checks,"check_record: fixed, groundwater verdict",runoff ratio below 0.35 and baseflow index above 0.65,none,Report wording only: names a groundwater-fed catchment losing water.,Decision
 3_checks,"check_record: fixed, gauge to check","negative lag, or more than 1 dry event",none,"A gauge is listed in gauges_to_check, and in the warnings, on either condition.",Decision
@@ -50,11 +50,11 @@ module,option,default,allowed,effect,label
 3_checks,screen_events(rain_quality),NULL,"NULL, or one code per step on the same steps as observed",Switches on flagged_rain.,Not traced to a published source
 3_checks,screen_events(max_flagged_rain),0,number from 0 to 1,flagged_rain: raised when the share of flagged steps in the event's rain window is above this. 0 means any. Untuned.,Decision
 3_checks,screen_events(exclude),"small_rise, quickflow_above_rain, gaps, flagged_peak, flagged_rise, flagged_rain",any of the seven flags,Flags that set an event aside (use = FALSE). above_gauging is outside the default.,Decision
-3_checks,find_events: rain_min,"0.2 x step in hours to the power -0.5, mm per hour",positive number,Smallest rain intensity that counts. Follows the guidance of Giani et al. (2022) as quoted in the code.,Adapted
-3_checks,find_events: max_response_h,150,at least one step,"Longest response time searched, hours. Follows the published hourly example.",Adapted
-3_checks,find_events: independent,TRUE,TRUE or FALSE,Merges the events of one flood by a peak independence rule.,Adapted
-3_checks,find_events: separation,3,"number, 0 or more","Least gap between independent peaks, in response times.",Adapted
-3_checks,find_events: trough,2/3,number from 0 to 1,The flow between two peaks must fall below this share of the smaller peak for them to be independent.,Adapted
+3_checks,find_events: rain_min,"0.2 x step in hours to the power -0.5, mm per hour",positive number,Smallest rain intensity that counts. Follows the guidance of Giani et al. (2022) as quoted in the code. The code cites Giani et al. (2022); the comparison was not made.,Not traced to a published source
+3_checks,find_events: max_response_h,150,at least one step,"Longest response time searched, hours. Follows the published hourly example. The code cites Giani et al. (2022); the comparison was not made.",Not traced to a published source
+3_checks,find_events: independent,TRUE,TRUE or FALSE,Merges the events of one flood by a peak independence rule.,Not traced to a published source
+3_checks,find_events: separation,3,"number, 0 or more","Least gap between independent peaks, in response times.",Not traced to a published source
+3_checks,find_events: trough,2/3,number from 0 to 1,The flow between two peaks must fall below this share of the smaller peak for them to be independent.,Not traced to a published source
 3_checks,find_events: recession,0.1,"number from 0 to 1, or NULL",Extends a flow window down its recession to this share of the rise.,Not traced to a published source
 3_checks,find_events: max_rain_gap_h,NULL,"hours, or NULL",Off in the checks: the rain window is not cut to its main burst.,Not traced to a published source
 3_checks,flow_quality(good),Good (the checks pass flow_good_codes),text,"Codes that mean good. The module 1 call uses this default, not the site's codes.",Decision
@@ -66,7 +66,7 @@ module,option,default,allowed,effect,label
 3_checks,flow_markers(observed),none (required),numeric flow with at least two finite values,The flow whose markers are wanted.,Not traced to a published source
 3_checks,flow_markers(dt),none (required),positive hours,"Time step, for the number of steps in a year.",Not traced to a published source
 3_checks,flow_markers(time),NULL,"POSIXct, or NULL","Gives water years from 1 October; without it, years are blocks of 365.25 days from the start.",Not traced to a published source
-3_checks,flow_markers(markers),"QMED, Q1, Q5","QMED, a multiple such as 0.5QMED, or Q<p> with p a percentage between 0 and 100",QMED is the median of the annual maxima of complete water years. Q<p> is the flow exceeded p per cent of the time (type 7 quantile).,Adapted
+3_checks,flow_markers(markers),"QMED, Q1, Q5","QMED, a multiple such as 0.5QMED, or Q<p> with p a percentage between 0 and 100",QMED is the median of the annual maxima of complete water years. Q<p> is the flow exceeded p per cent of the time (type 7 quantile).,Not traced to a published source
 3_checks,flow_markers(complete),0.9,number above 0 and up to 1,Share of a water year's steps that must be observed for its maximum to count towards QMED. Untuned.,Decision
 3_checks,flow_markers: warning below 10 complete years,10,none,"A warning, not a stop. Fewer than 2 complete years stops.",Decision
 3_checks,clock_check(time),none (required),"POSIXct step starts, evenly spaced",Times of the series.,Not traced to a published source
@@ -74,7 +74,7 @@ module,option,default,allowed,effect,label
 3_checks,clock_check(max_lag_h),3,"at least one step, hours",Largest lag tried either way.,Decision
 3_checks,clock_check(margin),0.05,number from 0 to 1,A lag counts only if its correlation beats the correlation at lag 0 by this much.,Decision
 3_checks,clock_check(min_wet),30,at least 1,"Fewest steps with rain, in each series, for a period to be judged.",Decision
-3_checks,"oudin_pet(date, temperature, latitude)",none,Date; deg C; degrees from -90 to 90,"Oudin et al. (2005) potential evaporation, mm a day, from FAO-56 extraterrestrial radiation.",Published
+3_checks,"oudin_pet(date, temperature, latitude)",none,Date; deg C; degrees from -90 to 90,"Oudin et al. (2005) potential evaporation, mm a day, from FAO-56 extraterrestrial radiation. Label qualifier: equation checked numerically and against the repository's source notes; the paper was not available to the authors.",Published
 3_checks,pet_check(low),0.8,number below 1,PET reads low when the supplied total is under this multiple of Oudin's.,Decision
 3_checks,pet_check(high),1.25,number above 1,PET reads high when the supplied total is over this multiple of Oudin's.,Decision
 3_checks,pet_check(season_r),0.9,number,The seasons look wrong when the monthly means correlate below this with Oudin's.,Decision
@@ -85,8 +85,8 @@ module,option,default,allowed,effect,label
 3_checks,water_balance(tolerance),0.4,number,A year is flagged when its runoff ratio is further than this share from the median of the years.,Decision
 3_checks,water_balance(shift),0.25,number,The record is flagged as changing at a year boundary when the mean runoff ratio differs across it by more than this share.,Decision
 3_checks,water_balance(energy_margin),0.1,number,A year is flagged when its loss exceeds potential evaporation by more than this share.,Decision
-3_checks,recession_analysis: as called,"aggregate_h 24, dry_h three response times, rain_tol 0.1, min_steps 3, skip_steps 1, months all, bins 20, boot 200, seed 1",as in the function,Fixed at the function defaults by check_record(). Slope of the recession plot and the groundwater stores consistent with it.,Published
-3_checks,gauge_response: as called,"max_lag_h 48, lead_h 6, floods 20, dry_mm 5",as in the function,Fixed at the function defaults by check_record().,Adapted
+3_checks,recession_analysis: as called,"aggregate_h 24, dry_h three response times, rain_tol 0.1, min_steps 3, skip_steps 1, months all, bins 20, boot 200, seed 1",as in the function,Fixed at the function defaults by check_record(). Slope of the recession plot and the groundwater stores consistent with it.,Decision
+3_checks,gauge_response: as called,"max_lag_h 48, lead_h 6, floods 20, dry_mm 5",as in the function,Fixed at the function defaults by check_record().,Not traced to a published source
 3_checks,check_inputs(ranges),"rain 400 to 4000 mm a year, pet 250 to 1200 mm a year, runoff ratio 0.1 to 0.9",list of ranges,Flags totals outside the British Isles ranges. Written to input_checks.txt only; no stop.,Decision
 3_checks,convert_units(from),auto for flow; mm_per_step for rain and PET,as in the function,Flow with a mean above 100 is read as litres a second. Rain and PET are taken as already in mm per step.,Decision
 3_checks,fill_gaps(rule),interpolate for PET; stop for rain; none for flow,"stop, zero, interpolate or none",PET gaps of any length are joined linearly; any rain gap stops the checks; flow gaps stay missing.,Decision
