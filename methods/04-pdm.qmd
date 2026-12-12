@@ -1,1 +1,650 @@
 # PDM configurations
+
+```{r setup}
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
+options(reach.hydro.user = "Example Analyst", reach.hydro.role = "custodian")
+fmt <- function(x, d = 3) formatC(x, format = "f", digits = d, big.mark = ",")
+pc <- function(x, d = 1) paste0(formatC(100 * x, format = "f", digits = d), " per cent")
+sci <- function(x, d = 1) formatC(x, format = "e", digits = d)
+nosci <- function(x) format(x, scientific = FALSE, trim = TRUE)
+
+# One practice site for the whole chapter.
+site <- file.path(tempdir(), "pdm-practice")
+invisible(capture.output(new_site(site, practice = TRUE)))
+read_series <- function(name) {
+  d <- read.csv(file.path(site, "data", paste0(name, ".csv")))
+  d$time <- as.POSIXct(d$time, tz = "UTC")
+  d
+}
+flow <- read_series("flow")
+rain <- read_series("rain")
+pet <- read_series("pet")
+forcing <- data.frame(time = rain$time, rain = rain$value, pet = pet$value)
+area <- 60
+ca_demo <- 0.02
+soil0 <- 50
+net0 <- 30
+tol_demo <- 0.02
+rules <- list(
+  standard = list(type = "standard", kg = 4000),
+  split = list(type = "split", alpha = 0.7),
+  demand = list(type = "demand", alpha = 0.5, beta = 1, qsat = 0.05)
+)
+
+# The standard preset, set to the practice catchment's area and surface stores.
+set_path <- function(config, path, value) {
+  keys <- strsplit(path, ".", fixed = TRUE)[[1]]
+  if (length(keys) == 1L) config[[keys]] <- value else config[[keys[1]]][[keys[2]]] <- value
+  config
+}
+base <- pdm_presets("standard")
+base$area_km2 <- area
+base <- set_path(base, "surface.k1", 12)
+base <- set_path(base, "surface.k2", 12)
+start_from_flow <- function(model, baseflow = 0.7) {
+  initial_state_from_flow(model, flow$value[1], baseflow)
+}
+run_base <- function(config, data = forcing, baseflow = 0.7) {
+  m <- pdm_from_config(config)
+  run_pdm(m, data, start_from_flow(m, baseflow))$output
+}
+```
+
+## Purpose
+
+This chapter describes the rainfall-runoff model that every later module calibrates, scores and forecasts with: the probability-distributed model (PDM) of Moore (2007), as the package implements it. It covers the equations, every parameter and structure option, the YAML model files, the compiled core, the reader and writer for PDM for PCs input files, how a model is started, how its calibration bounds are set, how a structure is chosen, and the checks that refuse an invalid configuration.
+
+The chapter says plainly where the code follows Moore (2007) or another cited source and where it departs. A departure is labelled **[Adapted]** with the change and the reason, or **[Not traced to a published source]** with what was found. How the parameters are searched is the subject of the calibration chapter. Here only what a configuration is, and how the search ranges for it are defined, is described.
+
+The chapter's reader is a reviewer who must decide whether to trust the methods, and a new analyst who must run the pipeline. Every number in a worked example is drawn from output at render time. The example data are synthetic, from the practice site that `new_site(practice = TRUE)` writes, so each example shows behaviour and not performance.
+
+### How the labels were applied
+
+The papers cited in the code (Moore 2007; Moore and Bell 2002; the PDM for PCs guides of UKCEH 2022; the PACK report of the Institute of Hydrology) are not stored in the repository. The repository holds a transcription of each equation in `source-notes.md`, the `model-equations` vignette and the code comments, with equation numbers. I checked each **[Published]** equation against that transcription, against the code, and where a test or a numerical check exists, against that. I could not check the equation numbers against the papers' own text. Each register entry for a published method therefore carries one author decision: confirm the equation numbers against the paper.
+
+## Settings keys
+
+A PDM configuration is a nested list, read from YAML or built in R. The top level of a single-zone configuration accepts only these keys; any other key is refused.
+
+| Key | Holds | Notes |
+|---|---|---|
+| `distribution` | soil capacity law and its parameters | `type` is one of five |
+| `recharge` | how water reaches groundwater | `type` is one of four |
+| `surface` | routing of direct runoff | default cascade of two linear stores |
+| `groundwater` | routing of recharge | default cubic store; may carry an `extension` list |
+| `be`, `fc`, `td`, `qc`, `area_km2`, `dt` | catchment-wide settings | exponent, rainfall factor, delay, constant flow, area, step |
+
+A multi-zone configuration instead holds `area_km2`, `dt`, optionally `fc`, and a named list `zones` of single-zone configurations. Within a component, an unknown or misspelt parameter name is an error.
+
+Model-related keys in `site.yml` are `site.area_km2`, `data.step_hours`, `snow`, `temperature`, `rainfall_factor`, `choices` and `pdm_for_pcs_inp`. A calibration run takes its starting configuration from `pdm_presets("standard")` with `area_km2` and `dt` replaced from those keys. The R option that changes how the model runs is `reach.hydro.engine` (`auto` or `r`).
+
+The reference table at the end of the chapter lists every option with its default, allowed values and effect.
+
+## One model step
+
+`pdm_step()` is the reference implementation, and `run_pdm()` loops it. In order, one interval does this.
+
+1. Rain is multiplied by `fc`.
+2. Actual evaporation is requested from the soil storage at the start of the interval (Eq. 8), and recharge is requested from the same storage.
+3. Evaporation is met first and recharge takes what is left, so neither overdraws the store.
+4. The net depth fills the soil store, and what cannot be stored is direct runoff.
+5. Direct runoff goes to the surface store and recharge to the groundwater store. Split recharge instead divides the direct runoff between them.
+6. Each store is routed over the interval with its inflow held constant.
+7. Both outflows pass through the outlet delay `td`.
+8. The two outflows are converted to m^3^/s with the factor area/3.6, and `qc` is added.
+9. The water balance of the step is computed and reported.
+
+Every output row holds the requested and the realised evaporation and recharge, the three storages, the delay store and `balance_error_mm`.
+
+## Methods
+
+### Capacity distribution of the soil store
+
+**[Published]** Pareto capacity law. The catchment is a population of point stores with capacities *c* that follow a distribution with cumulative function *F*. Water fills every store to a common level *C*. The depth held is S(C), the integral from 0 to C of [1 - F(c)], and the largest depth the catchment can hold is Smax, the mean capacity (Moore 2007, Eq. 2–3, 7, 9, 18–20 and Appendix A, as transcribed in `source-notes.md`). For the Pareto law on [cmin, cmax], F(c) = 1 - ((cmax - c)/(cmax - cmin))^b^ and Smax = cmin + (cmax - cmin)/(b + 1). The exponent `b` equal to 0 is a point mass at `cmax` and equal to 1 is the uniform law. Below `cmin` every store fills together, so S(C) = C. The Pareto law with `cmin` = 0 is the default; the standard preset has `cmax` 300 mm and `b` 0.4. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/distributions.R` (`FlodeParetoCapacity`, `capacity_cdf`, `capacity_mean`, `storage_from_capacity`), `R/distributions_part3.R` (`capacity_from_storage`), test `capacity laws integrate and invert consistently` in `tests/testthat/test-distributions.R`, and the quadrature in example 2 below.
+
+**[Published]** Exponential capacity law. F(c) = 1 - exp(-c/mean), S(C) = mean (1 - exp(-C/mean)), Smax = mean. The law is unbounded above, so the store never quite fills and a positive depth of stores stays empty. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/distributions_part3.R` (`FlodeExponentialCapacity` methods), `source-notes.md` section Capacity distributions, test `capacity laws integrate and invert consistently`.
+
+**[Adapted]** Rectangular, symmetric triangular and lognormal capacity laws. These are the three further families of Appendix A. `source-notes.md` records apparent misprints in the paper's printed forms: the rectangular law without the `cmin` shift, a missing square in its runoff expression, a lower triangular branch printed with the wrong sign, and inconsistent limits in the lognormal storage expression. The code uses the general forms with `cmin`, computes runoff from continuity, inverts the triangular law exactly (a cube root above the midpoint, a trigonometric cubic solution below, polished by one Newton step), and uses the truncated-moment identity S(C) = M Φ(z - σ) + C Φ(-z) for the lognormal law, with M = exp(meanlog + sdlog²/2) and z = (log C - meanlog)/σ. The reason is that the printed forms are mutually inconsistent. I could not confirm the claimed misprints against the PDF; I confirmed that the corrected laws integrate and invert correctly (example 2). The triangular law is symmetric with its mode at the midpoint, a restriction the code states and the paper's general form may not impose.
+
+Evidence: `R/distributions_part2.R` (`FlodeTriangularCapacity`, `FlodeLognormalCapacity` methods), `R/distributions_2.R` (`.lognormal_inverse`), `source-notes.md` section Apparent typographical errors in Appendix A, tests `capacity laws integrate and invert consistently` and `the lognormal inverse converges or fails` (`tests/testthat/test-core-review.R`).
+
+**[Published]** Soil store step (Eq. 15–17). A positive net depth *n* raises the common level from C(s) to C(s) + n. The store keeps S(C + n) - s and the rest is direct runoff. A zero or negative net depth lowers the storage and gives no runoff. The new storage is clamped between the old storage and the old storage plus *n*, so rounding can neither create nor lose water. At Smax of an unbounded law the level is infinite and any further positive depth runs off. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/distributions_2.R` (`soil_step`), `source-notes.md` table row Eq. 5–7, 15–17, test `compatible model components conserve water` (`tests/testthat/test-model.R`).
+
+### Evaporation and its allocation
+
+**[Published]** Actual evaporation (Eq. 8). The request is E = PET [1 - (1 - s/Smax)^be^], evaluated at the storage at the start of the interval. The exponent `be` is 1 by default; Moore's usual values are 1 and 2. A larger `be` gives more evaporation at a given wetness. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/model_part2.R` (`pdm_step`), parameter catalogue row `model,be`.
+
+**[Not traced to a published source]** Negative potential evaporation. A negative PET is treated as condensation: its whole depth joins the net depth at its full size, however dry the soil, and a full store passes it on as runoff like rain. Eq. 8 scales only positive PET. I found a rationale in the code comment and the `model-equations` vignette (dew forms whatever the soil moisture) and no citation. Any PET series that dips below zero, as some model-derived products do, is affected.
+
+Evidence: `R/model_part2.R` (`pdm_step`), `vignettes/model-equations.Rmd` section Conventions of the implementation, test `negative PE adds its whole depth to the soil store, in both engines` (`tests/testthat/test-model.R`).
+
+**[Adapted]** Water-limited allocation. Moore specifies requested loss rates, not a discrete rule for when evaporation plus drainage exceed the water available. The code caps evaporation at the soil storage plus rain, then caps recharge at what remains: e = min(e_req, s + p) and d = min(d_req, max(0, s + p - e)). The reason is to stop a step overdrawing the store. The effect is that, in steps where the cap binds, the realised fluxes differ from the requests, and both are reported (`aet_requested_mm`, `recharge_requested_mm`). `source-notes.md` advises reducing `dt` and checking sensitivity where the caps are frequent.
+
+Evidence: `R/model_part2.R` (`pdm_step`), `source-notes.md` section Discrete boundary policies and time delay, test `fast pathways and water-limited losses conserve water` (`tests/testthat/test-model.R`).
+
+### Recharge
+
+**[Published]** Standard recharge (Eq. 10). The soil drains to the groundwater store at the requested depth max(0, s - st)^bg^/kg × dt. The tension threshold `st` is zero by default, `bg` is 1, and `kg` is in hours only when `bg` is 1. The standard preset has `kg` 4000 hours. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/recharge.R` (`FlodeStandardRecharge`, `recharge_depth`), catalogue rows `standard_recharge`.
+
+**[Adapted]** Demand recharge (Eq. 11–13). The groundwater store's capacity Sgmax is the storage at which it would discharge `qsat`, taken from the routing component. The unfilled share is g = min(1, max(0, (Sgmax - X)/Sgmax)), the demand is min(1, (g/alpha)^beta^), and the requested recharge is (qsat dt + (Smax - qsat dt) demand) s/Smax. The code implements the equation literally as a depth per interval, not as a rate law, and clips g to [0, 1]. The consequences are stated in `source-notes.md`: the rule depends strongly on the time step, it needs qsat × dt not above Smax, Sgmax is a scale and not a hard cap on the store, and the rule cannot be used with a cascade groundwater store or the groundwater extension. The clipping is the departure; I found no source for it. Example 3 shows the time-step dependence.
+
+Evidence: `R/recharge.R` (`FlodeDemandRecharge`, `recharge_depth`), `R/model.R` (`.demand_problems`), `source-notes.md` section Discrete boundary policies and time delay.
+
+**[Published]** Split recharge (Moore 2007, p. 486, third formulation). There is no soil drainage. A share `alpha` of the direct runoff goes to the surface store and 1 - `alpha` to groundwater, so no water is made or lost. The `figure5` preset uses `alpha` 1. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/recharge.R` (`FlodeSplitRecharge`), `R/model_part2.R` (`pdm_step`), `source-notes.md` table row p486.
+
+**[Published]** Unrestricted split recharge (PDM for PCs runoff model 2). A share `alpha` of the direct runoff goes to the surface store and `beta` to groundwater, with no rule that they sum to one. When they sum to more than one the stores receive more than the soil released, and less when they sum to less. The model does this on purpose, counts the difference as an input to the water balance, and reports it as `surface_input_mm + groundwater_input_mm - direct_runoff_mm`. The source is the UKCEH PDM for PCs manual, section 3.6, not Moore (2007). Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/recharge.R` (`FlodeUnrestrictedSplitRecharge`), `tests/testthat/test-unrestricted-split.R` (tests `each store gets its share of the direct runoff, on both engines` and `with beta = 1 - alpha it is the restricted split`).
+
+### Routing
+
+Every routing store solves dX/dt = u - q(X) over the interval with the inflow *u* held constant (Eq. 21–23). The released volume is not integrated separately. Continuity gives it as old storage plus inflow minus new storage, which keeps the balance exact by construction.
+
+**[Published]** Cascade of two linear stores (Eq. 26–27). Store 1 has dX₁/dt = u - X₁/k1 and store 2 has dX₂/dt = X₁/k1 - X₂/k2. Both are solved exactly for a constant inflow, with a stable divided difference for the case k1 = k2. The outflow is X₂/k2. Moore's published transfer coefficients apply to endpoint flows, so using them as interval totals would not conserve water; the code propagates both stores jointly and exposes the coefficients separately in `transfer_coefficients()`. The cascade is the default surface route (k1 2, k2 4 hours in the presets). Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/routing_part3.R` (`route_step`), `R/routing_part2.R` (`transfer_coefficients`), test `cascade routing matches transfer recursion` (`tests/testthat/test-routing.R`).
+
+**[Published]** Linear and quadratic power stores. The outflow is q = k X^m^ with k = 1/kb. The linear store (m = 1) and the quadratic store (m = 2 with inflow) use exact solutions, as does a zero-input recession for any positive exponent (Moore and Bell 2002, Appendix A.2, A.4, A.10, as transcribed in `source-notes.md`). Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/routing_2.R` (`route_step` for `FlodePowerRouting`), test `reservoirs match analytical solutions and step refinement` (`tests/testthat/test-routing.R`).
+
+**[Adapted]** Cubic store, default solver. Moore (2007) gives Smith's recurrence for the cubic groundwater store (Eq. 24–25). The code's default integrates dX/dt = u - X³/kb over the interval by classical fourth-order Runge-Kutta with step doubling (relative tolerance 1e-8, absolute 1e-10 mm), constraining the result to lie between the starting storage and the equilibrium. The reason is accuracy: Smith's step linearises the outflow about the start-of-step storage, so its error grows with the square of the step, and from an empty store it releases nothing in the first step. The compiled and R solvers agree.
+
+Evidence: `R/routing_2.R` (`.power_adaptive`, `.adaptive_try`), `R/routing.R` (`cubic_routing` documentation), test `the Smith solver converges with the step and the adaptive solver is exact` (`tests/testthat/test-core-review.R`).
+
+**[Published]** Cubic store, Smith option (`solver = "smith"`, Eq. 24–25). The step is new = S + φ (u - k S³), with φ = (1 - exp(-λ dt))/λ and λ = 3 k S². It is kept for compatibility with published and PDM for PCs results. The model warns once per session when it is combined with a step above 1 hour (`.smith_max_dt`), a limit the code attributes to a measured benchmark (`docs/benchmarks/solver-timing.md`) in which the error stays near 1 per cent of peak flow up to a 1 hour step for `kb` of 1,000 or more. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/routing_2.R` (`route_step`), `R/engine.R` (`.warn_smith_step`), test `Smith with a step above one hour warns once per session` (`tests/testthat/test-engine.R`).
+
+**[Not traced to a published source]** Power store with an exponent that is not 1, 2 or 3. `power_routing(k, m)` accepts any positive `m` and integrates it numerically; the `general_power` preset uses `m` 2.5. I found no citation for non-integer exponents. The groundwater extension refuses them. The bounds table has no row for the `power` type, so automatic calibration holds its parameters (see defects).
+
+Evidence: `R/routing.R` (`FlodePowerRouting`, `power_routing`), `inst/config/presets.yml` (`general_power`), `inst/calibration-bounds.csv`.
+
+**[Published]** Exponential store. The outflow is q = exp(gamma + a X), where X is a signed log-storage coordinate and not a tank. With inflow *u*, dq/dt = a q (u - q), a logistic equation solved exactly in log q (Moore and Bell 2002, Appendix A.6–A.7). `gamma` only places the zero of X. Calibration therefore holds `gamma` and searches `a` alone; a flow start gives the same hydrograph for any `gamma`, and the exponential store cannot start from zero flow. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Numerical check, run at render time: one hour of inflow 0.3 mm/h into an exponential store, against a fine fourth-order Runge-Kutta integration of dS/dt = u - exp(gamma + a S) (a, gamma and the start are those of the table of defaults).
+
+```{r expcheck}
+es <- FlodeExponentialRouting(0.05, -5)
+s0 <- 20; u <- 0.3
+fine <- s0; h <- 1e-4
+f <- function(x) u - exp(-5 + 0.05 * x)
+for (i in seq_len(round(1 / h))) {
+  k1 <- f(fine); k2 <- f(fine + h * k1 / 2); k3 <- f(fine + h * k2 / 2); k4 <- f(fine + h * k3)
+  fine <- fine + h * (k1 + 2 * k2 + 2 * k3 + k4) / 6
+}
+c(code = route_step(es, s0, u, 1)$storage, rk4 = fine)
+```
+
+The two agree to `r sci(abs(route_step(es, s0, u, 1)$storage - fine))` mm.
+
+Evidence: `R/routing_2.R` (`route_step` for `FlodeExponentialRouting`), `vignettes/model-equations.Rmd` section Routing, test `the exponential store gamma changes nothing from a flow start, so is not searched` (`tests/testthat/test-structures.R`).
+
+### Outlet delay, rainfall factor, constant flow, units
+
+**[Adapted]** Outlet delay `td`. Table 1 of Moore (2007) names `td` but does not say how it is discretised. The code delays both routed outflows, after routing and before `qc` is added. A delay of (n + f) intervals releases the fraction 1 - f of each interval's water n intervals later and f of it n + 1 intervals later. Volume is conserved and water in transit counts in the balance, but a sharp peak is spread over two intervals when the delay is not a whole number of steps. State correction is therefore unavailable when `td` is above zero.
+
+Evidence: `R/model.R` (`.delay`, `initial_state`), `source-notes.md` section Discrete boundary policies and time delay, test `fractional delay conserves and converts interval volume` (`tests/testthat/test-model.R`).
+
+**[Published]** Rainfall factor `fc`, constant flow `qc` and catchment area. `fc` multiplies the rain before anything else and `qc` is a constant flow in m^3^/s added at the outlet (Moore 2007, Table 1). One millimetre per hour over one square kilometre is 1/3.6 m^3^/s, so the conversion at the outlet is (depth/dt) × area/3.6. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/model_part2.R` (`pdm_step`), parameter catalogue rows `model,fc`, `model,qc`, `model,area_km2`.
+
+### Groundwater extension
+
+**[Published]** Closed forms of the extension. A linear, quadratic or cubic groundwater store is extended as in Moore and Bell (2002) and the PDM for PCs scientific guide (UKCEH 2022, section 3 and Appendix B). The input to the store is recharge less abstraction, u = d - A, with A = ca + fa × Ar. A negative input drains the store. If it empties within the interval, flow ceases at the time T' given for the linear, quadratic and cubic (Smith) stores by Eqs. B.1, B.3 and B.5, and the storage then changes by continuity, with no outflow, until recharge refills it. A share `alpha_b` of the outflow leaves as springs; a negative share is an import. The storage deficit is Smax_b - S, and the modelled well level is hw - ys × deficit. The extension cannot extend the exponential store and is not offered with demand recharge. A forcing column `abstraction` carries recorded abstraction in mm per step. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+Evidence: `R/groundwater_extension.R` (`groundwater_extension`, `.extended_closed_form`, `.time_to_cessation`), `tests/testthat/test-groundwater-extension.R` (tests `linear and quadratic stores cease flowing exactly`, `the cubic store ceases flowing by Smith's method`, `a store below zero refills and starts flowing again`).
+
+**[Adapted]** Underflow and the adaptive cubic store with negative input. Neither source states how underflow, qu = (S + dbu)/ku, is integrated within a step. The code integrates the store and both outlets together, dS/dt = u - k max(S, 0)^m^ - qu, by RK4 with step doubling to the store's tolerances, so each outlet stops at its own threshold within the step. With the adaptive cubic solver and a negative input, the same integration replaces the published Smith recurrence, which the function documentation records as a change in 0.26.0. The reason is that a start-of-step underflow rate could draw the store well below its outlets over a long step.
+
+Evidence: `R/groundwater_extension.R` (`.extended_adaptive`, `.extended_solve`), tests `underflow is coupled with the main outlet` and `the cubic store's negative input follows its solver` (`tests/testthat/test-core-review.R`).
+
+### Starting states
+
+**[Not traced to a published source]** Cold start, steady-state start and spin-up. `initial_state()` puts the soil at a fraction (0.5 by default) of Smax with empty routing stores and delay queues. `initial_state_from_flow()` assumes steady state at an observed flow. The natural flow (observed less `qc`) is converted to mm/h and divided into baseflow and surface flow. Each routing store is set to deliver its share in equilibrium. The soil store is set so recharge equals baseflow: S = st + (kg × qb)^(1/bg) for standard recharge, the inverse of Eq. 13 for demand recharge, and `soil_fraction` of capacity for split recharge, whose soil level the flow does not set. The soil is capped at Smax with a warning. `spin_up()` repeats a forcing period. I found no citation for any of the three.
+
+**[Decision]** The calibration start. Every trial of automatic calibration starts in steady state at the first observed flow with a baseflow share of 0.7 (`start = "flow"`, `baseflow_fraction = 0.7`). The value was set in commit `e33b240` (2 November 2026, authored by Claude), and I found no record that it was tuned on real data. The share fixes how much water sits in the slow store, which the run remembers for weeks. A different share changes the first weeks of every trial and, where the warm-up is short, the fitted groundwater constant. `start = "soil"` is the behaviour before version 0.4.1 and needs a warm-up long enough for the slowest store to fill.
+
+Evidence: `R/initial_flow.R` (`initial_state_from_flow`, `.steady_soil`, `.warn_soil_cap`), `R/model.R` (`initial_state`), `R/model_2.R` (`spin_up`), `R/configuration_part2.R` (`calibrate_pdm` arguments `start`, `baseflow_fraction`), `vignettes/starting-states.Rmd`, tests in `tests/testthat/test-initial_flow.R` (`the start is in steady state with the observed flow`, `a full soil store is capped and invalid inputs are rejected`).
+
+### Snowpack (PACK)
+
+**[Published]** PACK equations. The snow model in front of the PDM follows equations 2.1–2.8 and Figure 2.2 of the Institute of Hydrology report *PACK: A Pragmatic Snowmelt Model for Real-time Use* (NORA 15304). Precipitation below the snow threshold enters a dry store, melt is the degree-hour product over the covered fraction limited by the dry store, rain on covered ground and melt enter a wet store, and the wet store drains at a lower rate on all liquid and an upper rate on liquid above a retained share. Cover follows a logarithmic curve in total pack water. PACK's effective rain, drainage plus bypass, becomes the PDM's rain. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
+
+**[Adapted]** PACK conventions. The report describes fresh-snow cover reversion in prose and a diagram. The code reads it as a straight-line return of cover over the final `adc_alpha` of the fresh-snow excursion, measured on total pack water depletion, scales catchment-average melt by the covered fraction, and divides each interval into sub-steps (at most `max_step_min` long, and short enough that (k1 + k2) × dt is at most one) to keep the explicit drainage stable. No refreezing, cold content or sublimation is modelled. `snow-model.md` states that this reading requires independent review. The rain-only PDM is unchanged.
+
+**[Decision]** PACK parameter values. The default set `image_hourly` takes its values from a photograph of a user parameter file, with the drainage coefficients and melt factor read as hourly rates, which `snow-model.md` calls an explicit and unverified assumption. The set `report_daily` converts the report's Table 2.1 from per day to per hour. The two differ in the snow threshold (0 against 1 degree), the melt threshold (1 against 0 degrees) and the drainage rates, the upper rate of `image_hourly` being `r fmt(pack_presets("image_hourly")$upper_rate_h / pack_presets("report_daily")$upper_rate_h, 1)` times that of `report_daily`. Neither has been tuned on real data that I could find. If the drainage coefficients are not hourly, the pack releases water at the wrong speed and spring melt is early or late. In the pipeline, `snow: true` runs PACK with `pack_presets()` (the `image_hourly` set) on every rain series before calibration; PACK's parameters are not calibrated, and the PDM's `fc` still multiplies the effective rain, so a second correction is possible.
+
+Evidence: `R/pack_step.R` (`pack_step`), `R/pack_model.R` (`FlodePackModel`, `.pack_cover`, `pack_presets`), `R/sim_pack.R` (`sim_pack`, `sim_snow_pdm`), `R/calib_common.R` (`.calib_data`), `inst/config/pack.yml`, `snow-model.md`, `vignettes/snowpack-explained.Rmd`, tests in `tests/testthat/test-pack.R`.
+
+### More than one zone
+
+**[Adapted]** Multi-zone PDM. A multi-zone model divides the catchment into zones, each a complete PDM with its own area, parameters and delay, driven by the same rain; their flows add at the outlet (PDM for PCs configuration guide, section 5). `two_zone_config()` adds a fast zone to a single-zone configuration. The adaptation is the restricted fast zone: it sends no water to groundwater and only four of its parameters are searched. Rain adds up because each zone takes the catchment-average depth over its own area and the zone areas sum to the catchment's.
+
+**[Decision]** Fast zone values. The share starts at 0.1 (searched 0.01 to 0.3), the soil store is Pareto with `cmax` 20 mm and `b` 0.5 (`cmax` searched 1 to 100), recharge is split with `alpha` 1, the surface store is linear with `kb` 1 hour (searched 0.25 to 12), the groundwater store is linear with `kb` 1000 hours and never fed, and `td` is searched 0 to 6 hours. They were set in the code by its author, and I found no record of tuning on real data. The `zones` step of the structure choice accepts two zones only if they beat one by more than the tie tolerance, which limits the effect of a poor start.
+
+Evidence: `R/multizone.R` (`two_zone_config`, `.multizone_bounds`), `tests/testthat/test-multizone.R`, `vignettes/two-zone-pdm.Rmd`.
+
+### YAML model files and configuration checks
+
+**[Not traced to a published source]** Reading, building and writing a configuration. `read_pdm_config()` refuses any file containing the YAML `!expr` tag, reads the rest with expression evaluation switched off, then builds the model once so that a file that cannot make a valid model fails at reading. Components are built through registries that map a `type` to a constructor, so an unknown parameter name is an unused-argument error and an unknown `type` lists the valid ones. `write_pdm_config()` writes each number with the fewest digits that reproduce it exactly, because `yaml::as.yaml()` rounds to seven figures. `pdm_presets()` returns the `r length(pdm_presets())` starting configurations in `inst/config/presets.yml`; they are templates, not calibrations. This is engineering design and I found no published counterpart.
+
+Evidence: `R/read_pdm_config.R`, `R/configuration.R` (`.component`, `.single_zone_from_config`, `pdm_presets`), tests `YAML builds the same model as the list configuration`, `YAML rejects unknown fields and executable expressions` and `write_pdm_config round-trips every number exactly` (`tests/testthat/test-read_pdm_config.R`).
+
+**[Decision]** Preset and file values. The values in `presets.yml` and `standard.yml`, and the example column of `inst/parameter-catalog.csv`, are illustrative starting values, as their own headers say. The `standard` preset has `cmax` 300 mm and `kg` 4000 hours; its comment records that before version 0.5.0 it had `cmax` 140 and `kg` 24, which emptied the soil within a day. The shipped file `inst/config/standard.yml` still holds `cmax` 140 and `kg` 24 (example 1 shows the difference), so the file and the preset of the same name describe different models. Neither is calibrated, and the catalogue records the provenance of each value (for example `paper Figure 5` or `illustrative lowland default`). Moving a starting value changes only where the search begins, unless the model is run uncalibrated.
+
+**[Not traced to a published source]** Validity checks. The checks that stop a configuration are listed in the section on the checks that stop the run.
+
+### The compiled core
+
+**[Not traced to a published source]** Compiled engine. The model equations are implemented twice: in R (`pdm_step`, the reference) and in C99 (`src/pdm_core.c`, interface `src/pdm_core.h`, ABI version 3), which R calls through a cpp11 wrapper. The core covers all five distributions, all four recharge rules, the cascade, power and exponential routes on either path, the groundwater extension, PACK, state correction, ARMA updating, steady-state starts and event identification. R uses the core when every component is supported and `options(reach.hydro.engine = "r")` has not been set. The warm start from flow and state correction of an extended model stay on the R loop. The tests require the two engines to agree to 1e-12 of each quantity's size, and golden files in `inst/golden/` hold inputs and expected outputs from the R reference. The compiled engine is an implementation device with no published counterpart.
+
+Evidence: `R/engine.R` (`.engine_supported`, `.engine_params`, `.engine_run`), `src/pdm_core.h`, `vignettes/compiled-core.Rmd`, tests `compiled engine reproduces the R loop to rounding` (`tests/testthat/test-engine.R`) and `both engines reproduce the golden files` (`tests/testthat/test-golden.R`).
+
+### Reading and writing PDM for PCs input files
+
+**[Adapted]** `.inp` reader and writer. `read_pdm_inp()` reads the model of a PDM for PCs input file (UKCEH 2022, Configuration Guide, section 2.3 and Appendix A.1) into a configuration, and `write_pdm_inp()` writes one back. The adaptation is a supported subset and the manual's conventions: the file's cubic `kb` is the cube root of the time constant used, `k2` of zero means two equal stores, `tdly` is a value or a negative position in the parameter list, `loss` codes 1, 2, 3, 5 and 6 are Pareto, rectangular, triangular, lognormal and exponential, and the cubic store is read with Smith's method. The reader refuses what it cannot represent: several zones, demand recharge, the power distribution, exponential or cubic surface stores and constant stores. The writer additionally refuses the unrestricted split (the place of `beta` in the manual is unclear), exponential stores and multi-zone models, and it writes a split model's `theta` as a fixed 0.7. The time step is not in the file and is an argument (`dt`, default 0.25 hours).
+
+Evidence: `R/pdm_inp.R`, `tests/testthat/test-pdm-inp.R` (tests `the manual's standard example reads as documented`, `write_pdm_inp and read_pdm_inp round-trip`, `unsupported files are refused with a reason`).
+
+### Parameter catalogue and calibration bounds
+
+**[Decision]** Calibration bounds. `inst/calibration-bounds.csv` gives, for each parameter of each component type, the lower and upper search bound, its scale (linear or log) and whether it is searched by default. `calibration_bounds()` assembles the rows for a configuration's own component types and returns paths such as `distribution.cmax`. Parameters usually held fixed (`cmin`, `st`, `bg`, `be`, `td`, `qc`, area and `dt`) have no row. Two rows are marked `fixed` and so are locked at the configured value unless an override names them: the rainfall factor `fc` (0.6 to 1.6), because a calibrated factor absorbs gauge or radar bias of the calibration period and carries it into operation, and the exponential store's `gamma`. Extension parameters are searched only when the configuration sets them. The table is shown in full below. The first version of the table was added by Claude in commit `3513e2d` (1 November 2026), the extension rows and the locks later, and the file last changed with 0.36.0. I found no record that the ranges were tuned on real catchments, and no later commit revised them after the CAMELS-GB bulk calibration recorded in `NEWS.md` for 0.37.0. The note on each row is the only stated reason. Moving a bound changes the region the optimiser may explore, and a fitted value at a bound is flagged by `calibration_checks()`.
+
+Evidence: `R/structures.R` (`calibration_bounds`, `.apply_bound_overrides`), `inst/calibration-bounds.csv`, `inst/parameter-catalog.csv`, tests `bounds can be overridden, extended and excluded`, `the rainfall factor is locked by default` (`tests/testthat/test-structures.R`).
+
+### How a structure is chosen
+
+**[Not traced to a published source]** The structure choice rule. `recommend_structure()` chooses the recharge rule, then the soil distribution, then the groundwater store, and optionally a second zone, one component at a time; each option is calibrated alike by `compare_structures()` and scored on the validation window, which no calibration saw. The rule is: (1) set aside any option that ended with a parameter at a bound of its search, unless every option did; (2) call every remaining option within the tie tolerance of the best validation score equally good; (3) keep the current component if it is among them; (4) otherwise take the equally good option with the smallest median absolute peak error on the largest validation events, then the one with fewer parameters. The rule is the package's own and I found no citation. The order follows what a record can tell apart in the package's own synthetic tests (`vignettes/choosing-structure.Rmd`). `calibrate_site()` sets `recommend = TRUE` at every effort level.
+
+**[Decision]** Tie tolerance and event count. The tolerance is 0.02 NSE unless the project registers another, and ten events set the tie-break. The value entered the code in commits `45b0a4f` (2 November 2026) and `45ddd3e` (7 November 2026), both authored by Claude, and `NEWS.md` for 0.37.0 reuses it as the margin for keeping the groundwater extension. I found no tuning on real data. A larger tolerance keeps the incumbent more often and a smaller one lets noise reorder options. The starting values of each option are fixed in `.component_options()`: for example demand recharge starts at `qsat` 0.05 in `recommend_structure()`, 0.5 in `structure_set()` and 1 in the `demand` preset.
+
+Evidence: `R/recommend_structure.R` (`recommend_structure`, `.choose_structure`, `.component_options`), `R/compare_structures.R`, `R/structures.R` (`structure_set`), `R/calib_common.R` (effort plans), tests `a tie keeps the incumbent`, `a clear winner is chosen`, `bounds, events and parameters break the choice` (`tests/testthat/test-recommend-structure.R`).
+
+## Worked examples
+
+The practice site is synthetic. Its flow was made by a PDM with known parameters (`data/truth.csv`) and noise, so these examples show how each option behaves and how the code responds to it, not how well a model performs on a real catchment. The site has `r nrow(forcing)` hourly steps, a catchment area of `r area` km^2^ and a flow between `r fmt(min(flow$value))` and `r fmt(max(flow$value))` m^3^/s.
+
+### Which options are tier 2
+
+Each of these changes a decision. The reference table at the end lists the rest.
+
+| Choice | Why it is tier 2 |
+|---|---|
+| Configuration file and checks (example 1) | A file can disagree with the preset of the same name, and the checks decide what the pipeline refuses. |
+| Capacity distribution (example 2) | It sets how much a small storm runs off and is the second step of the structure choice. |
+| Recharge rule (example 3) | It sets baseflow and, for demand recharge, the dependence on the time step. |
+| Groundwater solver and step (example 4) | It changes the numbers at coarse steps and decides when a warning is raised. |
+| Starting state (example 5) | It decides how much of the first weeks of every trial is the start, not the model. |
+| Locked parameters and bounds (example 6) | They decide what calibration can move and what it cannot. |
+| Structure choice rule (example 7) | It decides which structure is carried forward. |
+| Groundwater extension (example 8) | It changes the water balance and needs data the flow cannot supply. |
+| Snow (example 9) | It changes the rain the PDM sees. |
+| Two zones (example 10) | It adds a third timescale and four searched parameters. |
+| PDM for PCs file round trip (example 11) | It changes the cubic solver silently when a model is compared with PDM for PCs. |
+
+### Example 1: the configuration file and its checks
+
+```{r ex1}
+file_config <- read_pdm_config(system.file("config", "standard.yml", package = "reach.hydro"))
+preset <- pdm_presets("standard")
+data.frame(
+  path = c("distribution.cmax", "recharge.kg"),
+  standard_yml = c(file_config$distribution$cmax, file_config$recharge$kg),
+  standard_preset = c(preset$distribution$cmax, preset$recharge$kg)
+)
+
+refuse <- function(expr) tryCatch({ expr; "accepted" }, error = function(e) conditionMessage(e))
+bad_file <- tempfile(fileext = ".yml")
+writeLines(c("fc: 1", "td: !expr system('echo hi')"), bad_file)
+bad_key <- preset; bad_key$bogus <- 1
+bad_param <- preset; bad_param$distribution$cmaxx <- 5
+bad_value <- preset; bad_value$distribution$cmax <- -1
+bad_state <- preset; bad_state$recharge$st <- 1e6
+checks <- c(
+  "YAML with an expression" = refuse(read_pdm_config(bad_file)),
+  "unknown top-level key" = refuse(pdm_from_config(bad_key)),
+  "unknown parameter" = refuse(pdm_from_config(bad_param)),
+  "cmax below cmin" = refuse(pdm_from_config(bad_value)),
+  "st above Smax" = refuse(pdm_from_config(bad_state))
+)
+knitr::kable(data.frame(case = names(checks), message = gsub("\n", " ", unname(checks))))
+
+path <- tempfile(fileext = ".yml")
+config <- pdm_presets("standard")
+config$fc <- 1 / 3
+write_pdm_config(config, path)
+identical(read_pdm_config(path)$fc, 1 / 3)
+```
+
+The file `standard.yml` holds a model with `cmax` `r file_config$distribution$cmax` mm and `kg` `r file_config$recharge$kg` hours. The preset of the same name has `r preset$distribution$cmax` mm and `r preset$recharge$kg` hours. An analyst who loads the file expecting the preset gets a different, much drier soil store. The checks refuse the five faulty cases above before any run, and a number written with `write_pdm_config()` reads back exactly (`fc` of one third survives the round trip: `r identical(read_pdm_config(path)$fc, 1 / 3)`).
+
+### Example 2: the capacity distribution
+
+All five families below are set to a mean capacity of 100 mm, so they hold the same water when full. The check column is the largest difference between the code's S(C) and a trapezoid integral of 1 - F(c) at three levels.
+
+```{r ex2}
+dists <- list(
+  Pareto = FlodeParetoCapacity(0, 140, 0.4),
+  Rectangular = FlodeRectangularCapacity(0, 200),
+  Triangular = FlodeTriangularCapacity(0, 200),
+  Exponential = FlodeExponentialCapacity(100),
+  Lognormal = FlodeLognormalCapacity(log(100) - 0.5, 1)
+)
+levels <- c(10, 50, 120)
+quadrature <- function(d, upto) {
+  grid <- seq(0, upto, length.out = 40001)
+  y <- 1 - capacity_cdf(d, grid)
+  sum(diff(grid) * (head(y, -1) + tail(y, -1)) / 2)
+}
+ex2 <- do.call(rbind, lapply(names(dists), function(n) {
+  d <- dists[[n]]
+  err <- max(abs(storage_from_capacity(d, levels) - vapply(levels, function(l) quadrature(d, l), 0)))
+  data.frame(family = n, mean_capacity_mm = capacity_mean(d),
+             runoff_mm = soil_step(d, soil0, net0)$runoff, max_quadrature_error_mm = err)
+}))
+ex2$mean_capacity_mm <- round(ex2$mean_capacity_mm, 2)
+ex2$runoff_mm <- round(ex2$runoff_mm, 2)
+worst_quadrature <- max(ex2$max_quadrature_error_mm)
+ex2$max_quadrature_error_mm <- sci(ex2$max_quadrature_error_mm)
+knitr::kable(ex2)
+```
+
+With the soil at `r soil0` mm and `r net0` mm of net rain in one interval, the families give runoff from `r fmt(min(ex2$runoff_mm), 2)` mm (`r ex2$family[which.min(ex2$runoff_mm)]`) to `r fmt(max(ex2$runoff_mm), 2)` mm (`r ex2$family[which.max(ex2$runoff_mm)]`). The ordering is not explained by bounded against unbounded laws alone: the bounded rectangular law gives more runoff than the bounded Pareto law. The quadrature error is at most `r sci(worst_quadrature)` mm, so the corrected laws are self-consistent: S(C) agrees with the integral of 1 - F(c). That is the check I could make without the paper.
+
+### Example 3: the recharge rule and the time step
+
+Each rule is run from a flow start on the practice rain. The rules are not calibrated, so the table shows behaviour. Standard recharge uses `kg` `r rules$standard$kg` hours, split uses `alpha` `r rules$split$alpha` and demand uses `alpha` `r rules$demand$alpha`, `beta` `r rules$demand$beta` and `qsat` `r rules$demand$qsat` mm/h.
+
+```{r ex3}
+summarise_run <- function(o) {
+  c(baseflow_share = sum(o$baseflow_out_mm) / (sum(o$baseflow_out_mm) + sum(o$surface_out_mm)),
+    recharge_mm = sum(o$recharge_mm), direct_runoff_mm = sum(o$direct_runoff_mm),
+    aet_mm = sum(o$aet_mm), peak_m3s = max(o$q_m3s), max_balance_error_mm = max(abs(o$balance_error_mm)))
+}
+runs <- lapply(rules, function(r) run_base(set_path(base, "recharge", r)))
+ex3 <- t(sapply(runs, summarise_run))
+knitr::kable(signif(ex3[, colnames(ex3) != "max_balance_error_mm"], 4))
+
+# The same record at 6-hour steps: rain and PET summed, time step changed.
+f6 <- local({
+  g <- rep(seq_len(nrow(forcing) / 6), each = 6)
+  data.frame(time = forcing$time[seq(1, nrow(forcing), by = 6)],
+             rain = as.numeric(rowsum(forcing$rain, g)), pet = as.numeric(rowsum(forcing$pet, g)))
+})
+at6 <- lapply(rules[c("standard", "demand")], function(r) {
+  cfg <- set_path(set_path(base, "recharge", r), "dt", 6)
+  run_base(cfg, f6)
+})
+ratio <- function(a, b, col) sum(a[[col]]) / sum(b[[col]])
+ex3b <- data.frame(
+  rule = c("standard", "demand"),
+  recharge_6h_over_1h = c(ratio(at6$standard, runs$standard, "recharge_mm"),
+                          ratio(at6$demand, runs$demand, "recharge_mm")),
+  direct_runoff_6h_over_1h = c(ratio(at6$standard, runs$standard, "direct_runoff_mm"),
+                               ratio(at6$demand, runs$demand, "direct_runoff_mm"))
+)
+knitr::kable(ex3b, digits = 3)
+```
+
+The three rules give baseflow shares of `r pc(ex3["standard", "baseflow_share"], 0)`, `r pc(ex3["split", "baseflow_share"], 0)` and `r pc(ex3["demand", "baseflow_share"], 0)`, and peaks of `r fmt(ex3["standard", "peak_m3s"], 1)`, `r fmt(ex3["split", "peak_m3s"], 1)` and `r fmt(ex3["demand", "peak_m3s"], 1)` m^3^/s. Split recharge has no soil drainage, so its total recharge is `r ex3["split", "recharge_mm"]` mm and all the groundwater input is a share of direct runoff. The balance error stays at rounding (at most `r sci(max(ex3[, "max_balance_error_mm"]))` mm in a step) for every rule.
+
+Aggregating the same rain to 6-hour steps changes standard recharge's totals by `r pc(abs(ex3b$recharge_6h_over_1h[1] - 1))` and its direct runoff by `r pc(abs(ex3b$direct_runoff_6h_over_1h[1] - 1))`. The same change for demand recharge is `r pc(abs(ex3b$recharge_6h_over_1h[2] - 1))` and `r pc(abs(ex3b$direct_runoff_6h_over_1h[2] - 1))`. Demand recharge is written as a depth per interval, so it depends on the step. A demand structure calibrated at one step should be rechecked before it is run at another.
+
+### Example 4: the groundwater solver and the time step
+
+```{r ex4}
+smith_warning <- NULL
+smith_error <- function(kb, step_h) {
+  data <- if (step_h == 1) forcing else f6
+  make <- function(solver) {
+    set_path(set_path(set_path(base, "groundwater", list(type = "cubic", kb = kb, solver = solver)),
+                      "dt", step_h), "recharge", rules$standard)
+  }
+  run <- function(solver) {
+    m <- withCallingHandlers(pdm_from_config(make(solver)), warning = function(w) {
+      if (is.null(smith_warning)) smith_warning <<- conditionMessage(w)
+      invokeRestart("muffleWarning")
+    })
+    run_pdm(m, data, initial_state(m, 0.5))$output$q_m3s
+  }
+  adaptive <- run("adaptive")
+  smith <- run("smith")
+  100 * max(abs(adaptive - smith)) / max(adaptive)
+}
+ex4 <- expand.grid(kb = c(1000, 10000), step_h = c(1, 6))
+ex4$smith_error_pct_of_peak <- mapply(smith_error, ex4$kb, ex4$step_h)
+ex4_show <- ex4
+ex4_show$smith_error_pct_of_peak <- sci(ex4_show$smith_error_pct_of_peak, 2)
+knitr::kable(ex4_show)
+```
+
+`smith_error_pct_of_peak` is the largest absolute difference between the Smith and adaptive solvers as a percentage of the peak flow. On this site it is `r sci(ex4$smith_error_pct_of_peak[ex4$kb == 10000 & ex4$step_h == 1], 1)` per cent at a 1-hour step and `r sci(ex4$smith_error_pct_of_peak[ex4$kb == 10000 & ex4$step_h == 6], 1)` per cent at 6 hours for `kb` of 10,000, and `r sci(ex4$smith_error_pct_of_peak[ex4$kb == 1000 & ex4$step_h == 6], 1)` per cent at 6 hours for `kb` of 1,000. These are far below the 1 per cent the warning quotes. The error rises with the step and falls as the store gets slower. The first Smith model built with a step above 1 hour raised this warning: "`r smith_warning`" The code comment that cites the package benchmark puts the error at 60 to 100 per cent at a daily step; this example does not run a daily step. Use the adaptive default unless matching PDM for PCs matters more than accuracy.
+
+### Example 5: the starting state
+
+```{r ex5}
+n <- 24 * 60
+model <- pdm_from_config(set_path(base, "recharge", rules$standard))
+observed <- flow$value[seq_len(n)]
+warm <- run_pdm(model, forcing[seq_len(n), ], start_from_flow(model, 0.7))$output$q_m3s
+cold <- run_pdm(model, forcing[seq_len(n), ], initial_state(model, 0.5))$output$q_m3s
+poor <- run_pdm(model, forcing[seq_len(n), ], start_from_flow(model, 0.2))$output$q_m3s
+mae <- function(sim, hours) mean(abs(sim[seq_len(hours)] - observed[seq_len(hours)]))
+ex5 <- data.frame(
+  start = c("steady state, baseflow share 0.7", "steady state, baseflow share 0.2", "cold, soil 50 per cent"),
+  first_7_days_mae = c(mae(warm, 168), mae(poor, 168), mae(cold, 168)),
+  first_60_days_mae = c(mae(warm, n), mae(poor, n), mae(cold, n))
+)
+knitr::kable(ex5, digits = 3, col.names = c("start", "MAE, first 7 days (m3/s)", "MAE, first 60 days (m3/s)"))
+```
+
+The flow start has a mean absolute error of `r fmt(ex5$first_7_days_mae[1])` m^3^/s in the first week against `r fmt(ex5$first_7_days_mae[3])` for a cold start, and a wrong baseflow share of 0.2 gives `r fmt(ex5$first_7_days_mae[2])`. Over 60 days the three are `r fmt(ex5$first_60_days_mae[1])`, `r fmt(ex5$first_60_days_mae[2])` and `r fmt(ex5$first_60_days_mae[3])`. The start matters for the first weeks and least once the slow store has forgotten it. The scored period of a calibration should therefore begin after a warm-up. The baseflow share of 0.7 is an assumed value; here a share of 0.2 does worse than the cold start in the first week, so a poor share is not harmless.
+
+### Example 6: bounds, locked parameters and what calibration cannot move
+
+```{r ex6}
+b <- calibration_bounds(base)
+shown <- b[, c("path", "lower", "upper", "scale")]
+shown$lower <- nosci(shown$lower)
+shown$upper <- nosci(shown$upper)
+knitr::kable(shown, row.names = FALSE)
+unlocked <- calibration_bounds(base, overrides = list(fc = c(0.8, 1.2)))
+c(default_has_fc = "fc" %in% b$path, override_has_fc = "fc" %in% unlocked$path)
+power <- pdm_presets("general_power")
+power_paths <- calibration_bounds(power)$path
+power_paths[grepl("^groundwater", power_paths)]
+```
+
+Automatic calibration searches the `r nrow(b)` parameters above and holds everything else at its configured value, `fc` included. Naming `fc` in `overrides` adds it with the range given. The `general_power` preset has no groundwater row at all: the table has no entry for the `power` type, so a calibration of that structure silently holds the groundwater store at its starting value (listed in the defects file).
+
+### Example 7: choosing a structure
+
+A short calibration window, a short validation window and three recharge rules, calibrated alike with a small iteration limit. The record is far too short for a real choice; the example shows what the rule does with the numbers it is given.
+
+```{r ex7}
+#| cache: true
+keep <- forcing$time >= as.POSIXct("2010-10-01", tz = "UTC") &
+  forcing$time < as.POSIXct("2011-02-01", tz = "UTC")
+project <- file.path(tempdir(), "pdm-structure")
+invisible(capture.output(suppressMessages({
+  start_calibration_project(project, catchment = "Practice Brook", gauge = "PRACTICE",
+                            purpose = "Structure choice example", area_km2 = area,
+                            owner = "Example owner", steward = "Example steward")
+  register_data(project, forcing[keep, ], flow$value[keep],
+                calibration = c("2010-11-01", "2010-12-31 23:00"),
+                validation = c("2011-01-01", "2011-01-31 23:00"), wettest_years = 0)
+  recommendation <- recommend_structure(project, components = "recharge", starts = 1, tolerance = tol_demo,
+                                        control = list(maxit = 15),
+                                        reasoning = "Practice site example.")
+})))
+step <- recommendation$steps$recharge
+table <- step$table[, c("structure", "parameters", "calibration", "validation", "at_bound", "equally_good")]
+table$calibration <- round(table$calibration, 3)
+table$validation <- round(table$validation, 3)
+knitr::kable(table, row.names = FALSE)
+```
+
+The rule chose `r step$choice`. Its reason, as the code writes it: "`r step$reason`" Here `r paste(table$structure[table$equally_good], collapse = " and ")` scored within the tolerance of `r tol_demo` of the best validation score (`r fmt(max(table$validation))`), so the incumbent was kept, and `r paste(table$structure[table$at_bound], collapse = " and ")` scored `r fmt(table$validation[table$at_bound])` and was set aside because a parameter ended at a bound of its search range. The synthetic record was made with standard recharge, which is why the result is as clear as it is. A real record is rarely this decisive, and the vignette `choosing-structure` reports that margins on the groundwater store were too small to trust.
+
+### Example 8: the groundwater extension
+
+The extension changes the water balance and needs outside information to be pinned down. Here a constant abstraction of `r ca_demo` mm/h, about `r fmt(ca_demo * 8766, 0)` mm a year, is added to the practice model.
+
+```{r ex8}
+extended_config <- base
+extended_config$groundwater$extension <- list(ca = ca_demo, smax_b = 1600)
+plain <- run_base(base)
+extended <- run_base(extended_config)
+ex8 <- c(
+  years = nrow(forcing) / 8766,
+  abstraction_mm = sum(extended$abstraction_mm),
+  mean_flow_plain = mean(plain$q_m3s), mean_flow_extended = mean(extended$q_m3s),
+  min_flow_plain = min(plain$q_m3s), min_flow_extended = min(extended$q_m3s),
+  min_groundwater_mm = min(extended$groundwater_mm),
+  share_steps_no_baseflow = mean(extended$baseflow_out_mm == 0),
+  max_balance_error_mm = max(abs(extended$balance_error_mm))
+)
+signif(ex8, 4)
+```
+
+Over `r signif(ex8[["years"]], 3)` years the extension removes `r fmt(ex8[["abstraction_mm"]], 0)` mm by abstraction. The mean flow falls from `r fmt(ex8[["mean_flow_plain"]])` to `r fmt(ex8[["mean_flow_extended"]])` m^3^/s and the lowest flow from `r fmt(ex8[["min_flow_plain"]])` to `r sci(ex8[["min_flow_extended"]])` m^3^/s. The groundwater storage reaches a minimum of `r fmt(ex8[["min_groundwater_mm"]], 1)` mm, so the store `r if (ex8[["min_groundwater_mm"]] < 0) "goes below zero, and baseflow is zero in" else "stays above zero; baseflow is zero in"` `r pc(ex8[["share_steps_no_baseflow"]])` of the steps until recharge refills it. The water balance still closes (largest step residual `r sci(ex8[["max_balance_error_mm"]])` mm). The extension's loss parameters trade against one another when only flow is available, so a calibration should pin what is known and judge the losses by their total volume (`groundwater-extension` vignette).
+
+### Example 9: snow
+
+The practice site has no temperature file and is lowland. This example builds a synthetic seasonal temperature (a sine of period one year, mean 6 degrees, amplitude 9 degrees) to show what PACK does to rain. It is not a snow calibration.
+
+```{r ex9}
+steps <- 24 * 365
+temperature <- 6 + 9 * sin(2 * pi * (seq_len(steps) - 24 * 100) / steps)
+snow <- sim_pack(forcing$rain[seq_len(steps)], temperature, pack_presets(), timestep_min = 60L)
+ex9 <- c(
+  rain_mm = sum(forcing$rain[seq_len(steps)]),
+  snowfall_mm = sum(snow$snowfall_mm),
+  effective_rain_mm = sum(snow$effective_rain_mm),
+  max_swe_mm = max(snow$dry_snow_mm + snow$wet_snow_mm),
+  max_cover = max(snow$snow_cover_fraction),
+  final_pack_mm = tail(snow$dry_snow_mm + snow$wet_snow_mm, 1),
+  snow_balance_residual_mm = attr(snow, "water_balance")
+)
+signif(ex9, 4)
+coupled <- sim_snow_pdm(forcing$rain[seq_len(steps)], temperature, forcing$pet[seq_len(steps)],
+                        params = list(pdm = set_path(base, "dt", 1), snow = pack_presets()),
+                        timestep_min = 60L)
+attr(coupled, "water_balance")
+```
+
+Of `r fmt(ex9[["rain_mm"]], 0)` mm of precipitation, `r fmt(ex9[["snowfall_mm"]], 0)` mm fell as snow. The pack reached at most `r fmt(ex9[["max_swe_mm"]], 0)` mm of water equivalent with `r pc(ex9[["max_cover"]], 0)` cover, and `r fmt(ex9[["effective_rain_mm"]], 0)` mm reached the PDM as effective rain. The difference, `r fmt(ex9[["rain_mm"]] - ex9[["effective_rain_mm"]], 1)` mm, is the water in the pack at the end of the year (`r fmt(ex9[["final_pack_mm"]], 1)` mm), and the snow balance residual is `r sci(ex9[["snow_balance_residual_mm"]])` mm. The coupled balance above is zero to rounding. The settings file says: "`r trimws(sub("^#\\s*", "", grep("fair share", readLines(file.path(site, "site.yml")), value = TRUE)[1]))`" PACK's parameters are fixed by `pack_presets()`, and the unit assumption of the `image_hourly` set stands untested.
+
+### Example 10: two zones
+
+```{r ex10}
+two <- two_zone_config(base, share = 0.1)
+zb <- calibration_bounds(two)[, c("path", "lower", "upper", "scale")]
+zb$lower <- nosci(zb$lower)
+zb$upper <- nosci(zb$upper)
+knitr::kable(zb, row.names = FALSE)
+two_model <- pdm_from_config(two)
+two_run <- run_pdm(two_model, forcing[seq_len(24 * 120), ],
+                   initial_state_from_flow(two_model, flow$value[1], 0.7))$output
+one_run <- run_base(base, forcing[seq_len(24 * 120), ])
+c(peak_one_zone = max(one_run$q_m3s), peak_two_zones = max(two_run$q_m3s),
+  rain_one_zone = sum(one_run$rain_corrected_mm), rain_two_zones = sum(two_run$rain_corrected_mm))
+```
+
+The fast zone has four searched parameters, as the table shows. The rain over the two zones totals the catchment's (`r fmt(sum(two_run$rain_corrected_mm), 1)` mm against `r fmt(sum(one_run$rain_corrected_mm), 1)` mm for one zone), because each zone takes the catchment-average depth over its own share of the area. The fast zone starts with `r pc(two$zones$fast$share, 0)` of the area and a `r two$zones$fast$distribution$cmax` mm store, and moves the peak from `r fmt(max(one_run$q_m3s), 2)` to `r fmt(max(two_run$q_m3s), 2)` m^3^/s over this window before any calibration. These starting values make a flashier model; they are not tuned.
+
+### Example 11: a round trip through a PDM for PCs file
+
+```{r ex11}
+shipped <- read_pdm_inp(system.file("examples", "standard.inp", package = "reach.hydro"))
+cfg <- pdm_presets("standard")
+cfg$area_km2 <- 36.7
+cfg$dt <- 0.25
+inp <- tempfile(fileext = ".inp")
+write_pdm_inp(cfg, inp, title = "Practice round trip",
+              event = c("2010-10-01 09:00", "2010-11-01 09:00"))
+back <- read_pdm_inp(inp, dt = 0.25)
+data.frame(
+  field = c("distribution.cmax", "recharge.kg", "groundwater.kb", "groundwater.solver"),
+  written = c(cfg$distribution$cmax, cfg$recharge$kg, cfg$groundwater$kb, cfg$groundwater$solver),
+  read_back = c(back$distribution$cmax, back$recharge$kg, back$groundwater$kb, back$groundwater$solver)
+)
+shipped_names <- c(cmax = shipped$distribution$cmax, bg = shipped$recharge$bg,
+                   kb = shipped$groundwater$kb, td = shipped$td)
+shipped_names
+```
+
+The parameter values survive the round trip to ten significant figures (`kb` is written as the cube root of its value and comes back as `r format(back$groundwater$kb, digits = 12)`), but the solver does not: the preset was written with the adaptive cubic solver, because `solver` is not a field of the file, and it is read back as `r back$groundwater$solver`. This follows the manual's convention that PDM for PCs steps the cubic store by Smith's method. It means a model written to a file and read back is not the model that was written, by an amount example 4 measures. The shipped example file, read as the manual documents, gives `cmax` `r shipped$distribution$cmax`, `bg` `r shipped$recharge$bg` and `kb` `r shipped$groundwater$kb` (the file's `kb` of 13 cubed).
+
+## The handoff
+
+Module 4a hands four things on. The calibration chapter receives a valid configuration (a nested list that `pdm_from_config()` accepts, written by `write_pdm_config()` and read back exactly), the search ranges from `calibration_bounds()` with the scale of each parameter and the list of what is locked, the starting-state rule (steady state at the first observed flow with a baseflow share, or a cold start), and the structure chosen by `recommend_structure()` or the standard preset where no choice was made. Every calibration entry in a project stores its configuration, and `candidate_model()` rebuilds the model from it. The model's output columns, including `q_m3s`, `q_end_m3s` and the water-balance residual, are what the diagnostic and uncertainty chapters read.
+
+Two facts travel with the handoff. First, the preset is a template and no value in this chapter's defaults is calibrated. Second, when `snow: true`, PACK has already changed the rain before the PDM sees it, and `fc` should stay at 1 to avoid a second correction.
+
+## The checks that stop the run
+
+| Check | Where | What it stops |
+|---|---|---|
+| Unknown, duplicate or unnamed key in a configuration | `.single_zone_from_config` | A misspelt top-level key |
+| Unknown `type`, or a parameter the constructor does not take | `.component` | A misspelt component or parameter |
+| `!expr` in a YAML file | `read_pdm_config` | Code execution from a configuration |
+| Parameter domains | S7 validators of each component (`.bounded_params`, `.scalar`) | `cmax` not above `cmin`, `b` negative, `be` or `dt` not positive, `fc` or `td` negative, and so on |
+| `st` above Smax | `FlodePdmModel` validator | A recharge threshold the store cannot reach |
+| Demand recharge conditions | `.demand_problems` | Use with the extension, a cascade groundwater store, implied Sgmax not positive, qsat × dt above Smax |
+| Smith solver with an exponent other than 3 | `FlodePowerRouting` validator | A scheme derived for the cubic store only |
+| Extension on a store that is not linear, quadratic or cubic, or `alpha_b` of 1 or more | `.extension_problems` | An extension the equations cannot support |
+| Forcing without `rain` and `pet`, negative or non-finite rain, non-finite PET, time not spaced `dt` hours | `.check_forcing` | A run on malformed data |
+| `abstraction` column without the extension | `.check_forcing`, `pdm_step` | An unused column |
+| State that does not fit the model (soil above capacity, wrong store lengths, delay queues not matching `td` and `dt`) | `.validate_state` | A state saved under a different step or structure |
+| A routing step that produces a materially negative volume | `.route_result` | A solver fault |
+| Integration that does not converge in 100,000 iterations, or a step that shrinks to rounding level | `.power_adaptive`, `.extended_adaptive` | A solver that cannot meet its tolerances |
+| Exponential store at zero flow | `.steady_storage`, `storage_for_flow` | A start the store cannot have |
+| Warm start that needs more soil than Smax | `.warn_soil_cap` | A warning, not a stop: the run starts out of balance |
+| Smith solver with a step above 1 hour | `.warn_smith_step` | A warning, once per session |
+| Water-balance residual | `pdm_step`, every output row | Nothing stops, but `balance_error_mm` is reported for every step and should be zero to rounding |
+| `.inp` file that cannot be represented | `read_pdm_inp`, `write_pdm_inp` | A file with several zones, demand recharge, unsupported codes, and so on, refused with a reason |
+
+Example 1 shows five of these refusing with the messages the code gives. The water-balance residual is the only one of the checks that is a measurement and not a refusal. Its largest value over the runs of examples 3 and 8 is `r sci(max(c(ex3[, "max_balance_error_mm"], ex8[["max_balance_error_mm"]])))` mm.
+
+## Reference table (tier 1)
+
+Every option, with its default, allowed values and effect, then the calibration bounds. The same rows are in `methods/options/04a.csv`. Defaults are those of the constructor or registry, which is what a YAML key omitted from a file takes. A parameter whose default is an illustrative starting value is labelled Decision in this table, whatever the label of its equation. The `site.yml` `rainfall_factor` default holds only under `choices: manual`.
+
+```{r reference}
+#| echo: false
+ref <- read.csv("options/04a.csv", stringsAsFactors = FALSE)
+knitr::kable(ref[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+```
+
+## Where the code follows Moore (2007) and where it departs
+
+The code follows Moore (2007) for the soil store (Eq. 7, 9, 15–17, 18–20), evaporation (Eq. 8), standard recharge (Eq. 10), the cascade (Eq. 26–27), the Smith option (Eq. 24–25) and the catchment-wide settings of Table 1. It follows other cited sources for the exponential store and exact recessions (Moore and Bell 2002), the groundwater extension (Moore and Bell 2002; UKCEH 2022), the unrestricted split, the multi-zone model and the input file format (UKCEH 2022), and the snowpack (the PACK report).
+
+It departs from them, with a stated reason, in: the discrete allocation of evaporation before recharge; the clipping in demand recharge; the corrected rectangular, triangular and lognormal laws; the adaptive default for the cubic store; the discretisation of the outlet delay; the joint integration of underflow; the restricted fast zone; the supported subset of the input file; and the readings of the PACK cover curve. It has no published counterpart for: negative PET as condensation; non-integer power exponents; the three starting states; the YAML and registry machinery; the compiled core; and the structure choice rule. Values fixed by judgement, none shown to be tuned on real data, are the presets, the calibration bounds, the baseflow share of 0.7, the tolerance of 0.02, the solver tolerances, the 1-hour Smith limit, the PACK values and the fast-zone values.
+
+### Sources named in the code
+
+- Moore, R. J. (2007). The PDM rainfall-runoff model. *Hydrology and Earth System Sciences* 11, 483–499. doi:10.5194/hess-11-483-2007.
+- Moore, R. J. and Bell, V. A. (2002). Incorporation of groundwater losses and well level data in rainfall-runoff models illustrated using the PDM. *Hydrology and Earth System Sciences* 6, 25–38. doi:10.5194/hess-6-25-2002.
+- UKCEH (2022). *A Guide to the PDM Rainfall-Runoff Model*, and *PDM for PCs*, version 3.0.3, Configuration Guide.
+- Institute of Hydrology. *PACK: A Pragmatic Snowmelt Model for Real-time Use.* NORA report 15304.
+- Smith's closed-form cubic step, as given in Moore (2007), Eq. 24.

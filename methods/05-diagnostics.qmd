@@ -1,1 +1,366 @@
-# Diagnostics
+# Diagnostics {#sec-diagnostics}
+
+```{r}
+#| label: setup
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+knitr::opts_chunk$set(cache.path = ".quarto/knitr-cache-05/")
+site_dir <- file.path(dirname(tempdir()), "reach-methods-05")
+have_site <- file.exists(file.path(site_dir, "4_calibration", "handoff.yml"))
+ensure_site <- function() {
+  if (file.exists(file.path(site_dir, "4_calibration", "handoff.yml"))) return(invisible(NULL))
+  unlink(site_dir, recursive = TRUE)
+  file <- new_site(site_dir, practice = TRUE)
+  s <- read_site_settings(file)
+  s$stop_after_checks <- FALSE
+  s$effort <- "quick"
+  utils::capture.output(suppressMessages(calibrate_site(s)))
+  invisible(NULL)
+}
+num <- function(x, d = 2) formatC(x, format = "f", digits = d)
+```
+
+## Purpose {#sec-diag-purpose}
+
+Module 5 (`5_diagnostics`) judges a calibration after it is made. It never recalibrates. It reads the candidate model in `4_calibration`, runs it over the validation years the search never saw, and writes plots, tables and a short summary for a person to read. It has no pass or fail gate. The author of the calibration, or a reviewer, decides to accept, reject or revisit it from what the module shows.
+
+The reader should leave knowing what each diagnostic computes, which of its limits are judgement, and which line of output would change a decision.
+
+## What runs, and when {#sec-diag-gate}
+
+`diagnose_site()` is the only function the pipeline calls for this module. `run_catchment()` runs it after `4_calibration` and has no stop after it: the gates are `rain`, `rating` and `checks` only. Nothing reads its hand-off. `6_uncertainty` reads `1_rain` and `4_calibration`; `7_postprocessing` reads `3_checks` and `4_calibration`. The hand-off records the checksum of the `4_calibration` hand-off it read, so `catchment_status()` shows module 5 as out of date when the calibration is rerun.
+
+Evidence: `R/run_catchment.R` (`.run_order`, `.gate_names`, `.run_module`, `.run_gate`); `R/catchment.R` (`catchment_status`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `tests/testthat/test-calibration-modules.R` ("diagnose_site() and input_uncertainty() name calibrate_site() before it has run"); `tests/testthat/test-run-catchment.R`.
+
+The function re-reads the data files. Its forcing is the first rain series of the settings (the series module 1 recommended, or the first in `data: rain`). No spatial rain averaging happens here; that was done upstream.
+
+Effort decides which diagnostics run. The table is read from the code.
+
+```{r}
+#| label: plan
+plan <- sapply(c("quick", "standard", "thorough"), function(e) unlist(reach.hydro:::.calib_plan(e)))
+knitr::kable(plan[c("sensitivity", "forecast", "stress", "budget"), ])
+```
+
+Evidence: `R/calib_common.R` (`.calib_plan`); `R/calib_diagnose.R` (`diagnose_site`). The budget is the evaluation count of each calibration inside the stress tests.
+
+### What module 5 does not run {#sec-diag-notrun}
+
+The starting map named several tools that the pipeline calls from other modules, or not at all. They are left out of this module and listed in `excluded/05.yml`.
+
+- `balance_diagnosis()`, `fc_range()`, `.rain_influence()` and the helpers in `R/rain_diagnosis.R` are called from `compare_rain()` (`R/rain_stage_decide.R`) and `review_rating()`. They belong to chapters 1 and 2. `balance_diagnosis()` is described below because it changes a decision (the rainfall factor), but diagnose_site never calls it.
+- `water_balance()` is called by `check_record()` (module 3) and by the rain comparison. Module 5 uses only its `record` row, and only for the optional regional comparison.
+- `split_responses()`, `score_responses()`, `plot_episode()` and `response_config()` have no caller in the pipeline.
+- `gauge_response()` is called by module 3 and module 1. `R/flow_statistics.R` is called only from `R/reach_io_compat.R`. `.coarsen()` is called by calibration staging (module 4).
+
+## Settings keys and options {#sec-diag-options}
+
+Tier 1 is complete in the table below, which is read from `options/05.csv` when the book renders. Rows named `diagnose_site:` are values fixed inside the function: no setting changes them.
+
+```{r}
+#| label: options-table
+#| echo: false
+opts <- utils::read.csv("options/05.csv", stringsAsFactors = FALSE)
+knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+```
+
+## Outputs {#sec-diag-outputs}
+
+A practice site is built and calibrated once at effort `quick` (cached), then diagnosed at `standard` so that sensitivity and forecast skill run. The data are synthetic, so every example shows behaviour, not performance.
+
+```{r}
+#| label: calibrate
+#| cache: true
+#| cache.extra: !expr have_site
+#| results: hide
+ensure_site()
+```
+
+```{r}
+#| label: diagnose
+ensure_site()
+settings <- read_site_settings(file.path(site_dir, "site.yml"))
+settings$stop_after_checks <- FALSE
+settings$effort <- "standard"
+utils::capture.output(suppressMessages(dg <- diagnose_site(settings)))
+d <- reach.hydro:::.calib_data(settings)
+pj <- reach.hydro:::.calib_project(settings)
+files <- list.files(file.path(site_dir, "5_diagnostics"), recursive = TRUE)
+files
+```
+
+## The validation plots {#sec-diag-plots}
+
+**[Not traced to a published source]** Four plots are drawn on the validation window: the hydrograph, the flow duration curve, cumulative volume and residuals. The duration curve takes 500 quantiles at exceedance 0.1 to 99.9 per cent, on steps where observed and simulated flow are both present and positive. Cumulative volume sums flow over steps where every series is present, so a gap adds nothing, and reports the total against observed. Residuals are simulated minus observed, with a 30-day centred running mean that ignores missing values and needs half the window present; the axis spans the middle 98 per cent of the residuals. The constants (500, 0.1 to 99.9, 720 hours, 98 per cent) are settings of the plots, labelled **[Decision]** in the table above, set by the package contributors, with no tuning found.
+
+The model is run from the project's registered data and start rule (`project_series()`), not from the `simulated` series used by the tables below, which starts from a half-full soil store.
+
+Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/visuals_series.R` (`project_series`, `.spec_duration`, `.spec_volume`, `.spec_residuals`, `.running_mean`); `tests/testthat/test-visuals.R`.
+
+## Parameters at a bound {#sec-diag-bounds}
+
+**[Not traced to a published source]** `calibration_checks()` takes each parameter's value against the widest range any calibration on the way to the candidate searched it over, on a log scale where it was searched on one. A parameter within `edge` of either end is reported `at_bound`. A lower bound of zero is natural and not flagged, except a split recharge's `alpha` and an unrestricted split's `beta`, which switch a flow path off.
+
+**[Decision]** `edge = 0.01` of the range, set by the package contributors, not tuned on real data. Widening it flags more parameters; narrowing it flags only those on the limit.
+
+*Why tier 2:* a parameter pressed against its limit is the clearest sign the model is bent to hide a fault, and it prompts a revisit.
+
+```{r}
+#| label: bounds
+ck <- dg$checks
+knitr::kable(ck$parameters[, c("path", "value", "lower", "upper", "scale", "at_bound")], digits = 3)
+wide <- calibration_checks(file.path(site_dir, "4_calibration", "project"), edge = 0.25)
+knitr::kable(wide$parameters[, c("path", "at_bound")], caption = "The same parameters with edge = 0.25")
+```
+
+With the default edge, `r sum(!is.na(ck$parameters$at_bound))` parameters are flagged. With an edge of 0.25, `r sum(!is.na(wide$parameters$at_bound))` are. A parameter just inside the limit, such as the recharge time constant here, is not flagged at 0.01 although it sits `r num(100 * (1 - log(ck$parameters$value[ck$parameters$path == "recharge.kg"]) / log(ck$parameters$upper[ck$parameters$path == "recharge.kg"])), 1)` per cent of the log range from the top.
+
+Evidence: `R/calibration_checks.R` (`calibration_checks`, `.bound_flags`); `tests/testthat/test-calibration-modules.R`; vignette `floods.Rmd` ("Checking a calibration").
+
+## The largest events {#sec-diag-events}
+
+**[Published]** Events come from `find_events()`, the DMCA-ESR routine of Giani et al. (2022), one per flood (`independent = TRUE`). The code records a check against the authors' reference code on synthetic records (`R/events.R`); I did not repeat it. Module 3 owns the method.
+
+**[Not traced to a published source]** `event_scores()` gives, per event window, the observed and simulated peak, `peak_error` (simulated over observed, less one), `timing_error_h` (simulated peak minus observed peak, positive when late), `volume_error` and window NSE. `calibration_checks()` then averages errors over events, window by window: from the `top` largest by observed peak, the median peak error, the median absolute peak error, the median timing error, the share of peaks within 20 per cent, and the median event NSE. Errors are averaged by median over events, never pooled over steps.
+
+**[Decision]** `top = 20` and the 20 per cent band, set by the package contributors, not tuned.
+
+*Why tier 2:* a high NSE can hide late, low floods; this table is where that shows (`floods.Rmd` gives a real case).
+
+```{r}
+#| label: events
+knitr::kable(ck$summary, digits = 3)
+```
+
+The model's DMCA response time against the river's, in hours: `r ck$response_h[["simulated"]]` against `r ck$response_h[["observed"]]`.
+
+Evidence: `R/calibration_checks.R` (`.event_summary`); `R/events.R` (`event_scores`, `.event_scores_r`, `.basin_events`); `R/visuals_calibration.R` (`.spec_peaks`, `.spec_timing`).
+
+## Averaging over time {#sec-diag-time}
+
+Several rules average a series over time. They differ, and the differences are noted in the defects file.
+
+| Where | Rule | Label |
+|---|---|---|
+| Recession blocks | Flow is the mean of `aggregate_h` hours (24); a block with more than 10% of its flow missing is missing; the mean is over the steps present; rain is summed with missing rain counted as zero; a trailing part block is dropped | **[Decision]** |
+| Residual plot | 720-hour centred running mean, ignoring missing, needs half the window present | **[Decision]** |
+| Rain bars on the hydrograph | Summed into at most 1,500 bars, missing ignored | **[Decision]** |
+| Season table | Arithmetic mean of finite flow over the validation steps of each season | **[Not traced to a published source]** |
+| Water balance | Sums over steps where rain, evaporation and flow are all present | **[Not traced to a published source]** |
+| Scores (NSE, Box-Cox NSE, volume error) | Pooled over all scored steps, not averaged by event | **[Not traced to a published source]** |
+
+The missing-block rule belongs to this module, since recession analysis is its only user. The calibration's coarse step (`.coarsen()`, module 4) uses a different rule, where any missing step makes the block missing. Spatial rain averaging is out of this module's scope.
+
+```{r}
+#| label: block-rule
+q <- c(rep(1, 24), rep(2, 24), rep(3, 24))
+q[1:3] <- NA      # 3 of 24 missing: more than a tenth
+q[25:26] <- NA    # 2 of 24 missing: under a tenth
+rn <- rep(0, 72); rn[30:31] <- c(NA, 2)
+a <- reach.hydro:::.aggregate_series(q, rn, NULL, 1, 24)
+data.frame(block = 1:3, flow = a$flow, rain = a$rain)
+```
+
+The first block is missing, the second is averaged over its 22 present steps, and the missing rain step counts as zero.
+
+Evidence: `R/recession.R` (`.aggregate_series`); `R/coarse.R` (`.coarsen`); `R/visuals_series.R`. No test covers the missing-block rule.
+
+## Warning thresholds {#sec-diag-thresholds}
+
+**[Published]** The scores are the contingency scores of Jolliffe and Stephenson (2012), as cited in the code: probability of detection, false alarm ratio, critical success index, frequency bias, and by step the equitable threat score and Peirce skill score. I checked ETS against its definition (hits less chance hits, over hits plus misses plus false alarms less chance hits) and PSS as POD less the probability of false detection.
+
+**[Not traced to a published source]** Event matching: an event is an episode above the threshold; exceedances separated by fewer than `gap_h` merge; a simulated event whose first crossing lies within `tolerance_h` of an observed one is a hit; pairing is one to one, closest first, ties to the earlier observed event. Missing observations count as below the threshold.
+
+**[Decision]** `tolerance_h = 6`, `gap_h = 24`, `min_duration_h = 0`, set by the package contributors, not tuned.
+
+**[Decision]** With no thresholds in `site.yml`, the stand-ins are half QMED and QMED, rounded to two places. QMED is the median of the water-year maxima (`flow_markers()`), computed on the flow from the calibration start. **[Published]** The code states QMED follows the Flood Estimation Handbook; it cites no edition. Only years with at least 90 per cent of steps observed count (**[Decision]**), and fewer than ten years warns. This is the one FEH quantity the module calls; the call path is `diagnose_site()` to `flow_markers()` to `.annual_maxima()`.
+
+*Why tier 2:* misses and false alarms at the warning flows are the operational test of a flood model. If the thresholds are stand-ins, the counts say little about real warnings.
+
+```{r}
+#| label: thresholds
+th <- as.data.frame(dg$thresholds)
+knitr::kable(th[, c("threshold", "flow_m3s", "observed_events", "hits", "misses", "false_alarms", "pod", "far", "csi", "crossing_error_h")], digits = 2)
+tight <- pdm_threshold_scores(dg$simulated, d$flow, stats::setNames(th$flow_m3s, th$threshold), dt_hours = 1, tolerance_h = 1)
+```
+
+Narrowing the tolerance from 6 hours to 1 changes the hits to `r paste(tight$hits, collapse = " and ")` for the two thresholds (over the whole record here, not only validation, so the counts are larger).
+
+Evidence: `R/thresholds.R` (`pdm_threshold_scores`, `.match_events`, `.step_scores`); `R/flow_markers.R` (`flow_markers`, `.annual_maxima`); `tests/testthat/test-thresholds.R`; `tests/testthat/test-flow-markers.R`.
+
+## Warning lead time and forecast skill {#sec-diag-lead}
+
+**[Not traced to a published source]** For each crossing of a threshold in the validation years (the first step above it, at least a day after the previous), the module hindcasts every hour of the 12 hours before it with the rain that fell, updated by the EA 2024 AR set (`ar_ea_default()`, which the code attributes to the Environment Agency 2024 default and defines for 15-minute steps). The lead is the time from the earliest origin whose forecast reached the threshold to the crossing. It is therefore capped at 12 hours and uses perfect rain. **[Decision]** Horizon 12 hours, hourly origins, EA set, set by the package contributors, not tuned.
+
+**[Not traced to a published source]** Forecast skill (standard and thorough): forecasts from every 6 hours of the validation years at leads 1, 3, 6 and 12 hours, scored as `1 - MSE(method) / MSE(persistence)`, pooled over origins at each lead. Zero is no better than persistence. The ranking averages skill over the leads.
+
+```{r}
+#| label: lead
+knitr::kable(dg$lead_times, digits = 1)
+fs <- dg$forecast$scores
+knitr::kable(fs[fs$method %in% c("ea", "none") & fs$lead_h %in% c(1, 3, 6, 12), c("method", "lead_h", "skill", "rmse")], digits = 3)
+```
+
+Evidence: `R/calib_diagnose.R`; `R/hindcast.R` (`pdm_hindcast`, `hindcast_scores`, `.lead_scores`); `R/forecast_compare.R` (`compare_forecasts`); `tests/testthat/test-hindcast.R` ("lead-time scores match a hand calculation").
+
+## Annual maxima, seasons and the regional comparison {#sec-diag-other}
+
+**[Not traced to a published source]** Annual maxima are the largest observed and modelled flow of each complete water year (**[Decision]**: at least 90 per cent of flow finite and at least `0.9 x 8760 / step` steps). The plot draws 20 per cent lines. Years above `highest_gauged_m3s` are marked. Seasons are December to February (winter), March to May, June to August, September to November; each gets mean observed and modelled flow, volume bias and NSE in the validation years.
+
+```{r}
+#| label: maxima
+knitr::kable(dg$annual_maxima, digits = 2)
+knitr::kable(dg$seasons)
+```
+
+**[Not traced to a published source]** The regional comparison runs only when `regional_results` is set, which the practice site does not, so it is not run here. It finds the 20 CAMELS-GB catchments nearest in runoff ratio and loss over PET (each divided by its spread across catchments), and lists the site's parameters that fall outside the neighbours' 5th to 95th percentile. Both numbers come from the record row of `water_balance()`. **[Decision]**: 20 neighbours, 5th and 95th percentiles. Evidence: `R/calib_diagnose.R`.
+
+The comparison with an earlier model (`previous_project`, `pdm_for_pcs_inp`) is also not run on the practice site. It calls `compare_calibrations()`, which runs each model from the same start on the same rain and scores it with `pdm_scorecard()` (KGE after Gupta et al. 2009, flow duration signatures after Yilmaz et al. 2008, both cited in `R/scorecard.R`), threshold scores at QMED and Q1, and the 10 largest floods. The label is **[Not traced to a published source]** for the comparison and **[Published]** for the two score families. Evidence: `R/compare_calibrations.R`, `R/scorecard.R`.
+
+## Recession analysis {#sec-diag-recession}
+
+**[Adapted]** From Brutsaert and Nieber (1977) and Kirchner (2009): on log axes the rate of fall against flow lies on a line whose slope names the groundwater store. A power store `q = k S^m` has slope `(2m - 1) / m`, so 1, 1.5 and 5/3 for `m` of 1, 2 and 3, and an exponential store has slope 2. I checked the derivation: `dq/dt = -m k^(1/m) q^((2m-1)/m)`. The fit follows Kirchner's binned, count-weighted regression. The adaptations: flow is averaged to `aggregate_h` (24 hours); a step counts only when flow falls, rain is at most `rain_tol` and at least `dry_h` hours have passed since rain; `dry_h` is the larger of `aggregate_h` and three DMCA response times (**[Published]**: Giani et al. 2021, `response_time_dmca()`); bins with fewer than three points are dropped; the 95 per cent interval is a bootstrap over whole recession runs. The reason is stated in the code: at short steps the rate of fall is mostly noise.
+
+**[Decision]** `aggregate_h = 24`, three response times, `rain_tol = 0.1`, `min_steps = 3`, 20 bins, 200 resamples, and the 10 per cent missing-block rule; set by the package contributors. The code reports a benchmark on made-up catchments in which the slope found the true store in 8 of 16 cases, and says to use the analysis to check low-flow decay, not to choose a store.
+
+*Why tier 2:* a model that drains at a different rate from the river will mislead low-flow forecasts, and the slope pair is the only check of that in the module.
+
+```{r}
+#| label: recession
+rr <- recession_analysis(d$flow, d$forcing$rain, dt = 1, time = d$forcing$time, boot = 100)
+rm <- recession_analysis(dg$simulated, d$forcing$rain, dt = 1, time = d$forcing$time, boot = 100)
+data.frame(series = c("river", "model"), slope = c(rr$slope, rm$slope),
+           ci_low = c(rr$ci[1], rm$ci[1]), ci_high = c(rr$ci[2], rm$ci[2]),
+           nearest = c(rr$nearest, rm$nearest), points = c(nrow(rr$points), nrow(rm$points)))
+```
+
+The river's slope is `r num(rr$slope)` and the model's `r num(rm$slope)`. The module reports the two slopes in its summary but not their intervals. If the model's slope lies outside the river's interval, the low-flow decay differs and the structure deserves a look. Here the intervals are `r num(rr$ci[1])` to `r num(rr$ci[2])` and `r num(rm$ci[1])` to `r num(rm$ci[2])`.
+
+Evidence: `R/recession.R` (`recession_analysis`, `.aggregate_series`, `.recession_points`, `.recession_fit`, `.recession_ci`); `R/events.R` (`response_time_dmca`); `tests/testthat/test-recession.R`; `inst/benchmarks/recession_stores.R` is cited in the code and was not run.
+
+## Stress tests {#sec-diag-stress}
+
+**[Adapted]** The differential split-sample test follows Klemeš (1986): complete water years are sorted by rain, the model is calibrated on the drier half and scored on the wetter half, then the reverse. The adaptations: only water years with at least 90 per cent of flow observed and 95 per cent of the longest year's steps count; each calibration scores its own years and the other half; scores come twice, `masked` (as the calibration was scored, with the mask and peak band) and `raw`.
+
+**[Not traced to a published source]** Parameter drift cuts the usable water years into three runs of consecutive years, calibrates each alone, and reports each parameter's change from the first period as a share of its range.
+
+**[Decision]** Stress tests run only at effort `thorough`. Each calibration uses the Box-Cox objective, the `dds` method, one start and the effort's budget (600 evaluations at thorough). No threshold for "a large drop" exists in the code; the reader judges it. *Why tier 2:* a drop from dry to wet years, or a steady drift in a parameter, says the calibration will not hold, and tells the author to recalibrate on wetter years or look for a change in the record.
+
+The example uses 30 evaluations so it renders quickly. It shows the behaviour only.
+
+```{r}
+#| label: stress
+sc <- reach.hydro:::.calib_scoring(settings, d)
+b <- reach.hydro:::.calib_bounds(pj$config, settings, d$forcing)
+srch <- list(objective = "boxcox", method = "dds", control = list(maxit = 30), starts = 1L,
+             log_scale = b$log_scale, mask = sc$mask$keep)
+sst <- do.call(split_sample_test, c(list(pj$config, d$forcing, d$flow, b$lower, b$upper), srch))
+knitr::kable(sst$scores[sst$scores$scoring == "masked", ], digits = 4)
+drift <- do.call(parameter_drift, c(list(pj$config, d$forcing, d$flow, b$lower, b$upper, periods = 3L), srch))
+knitr::kable(drift$change, digits = 3)
+```
+
+Evidence: `R/stress_tests.R`; `R/calib_diagnose.R`; `tests/testthat/test-stress-tests.R`; vignette `stress-tests.Rmd`.
+
+## Global sensitivity {#sec-diag-sensitivity}
+
+**[Published]** `pdm_sensitivity()` runs Morris elementary effects (Morris 1991; the mean absolute effect `mu_star` after Campolongo et al. 2007), with Sobol first-order and total indices (Saltelli et al. 2010 estimators, Jansen for the total) available but not used by the module. I checked the Morris step `levels / (2 (levels - 1))` and the Sobol estimators against the code's own statement of them.
+
+**[Decision]** The module runs Morris only, with 10 paths (argument `r`), 4 levels, on `nse_loss` and `boxcox_loss`, over the calibration's own search bounds, and marks a parameter `negligible` when its `mu_star` over the largest `mu_star` of the objective is below `fix_below = 0.05`. Set by the package contributors, not tuned. The score is taken over the whole record after warm-up, with no mask and no peak band.
+
+*Why tier 2:* a negligible parameter is one the record cannot fix, so its calibrated value should not be interpreted, and a reviewer may fix it at a regional value.
+
+```{r}
+#| label: sensitivity
+knitr::kable(as.data.frame(dg$sensitivity)[, c("objective", "parameter", "mu_star", "sigma", "negligible")], digits = 3)
+```
+
+The module lists as barely mattering every parameter negligible under either objective: `r paste(unique(dg$sensitivity$parameter[dg$sensitivity$negligible]), collapse = ", ")`. Importance is relative to the largest effect, and the recharge and groundwater time constants have wide ranges, so they dwarf the rest (`global-sensitivity.Rmd` makes the same point).
+
+Evidence: `R/sensitivity_global.R` (`pdm_sensitivity`, `.morris`, `.sobol`); `tests/testthat/test-sensitivity-global.R`.
+
+## Time to peak and the FEH comparison {#sec-diag-feh}
+
+**[Not traced to a published source]** `pdm_response_time()` measures the model's response by experiment: start in steady state at a reference flow, drop a 10 mm pulse in the first step, subtract a run without it, and read the time to peak (parabolic interpolation), the time to fall to 1/e of the peak, and the centroid lag. Tests check it against the analytic two-store cascade.
+
+**Call path.** `diagnose_site()` does not make the FEH comparison. It reaches `pdm_response_time()` only through `pdm_hindcast()`, which uses the 90th percentile of observed flow and no FEH figure. The comparison is made in `postprocess_site()` (module 7): when catchment descriptors are given it calls `reach.postproc::feh_time_to_peak(propwet, dplbar, dpsbar, urbext)` and passes the result as `feh_time_to_peak_h`. The ratio of model to FEH time to peak is stored and reported, and a ratio outside 0.5 to 2 is flagged. The AR family of module 7 is built from the model's time to peak, not from the FEH figure. So the FEH figure is an independent check, not a calibration input. The FEH equation sits in reach.postproc (read only here) and I did not check it; chapter 7 owns it.
+
+**[Decision]** The flag limits 0.5 and 2, the 10 mm pulse and the median-flood reference flow used in module 7; set by the package contributors, not tuned. The example uses placeholder descriptors, since the practice site has none, so the ratio shows behaviour only.
+
+```{r}
+#| label: feh
+ev <- find_events(d$forcing$rain, d$flow, d$forcing$time, dt = 1, area_km2 = settings$area_km2)
+ref <- stats::median(ev$peak_flow)
+feh <- reach.postproc::feh_time_to_peak(propwet = 0.6, dplbar = 7, dpsbar = 40, urbext = 0.05)
+rt <- pdm_response_time(pj$model, flow = ref, feh_time_to_peak_h = feh)
+data.frame(reference_flow = ref, model_tp_h = rt$time_to_peak_h, recession_h = rt$recession_h,
+           centroid_lag_h = rt$centroid_lag_h, feh_tp_h = rt$feh$time_to_peak_h,
+           ratio = rt$feh$ratio, flagged = rt$feh$flag)
+```
+
+Evidence: `R/response_time.R` (`pdm_response_time`); `R/postprocess_site.R` (the `feh_tp` lines and the candidate-sets note); `R/hindcast.R` (`pdm_hindcast`, `.high_flow`); `tests/testthat/test-hindcast.R` ("response time matches the analytic two-store cascade", "the FEH comparison flags a factor of two").
+
+## The water balance and its diagnosis {#sec-diag-balance}
+
+**[Published]** `water_balance()` applies the Budyko water and energy limits (Budyko 1974) and Fu's curve (Fu 1981), `F = 1 + a - (1 + a^w)^(1/w)` with `a` the aridity, which I checked against `.fu()`. **[Decision]** The year flags use `min_complete = 0.9`, `tolerance = 0.4`, `shift = 0.25` and `energy_margin = 0.1`.
+
+**[Not traced to a published source]** `balance_diagnosis()` is called in module 1. It judges the mean complete year's flow against the range Fu's curve allows over `omega = 1.5 to 3.5`: a deficit below, an excess above, otherwise the balance closes. It ranks four suspects (rain, rating, a slow loss or gain, a change over time) as likely, possible or unlikely from stated rules, and `fc_range()` turns the result into a fixed or searched rainfall factor. **[Decision]** The rule limits (under-catch 5 per cent, 20 per cent excess above the rating, 25 per cent area margin, 8 events with 10 per cent above runoff ratio 1) are in the options table.
+
+*Why tier 2:* it decides whether calibration may search the rainfall factor, which can hide a rating fault.
+
+```{r}
+#| label: balance
+wb <- water_balance(d$forcing, d$flow, settings$area_km2)
+gauges <- lapply(stats::setNames(d$gauge_names, d$gauge_names), function(g) d$grid[[paste0("gauge: ", g)]])
+bd <- balance_diagnosis(d$forcing$time, d$flow, c(d$rains, gauges), d$forcing$pet, settings$area_km2, ev)
+knitr::kable(bd$suspects[, c("suspect", "verdict")])
+c(runoff_ratio = wb$record$runoff_ratio, loss_over_pet = wb$record$loss_over_pet, gap_kind = bd$gap$kind, fc_decision = fc_range(bd)$decision)
+```
+
+The balance `r bd$gap$kind` and `fc_range()` says `r fc_range(bd)$decision`, so the factor stays at 1.
+
+Evidence: `R/water_balance.R`; `R/balance_diagnosis.R`; `R/rain_stage_decide.R`; `tests/testthat/test-water-balance.R`; `tests/testthat/test-balance-diagnosis.R`.
+
+## Flood responses {#sec-diag-responses}
+
+**[Not traced to a published source]** `split_responses()` splits each DMCA-ESR episode (Giani et al. 2022, **[Published]**) into flood responses with their own boundaries, classes and exclusion status, and `score_responses()` scores a simulation response by response. No pipeline function calls either, so they change no decision in module 5 and have no tier-2 example. **[Decision]** Every default of `response_config()` is declared provisional in the code, "selected for structured testing", not validated across catchment types. The 17 settings are in the options table. The practice site runs them without error, as the short example shows.
+
+```{r}
+#| label: responses
+qm <- suppressWarnings(flow_markers(d$flow, 1, d$forcing$time, "QMED")$value)
+resp <- split_responses(ev, d$forcing$rain, d$flow, d$forcing$time, dt = 1, qmed = qm)
+table(resp$response_class)
+```
+
+Evidence: `R/responses.R`; `R/responses_score.R`; `tests/testthat/test-responses.R`; vignette `flood-responses.Rmd`.
+
+## The hand-off {#sec-diag-handoff}
+
+`handoff.yml` holds the module record (name, run time, version, a headline of validation NSE and hits and misses per threshold, and the checksum of the `4_calibration` hand-off read), then the parameters at a limit, each threshold's hits, misses and false alarms, whether the thresholds were stand-ins, the seasonal volume bias, the two recession slopes, and the path of the largest-floods table.
+
+```{r}
+#| label: handoff
+h <- yaml::read_yaml(file.path(site_dir, "5_diagnostics", "handoff.yml"))
+names(h)
+h$module$headline
+h$recession_slope
+```
+
+## The checks that stop the run {#sec-diag-stops}
+
+The module has no acceptance gate. It stops only on errors:
+
+- `4_calibration` has no hand-off, no project, or no candidate (`.calib_need`), named with the function to run.
+- Fewer than ten recession points, in either the river or the model flow.
+- Fewer than two complete water years for QMED (`flow_markers()`), even when thresholds are given.
+- Threshold values that are not positive, or a non-finite simulated flow.
+- At thorough: fewer than two complete water years for the split-sample test, or fewer than three for the drift test.
+- A model whose step differs from the forcing's, in the comparison.
+
+Evidence: `R/calib_common.R`; `R/recession.R`; `R/flow_markers.R`; `R/thresholds.R`; `R/stress_tests.R`; `tests/testthat/test-recession.R` ("Fewer than ten").
+
+## References {#sec-diag-refs}
+
+As cited in the code: Brutsaert and Nieber (1977); Budyko (1974); Campolongo et al. (2007); Fu (1981); Giani et al. (2021, 2022); Gupta et al. (2009); Jolliffe and Stephenson (2012); Kirchner (2009); Klemeš (1986); Morris (1991); Saltelli et al. (2010); Yilmaz et al. (2008). Full citations are in the roxygen of the functions named above.

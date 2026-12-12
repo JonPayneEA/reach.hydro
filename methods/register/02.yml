@@ -1,0 +1,108 @@
+- item: Power-law rating equation Q = C (H - a)^n
+  label: 3
+  where: The rating equation and its limbs
+  finding: reach.rate README cites Herschy (2009) and Rantz et al. (1982) for the power law. I could not read either text, so the equation was not checked against them.
+  author_decision: Confirm the citations and whether the label should be Published.
+- item: Per-limb Levenberg-Marquardt fit, bounds, three-gauging minimum
+  label: 3
+  where: Fitting a rating
+  finding: No citation in code or docs for the fitting scheme or the bounds (C and n at least 1e-6, a below the lowest limb stage).
+  author_decision: Say whether the bounds were tuned on real gaugings.
+- item: Six multi-start profiles and 20-stage monotonicity validity grid
+  label: 4
+  where: Fitting a rating
+  finding: Starts and the validity rule are set by judgement. Keeping the lowest objective whether or not the optimiser converged is documented but untested on real data.
+  author_decision: Confirm values; state whether any real station was used.
+- item: 'Default objective: absolute in rate_optimise, relative in fit_rating'
+  label: 4
+  where: Choosing the fitting objective
+  finding: The two entry points differ. review_rating uses relative. The proportional-error justification is a first-order argument with no test on real gaugings.
+  author_decision: Decide whether one default should apply everywhere.
+- item: Log-space fit as approximate relative-error weighting
+  label: 3
+  where: Choosing the fitting objective
+  finding: objective_guide cites Herschy (2009) only for percentage-error convention. That text was not read.
+  author_decision: Confirm the citation.
+- item: Age weighting and magnitude protection (floor 0.1, width 0.05)
+  label: 3
+  where: Recency weighting and magnitude protection
+  finding: Design note E1 only. Unreachable from review_rating.
+  author_decision: Confirm defaults and whether any were tuned.
+- item: Constrained refit
+  label: 3
+  where: Choosing the limb structure and breakpoints
+  finding: Junction-anchored form checked by substitution. Refit uses the absolute objective whatever objective was requested.
+  author_decision: Decide whether mixed objectives are acceptable.
+- item: Segmented joint model
+  label: 3
+  where: Choosing the limb structure and breakpoints
+  finding: The code cites Hodson et al. (2024) and calls the form adapted. The equation could not be checked against the paper because the paper could not be read, so the chapter labels the method Not traced
+    to a published source. The package cites the paper inconsistently.
+  author_decision: Check the equation against the paper. If it matches, the label can become Adapted.
+- item: suggest_breakpoints AIC rule and thresholds
+  label: 3
+  where: Choosing the limb structure and breakpoints
+  finding: No citation. Acceptance needs a candidate to cut RSS by at least min_improvement and to have a positive AIC score. Scoring uses the absolute objective from a single start, while fit_rating defaults
+    to relative.
+  author_decision: Confirm thresholds (0.02, 5 gaugings, 5% gap, 2 breaks).
+- item: Gap and continuity tolerances differ between tools
+  label: 4
+  where: Gap checks and limb continuity
+  finding: 0.05 m3/s and 1%, 0.5 m3/s and 2%, and 1% are used by different tools. No EA guidance.
+  author_decision: Decide whether to unify.
+- item: Operational-limit and extrapolation defaults
+  label: 4
+  where: Treating extrapolation
+  finding: review_rating states no limits, so the candidate extrapolates and notes it.
+  author_decision: Confirm.
+- item: Tangent-line low extension
+  label: 3
+  where: Treating extrapolation
+  finding: Algebra checked against the C kernel. No citation.
+  author_decision: Confirm.
+- item: Uncertainty sources and limits (100 draws, 10 gaugings, 20% failure, 95%)
+  label: 3
+  where: Uncertainty sources
+  finding: Bootstrap plus shared log-normal factor. Design note E2 only. Stage error not modelled.
+  author_decision: Confirm limits and the structure variants (5% move).
+- item: check_flow_record read-back algorithm
+  label: 3
+  where: Checking the flow record
+  finding: No citation found.
+  author_decision: Confirm.
+- item: check_flow_record thresholds
+  label: 4
+  where: Checking the flow record
+  finding: Best endeavours, not EA policy (limitation L02). Not tuned on real records.
+  author_decision: Confirm or tune.
+- item: compare_gaugings_to_rating 10% tolerance
+  label: 4
+  where: Gaugings against the rating in force
+  finding: Untuned.
+  author_decision: Confirm.
+- item: Rating in force is the one whose latest limb starts last
+  label: 4
+  where: Gaugings against the rating in force
+  finding: Ignores gauging dates, so older gaugings are tested against the latest rating.
+  author_decision: Decide whether dates should select the rating.
+- item: rating_follow_up thresholds and summer months 5 to 9
+  label: 4
+  where: Whether the rating needs more work
+  finding: 5%, 0.8, 10 gaugings, 5%, 10% set by judgement, untuned.
+  author_decision: Confirm.
+- item: Candidate fit settings in review_rating and 50-point band
+  label: 4
+  where: The candidate rating and its band
+  finding: Relative objective, existing-rating breakpoints, seed 1, n_boot 0, 50 points.
+  author_decision: Confirm.
+- item: 'Boundary: reach.hydro never applies a rating'
+  label: 4
+  where: Purpose
+  finding: The code shows no call to apply_rating on the archived record. The layout note says only that the candidate is never for use in place of the operational rating.
+  author_decision: Confirm the boundary as a design rule.
+- item: 'Design intention not yet in the code: level gap rule in rate_level'
+  label: 3
+  where: Applying a rating
+  finding: The author's stated intention, not found in the repository, is that short level gaps be filled in reach.rate with filled steps flagged. The code and its documentation say only that a missing
+    level stays missing and nothing is filled. The rating class methods were not run here because reach.io is not installed.
+  author_decision: 'To confirm: whether the rule is wanted, and its limits.'

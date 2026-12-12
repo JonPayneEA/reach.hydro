@@ -1,0 +1,85 @@
+- item: "check_min_floods = 10 (stop)"
+  label: 4
+  where: "What stops the run"
+  finding: "Decision. Written in an assistant-authored commit (03f4a12, 2026-12-08). NEWS.md says defaults are judgement, not tuned on data. Counted over the whole record."
+  author_decision: "Confirm 10 floods is enough to calibrate on, and whether the count should use the calibration window."
+- item: "check_max_missing_pct = 25 (stop)"
+  label: 4
+  where: "What stops the run"
+  finding: "Decision, untuned. Applied to the whole grid. The report wording uses a separate fixed 10 per cent."
+  author_decision: "Confirm 25 per cent, and whether the 10 per cent wording should follow it."
+- item: "check_max_set_aside_pct = 25 (note)"
+  label: 4
+  where: "What stops the run"
+  finding: "Decision, untuned. A note only."
+  author_decision: "Confirm 25 per cent, or make it a stop."
+- item: "Whole-record runoff ratio above 1 and losses over PE above 1 as stops"
+  label: 3
+  where: "The water balance and the first two stops"
+  finding: "Adapted from the Budyko limits (cited in code, source not checked). Fixed in code with no margin, though water_balance() allows 10 per cent in year flags."
+  author_decision: "Confirm no margin on the record, and whether these should be settings."
+- item: "event_max_flagged_rise_pct = 25"
+  label: 4
+  where: "Screening the floods"
+  finding: "Decision, untuned (NEWS.md says so). Written in assistant-authored commit d9253a5, 2026-12-10."
+  author_decision: "Confirm a quarter of the rise, and whether the rise should include the peak step."
+- item: "event_max_flagged_rain_pct = 0"
+  label: 4
+  where: "Screening the floods; coded-record example"
+  finding: "Decision, untuned. Any flagged rain step sets a flood aside. In the example, 0.05 per cent flagged rain removed 27 of 299 floods."
+  author_decision: "Confirm 0, the strictest value, or set a share."
+- item: "min_rise 0.2, max_gap 0.1, max_ratio 1 (not site.yml keys)"
+  label: 4
+  where: "Screening the floods"
+  finding: "Decision, untuned, fixed in code since version 0.12.0 (commit e1a7485). check_record() cannot change them. max_ratio 1 is a physical bound."
+  author_decision: "Decide whether min_rise and max_gap should be site.yml keys."
+- item: "above_gauging flagged but kept"
+  label: 4
+  where: "Screening the floods"
+  finding: "Decision in the default exclude list: the largest practice flood is kept though above the highest gauging."
+  author_decision: "Confirm that floods above the gauging stay in the used set."
+- item: "Event-level rule for flagged flow (set the event aside whole)"
+  label: 3
+  where: "Screening the floods"
+  finding: "No source cited. The rule does not reach calibration scoring; I found no pass of module 3 flags to the events objective of 4_calibration."
+  author_decision: "Decide whether module 3 flags should also feed the calibration event selection."
+- item: "Quality-code lists and defaults"
+  label: 4
+  where: "The quality-code convention"
+  finding: "Follows reach.io (1 Good, 2 Estimated, 3 Suspect, 4 Rejected, read in reach.io R/silver.R). Untested on real records."
+  author_decision: "Confirm the lists, and the defects on missing codes and rain codes."
+- item: "Independence rule for merging floods"
+  label: 3
+  where: "Finding the floods"
+  finding: "Adapted from the FEH Volume 3 chapter 23 rule: response time replaces time to rise, trough compared with the smaller peak, not the first."
+  author_decision: "Confirm the changes are intended, and cite the Handbook in the code."
+- item: "Recession extension of flow windows (0.1, 5 per cent)"
+  label: 3
+  where: "Finding the floods"
+  finding: "No source cited, untuned."
+  author_decision: "Confirm or cite."
+- item: "QMED warning threshold of 10 years"
+  label: 4
+  where: "Flow markers"
+  finding: "The wording attributes 10 years to the Handbook. FEH Volume 3 uses 14 years for the annual-maximum method. QMED calls no FEH function."
+  author_decision: "Correct the threshold or the attribution, and decide whether short records should be refused."
+- item: "Water-year flag limits (min_complete 0.9, tolerance 0.4, shift 0.25, energy_margin 0.1)"
+  label: 4
+  where: "The water balance"
+  finding: "Decision, untuned. Flags are advice only."
+  author_decision: "Confirm the values."
+- item: "flow_quality verdict shares (0.1, 0.2, 0.01)"
+  label: 4
+  where: "Flow quality"
+  finding: "Decision, untuned. The verdict is not written to the 3_checks handoff."
+  author_decision: "Confirm, and decide whether the verdict belongs in the handoff."
+- item: "Unit guess (mean above 100 is litres a second); PET gaps interpolated without limit; rain gaps stop"
+  label: 4
+  where: "Reading the series"
+  finding: "Decision, untuned. No site.yml key for units."
+  author_decision: "Decide whether units and PET gap length should be settings."
+- item: "clock_check and pet_check limits"
+  label: 4
+  where: "Clock and PET checks"
+  finding: "Decision, untuned. Both run in module 1, not in check_record(). No source cited for clock_check."
+  author_decision: "Decide whether module 3 should run them."

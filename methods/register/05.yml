@@ -1,0 +1,130 @@
+- item: "Validation plot constants (500 quantiles, 0.1 to 99.9 per cent exceedance, 720 h running mean, 98 per cent axis)"
+  label: 4
+  where: "The validation plots"
+  finding: "Fixed in R/visuals_series.R by the package contributors. No tuning on real data found."
+  author_decision: "Confirm they are display choices only."
+- item: "Validation plots and series computations"
+  label: 3
+  where: "The validation plots"
+  finding: "No citation found for the plots' construction."
+  author_decision: "State whether any source is to be cited."
+- item: "Parameters at a bound: method"
+  label: 3
+  where: "Parameters at a bound"
+  finding: "No citation found for the rule of flagging parameters at the edge of the search range."
+  author_decision: "Cite a source or accept as practice."
+- item: "calibration_checks edge = 0.01"
+  label: 4
+  where: "Parameters at a bound"
+  finding: "Set by the package contributors; not tuned on real data. A parameter 1.6 per cent inside the log range of its limit is not flagged on the practice site."
+  author_decision: "Confirm 0.01 or choose a wider edge."
+- item: "Event error averaging (medians over the 20 largest events; 20 per cent band)"
+  label: 4
+  where: "The largest events"
+  finding: "top = 20 and 0.2 fixed in code; no tuning found. The summary gives no pass threshold."
+  author_decision: "Decide whether the share within 20 per cent needs an acceptance level."
+- item: "event_scores formulas"
+  label: 3
+  where: "The largest events"
+  finding: "Peak, timing, volume and NSE per event window; no citation found."
+  author_decision: "Accept or cite."
+- item: "Threshold event matching rules"
+  label: 3
+  where: "Warning thresholds"
+  finding: "Gap merge, one-to-one closest-first pairing and missing-as-below: no citation found. Contingency scores cite Jolliffe and Stephenson (2012)."
+  author_decision: "Accept or cite."
+- item: "tolerance_h 6, gap_h 24, min_duration_h 0"
+  label: 4
+  where: "Warning thresholds"
+  finding: "Package contributors; not tuned on real data. Moving the tolerance changes hits and false alarms directly."
+  author_decision: "Confirm for the sites in use."
+- item: "Stand-in thresholds at half QMED and QMED"
+  label: 4
+  where: "Warning thresholds"
+  finding: "Used when no thresholds are given; not tuned. Counts against stand-ins say little about real warnings."
+  author_decision: "Decide whether stand-ins may be reported as warning performance."
+- item: "Warning lead time by hindcast"
+  label: 3
+  where: "Warning lead time and forecast skill"
+  finding: "No citation. Capped at the 12 h horizon, uses the rain that fell, and applies the 15-minute EA AR set at any step (see defects)."
+  author_decision: "Decide how the lead is to be read and whether forecast rain is needed."
+- item: "Hindcast horizon 12 h, hourly origins, EA 2024 AR set; skill leads 1, 3, 6, 12 and origins every 6 h"
+  label: 4
+  where: "Warning lead time and forecast skill"
+  finding: "Fixed in diagnose_site by the package contributors; not tuned."
+  author_decision: "Confirm."
+- item: "Forecast skill against persistence"
+  label: 3
+  where: "Warning lead time and forecast skill"
+  finding: "1 minus MSE ratio, pooled over origins; no citation found."
+  author_decision: "Accept or cite."
+- item: "Annual maxima completeness (90 per cent finite, 0.9 x 8760 / step steps) and seasons"
+  label: 4
+  where: "Annual maxima, seasons and the regional comparison"
+  finding: "Fixed in code; differs from the completeness rules in flow_markers and water_balance (see defects)."
+  author_decision: "Choose one rule of a complete year."
+- item: "Regional comparison (20 neighbours, 5th and 95th percentiles, scaled distance)"
+  label: 4
+  where: "Annual maxima, seasons and the regional comparison"
+  finding: "Not run on the practice site. Constants fixed by the package contributors; no tuning found."
+  author_decision: "Confirm, and say whether the comparison is evidence or context."
+- item: "Comparison with an earlier model"
+  label: 3
+  where: "Annual maxima, seasons and the regional comparison"
+  finding: "Not run on the practice site. No citation for the comparison; the score families cite Gupta (2009) and Yilmaz (2008)."
+  author_decision: "Accept."
+- item: "Recession analysis constants (aggregate_h 24, three response times, rain_tol 0.1, min_steps 3, 20 bins, boot 200)"
+  label: 4
+  where: "Recession analysis"
+  finding: "Package contributors; the code reports a 16-catchment benchmark in which the slope found the true store in 8; not tuned on real data."
+  author_decision: "Confirm."
+- item: "Recession missing-block rule (more than 10 per cent of flow missing makes the block missing; missing rain is zero)"
+  label: 4
+  where: "Averaging over time"
+  finding: "Fixed in .aggregate_series; untested; differs from the coarse-step rule."
+  author_decision: "Decide whether rain gaps should count as zero and whether one rule should serve both."
+- item: "Stress tests: differential split-sample test and drift"
+  label: 3
+  where: "Stress tests"
+  finding: "Drift has no citation; the split-sample test cites Klemes (1986) but is adapted (masked and raw scoring, water-year selection). No numeric threshold for a large drop."
+  author_decision: "Decide whether an acceptance threshold is wanted."
+- item: "Stress search settings (boxcox, dds, one start, effort budget, 3 periods)"
+  label: 4
+  where: "Stress tests"
+  finding: "Fixed in diagnose_site; stress tests run only at thorough; not tuned."
+  author_decision: "Confirm."
+- item: "Morris settings in the module (r 10, levels 4, fix_below 0.05) and the negligible rule"
+  label: 4
+  where: "Global sensitivity"
+  finding: "Package contributors; not tuned. Relative to the largest effect, so wide-range parameters hide others."
+  author_decision: "Decide whether ranges should be narrowed first."
+- item: "Sensitivity scored on the whole record after warm-up without mask or band"
+  label: 3
+  where: "Global sensitivity"
+  finding: "Differs from the scoring used in calibration and stress tests."
+  author_decision: "Decide whether it should match."
+- item: "pdm_response_time experiment and the 0.5 to 2 FEH flag"
+  label: 4
+  where: "Time to peak and the FEH comparison"
+  finding: "The experiment has no citation (label 3 in the chapter). The flag limits and the 10 mm pulse are fixed by the package contributors; not tuned. The FEH comparison runs in module 7, not module 5."
+  author_decision: "Confirm the flag limits; decide whether module 5 should report the comparison."
+- item: "balance_diagnosis suspect rules and omega 1.5 to 3.5"
+  label: 3
+  where: "The water balance and its diagnosis"
+  finding: "Built on Fu's curve (published) but the ranking rules and limits have no citation. Called in module 1."
+  author_decision: "Accept or cite; confirm the rule limits."
+- item: "water_balance flag limits (0.9, 0.4, 0.25, 0.1)"
+  label: 4
+  where: "The water balance and its diagnosis"
+  finding: "Package contributors; not tuned."
+  author_decision: "Confirm."
+- item: "Flood response settings (17 provisional defaults)"
+  label: 4
+  where: "Flood responses"
+  finding: "The code declares all defaults provisional and unvalidated. No pipeline caller."
+  author_decision: "Decide whether to wire the tool into module 5 and validate the defaults first."
+- item: "split_responses and score_responses algorithm"
+  label: 3
+  where: "Flood responses"
+  finding: "No citation for the separation rules; DMCA-ESR episodes are Giani et al. (2022)."
+  author_decision: "Accept or cite."

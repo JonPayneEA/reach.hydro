@@ -1,0 +1,90 @@
+- item: "Negative PET treated as condensation, joining the soil store in full"
+  label: 3
+  where: "Evaporation and its allocation"
+  finding: "Rationale in a code comment and the model-equations vignette; no citation. Tested in both engines."
+  author_decision: "Cite a source or record it as a deliberate rule; confirm PET products used never need it."
+- item: "Power store with exponent other than 1, 2 or 3 (general_power preset, m 2.5)"
+  label: 3
+  where: "Routing"
+  finding: "No citation found. Not in the bounds table, so calibration holds its parameters."
+  author_decision: "Decide whether non-integer exponents stay, and add bounds or refuse them in calibration."
+- item: "Cold start, steady-state start from flow and spin-up"
+  label: 3
+  where: "Starting states"
+  finding: "No citation. Tested for steady state and conservation."
+  author_decision: "Accept as engineering method or cite."
+- item: "Baseflow share 0.7 for the calibration flow start"
+  label: 4
+  where: "Starting states"
+  finding: "Set in commit e33b240 (2 Nov 2026, author Claude). No record of tuning on real data. Moving it changes the first weeks of every trial."
+  author_decision: "Confirm 0.7 or set from the baseflow index per catchment."
+- item: "YAML and registry configuration machinery, preset and file handling"
+  label: 3
+  where: "YAML model files and configuration checks"
+  finding: "Engineering design; no published counterpart. Tested for round trip, refusal of !expr and unknown keys."
+  author_decision: "None beyond accepting it."
+- item: "Preset and standard.yml values (cmax, kg and others)"
+  label: 4
+  where: "YAML model files and configuration checks"
+  finding: "Illustrative by their own headers; standard preset changed in 0.5.0; standard.yml still has the old values. Not tuned on real data."
+  author_decision: "Reconcile standard.yml with the preset; state that presets are not calibrations."
+- item: "Compiled C core and the engine switch"
+  label: 3
+  where: "The compiled core"
+  finding: "Implementation device; agrees with the R loop to 1e-12 in tests and golden files. Header comments are partly stale (see defects)."
+  author_decision: "Correct the header comments."
+- item: "Calibration bounds table (inst/calibration-bounds.csv)"
+  label: 4
+  where: "Parameter catalogue and calibration bounds"
+  finding: "Added 1 Nov 2026 by Claude (commit 3513e2d), last changed in 0.36.0. No record of tuning on real catchments. fc and exponential gamma locked by default; extension rows searched only when set."
+  author_decision: "Confirm ranges, or tune and record on real catchments."
+- item: "Structure choice rule and component order"
+  label: 3
+  where: "How a structure is chosen"
+  finding: "The package's own rule (set aside at bound, equal within tolerance, keep incumbent, tie-break on peak error then parameters). Order justified from synthetic tests only."
+  author_decision: "Confirm the rule or test it on real catchments."
+- item: "Tie tolerance 0.02 NSE and 10 events for the tie-break"
+  label: 4
+  where: "How a structure is chosen"
+  finding: "Entered in commits 45b0a4f and 45ddd3e (Nov 2026, Claude). Not tuned on real data that I found. Larger tolerance keeps the incumbent more often."
+  author_decision: "Confirm values."
+- item: "Adaptive solver tolerances rtol 1e-8 and atol 1e-10"
+  label: 4
+  where: "Routing"
+  finding: "Set in the code; no tuning record. Tighter values cost time, looser values change flows."
+  author_decision: "Confirm."
+- item: "Smith warning above a 1 hour step"
+  label: 4
+  where: "Routing"
+  finding: "From a benchmark note (docs/benchmarks/solver-timing.md); error near 1 per cent of peak at 1 hour for kb 1000 or more."
+  author_decision: "Confirm the limit."
+- item: "PACK parameter values and hourly-unit assumption (image_hourly default)"
+  label: 4
+  where: "Snowpack (PACK)"
+  finding: "From a photograph of a user parameter file; units unverified per snow-model.md; not calibrated in the pipeline. report_daily differs in thresholds."
+  author_decision: "Confirm units and which set is operational."
+- item: "PACK numerical conventions (cover reversion, melt scaled by cover, sub-steps)"
+  label: 4
+  where: "Snowpack (PACK)"
+  finding: "Reading of a prose and diagram description; snow-model.md says it needs independent review."
+  author_decision: "Independent review before operational use."
+- item: "Multi-zone fast zone starting values"
+  label: 4
+  where: "More than one zone"
+  finding: "Share 0.1, cmax 20 mm, b 0.5, linear kb 1 h and others fixed in the code; no tuning record."
+  author_decision: "Confirm."
+- item: "Demand recharge clipping of the deficit ratio and depth form"
+  label: 3
+  where: "Recharge"
+  finding: "Clipping to [0,1] has no source found; strongly time-step dependent (example 3)."
+  author_decision: "Cite, or restrict demand recharge to a fixed step."
+- item: "Equation numbers for all Published methods"
+  label: 3
+  where: "How the labels were applied"
+  finding: "Papers not in the repository; checked against source-notes.md, the vignette, code and tests only."
+  author_decision: "Verifier with the papers confirms each number."
+- item: "Validity checks that stop a configuration or a run"
+  label: 3
+  where: "YAML model files and configuration checks; The checks that stop the run"
+  finding: "S7 validators, forcing and state checks, solver guards and warnings; engineering design with no published counterpart. Example 1 shows five refusing."
+  author_decision: "Confirm the set of refusals and which conditions should warn and which should stop."

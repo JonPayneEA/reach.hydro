@@ -1,1 +1,505 @@
-# Rain
+# Rain {#sec-rain}
+
+```{r}
+#| label: setup
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+options(width = 100)
+base <- file.path(tempdir(), "rain-chapter")
+dir.create(base, showWarnings = FALSE)
+# One run of the rain module, quietly. Returns what compare_rain() returns.
+run_rain <- function(folder, methods = NULL, drop_one = TRUE) {
+  s <- read_rain_settings(folder)
+  if (!is.null(methods)) s$rain_methods <- methods
+  s$drop_one_gauge <- drop_one
+  r <- NULL
+  invisible(utils::capture.output(
+    r <- suppressWarnings(suppressMessages(compare_rain(s, report = FALSE)))))
+  r
+}
+f2 <- function(x) sprintf("%.2f", x)
+f1 <- function(x) sprintf("%.1f", x)
+f3 <- function(x) sprintf("%.3f", x)
+options_table <- utils::read.csv("options/01.csv", stringsAsFactors = FALSE)
+```
+
+## Purpose
+
+Module `1_rain` turns the gauges' records into catchment rain that calibration can use, and says which version of that rain to trust. It builds the catchment average several ways, sets each series and each gauge against the river's flow, ranks them, and writes the first three or so, with their warnings, to `handoff.yml`. Calibration reads that file and nothing else from this module.
+
+Three things in this chapter decide which rain a calibration sees. The first is how the gauges are averaged to the catchment, including what happens when a gauge is missing. The second is the ranking and the recommendation rule. The third is the handoff and the gate after it. The averaging is described in full here, including the surfaces, the radar merges and the long-term average correction. Rating work, the balance diagnosis that feeds the rainfall factor, and the checks on the flow and the PET belong to other chapters and are listed in the excluded file.
+
+Every number in this chapter is pulled from a run on the practice catchment. The data are synthetic, so the examples show behaviour, not performance.
+
+## How the module is run
+
+A catchment folder is made with `new_catchment()`. The practice catchment, `new_catchment(folder, practice = TRUE)`, writes `rain.yml`, `rating.yml`, `site.yml`, `postproc.yml` and a `data/` folder holding two years of hourly synthetic flow, PET and rain at four gauges. The book's rules name `new_site(practice = TRUE)` for the practice site. That function makes the calibration site, with two gauges and no `rain.yml` or boundary, so it cannot drive this module. `new_catchment(practice = TRUE)` uses the same synthetic generator and does.
+
+The module is `compare_rain(folder)`. It accepts a folder, a `rain.yml` path or settings from `read_rain_settings()`. `run_catchment(folder)` calls it in order after `review_rating()`, because the rain module reads the rating module's `handoff.yml` for its balance and its mask. `run_catchment()` then stops after `1_rain` and prints the first series and the warnings, until it is called again or told `proceed = "rain"`. It also stops, whatever `proceed` says, when the comparison ended early to ask for a gauge search or for radar layouts.
+
+Evidence: `R/compare_rain.R` (`compare_rain`), `R/catchment.R` (`new_catchment`), `R/rain_site.R` (`new_rain_site`, `.rain_practice_data`), `R/run_catchment.R` (`.run_order`, `.run_gate`, `.run_rain_finding`), `tests/testthat/test-run-catchment.R` ("it runs the rating, then stops at the rain gate", "a rain comparison that ended early stops the run").
+
+Inside, `compare_rain()` runs four stages on a shared pool of named values: `data` (boundary, gauges, files on one step, long-term average, averages, radar), `checks` (every series together, then seven checks), `decide` (ranking, recommendation, drop-one-gauge, radar by season, the balance, the handoff) and `report` (plots and `report.html`), then `settings_used.yml`.
+
+## Settings keys
+
+`rain.yml` holds 36 keys, in groups that are for reading only: a key may sit in any group or at the top level. `read_rain_settings()` fills defaults, converts YAML lists to vectors and a gauge data frame, makes the four folder keys absolute from the settings file's folder, and reports every problem at once. A misspelt or repeated key is an error that names it. A rating key (`stage_file`, `gaugings_file` and the rest) is refused with advice to move it to `rating.yml`. A test keeps the template and the defaults in step, key for key.
+
+**[Decision]** The reading rules are conventions of the package, set by the reach.hydro contributors. They are not tuned on data. If the rules moved, a typo in a key would be silently ignored instead of stopping the run.
+
+Evidence: `R/rain_settings.R` (`read_rain_settings`, `.check_rain_settings`, `.read_flat_yaml`, `.rain_defaults`), `tests/testthat/test-rain-settings.R` ("the template holds the defaults, key for key", "a misspelt or repeated key is refused, never ignored", "every problem is reported at once").
+
+Tier 1 follows: a row for every key, then a row for each averaging option and each function in the module's call path. The label column is the provenance label. For a key that only names a file or folder, `Decision` means the default is a convention.
+
+```{r}
+#| label: tbl-settings
+#| echo: false
+#| tbl-cap: "Every rain.yml key, and the 13 values rain_methods accepts."
+s <- options_table[grepl("^rain.yml: ", options_table$option), ]
+s$option <- sub("^rain.yml: ", "", s$option)
+# A regular expression must not be read as markdown.
+s$default <- ifelse(s$option == "radar_pattern", paste0("`", s$default, "`"), s$default)
+knitr::kable(s[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+```
+
+```{r}
+#| label: tbl-functions
+#| echo: false
+#| tbl-cap: "The options of the averaging functions and the other functions in the call path."
+s <- options_table[!grepl("^rain.yml: ", options_table$option), ]
+knitr::kable(s[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+```
+
+## The method
+
+### Getting the gauges and putting every series on one step
+
+With `gauge_source: hydrology_api`, empty `gauge_ids` and a boundary, the run lists every 15-minute rain gauge near the catchment, nearest first, writes `nearby_gauges.csv` and a map, and stops. The radius is the boundary's farthest point from the centroid plus 10 km, rounded up, unless `search_radius_km` is given. Once `gauge_ids` is filled, each gauge's rain is downloaded a year at a time, one request at a time with a one-second pause, and kept in `data_folder`. A file is reused when the record of its download covers the window asked for.
+
+**[Decision]** The search radius rule (farthest point plus 10 km) was set by the reach.hydro contributors so that a long catchment's far end is not missed. It has not been tuned on real data in the repository. A smaller margin lists fewer gauges and may hide a donor gauge.
+
+Evidence: `R/rain_inputs.R` (`.rain_search_radius`, `.rain_nearby`, `.rain_download_gauges`), `tests/testthat/test-rain-inputs.R` ("the search radius", "the gauges downloaded").
+
+Every file, whether downloaded or yours, is read with `read_hydro_series()`, cut to `period_from` (inclusive) to `period_to` (exclusive), and placed on one regular grid of `step_hours`. A file that starts more than a day late or ends more than two days early is padded with gaps and warned. Rain is taken as already in mm per step: the unit is not guessed. Gaps stay gaps. Negative values are not zeroed. PET is interpolated across its gaps.
+
+**[Decision]** Rain is taken as mm per step as given, with gaps and negatives left as they are, so that the comparison can see them. The contributors set the one day and two days of slack so that a file ending at 23:45 on the last day is not flagged. Neither is tuned. If rain were silently converted or its gaps filled, the missing-percentage measure and the gap rule below would have nothing to see. Negative rain is the exception to that logic: see the defects file, where it is recorded that calibration zeroes negatives and this module does not.
+
+Evidence: `R/rain_inputs.R` (`.rain_on_one_step`), `R/prepare.R` (`read_hydro_series`, `align_series`, `convert_units`, `fill_gaps`), `tests/testthat/test-rain-inputs.R` ("the files onto one time step").
+
+### The missing-gauge rule and the rain quality codes
+
+A gauge is missing at a step when its value is not a finite number. Two things make a value missing before the averages see it. A reading the Hydrology API flags `Missing` is written to the gauge's file as a gap. A gauge that does not cover the period leaves gaps at its ends. Any other quality flag the API returns (`Estimated`, `Suspect` and so on) is not acted on: the flags are counted per gauge in `gauge_downloads.csv` and nothing more. For gauge files of your own, a `quality` column is read by `read_hydro_series()` and kept as an attribute, but this module never looks at it.
+
+The rule for a missing gauge depends on the family of average. These are the rules, then the tier-2 treatment of the first.
+
+1. **Weighted averages** (`thiessen`, `equal`, `equal_all`): the weights of the gauges missing at a step are dropped and the rest are divided by their sum, so the weights still sum to 1. If no gauge with a weight reports, the step is missing.
+2. **Surface averages** (`idw`, `multiquadric`, `multiquadric_lta`, `kriging`, `ked_lta`): the surface is rebuilt at each step from the gauges reporting. A step where every reporting gauge reads 0 is 0. A step where no gauge reports is missing.
+3. **Radar merges**: a step is missing when no gauge reports, or when the radar is missing over the catchment or at a gauge.
+
+**[Not traced to a published source]** The renormalisation in rule 1 divides by the weights present, so a missing gauge's share is spread over the others in proportion to their own weights, not handed to its nearest neighbour. The code comments describe it as what a weighting method does when a gauge is missing. No citation was found. The vignettes do not mention it. A unit test works one case by hand.
+
+Evidence: `R/rain_averages.R` (`.rain_weighted_average`), `tests/testthat/test-rain-averages.R` ("the weighted average, renormalised over the gauges reporting"), `R/rain_inputs.R` (`.rain_download_gauges`: `value[quality %in% "Missing"] <- NA`; flags tallied), `R/prepare.R` (`read_hydro_series`: the `quality` attribute).
+
+Tier 2. Why it is here: the rule decides which gauges carry a storm when one is down, and a blocked or offline gauge during a flood changes the catchment's rain.
+
+**[Decision]** Only `Missing` is acted on, because the code comment says quality control belongs upstream. That was set by the contributors and has not been tested against real flagged records. If `Estimated` or `Suspect` readings were blanked, the averages would renormalise over fewer gauges more often.
+
+The quality codes that matter for floods are handled in module 3, not here. Module 3 reads codes from the first rain file named in the handoff. The files this module writes hold only `time` and `value`, so no quality code can pass through. This is a defect of the join, recorded in the defects file.
+
+Evidence: `R/rain_stage_data.R` (the series written in the data stage), `R/calib_checks.R` (`rain_codes <- attr(rain_raw, "quality")`).
+
+### Weighted averages: Thiessen, equal and equal_all
+
+`thiessen` uses weights you give in `thiessen_weights` (by gauge name or WISKI ID, adding up to 1). When none are given they come from the geometry. A grid of cells `grid_spacing_m` apart is laid over the boundary's extent, with one extra cell each way. The cells whose centres lie inside the boundary are kept. Each is given to its nearest gauge, and a gauge's weight is its share of those cells. A gauge outside the catchment can receive a weight if cells inside lie nearest to it. A gauge with a share of 0 is left out of `thiessen` and `equal`.
+
+`equal` weights the gauges that have a Thiessen weight equally. `equal_all` weights every gauge equally and is built only when some gauge has no Thiessen weight, because otherwise it would equal `equal`.
+
+**[Not traced to a published source]** Thiessen polygons are named in the vignette as how most catchment rain has been built, with no citation. The cell-counting version (a polygon's area as a count of grid cells, ties to the first gauge) is what `.rain_cell_grid` does. Finer cells change the weights by the cell size. At 500 m on the practice catchment the grid holds a few hundred cells inside, so each weight is known to about one part in the cell count.
+
+Evidence: `R/rain_averages.R` (`.rain_cell_grid`, `.rain_weight_sets`), `tests/testthat/test-rain-averages.R` ("the cell grid and the Thiessen weights from the geometry", "the weight sets"), `vignettes/rainfall.Rmd` (section "1. Thiessen polygons").
+
+**[Decision]** `grid_spacing_m` is 500 by default. The template says 500 m suits most catchments and 250 m one under about 20 km2, and that finer gains nothing because gauges are kilometres apart. The contributors set it. No test of the claim was found. A larger spacing makes the weights coarser and the surfaces' averages rougher.
+
+Evidence: `inst/examples/rain.yml` (`grid_spacing_m`), `R/rain_settings.R` (`.rain_defaults`).
+
+### Which weighting method to use
+
+This is the choice the module is for. The averages are all built from the same gauges and none can find rain no gauge saw. They differ in how much weight a gauge outside the catchment gets, how smoothly rain varies between gauges, and what happens when a gauge is missing. `compare_rain()` does not pick one by reasoning. It builds those you list in `rain_methods`, ranks them against the river, and recommends up to three that are not near-copies of each other. The practice example below shows the weights and the ranking.
+
+Tier 2. Why it is here: the method fixes the weights, and the weights fix the effective number of gauges and the rain error calibration starts from.
+
+### Surface averages
+
+The surface averages are worked out only on wet steps, the steps where some gauge reads above 0. A dry step is 0 where some gauge reports and missing where none does. On a wet step the surface is made over the cells of the averaging grid and averaged with the weights of the mask.
+
+**[Decision]** Working only on wet steps saves most of the work and is exact for the linear methods, because a field built from all-zero gauges is zero. The contributors set the threshold at any gauge above 0. The cross-validation that chooses the multiquadric's shape uses a different, stricter threshold (above 0.1 mm per step), described below. If the wet threshold were raised, light rain on one gauge would be dropped.
+
+Evidence: `R/rain_stage_data.R` (`wet_steps`, `dry_or_missing`), `R/rain_averages.R` (`.rain_on_wet_steps`), `tests/testthat/test-rain-averages.R` ("the wet steps' values put back").
+
+**Inverse distance weighting.** **[Not traced to a published source]** At each cell the gauges reporting are weighted by 1 / distance^`power`, normalised, and a cell on a gauge takes that gauge's value. Fields stay within the gauges' range. The vignette says power 2 is usual. No citation was found. `power` is 2 in `compare_rain()`. Larger values lean harder on the nearest gauge, towards Thiessen.
+
+Evidence: `R/rainfall_merge.R` (`.idw`), `R/rainfall_kriging.R` (`.field_weights`), `tests/testthat/test-rainfall-merge.R` ("inverse distance weighting gives the hand-worked field").
+
+**Multiquadric.** **[Not traced to a published source]** The code cites Hardy (1971) and the comparison with the paper was not made, because the paper was not available to the authors. What the code does: it solves for `f(x) = b + sum a_i sqrt(|x - x_i|^2 + c^2)` with the `a_i` summing to zero, which keeps the surface bounded far from the gauges, and sets the field to zero where it dips below. `smooth` is 0, so the surface passes through every gauge. `.multiquadric` implements that form as `merge_rainfall` documents it.
+
+Evidence: `R/rainfall_merge.R` (`.multiquadric`, `merge_rainfall` details), `tests/testthat/test-rainfall-merge.R` ("the multiquadric surface is exact at the gauges and bounded far away", "fields are nonnegative and handle missing and dry steps"), `vignettes/rainfall.Rmd` (reference to Hardy, 1971).
+
+**Choosing the shape parameter `c`.** **[Not traced to a published source]** When `c` is not given, `rainfall_cross_validation()` tries six values, 0.1, 0.25, 0.5, 1, 2 and 4 times the median distance from each gauge to its nearest neighbour. For each it leaves each gauge out in turn, predicts it from the others, and scores the error over wet steps (any gauge above 0.1 mm per step), sampling at most 2000 of them with seed 1. The value with the lowest root-mean-square error wins. The vignette describes the procedure and cites nothing for it. In `compare_rain()` the same `c` serves `multiquadric` and the conditional merge.
+
+**[Decision]** The six multiples, the 0.1 mm threshold and the sample of 2000 are fixed by the contributors and have not been tuned on real data in the repository. If the multiples were wider, a rounder or flatter surface could win.
+
+Evidence: `R/rainfall_merge.R` (`merge_rainfall`, `rainfall_cross_validation`, `.gauge_spacing`), `tests/testthat/test-rainfall-merge.R` ("rainfall_cross_validation scores the left-out gauges").
+
+**Block kriging.** **[Not traced to a published source]** A variogram of relative rain is fitted once: at each step with three gauges reporting and a mean above 0.1 mm, each gauge's rain is divided by the step's mean; for each pair the semivariance (half the mean squared difference) is taken over the steps both report; an exponential model `nugget + partial_sill * (1 - exp(-h / range))` is fitted to the pairs by weighted least squares with Nelder-Mead on the log parameters. The catchment average is then the block-kriging weighting of the gauges, unbiased with least error for the block, and its standard error is `sqrt(kriging variance)` times the step's mean. It needs three gauges or more. With fewer than three reporting at a step, or a drift equal at every gauge, a step falls back to ordinary kriging. No citation was found for the variogram or the kriging system in code, tests or vignettes. The unit tests check hand-worked cases for two gauges.
+
+Evidence: `R/rainfall_kriging.R` (`rainfall_variogram`, `.block_kriging`, `.merge_linear`), `tests/testthat/test-rainfall-kriging.R` ("block kriging of two gauges placed alike gives half each and the hand variance", "the variogram tells independent noise from related rain").
+
+**Kriging with an external drift.** **[Not traced to a published source]** `ked_lta` krigs the gauges around the long-term average grid as a drift, so between gauges the average follows the grid's pattern. `ked_h19` does the same with each step's radar as the drift. Both are described under the long-term average and the radar below.
+
+### The long-term average
+
+With `lta_rain_file`, three things become possible. Each gauge's value from the grid's cell is read, with a 3 km margin round the catchment and gauges. `multiquadric_lta` fits the multiquadric to each gauge's rain as a share of its long-term average and scales the surface back by the grid, so a storm falls more heavily where it usually rains more; a flat grid gives the plain multiquadric exactly. `ked_lta` is the kriging above with the grid as drift. Each series' annual rain is also set against the long-term average, a gauge against its own cell's.
+
+**[Not traced to a published source]** The scaling in `multiquadric_lta` keeps the shares in mm by scaling each gauge to the catchment's mean long-term average and weighting each cell by its own average. No citation was found. A test of the cells' mean is the only unit check.
+
+Evidence: `R/rain_stage_data.R` (the `multiquadric_lta` and `ked_lta` blocks), `R/rain_averages.R` (`.rain_lta_cells`), `R/lta_grid.R` (`read_lta_grid`, `lta_at`), `tests/testthat/test-rain-averages.R` ("the long-term average's cells").
+
+`lta_correction` scales each gauge's rain before any average is built. A factor is the long-term average at the gauge over its average year across `correction_from` to `correction_to` (its rain over the steps it has, scaled to a year by the share of the record those steps cover, with 8766 hours a year). `relative` divides each factor by the gauges' median, so the network keeps its level. `absolute` leaves them. `none` leaves the gauges as measured.
+
+**[Not traced to a published source]** The factors and the two modes are as `.rain_lta_corrections` computes them.
+
+**[Decision]** A gauge with under 70% of the correction record is not trusted: it keeps a factor of 1 and the run warns. The contributors set 70% and it has not been tuned on real data in the repository. If the floor rose, more gauges would stay as measured and the correction would rest on fewer of them.
+
+Evidence: `R/rain_inputs.R` (`.rain_lta_corrections`), `tests/testthat/test-rain-inputs.R` ("the gauges corrected to the long-term average"), `NEWS.md` (the entry for the correction).
+
+### The radar
+
+The radar is the H19 product, read from daily NetCDF files or, much faster, from the team's yearly polygon extracts. The layouts of the files are checked first, because the archive changed how it saved them part way through: a layout whose stamp marks the end of a step is moved back a step, and a rate in mm per hour is converted to mm per step. A layout with a problem stops the run. The radar is then read in a window round the catchment and the gauges with a 3 km margin, one file at a time, and kept in `cache/` between runs.
+
+**[Decision]** At each radar step the catchment average is the mean of the radar cells inside the boundary, and the step is missing when more than a tenth of those cells are missing. The radar at a gauge is the mean of the 3 by 3 cells round it, because a gauge and its cell rarely line up. The contributors set both choices. Neither is tuned on data in the repository. A looser missing-cell share would let patchy steps through.
+
+Evidence: `R/rain_radar.R` (`.rain_radar_read`, `.rain_onto_grid`), `R/h19.R` (`h19_layouts`, `h19_radar`, `h19_processed`), `tests/testthat/test-rain-radar.R` ("each radar step read", "the radar onto the record's steps").
+
+The radar series are put on the record's step by summing within each step, and a step counts only when all its quarter hours are present.
+
+**h19.** The radar over the catchment, alone.
+
+**h19_bias.** **[Not traced to a published source]** Each day, the radar over the catchment is scaled by the gauges' total over the radar's total at the gauges, over the steps where both have a value. It keeps the radar's pattern and timing and takes its level from the gauges.
+
+**[Decision]** A day with under 1 mm of radar at the gauges keeps the radar as it is, and the factor is held within 0.2 to 5, so one day's mismatch cannot wipe out or blow up a storm. The contributors set those limits and no tuning was found. If the limits moved inward, big mismatches would pass uncorrected.
+
+Evidence: `R/rain_radar.R` (`.rain_bias_corrected`), `tests/testthat/test-rain-radar.R` ("the radar's daily bias correction").
+
+**h19_season.** **[Not traced to a published source]** One factor a month scales the radar to the gauges: the gauges' total over the radar's, over complete days with at least 1 mm in both, each month blended with its neighbours with weights 1, 2 and 1 round the year. A month with fewer than 10 days takes its half-year's factor (winter is October to March), and every factor is held within 0.5 to 2.
+
+**[Decision]** Those limits, the 10 days and the 1 mm are the contributors' and untuned in the repository. Because fixed factors need no gauge in real time, a forecasting system can apply them as they stand. They are tested out of sample: the water years are split into alternate folds, each fold's factors applied to the other, and a verdict given (the factors hold, help less than in sample, or do not help). The split is by October water years whatever `year_start_month` says.
+
+Evidence: `R/radar_by_season.R` (`radar_season_factors`), `R/season_factor_test.R` (`test_season_factors`), `R/rain_radar.R` (`.rain_factor_pairs`), `tests/testthat/test-radar-by-season.R` ("the monthly factors scale the radar to the gauges, smoothly through the year", "a thin month takes its half-year's factor, and factors are held within the limits").
+
+**multiquadric_h19 (conditional merging).** **[Not traced to a published source]** The code cites Sinclair and Pegram (2005) and the comparison with the paper was not made, because the paper was not available to the authors. What the code does: at each 15-minute step the merged field is the multiquadric through the gauges, plus the radar, minus a multiquadric through the radar at the gauges. At a gauge it equals the gauge. Between gauges a storm the gauges missed keeps its radar shape, scaled to the gauges around it. Rain the radar shows over a gauge that stayed dry is removed. Where gauges and the radar over them are all dry, rain the radar shows elsewhere is kept. Where the radar is dry everywhere, the gauge surface is used alone. These dry cases are handled in `.rain_field` and `.rain_conditional_merge`. It needs 15-minute data.
+
+Evidence: `R/rainfall_merge.R` (`.rain_field`, conditional branch), `R/rain_radar.R` (`.rain_conditional_merge`), `tests/testthat/test-rainfall-merge.R` ("conditional merging follows the gauges at the gauges and the radar between", "conditional merging improves the catchment rainfall").
+
+**ked_h19.** **[Not traced to a published source]** Block kriging with each step's radar as the drift, from the cells kept, at 15 minutes. A step needs the radar in every cell kept. With that, a step with every gauge dry is 0.
+
+Evidence: `R/rain_radar.R` (`.rain_ked_merge`), `tests/testthat/test-rainfall-kriging.R` ("kriging with a drift that changes at each step solves each step on its own").
+
+### Comparing the series: the measures, the ranking and how sure it is
+
+Every series (the averages, each gauge, and any `other_rain_files`) is compared over the stretch all of them and the flow cover, on the steps where every series and the flow have a value. A series with no values stops the run. Events are found once, on the mean of all the series, so that no series chooses its own.
+
+**[Not traced to a published source]** The code cites DMCA-ESR (Giani et al. 2021, 2022) in `find_events()`, and the comparison with the papers was not made, because they were not available to the authors. What the code does: overlapping events merge into one spanning all of them, which `find_events()` documents as a difference from the reference code. By default (`event_independent: true`) neighbouring events of one flood are merged by the UK peaks rule, so a flood is counted once. The response time search is capped by `event_max_response_h` (150 hours, which the code says follows the published example for hourly data). The code reports a check against the authors' reference code on three synthetic records, with identical response times and event windows.
+
+Evidence: `R/events.R` (`find_events`, `response_time_dmca`), `R/rain_checks.R` (`.rain_events`).
+
+Each series is then scored on twelve measures, nine where lower is better and three where higher is better.
+
+| Measure | Better | What it is |
+|---|---|---|
+| `missing_pct` | lower | Share of steps with no value. |
+| `balance_problem` | lower | Distance past a runoff ratio of 1, plus distance past a loss of 1 times the PET, over the common steps. |
+| `flagged_years` | lower | Years the water balance flags, leaving out part years. |
+| `double_mass_bend_pct` | lower | Largest gap, in per cent, between the series' cumulative rain (as a share of its total) and the median series'. |
+| `dry_events` | lower | Large events in which the series recorded under a tenth of the median gauge, when that median was at least 5 mm. |
+| `missed_events_pct` | lower | Share of scored events missed (below). |
+| `event_ratio_spread` | lower | Standard deviation of the log runoff ratio over the events scored and not missed. |
+| `total_apart_pct` | lower | Distance of the series' yearly total from the median of all series. |
+| `lag_apart_h` | lower | Distance of its best lag from the median lag. |
+| `response_r` | higher | Correlation of the series with the rise in flow, at its best lag. |
+| `event_wins` | higher | Largest events, of the 20, in which its rain best matches the rise. |
+| `storm_size_r` | higher | Correlation across events of its event rain with the event's quick flow. |
+
+**[Not traced to a published source]** The code cites Budyko (1974) in `water_balance()`, and the comparison with the source was not made, because it was not available to the authors. What the code does: flow cannot exceed rain, and the loss cannot much exceed the PET. The ranking uses the distance beyond each limit and gives no margin. The yearly flags in `water_balance()` allow the loss 10% above the PET and flag a year whose runoff ratio stands more than 40% from the median.
+
+**[Not traced to a published source]** The double-mass curve is built against the median of all the series, step by step, so weather that falls on every gauge cancels. The quick response correlates the series with the rise in flow, which is moved almost only by quick runoff, over lags from 6 hours before to 48 hours after. The code cites Larocque et al. (1998) only to caution that correlations between gauges blur their differences. A series missed an event when, after scaling to the median of the series' totals, it recorded under `missed_share` of the median series' rain or less than the event's quick flow. Events the median gives under `missed_min_mm` are not scored. No citation was found for any of these measures.
+
+**[Decision]** `missed_share` is 0.25 and `missed_min_mm` is 2, set by the contributors and not tuned on real data in the repository. If `missed_share` rose, more events would count as missed and a quiet series would rank lower. Scaling to the median total stops a series that reads high winning on that alone.
+
+Evidence: `R/rain_checks.R` (`.rain_balance`, `.rain_double_mass`, `.rain_event_scores`, `.rain_year_departure`), `R/gauge_response.R` (`gauge_response`), `R/water_balance.R` (`water_balance`), `tests/testthat/test-rain-checks.R` ("the water balance of each series", "the double-mass bend", "the events missed"), `tests/testthat/test-compare-rain.R` ("the practice catchment's faults are found").
+
+**[Not traced to a published source]** Each measure ranks the series, ties taking the mean rank, and the overall rank is the mean of the twelve ranks. A missing value ranks last. The year-to-year swing of a series against the median is reported as a warning and is not ranked.
+
+**[Decision]** How sure the order is comes from drawing the common events again with replacement 200 times (seed 1, the caller's random state restored), re-scoring the event measures on each draw and keeping the whole-record measures. A series' range of places is the 5% and 95% points of the places it took, and a series whose lowest place is above the leader's highest is marked `apart_from_best`. The contributors set 200 draws and the 90% range. If the draws fell, the ranges would be noisier.
+
+Evidence: `R/rain_ranking.R` (`.rain_measure_ranks`, `.rain_rank`), `tests/testthat/test-rain-ranking.R` ("the ranking orders the series by the mean of their ranks", "totals and lags are set against the median").
+
+**[Not traced to a published source]** Weighted averages are also scored for the error they pass on. With weights `w` summing to 1 and independent gauge errors of one size, the average's error is the single-gauge error times `sqrt(sum(w^2))`, and `1 / sum(w^2)` is the effective number of gauges. With a correlation `rho` between gauges' errors the factor is `sqrt((1 - rho) sum(w^2) + rho)`, reported for `rho` of 0.3 and 0.5. The single-gauge error is the median, over pairs of gauges, of the standard deviation of their relative differences over events both saw at least 1 mm of, divided by the square root of 2. The code calls it an upper limit. The rain error handed to calibration is that error times `sqrt(sum(w^2))`. Weights not given (for the surfaces and the radar-free merges) are estimated by regressing the average on the gauges without an intercept, so their effective gauges are approximate.
+
+Evidence: `R/rain_checks.R` (`.rain_weights`), `tests/testthat/test-rain-checks.R` ("the weights and the error they pass on").
+
+**[Not traced to a published source]** Two further checks run when they can. Each gauge's clock is set against the radar over it, or against the mean of the other gauges (three or more needed), by correlating at lags up to 3 hours in British Summer Time and in winter separately and reporting a verdict (in step, late in local time, stamped at the step's end, out all year, unsteady).
+
+**[Decision]** The best lag must beat lag 0 by 0.05 in correlation, and a period needs 30 wet steps to be judged. Each recommended gauge-only average is rebuilt without each gauge in turn, the weights renormalised over the gauges left, and the gauge is judged as harming (the river follows the average better without it by more than 0.01 in correlation and no more events missed), helping, or adding little. The multiquadric and kriging are rebuilt only with four gauges or more, so three remain.
+
+Evidence: `R/clock_check.R` (`clock_check`), `R/rain_checks.R` (`.rain_clocks`), `R/drop_one_gauge.R` (`gauge_influence`), `R/rain_influence.R` (`.rain_influence`), `tests/testthat/test-rain-checks.R` ("what each gauge adds").
+
+**[Not traced to a published source]** With radar over the gauges, the module also sets the radar against each gauge day by day (days complete in both with at least 1 mm in both) and decides by season why the raw radar sits apart: it under-reads in winter (shift beyond 15%), the gauges under-catch in winter, it reads high or low all year (offset beyond 15%), or its steps are missing (above 10%). The causes are given in the function's own text. I found no citation.
+
+Evidence: `R/radar_by_season.R` (`radar_by_season`), `R/rain_checks.R` (`.rain_radar_vs_gauges`), `tests/testthat/test-radar-by-season.R` ("each cause gives its verdict").
+
+### The recommendation
+
+From the ranking, `compare_rain()` recommends series for calibration by this rule. Take the averages in the ranking's order, up to three, skipping an average that is a near-copy of one already chosen: correlated above 0.995 step by step on the common steps, with totals within 2%. Add the best radar-based series if it is not among them and its range of places reaches the leader's. Add the average that missed fewest events, if none chosen missed as few; a note is added if its total fails the water balance. Single gauges are never recommended, because a catchment average nearly always serves the model better and a gauge that ranks well is better used to check an average.
+
+**[Decision]** The 0.995, the 2%, the limit of three and the exclusion of single gauges are fixed by the contributors. The NEWS entry that introduced them states the limits and gives no tuning record, and none was found elsewhere. If the near-copy limit were looser, fewer distinct series would reach calibration. The text of `compare_rain()` and the vignette says up to three are recommended. The rule can recommend up to five, three plus the radar series and the fewest-missed one (recorded in the defects file).
+
+Tier 2. Why it is here: this rule alone decides which rain series calibration may use.
+
+Evidence: `R/rain_ranking.R` (`.rain_recommend`), `tests/testthat/test-rain-ranking.R` ("the recommendation"), `NEWS.md` ("Recommended for PDM calibration").
+
+## Worked example
+
+### The practice catchment
+
+The data here are synthetic, so the example shows behaviour, not performance. `new_catchment(practice = TRUE)` writes a 60 km2 rectangle (8 km by 7.5 km) with two years of hourly rain, PET and flow, and four gauges. Three are inside, one (West Moor) 2 km outside. Two carry faults on purpose: Hill Farm's clock is three hours late, and Church Green's funnel records nothing from October to December 2011.
+
+```{r}
+#| label: practice
+folder <- file.path(base, "practice")
+invisible(suppressMessages(new_catchment(folder, practice = TRUE)))
+x <- run_rain(folder, drop_one = TRUE)
+s <- read_rain_settings(folder)
+s$gauges
+s$rain_methods
+```
+
+### How the weighting method is chosen
+
+The weights each average uses on the practice catchment are in the table. Thiessen's come from the geometry. The table's weights for `idw` and `multiquadric` are estimated by regressing the average on the gauges, so they describe the average over the record, not any one step.
+
+```{r}
+#| label: weights
+x$weights[, c("rain", "weights", "source", "effective_gauges", "suggested_rain_error")]
+```
+
+The Thiessen weights are each gauge's share of the grid cells inside the boundary that lie nearest to it. The same weights can be worked out in plain R from the boundary and the gauges' positions.
+
+```{r}
+#| label: geometry
+b <- read_boundary(file.path(folder, "data", "boundary.csv"))
+cx <- seq(min(b$x) - s$grid_spacing_m, max(b$x) + s$grid_spacing_m, by = s$grid_spacing_m)
+cy <- seq(min(b$y) - s$grid_spacing_m, max(b$y) + s$grid_spacing_m, by = s$grid_spacing_m)
+inside <- which(catchment_mask(cx, cy, b), arr.ind = TRUE)
+d2 <- outer(cx[inside[, 1]], s$gauges$x, "-")^2 + outer(cy[inside[, 2]], s$gauges$y, "-")^2
+share <- tabulate(apply(d2, 1, which.min), nrow(s$gauges)) / nrow(inside)
+stats::setNames(round(share, 3), s$gauges$name)
+```
+
+There are `r nrow(inside)` cells inside the boundary, so West Moor, outside it, still holds `r f3(share[4])` of the weight because some inside cells lie nearest to it. The equal average gives it a quarter.
+
+```{r}
+#| label: ranking
+r <- x$ranking
+r[, c("rain", "place", "place_low", "place_high", "apart_from_best", "missed_events_pct",
+      "double_mass_bend_pct", "response_r", "lag_h")]
+```
+
+`r r$rain[1]` ranks first and `r r$rain[2]` second, with 90% ranges of `r r$place_low[1]` to `r r$place_high[1]` and `r r$place_low[2]` to `r r$place_high[2]` places. The averages that are not `apart_from_best` cannot be told from the leader on this record: `r paste(r$rain[!r$apart_from_best], collapse = ", ")`. Church Green ranks last, with the largest bend on its double-mass curve (`r r$double_mass_bend_pct[r$rain == "church_green"]`%) and the most events missed (`r r$missed_events_pct[r$rain == "church_green"]`%). The method is therefore not chosen by a rule about gauges. It is chosen by which average the river follows, and where the ranges overlap, the data do not choose.
+
+The surface methods can be run directly. This is the call `compare_rain()` makes for the multiquadric, on the wet steps, and the result is the series it wrote.
+
+```{r}
+#| label: surfaces
+gauge_names <- s$gauges$name
+G <- as.matrix(x$series[, gauge_names])
+located <- data.frame(id = gauge_names, x = s$gauges$x, y = s$gauges$y)
+grid <- list(x = cx, y = cy)
+mask <- catchment_mask(cx, cy, b)
+wet <- which(rowSums(G > 0, na.rm = TRUE) > 0)
+mq <- merge_rainfall(located, G[wet, ], grid, mask, method = "multiquadric")
+mq$checks[, c("c", "rmse", "mae", "correlation")]
+all.equal(mq$rain, x$series$multiquadric[wet])
+```
+
+The `c` chosen is `r round(mq$c)` m, the candidate with the lowest `rmse`. The wet steps number `r length(wet)` of `r nrow(G)`.
+
+```{r}
+#| label: kriging
+v <- rainfall_variogram(located, G)
+v
+kr <- merge_rainfall(located, G[wet, ], grid, mask, method = "kriging", variogram = v)
+summary(kr$se)
+```
+
+The variogram's nugget is `r f2(v$nugget)`, its partial sill `r f2(v$partial_sill)` and its range `r round(v$range)` m, fitted from `r nrow(v$empirical)` pairs of gauges. The range is far shorter than the nearest gauge pair's spacing, so the fitted curve is flat at the nugget plus the sill and says nothing about how the pairs differ with distance. The pairs fall in two groups instead: the three that include Hill Farm have semivariances from `r f2(min(v$empirical$semivariance[v$empirical$gauge_a == "hill_farm" | v$empirical$gauge_b == "hill_farm"]))` upwards, and the other three lie at or below `r f2(max(v$empirical$semivariance[v$empirical$gauge_a != "hill_farm" & v$empirical$gauge_b != "hill_farm"]))`, which points to Hill Farm's late clock and not to distance. The standard error of the catchment average has a median of `r f2(stats::median(kr$se[kr$se > 0]))` mm per step on the steps where it is above 0.
+
+Conditional merging needs radar, and the H19 archive is restricted, so it cannot be run on the practice site. The behaviour can be shown on a made-up radar field. One step, five gauges at cell centres, and a radar that over-reads by a smooth amount:
+
+```{r}
+#| label: conditional
+g <- list(x = seq(500, 9500, by = 1000), y = seq(500, 9500, by = 1000))
+gg <- data.frame(id = LETTERS[1:5], x = c(1500, 8500, 4500, 1500, 8500),
+                 y = c(1500, 1500, 5500, 8500, 8500))
+vals <- c(2, 1, 4, 0, 3)
+radar_step <- outer(g$x, g$y, function(x, y) 1.3 * (1 + 4 * exp(-((x - 5000)^2 + (y - 5000)^2) /
+                                                              (2 * 2500^2))))
+merged <- rainfall_field(gg, vals, g, method = "conditional", c = 3000, radar = radar_step)
+at <- cbind(match(gg$x, g$x), match(gg$y, g$y))
+data.frame(gauge = gg$id, depth = vals, radar = round(radar_step[at], 2),
+           merged = round(merged[at], 2))
+```
+
+At every gauge the merged field equals the gauge, `r if (isTRUE(all.equal(merged[at], vals))) "as it does here" else "which it does not here"`, including gauge D, which read 0 while the radar showed rain over it. Between the gauges the field keeps the radar's shape.
+
+### The missing-gauge rule
+
+Church Green's funnel is blocked from October to December 2011, and the practice data record zeros there, so the module cannot tell dry from blocked. Here the blocked weeks are set to missing in a copy of the site, and one step is blanked at all four gauges. Compare the Thiessen average over the blocked months with the gauge counted as zero and with the weights renormalised.
+
+```{r}
+#| label: missing
+folder2 <- file.path(base, "practice_missing")
+invisible(suppressMessages(new_catchment(folder2, practice = TRUE)))
+path <- file.path(folder2, "data", "gauge_church_green.csv")
+d <- data.table::fread(path)
+t <- as.POSIXct(d$time, tz = "UTC")
+blocked <- t >= as.POSIXct("2011-10-01", tz = "UTC") & t < as.POSIXct("2012-01-01", tz = "UTC")
+d$value[blocked] <- NA
+one <- as.POSIXct("2011-06-01 12:00:00", tz = "UTC")
+d$value[t == one] <- NA
+data.table::fwrite(d, path)
+for (n in setdiff(gauge_names, "church_green")) {
+  p <- file.path(folder2, "data", paste0("gauge_", n, ".csv"))
+  dd <- data.table::fread(p)
+  dd$value[as.POSIXct(dd$time, tz = "UTC") == one] <- NA
+  data.table::fwrite(dd, p)
+}
+x2 <- run_rain(folder2, methods = c("thiessen", "equal", "idw", "multiquadric"), drop_one = FALSE)
+s2 <- x2$series
+win <- s2$time >= as.POSIXct("2011-10-01", tz = "UTC") & s2$time < as.POSIXct("2012-01-01", tz = "UTC")
+w <- stats::setNames(share, gauge_names)
+G2 <- as.matrix(s2[, gauge_names])
+as_zero <- as.numeric(ifelse(is.na(G2), 0, G2) %*% w)
+data.frame(
+  version = c("recorded zeros (the original site)", "missing, counted as zero",
+              "missing, weights renormalised (the rule)"),
+  window_mm = c(sum(x$series$thiessen[win]), sum(as_zero[win]), sum(s2$thiessen[win])))
+```
+
+Counting the blocked gauge as zero loses `r f1(sum(s2$thiessen[win]) - sum(as_zero[win]))` mm over the window, which the renormalised average restores. The two other gauges' weights rise to carry it. At a wet step in the window:
+
+```{r}
+#| label: renorm
+k <- which(win & rowSums(G2 > 0, na.rm = TRUE) > 0)[50]
+rep <- !is.na(G2[k, ])
+used <- w[rep] / sum(w[rep])
+rbind(depth_mm = G2[k, rep], weight_before = w[rep], weight_used = used)
+c(by_hand = sum(G2[k, rep] * used), module = s2$thiessen[k])
+```
+
+Hill Farm's weight rises from `r f3(w["hill_farm"])` to `r f3(used["hill_farm"])`, and West Moor's, the gauge outside the catchment, from `r f3(w["west_moor"])` to `r f3(used["west_moor"])`. The renormalised average leans harder on whichever gauges remain, including a gauge with a faulty clock. At the step blanked at every gauge, no weighted gauge reports and the answer is missing:
+
+```{r}
+#| label: allmissing
+s2[s2$time == one, c("time", "thiessen", "equal", "idw", "multiquadric")]
+```
+
+All four averages are missing there. The Thiessen series has `r sum(is.na(s2$thiessen))` missing step in all. The gauge's own record shows `r f1(x2$ranking$missing_pct[x2$ranking$rain == "church_green"])`% of steps missing.
+
+### Which rain is used
+
+The rule that picks the series on the practice catchment:
+
+```{r}
+#| label: recommend
+x$recommended[, c("series", "place", "places_90pct", "rain_error", "why")]
+```
+
+IDW ranked third but is not recommended. The check on it is whether it is a near-copy of an average chosen above it:
+
+```{r}
+#| label: copy
+ok <- stats::complete.cases(x$series[, c("thiessen", "multiquadric", "equal", "idw")])
+sapply(c("multiquadric", "thiessen", "equal"), function(a) {
+  c(correlation = stats::cor(x$series$idw[ok], x$series[[a]][ok]),
+    total_ratio = sum(x$series$idw[ok]) / sum(x$series[[a]][ok]))
+})
+```
+
+IDW correlates at `r f3(stats::cor(x$series$idw[ok], x$series$thiessen[ok]))` with Thiessen and its total is `r f2(100 * abs(sum(x$series$idw[ok]) / sum(x$series$thiessen[ok]) - 1))`% from it, so it meets both near-copy tests (correlation above 0.995, total within 2%) and is dropped. Against multiquadric its total is `r f1(100 * abs(sum(x$series$idw[ok]) / sum(x$series$multiquadric[ok]) - 1))`% out, so it is not a copy of that one, but one match is enough. Equal, fourth in the ranking, is the next average the rule does not reject. No single gauge is recommended, though Hill Farm ranks fifth.
+
+## The handoff
+
+`handoff.yml` is written at the end of the decide stage by `write_calibration_inputs()`. It carries:
+
+- `module`: the module's record (name, time of the run, reach.hydro version, a headline, and the checksum of `2_rating/handoff.yml` where one was read);
+- `made_by`, `made_on`, `period`, `step_hours`;
+- `rain`: the recommended series, in order, as paths relative to the file, the first being the one to calibrate on;
+- `rain_error`: the first series' suggested rain error, or the first weighted series' as a fallback for a radar series; left out when none could be worked out;
+- `warnings`: one sentence each, repeated at the start of calibration;
+- `mask`: periods calibration on the first series should leave out, never for being high;
+- `rating_band` and `rainfall_factor`, which come from the rating module and the balance diagnosis.
+
+The warnings are built from the first series' own ranking warnings (a runoff ratio above 1, a loss above the PET, a bend above 2%, a lag below 0, more than one dry event, more than 5% of events missed, a year swing above 5 points, more than 5% missing, a total over 10% from the median, a lag 1 hour or more from the others'), a balance that does not close, the rating follow-up, any gauge clock out, a gauge the first average follows the river better without, the area that would close the balance if within 25%, the PET and flow-quality verdicts when poor, a rainfall factor for review, and the monthly radar factors when they fail out of sample.
+
+**[Decision]** The warning thresholds above, the 25% for the area, and the rule that the mask holds the events the first series missed (from the start of the rain to the end of the flow) and the flow off the applied rating, were set by the contributors. They are not tuned on real data in the repository. If a threshold moved, calibration would be warned of more or fewer faults. Flow above the rating's top is uncertain, not wrong, so it is not masked.
+
+**[Not traced to a published source]** The suggested rain error is the single-gauge error times the square root of the sum of squared weights, from the weights section above.
+
+Evidence: `R/calibration_inputs.R` (`write_calibration_inputs`), `R/rain_stage_decide.R` (the hand-off block, `handoff_warnings`, `handoff_mask`), `R/rain_ranking.R` (`.rain_warnings`, `.rain_handoff_mask`), `R/catchment.R` (`.module_record`), `tests/testthat/test-rain-ranking.R` ("each series' warnings", "the hand-off's mask and band"), `tests/testthat/test-catchment.R` ("the hand-off is read as handoff.yml").
+
+The file written for the practice catchment:
+
+```{r}
+#| label: handoff
+cat(readLines(file.path(folder, "1_rain", "handoff.yml")), sep = "\n")
+```
+
+### How the handoff is gated
+
+The writer checks its arguments: `rain` must be a named character vector with no duplicate names, `period` two dates, `step_hours` above 0, `rain_error` between 0 and 1 or `NA`, `mask` a data frame of `from`, `to` and `reason`. It writes through a temporary file. The reader, `read_calibration_inputs()`, checks that the file names a rain series, that every named series file exists and that `step_hours` is a positive number. `read_site_settings()` then refuses a site whose step differs from the comparison's, and refuses rain given both in `site.yml` and by the comparison.
+
+Downstream, `catchment_status()` marks every module that read this handoff as out of date when the comparison is run again, by comparing the checksums each recorded. `run_catchment()` stops after `1_rain`: it prints the series recommended and the warnings, and the next call carries on only after the user has read `1_rain/report.html`, unless `proceed = "rain"` or `TRUE` was given.
+
+**[Decision]** The stop after the rain module is a design choice of the contributors, so the rain is read before anything is built on it. Passing `proceed` removes the stop. Nothing in the module stops a run for a bad rain ranking: a first series with warnings still goes to calibration, with the warnings repeated.
+
+Evidence: `R/calibration_inputs.R` (`read_calibration_inputs`), `R/site_settings.R` (`read_site_settings`, the rain comparison block), `R/catchment.R` (`catchment_status`), `R/run_catchment.R` (`.run_gate`).
+
+```{r}
+#| label: status
+catchment_status(folder, write = FALSE)
+```
+
+## Checks that stop the run
+
+These stop `compare_rain()` with a message. The module's own checks never stop it for a poor rain ranking, as above.
+
+- `area_km2` missing or not above 0.
+- `data_folder` missing, the boundary file missing, or a file in `inputs` missing.
+- `gauge_source` not `hydrology_api` or `files`; `hydrology_api` without reach.io installed; the gauge search without a boundary or without sf; no gauges within the radius.
+- `gauge_ids` listing a gauge twice; a gauge with no 15-minute rain.
+- A gauge or other series named like a built average, or two series with one name; `thiessen_weights` naming a gauge not in use; `rain_methods` naming an average the module cannot build.
+- `period_from` not before `period_to`; a series with no values over the period; the series sharing no stretch.
+- `lta_correction` set without `lta_rain_file`; the grid without a boundary and every gauge's position; the grid holding no value at a gauge or part of the catchment.
+- Surface averages asked for with a boundary and gauges lacking positions.
+- `radar_processed_folder` without `radar_polygon_id`; an H19 layout with a problem; radar with neither a boundary nor positions.
+- A temperature file that cannot be found, or the PET check with no latitude.
+
+A boundary whose area is more than 5% from `area_km2` and a series covering less than the period only warn.
+
+Evidence: `R/rain_stage_data.R`, `R/rain_stage_checks.R`, `R/rain_inputs.R`, `R/rain_settings.R`, `tests/testthat/test-rain-inputs.R` ("the names of the series"), `tests/testthat/test-compare-rain.R` ("an early end returns its list").
+
+## What was not run
+
+The H19 radar files, the processed extracts and the long-term average grid are not in the practice site, and the H19 archive is restricted. The radar series (`h19`, `h19_bias`, `h19_season`, `multiquadric_h19`, `ked_h19`), the long-term average methods (`multiquadric_lta`, `ked_lta`, `lta_correction`), the gauge search and download through the Hydrology API, and the radar-by-season and radar-against-gauges checks therefore have no run in this chapter. Their descriptions rest on the code and the unit tests named. The conditional merge is shown above on a made-up field only.

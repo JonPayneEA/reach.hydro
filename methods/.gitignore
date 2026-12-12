@@ -4,3 +4,10 @@ _freeze/
 *.html
 *.docx
 *.pdf
+
+/.quarto/
+*_cache/
+*_files/
+*.rmarkdown
+*.knit.md
+/.Rhistory

@@ -1,0 +1,149 @@
+- item: Error definition and AR recurrence (observed minus simulated, additive, Deltares signs)
+  label: 3
+  where: 'The method: errors and the correction'
+  finding: Code and vignettes define it; no citation found. Tested against hand calculations and fixed_lead_ar().
+  author_decision: Name a source for AR error updating as IMFS runs it, or keep as stated.
+- item: 'assess() root criteria: 60 h at most, 2 h at least, permitted orders 2 and 3, oscillation ratio
+    4.605'
+  label: 4
+  where: 'The method: roots and checks'
+  finding: Set by the Environment Agency criteria as reach.postproc codes them (240 and 8 steps at 15
+    minutes). No tuning on real data recorded.
+  author_decision: Confirm the criteria's owner and that they apply to flood-only fits.
+- item: Conversion of the criteria to model steps at any step
+  label: 4
+  where: 'The method: roots and checks'
+  finding: reach.hydro keeps 60 h and 2 h and converts. Tested at 15 and 60 minutes only.
+  author_decision: Decide whether hourly criteria should be the same hours.
+- item: 'Default family: a_1 fixed at 1.765, fast root exp(-3) negative, middle root by difference'
+  label: 3
+  where: 'The method: default family'
+  finding: No citation in code; called the published family. Reproduces the EA default at 1 day to rounding.
+  author_decision: Cite the source of the family, or accept as stated.
+- item: Principal decay set equal to the model's time to peak
+  label: 3
+  where: 'The method: default family'
+  finding: Code calls it an approximation to be checked on events. No test of skill on real data.
+  author_decision: Decide whether to validate on real events before use.
+- item: 'Reference flow for the time to peak: median of the kept flood peaks (all windows)'
+  label: 4
+  where: 'The method: default family'
+  finding: Set in postprocess_site(). Uses validation-window floods too (defect).
+  author_decision: Fix the reference flow, and restrict it to the calibration window.
+- item: Model time to peak by pulse experiment (10 mm, baseflow 0.7) and the 0.5 to 2 FEH flag
+  label: 4
+  where: 'The method: time to peak'
+  finding: Defaults of pdm_response_time(); untuned on real data.
+  author_decision: Confirm the flag limits.
+- item: 'feh_time_to_peak(): regression with exponents 1.563, -1.09, 0.60, -0.28, -3.34'
+  label: 3
+  where: 'The method: FEH time to peak'
+  finding: Code calls it the published FEH equation but gives no citation. Called only as a check in postprocess_site();
+    never sets a decay.
+  author_decision: Supply the citation so the equation can be checked and labelled.
+- item: Event-pooled least squares, no intercept, events never joined
+  label: 3
+  where: 'The method: event-pooled AR fitting'
+  finding: No citation. Tests recover coefficients and resist one large event.
+  author_decision: Name a source if one exists.
+- item: Fit weighting variance, fixed in reach.hydro
+  label: 4
+  where: 'The method: event-pooled AR fitting'
+  finding: Chosen by the reach.postproc author after a numerical check on synthetic events. On the practice
+    site it gave the highest validation error of the three weightings.
+  author_decision: Decide whether to expose weighting, and test on real floods.
+- item: Minimum rows per parameter 10
+  label: 4
+  where: 'The method: event-pooled AR fitting'
+  finding: Rule of thumb in code.
+  author_decision: Confirm.
+- item: 'ARMA fit: weighted conditional least squares, Hannan-Rissanen start, BFGS'
+  label: 3
+  where: 'The method: ARMA'
+  finding: Hannan-Rissanen is named but not cited; no equation checked against a source.
+  author_decision: Cite the estimator.
+- item: AR order limited to 2 or 3, MA order to 1 or 2
+  label: 4
+  where: Settings
+  finding: Limits in read_postproc_settings(); IMFS takes AR(2) or AR(3) per the code message.
+  author_decision: Confirm the MA limit against FEWS.
+- item: 'Recommendation rule: lowest pooled MAE at key lead, 2% tolerance, simplest first, must beat no
+    updating'
+  label: 4
+  where: 'The method: recommendation'
+  finding: Set in postprocessing-plan.md, 2026-12-06. Untuned on real data.
+  author_decision: Decide the tolerance and whether per-flood averaging is wanted.
+- item: Key lead time 2 h and leads 1 to 6 h
+  label: 4
+  where: Settings
+  finding: Plan decision 7. Untuned.
+  author_decision: Choose per service.
+- item: MAE pooled over steps of validation floods (long floods weigh more)
+  label: 4
+  where: Averaging
+  finding: Pooled step mean in .pp_mae(). Per-flood mean gave higher values but the same ranking on the
+    practice site.
+  author_decision: Decide pooled or per-flood.
+- item: Testing-only rule for steps other than 15 minutes; EA default never recommended there
+  label: 4
+  where: 'The method: time step'
+  finding: Plan decision 2.
+  author_decision: Confirm.
+- item: 'Event-triggered AR: steady set to event set on summed rain; window 3 h, trigger 5 mm'
+  label: 3
+  where: 'The method: event-triggered AR'
+  finding: Not traced to a source; reach.postproc marks it untested and not deployable. Window and trigger
+    are defaults, untuned.
+  author_decision: Keep as proof of concept or remove.
+- item: 'CWI factor: 1 at 125 or below, linear to 0 at 165'
+  label: 3
+  where: 'The method: event-triggered AR'
+  finding: Called experimental in code; no source.
+  author_decision: Cite or drop.
+- item: Time-jumped AR and the 1e12 condition limit
+  label: 3
+  where: 'The method: time-jumped AR'
+  finding: Not called by the pipeline; plan item 3 left it out.
+  author_decision: Confirm it stays out.
+- item: 'Hindcast: persistence baseline, skill = 1 - MSE ratio, origins every 6 h, horizon 48 h, 90th
+    percentile response flow'
+  label: 4
+  where: 'The method: hindcast and forecast comparison'
+  finding: Defaults in pdm_hindcast(); skill definition in hindcast_scores().
+  author_decision: Confirm defaults.
+- item: State method cites Moore (2007) Eq. 28-30
+  label: 3
+  where: 'The method: hindcast and forecast comparison'
+  finding: Citation in code; equations not checked here.
+  author_decision: Verify against the paper to move it to Published.
+- item: 'compare_forecasts(): best method chosen by skill on the data scored; mean skill over leads'
+  label: 3
+  where: 'The method: hindcast and forecast comparison'
+  finding: Selection and scoring use the same pairs, so the ranking is optimistic.
+  author_decision: Decide whether to select on one window and score on another.
+- item: 'Threshold events: tolerance 6 h, gap 24 h, matched one to one closest first'
+  label: 4
+  where: 'The method: thresholds'
+  finding: Defaults of pdm_threshold_scores(); module 7 cannot change them.
+  author_decision: Expose in postproc.yml or confirm.
+- item: Errors averaged over hits only; peak_error is a mean of ratios, volume_error a ratio of sums
+  label: 3
+  where: 'The method: thresholds and the averaging rule'
+  finding: Misses and false alarms add nothing to the timing and size errors. Three forms of averaging
+    sit in one table.
+  author_decision: Decide the averaging rule and document it for users.
+- item: Box-Cox lambda 0.3, subtract-mean, yearly, band 95%, rain plus or minus 10%, 30 runs
+  label: 4
+  where: 'The method: diagnostics'
+  finding: Diagnostics defaults; FEWS handling of Box-Cox unconfirmed per the plan.
+  author_decision: Confirm each.
+- item: 'Innovation band: normal quantile times sigma times root of summed squared impulse weights'
+  label: 3
+  where: 'The method: diagnostics'
+  finding: No citation; constant sigma, as wide in a flood as out.
+  author_decision: Cite or restrict claims.
+- item: Warning thresholds default to half QMED and QMED when none are given
+  label: 4
+  where: Settings
+  finding: Stand-ins chosen in code.
+  author_decision: Require real thresholds.

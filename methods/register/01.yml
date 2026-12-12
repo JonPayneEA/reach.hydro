@@ -1,0 +1,170 @@
+- item: Renormalised weighted average over gauges reporting
+  label: 3
+  where: The missing-gauge rule
+  finding: No citation in code, tests or vignettes. One unit test works a four-step case by hand. A missing gauge's weight is shared pro rata among the other weighted gauges. merge_rainfall(method = 'thiessen') instead redraws the nearest reporting gauge each step.
+  author_decision: Confirm pro rata sharing is the intended rule, and whether the two meanings of Thiessen should be unified or named apart.
+- item: Thiessen weights from cell counting (500 m grid, ties to first gauge)
+  label: 3
+  where: Weighted averages
+  finding: No citation. Reproduced exactly in plain R on the practice site. A gauge outside the catchment can take weight (0.054 for West Moor on the practice site).
+  author_decision: Confirm that an outside gauge may carry weight, and whether the cell count should be replaced by exact polygon areas.
+- item: equal and equal_all weight sets
+  label: 3
+  where: Weighted averages
+  finding: No citation. equal uses the gauges with a Thiessen weight; equal_all is skipped when every gauge has one.
+  author_decision: Confirm the two sets are the ones wanted.
+- item: Inverse distance weighting, power 2
+  label: 3
+  where: Surface averages
+  finding: No citation. Vignette says power 2 is usual. Fixed at 2 in compare_rain().
+  author_decision: Confirm power 2, or cite a source and expose it as a rain.yml key.
+- item: Shape parameter c chosen by leave-one-gauge-out cross-validation
+  label: 3
+  where: Surface averages
+  finding: No citation. Candidates 0.1, 0.25, 0.5, 1, 2, 4 times the median nearest-neighbour distance, wet threshold 0.1 mm, at most 2000 steps, seed 1. Lowest RMSE wins.
+  author_decision: Confirm the procedure, and say whether the candidate set should be widened.
+- item: Block kriging with an exponential variogram of relative rain
+  label: 3
+  where: Surface averages
+  finding: No citation. Variogram fitted by weighted least squares (Nelder-Mead on log parameters), at least three gauges. On the practice site the fitted range is far shorter than the gauge spacing, so the fit is weak.
+  author_decision: Confirm the variogram form and whether four gauges is enough to fit it.
+- item: Kriging with an external drift (ked_lta, ked_h19)
+  label: 3
+  where: Surface averages
+  finding: No citation. Not run on the practice site (no LTA or radar data); covered by unit tests only.
+  author_decision: Confirm the method, and run it on real data before it is relied on.
+- item: multiquadric_lta scaling by the long-term average grid
+  label: 3
+  where: The long-term average
+  finding: No citation. Gauges scaled by catchment mean over gauge long-term average, cells weighted by their own average. Not run in the chapter.
+  author_decision: Confirm the scaling.
+- item: lta_correction factors (relative and absolute)
+  label: 3
+  where: The long-term average
+  finding: No citation. Not run in the chapter.
+  author_decision: Confirm the factor definition and the two modes.
+- item: h19_bias daily radar factor
+  label: 3
+  where: The radar
+  finding: No citation. Daily gauge total over radar total at gauges. Not run in the chapter.
+  author_decision: Confirm the daily factor.
+- item: h19_season monthly radar factors and out-of-sample test
+  label: 3
+  where: The radar
+  finding: No citation. Neighbour blend 1-2-1, half-year fallback, out-of-sample by alternate water years. The test fixes the water year start at October whatever year_start_month says.
+  author_decision: Confirm the method, and whether the water year start should follow year_start_month.
+- item: Conditional merge special cases for dry gauges
+  label: 3
+  where: The radar
+  finding: The merge itself is Adapted (Sinclair and Pegram 2005, source not opened). The special cases for dry gauges and dry radar are the code's own.
+  author_decision: Confirm the special cases.
+- item: Twelve ranking measures, mean of ranks
+  label: 3
+  where: Comparing the series
+  finding: No citation for the measures or for ranking by mean rank. Larocque et al. (1998) is cited only as a caution.
+  author_decision: Confirm the measures, and whether the mean of ranks should be weighted.
+- item: Double-mass bend against the median series
+  label: 3
+  where: Comparing the series
+  finding: No citation. Bend above 2 per cent warns.
+  author_decision: Confirm the definition.
+- item: Quick-response measures (response_r, event_wins, storm_size_r, lag_apart_h)
+  label: 3
+  where: Comparing the series
+  finding: No citation. Correlation of series with the rise in flow, lags 6 hours before to 48 after, 20 largest events.
+  author_decision: Confirm the measures.
+- item: Weights, effective gauges and suggested rain error
+  label: 3
+  where: Comparing the series
+  finding: No citation. Error factor sqrt(sum w^2), rho variants 0.3 and 0.5, single-gauge error from pairs over events of at least 1 mm. Weights for non-linear averages are estimated by regression, so approximate.
+  author_decision: Confirm the rain error handed to calibration.
+- item: Clock check and drop-one-gauge verdicts
+  label: 3
+  where: Comparing the series
+  finding: No citation. Lags to 3 hours, BST and winter separately; drop-one needs four gauges for multiquadric and kriging.
+  author_decision: Confirm the verdict rules.
+- item: Radar against gauges by season (radar_by_season)
+  label: 3
+  where: Comparing the series
+  finding: No citation. Not run in the chapter.
+  author_decision: Confirm the verdict rules.
+- item: Reading rules of rain.yml
+  label: 4
+  where: Settings keys
+  finding: Decision by the contributors, not tuned. Unknown or repeated keys stop the run; rating keys are refused.
+  author_decision: Confirm.
+- item: 'Gauge search radius: farthest boundary point plus 10 km'
+  label: 4
+  where: Getting the gauges
+  finding: Decision, untuned. Not run in the chapter (needs the Hydrology API).
+  author_decision: Confirm 10 km.
+- item: Rain taken as mm per step, no negative zeroing, no gap filling
+  label: 4
+  where: Getting the gauges
+  finding: Decision. A negative value passes through to the averages, ranking and handoff series (checked by run). Calibration zeroes negatives later.
+  author_decision: Decide whether module 1 should zero or flag negative rain.
+- item: Only Missing acted on in rain quality codes
+  label: 4
+  where: The missing-gauge rule
+  finding: Decision, untested on real flagged records. Other flags are only counted. The series written carry no quality column.
+  author_decision: Decide whether other codes should blank rain and whether codes should reach module 3.
+- item: grid_spacing_m = 500
+  label: 4
+  where: Weighted averages
+  finding: Decision by the contributors, no test of the claim that finer is not better.
+  author_decision: Confirm 500 m.
+- item: Wet-step threshold of any gauge above 0 for surfaces
+  label: 4
+  where: Surface averages
+  finding: Decision. Cross-validation and the variogram use above 0.1 mm instead.
+  author_decision: Confirm one threshold or keep two.
+- item: LTA coverage floor of 70 per cent
+  label: 4
+  where: The long-term average
+  finding: Decision, untuned.
+  author_decision: Confirm 70 per cent.
+- item: 'Radar: 10 per cent missing cells, 3 by 3 cells at a gauge'
+  label: 4
+  where: The radar
+  finding: Decision, untuned. Not run in the chapter.
+  author_decision: Confirm both.
+- item: h19_bias limits 0.2 to 5 and 1 mm floor
+  label: 4
+  where: The radar
+  finding: Decision, untuned.
+  author_decision: Confirm the limits.
+- item: h19_season limits 0.5 to 2, 10 days, 1 mm
+  label: 4
+  where: The radar
+  finding: Decision, untuned.
+  author_decision: Confirm the limits.
+- item: missed_share 0.25 and missed_min_mm 2
+  label: 4
+  where: Comparing the series
+  finding: Decision, untuned.
+  author_decision: Confirm both.
+- item: Bootstrap of 200 draws, 90 per cent place ranges
+  label: 4
+  where: Comparing the series
+  finding: Decision, untuned. Seed 1.
+  author_decision: Confirm 200 draws.
+- item: Clock check margin 0.05 and 30 wet steps; drop-one tolerance 0.01
+  label: 4
+  where: Comparing the series
+  finding: Decision, untuned.
+  author_decision: Confirm.
+- item: 'Recommendation: near-copy at correlation 0.995 and totals within 2 per cent, up to three, no single gauges'
+  label: 4
+  where: The recommendation
+  finding: Decision, untuned. Documentation says up to three; the code can recommend up to five (see defects).
+  author_decision: Confirm the limits, and fix the wording or the code.
+- item: Handoff warning thresholds, 25 per cent area window, mask rule
+  label: 4
+  where: The handoff
+  finding: Decision, untuned. Flow above the rating top is not masked.
+  author_decision: Confirm thresholds and the mask rule.
+- item: Gate after 1_rain in run_catchment()
+  label: 4
+  where: How the handoff is gated
+  finding: Decision. Proceed removes the stop. A poor ranking never stops the run.
+  author_decision: Confirm the gate is wanted by default.

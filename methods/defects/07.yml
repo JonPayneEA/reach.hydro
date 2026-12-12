@@ -1,0 +1,37 @@
+- where: reach.postproc fixed_lead_ar(method)
+  observed: method = roots returns the recurrence result, labelled roots (identical ar_error).
+  expected: Documented as an independent root projection, or the argument removed.
+- where: reach.postproc score_lead_times(metrics)
+  observed: The metrics argument is unused; the same ten columns return. Docs name outperformance_rate
+    and maximum_absolute_error, which are not computed.
+  expected: Honour metrics or correct the docs.
+- where: reach.postproc fit_ar_from_events() fit_per_event$weight_share
+  observed: With variance weighting the share is proportional to 1/variance; four events of variance 258,
+    1.9, 1.7 and 0.03 gave shares 0.0001, 0.015, 0.016 and 0.969. The docs say each event contributes
+    equally.
+  expected: A column that shows influence on the fit, or wording that says what the share is.
+- where: reach.postproc default_et_ar_steady_parameters()
+  observed: assess() fails it (Excessive decay time; principal decay 3.2 million steps). Documented as
+    rounded coefficients.
+  expected: Note beside the steady set that it fails assess() by design.
+- where: reach.hydro postprocess_site(), peak_ref
+  observed: The median peak for the time to peak uses every kept flood, validation window included.
+  expected: Calibration-window floods only, so no validation information reaches the family set.
+- where: reach.hydro postprocess_site(), lower_limit
+  observed: lower_limit is used only for the lower_limit.csv count. The scores, warnings and band use
+    updates with no limit.
+  expected: Scores of the update as IMFS would show it, held at the limit.
+- where: reach.hydro hindcast_scores() against pdm_threshold_scores()
+  observed: Step contingency uses forecast >= threshold; pdm_threshold_scores() uses flow > threshold.
+  expected: One rule for at-threshold flows.
+- where: reach.hydro compare_forecasts(), method = best
+  observed: The best method is picked by skill on the same pairs it is then ranked on.
+  expected: Selection and scoring on separate data, or a note that the ranking is optimistic.
+- where: reach.hydro pdm_threshold_scores() hit errors
+  observed: Timing and size errors average over hits only; peak_error is a mean of ratios, volume_error
+    a ratio of sums.
+  expected: One stated averaging rule; misses reported beside the means.
+- where: reach.hydro postprocess_site() on the practice site
+  observed: The family set is dropped at hourly steps when the time to peak is under 4.88 steps; the practice
+    site's is 3 hours, so no family set is ever scored there.
+  expected: Acceptable as documented; noted because the example cannot show the family set.

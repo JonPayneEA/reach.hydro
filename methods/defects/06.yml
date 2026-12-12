@@ -1,0 +1,40 @@
+- where: R/ensemble_scores.R, crps_ensemble()
+  observed: 'A missing member in a row is dropped by sort(), so the ''any(!is.finite(x))'' guard never fires. The pair term is then computed with m = ncol(ensemble) on a shorter vector. R warns ''longer
+    object length is not a multiple of shorter object length'' and returns a wrong number. Reproduce: set.seed(1); e <- matrix(rnorm(40), 10); y <- rnorm(10); e2 <- e; e2[2, 2] <- NA; crps_ensemble(e, y)[2]
+    gives 0.3878 and crps_ensemble(e2, y)[2] gives 0.5036 with the warning. The figure depends on the draw (the verifier got 0.3974 with other data); the behaviour does not.'
+  expected: NA for that forecast, as the code's own guard and the test (a missing observation gives NA) intend.
+- where: R/ensemble_scores.R, ensemble_scores() and .obs_ranks()
+  observed: A missing observed value, or a missing member, stops the function with 'missing value where TRUE/FALSE needed'. The ranks are computed for every row before the lead-time loop filters on is.finite(observed).
+    The loop and crps_ensemble() are written to cope with missing values.
+  expected: Rows with a missing observation left out, as the lead-time loop does; or a clear error naming the cause.
+- where: R/calib_uncertainty.R, the unsettled-parameters line (bayes$summary$rhat > 1.2)
+  observed: 'An rhat of NA (returned by .gelman_rubin() when the within-chain variance is 0, that is a chain that never moved) is not caught: logical indexing by NA returns an NA parameter name, so the
+    summary lists ''NA'' as unsettled. print.pdm_bayes() ignores NA rhat (na.rm = TRUE). I did not reproduce a zero-variance chain.'
+  expected: A parameter with rhat NA reported by name as unsettled.
+- where: R/calib_uncertainty.R, scenarios, storm band and coverage
+  observed: The validation scores, floods and coverage use in_val & is.finite(flow) only. The calibration mask (mask_periods, mask_quality) is applied inside the calibration window only, so flow known to
+    be wrong in the validation years is scored.
+  expected: A decision from the author on whether validation-year flow marked wrong should be left out.
+- where: R/calib_uncertainty.R and R/postprocess_site.R (.pp_rain_errors)
+  observed: Module 7 does not read 6_uncertainty/handoff.yml. Its read list is 3_checks and 4_calibration. It repeats module 6's 10 per cent rain scenario with its own code. The numbers in 6's handoff (rain_10pct_higher,
+    storm_band, parameter_band) reach no later module.
+  expected: Either module 7 reads module 6's hand-off or the duplicated scenario is recorded as intended.
+- where: R/calib_uncertainty.R, input_uncertainty() text
+  observed: The report states that 'studies that separate the sources of error usually find the rain the largest'. No citation appears in the code, tests or vignettes.
+  expected: A citation, or the sentence removed.
+- where: R/calib_uncertainty.R, rain_error
+  observed: rain_error is described to users as a fraction of the rain (0.15 is 15%), but it is the standard deviation of the log of the storm factor, with mean log -sd^2/2. The 90% span reported (78% to
+    128% at 0.15) shows the difference from a symmetric plus or minus 15%.
+  expected: Setting text that says it is the standard deviation of the log factor, or a factor drawn another way.
+- where: R/calib_uncertainty.R, window indices
+  observed: 'Windows such as peak_at - 48 / dt are not whole when 48 / step_hours is not a whole number (step_hours up to 24 is accepted). input_uncertainty() was NOT run with such a step. The indexing
+    was run alone: with dt = 5 and peak_at = 100, (100 - 48/5):(100 + 48/5) gives 90.4, 91.4 ... 109.4, which indexing truncates to 90 to 109 (20 steps) where whole-step windows around 100 would span 91
+    to 109. The window is shifted by a step.'
+  expected: Whole-step windows (round), or a check on step_hours.
+- where: R/rain_site.R (new_site() docs and practice data) against R/site_settings.R
+  observed: The roxygen for new_site() and the comment on the practice data say two years of hourly data (synthetic_catchment(years = 2) in R/rain_site.R). The practice site that new_site(practice = TRUE)
+    builds runs 2010-10-01 to 2016-09-28, six years of hourly data, as the verifier found and as site_settings.R builds it.
+  expected: Documentation and code that agree on the length of the practice record.
+- where: R/site_settings.R, bayes_generations
+  observed: A non-whole value such as 150.5 is cut to 150 by as.integer() and passes silently.
+  expected: A check that bayes_generations is whole, as the error text implies.

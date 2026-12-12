@@ -1,1 +1,349 @@
-# Uncertainty
+# Uncertainty {#sec-uncertainty}
+
+```{r}
+#| label: setup
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+options(width = 90)
+```
+
+## Purpose {#sec-unc-purpose}
+
+Module 6 says how far the flow can be wrong because the inputs and the parameters are. It does not recalibrate. It reads the model that `4_calibration` proposed and asks three questions. How far does the flow move when the rain, then the evaporation, is 10 per cent out? What band of flows do storm-by-storm rain errors allow? With effort `thorough`, what band do the parameters allow, once the calibration years have spoken?
+
+It also holds the package's ensemble verification scores (`crps_ensemble()`, `brier_score()`, `ensemble_scores()`). These are not called by `input_uncertainty()`. They are the tools that judge whether a band like the Bayesian one is honest, so they are described here and used on synthetic ensembles with a known answer. Calibration itself, including the `boxcox` objective, is in chapter 04 ([Calibration](04-calibration.qmd)). Autoregressive error correction of a forecast is in chapter 07 ([Post-processing](07-postprocessing.qmd)).
+
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`), `R/bayes.R`, `R/ensemble_scores.R`, `R/run_catchment.R`.
+
+## How the module is invoked and gated {#sec-unc-gate}
+
+`input_uncertainty(settings)` takes `site.yml`, its folder, or settings from `read_site_settings()`. `run_catchment()` runs it as the sixth module, after `5_diagnostics`, with no gate of its own: the only gates are after `1_rain`, `2_rating` and `3_checks`. It stops with an error naming `calibrate_site()` when `4_calibration/handoff.yml` is missing, when the `project` folder is missing, or when the project has no candidate. The test `test-calibration-modules.R` ("diagnose_site() and input_uncertainty() name calibrate_site() before it has run") checks that nothing is written in that case.
+
+The module's hand-off records the checksums of the hand-offs of `1_rain` and `4_calibration` that it read. `catchment_status()` marks `6_uncertainty` out of date when either has been rerun. It does not read `5_diagnostics`, so rerunning diagnostics never marks it.
+
+Evidence: `R/run_catchment.R` (`.run_order`, `.run_module`, `.run_gate`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `R/catchment.R` (`.module_record`, `catchment_status`); `tests/testthat/test-calibration-modules.R`, `test-run-catchment.R`.
+
+## Settings keys {#sec-unc-settings}
+
+The module reads these keys of `site.yml`. The full reference table is in @tbl-unc-options. The keys that change a decision are `effort`, `rain_error`, `bayes_generations` and `rainfall_factor`.
+
+| Key | Default | What it does in this module |
+|---|---|---|
+| `effort` | `standard` | 50, 100 or 200 storm runs; Bayesian band only at `thorough` |
+| `rain_error` | 0.15, or the rain comparison's | Standard deviation of the log of each storm's rain factor |
+| `bayes_generations` | 2000 | Generations per chain, at `thorough` |
+| `rainfall_factor` | `null` | When a range is given, `fc` is sampled by the Bayesian calibration |
+| `calibration`, `validation` | none | The likelihood window; the scoring window |
+
+: The settings that matter most {#tbl-unc-settings}
+
+The effort table is fixed in `.calib_plan()`.
+
+| Effort | Storm runs | Bayesian band |
+|---|---|---|
+| `quick` | 50 | no |
+| `standard` | 100 | no |
+| `thorough` | 200 | yes |
+
+: Effort and the work module 6 does {#tbl-unc-effort}
+
+**[Decision]** The three member counts (50, 100, 200) and the rule that only `thorough` runs the Bayesian calibration were fixed by the package authors in `.calib_plan()`. No code, test or vignette records tuning them on real data. Raising the count narrows the Monte Carlo noise of the 5 and 95 per cent points. Giving `standard` the Bayesian band would add about 6,000 model runs at the default 2000 generations.
+
+Evidence: `R/calib_common.R` (`.calib_plan`); `R/site_settings.R` (validation of `effort`, `rain_error`, `bayes_generations`).
+
+## Method 1: scenarios, 10 per cent out {#sec-unc-scenarios}
+
+**[Decision]** The model is run again on the whole record from `initial_state(model, 0.5)` five times: as measured, rain times 0.9, rain times 1.1, evaporation times 0.9, evaporation times 1.1. The 10 per cent is a fixed judgement of the authors; the code gives no source and no tuning. The results are reported over the validation window (finite flow only):
+
+- `flow_volume_change_pct` is 100 times (sum of scenario flow / sum of base flow minus 1), rounded to 0.1.
+- `largest_peak_change_pct` is 100 times (the scenario's maximum over the window / the base run's maximum over the same window minus 1), rounded to 0.1. The window is 48 hours either side of the largest observed validation flow.
+- `validation_nse` is $1 - \sum (s - o)^2 / \sum (o - \bar o)^2$ over validation steps with finite observed and simulated flow, rounded to 3 places. It is a plain NSE, not the calibration objective.
+
+If the rain-10-per-cent-higher scenario moves the largest peak by more than 10 per cent in absolute value, the report says that the floods amplify rain errors. The condition is `abs(largest_peak_change_pct) > 10`. It changes the sentence in the report, not the numbers.
+
+If the base run's maximum is 0 the percentage is undefined; the code does not guard it (it would return NaN or Inf). This cannot arise where the validation window has a flood.
+
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`, objects `scenarios`, `nse`, `run_with`).
+
+## Method 2: the storm-by-storm rain band {#sec-unc-storm}
+
+**[Not traced to a published source]** The code, tests and vignettes cite nothing for this method. It is a Monte Carlo ensemble generator.
+
+1. A *storm* is a run of wet steps (rain above 0) with no dry gap of 6 hours or more inside it. A new storm starts when the step index jumps by more than `6 / step_hours`.
+2. For each of the `members` runs (50, 100 or 200) and for each storm, a factor is drawn: $f = \exp(Z)$, $Z \sim N(-\sigma^2/2,\ \sigma^2)$ with $\sigma$ = `rain_error`. The factor has mean 1. Every wet step of the storm is multiplied by its storm's factor. Dry steps and evaporation are untouched.
+3. The model is run from `initial_state(model, 0.5)`.
+4. The runs are seeded with `set.seed(1)` through `.with_seed()`, and the caller's random state is put back. The same model and settings give the same band.
+5. The ten largest validation floods are the highest finite validation flows, taken greedily by size, each more than 72 hours from every one already chosen. For each flood the run's peak is the maximum flow within 24 hours either side of the flood's step.
+6. The band at each flood is the 5, 50 and 95 per cent points of the runs' peaks (`stats::quantile`, type 7). That is a central 90 per cent interval. `observed_within_band` is true when the observed peak lies inside it, ends included.
+7. The plotted flood is the largest one, from 72 hours before to 120 hours after its peak, with the band taken at each step from the same runs.
+
+The interval is the 5 to 95 per cent range of rain-error runs only. It carries no model error and no parameter uncertainty. A reader should expect most observed peaks inside it only when the model is good and the rain error is right (the plot note in the package says as much).
+
+The span quoted in the report is `round(100 * exp(c(-1.645, 1.645) * rain_error))` per cent of the measured rain.
+
+**[Decision]** `rain_error` defaults to 0.15 when neither `site.yml` nor the rain comparison gives one. The value was set by the authors. It has not been tuned on real data in any code, test or vignette searched. The comparison's own value (`1_rain`) takes over when `rain_error` is null. The setting must lie strictly between 0 and 1 (checked in `read_site_settings()`). A larger value widens the band roughly in proportion in log space. The 6-hour storm gap and the choice of ten floods 72 hours apart are also fixed judgements, with no tuning recorded.
+
+Only the first rain series (the series the model calibrates on) is perturbed.
+
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`: `wet`, `storm`, `largest_floods`, `members`, `band_peaks`); `R/site_settings.R` (`rain_error`); `inst/notes/calibration_plots.R` ("HOW TO READ rain_error_band.png").
+
+## Method 3: Bayesian calibration used for parameter uncertainty {#sec-unc-bayes}
+
+Calibration as such is chapter 04. Here only what `input_uncertainty()` asks of `calibrate_bayes()` is described, and the method inside it that sets the interval.
+
+### What module 6 passes {#sec-unc-bayes-call}
+
+At effort `thorough` only, the module calls `calibrate_bayes()` on the configuration of the calibrated candidate, with the forcing and flow cut at the end of the calibration window, the search bounds of `calibration_bounds()` (with the `rainfall_factor` override when one is set), `generations = bayes_generations`, `warmup` = the steps before the calibration window starts, the log-scaled parameters from the bounds table, and the calibration mask (`mask_periods`, `mask_quality`, the comparison's and the rating's masked periods). Everything else is the function's default: 3 chains, Box-Cox power 0.5, offset 0.01 m3/s, lag-1 autocorrelation on, no tempering, uniform priors on every parameter, seed 1, `start = "flow"`.
+
+The peak tolerance cannot enter a likelihood, so `calibrate_bayes()` refuses a `band` argument and the module does not pass one. When a tolerance is in force the report says the band is for the rated flow, not the true flow.
+
+**[Decision]** Uniform priors over the calibration bounds, 3 chains and the Box-Cox power of 0.5 are defaults chosen by the authors. The vignette `bayesian-calibration` recommends choosing the power so that errors are the same size at every flow, and checking the band's coverage; module 6 does not choose it per site. Priors from catchment descriptors (`priors_from_table()`) are available but not passed. Moving the power towards 0 gives more weight to low flows and widens the band at peaks if errors there are proportionally larger.
+
+### The likelihood {#sec-unc-likelihood}
+
+**[Not traced to a published source]** For a parameter set, the simulated flow $q$ and the observed flow $o$ are transformed by Box-Cox, $z(q) = ((q + c)^\lambda - 1)/\lambda$, or $\log(q + c)$ when $\lambda = 0$, with offset $c$ = `log_offset`. The error at step $t$ is $e_t = z(q_t) - z(o_t)$, defined only at scored steps (finite observed flow, after the warm-up, not masked). The errors follow a lag-1 autoregression, $e_t = \rho e_{t-1} + a_t$ with $a_t$ independent normal of variance $s^2$. At every set $\rho$ and $s^2$ are not sampled but set to their best values for the errors given:
+
+$$\rho = \frac{\sum e_t e_{t-1}}{\sum e_{t-1}^2}, \qquad s^2 = \frac{1}{m}\sum (e_t - \rho e_{t-1})^2,$$
+
+over the $m$ pairs of consecutive scored steps. The log likelihood is $-\tfrac{m}{2}\left(\log(2\pi s^2) + 1\right)$, and it is multiplied by `temper` in the posterior. A missing or masked step breaks the record: the first error after a gap pairs with nothing, so the autoregression never links the errors either side of a gap. With `ar1 = FALSE`, $\rho = 0$. A set whose simulation is non-finite, or whose $q + c$ is not above 0 at a scored step, gets log posterior $-\infty$.
+
+The code cites McInerney et al. (2017) only for the choice of the Box-Cox power, not for this likelihood, so no published source was traced for the likelihood as built. The tests (`test-bayes.R`, "the likelihood of autocorrelated errors" and "the likelihood restarts after a gap") check it against hand calculations. The use of plug-in values for $\rho$ and $s^2$ rather than priors on them is a simplification the code makes and the author should confirm.
+
+The transform itself, $z(q)$, appears in `boxcox_flow()` and is checked by `test-boxcox.R` and the exact inverse in `test-bayes.R`. **[Not traced to a published source]** as an equation: the code cites McInerney et al. (2017) for the comparison of powers, not for the formula.
+
+The vignette `fair-errors` shows why the scale matters: on the raw flow the wettest 1 per cent of hours carry more than half of the squared error, and on the log scale (power 0) about 1 per cent. Module 6 does not use the log scale. It uses `lambda` = `r formals(calibrate_bayes)$lambda`, the default in `calibrate_bayes()`, and the vignette says that at power 0.5 the spread of errors still grows with flow, where the log makes it flat. The `boxcox` objective and `flow_weights()` are calibration (chapter 04); `calibrate_bayes()` takes no weights, so rating uncertainty does not enter the likelihood.
+
+### The sampler {#sec-unc-sampler}
+
+**[Not traced to a published source]** The sampler is DREAM(ZS). The code cites ter Braak and Vrugt (2008) and Vrugt (2016), as the code gives them, and states its own changes: no snooker step, and the crossover probability drawn at random from the fixed set {1/3, 2/3, 1} rather than adapted. The comparison with the papers was not made, because they were not available to the authors; the description below is from the code. On the unit box of the parameters (log-scaled ones on the log of their range):
+
+- An archive $Z$ starts with $\max(10d, 2\,\text{chains})$ uniform draws, $d$ the number of parameters. Chain $i$ starts at the $i$th row of the archive.
+- Each generation, each chain picks two archive rows $r_1, r_2$, a crossover probability, and a random subset of the coordinates (each kept with that probability, at least one). It proposes $x' = x + (1 + e)\,\gamma\,(Z_{r_1} - Z_{r_2}) + \varepsilon$ on the subset, with $\gamma = 2.38/\sqrt{2 d^*}$ ($d^*$ the subset size), or $\gamma = 1$ on every fifth generation; $e \sim U(-0.05, 0.05)$, $\varepsilon$ normal with mean 0 and standard deviation $10^{-6}$. A proposal past a bound is reflected back.
+- The Metropolis rule accepts it with probability $\exp(\text{new} - \text{old})$ of the log posterior.
+- Every 10 generations the chains' states are appended to the archive.
+- The first half of each chain (rounded down) is burn-in. The sample is the second half: $\text{chains} \times (G - \lfloor G/2 \rfloor)$ sets. Model runs are $\text{chains} \times G + \max(10d, 2\,\text{chains})$.
+- `rhat` is the Gelman-Rubin statistic of the second halves, for each parameter. NA when the within-chain variance is 0.
+
+The sampler is checked on a known Gaussian target (`test-bayes.R`, "DREAM(ZS) recovers a Gaussian target").
+
+**[Decision]** The convergence rule is fixed at `rhat` above 1.2. A parameter above it is listed in the summary with the advice to raise `bayes_generations`. The 1.2 threshold is taken from the package's own text ("below about 1.2 for every parameter, the chains agree"); no tuning is recorded. The module does not stop on it: the band is still written and the parameter named.
+
+**[Decision]** `bayes_generations` has default 2000 and a floor of 100 (checked in `read_site_settings()`). The site template says 2000 takes about half an hour on ten years of 15-minute data. At the floor, three chains of 100 give 150 posterior sets.
+
+### The band {#sec-unc-band}
+
+**[Not traced to a published source]** `posterior_band(bayes, forcing, draws = 100)` runs 100 posterior sets, drawn at random from the sample without replacement (with replacement only if fewer than 100 exist), seed 1, over the whole forcing from its first row. With `noise = TRUE`, which `input_uncertainty()` uses, each run gets an error added on the Box-Cox scale: a lag-1 autoregression with the *best* set's $\rho$ and $s^2$ (`error_model`), $\varepsilon_t = \rho\varepsilon_{t-1} + a_t$ from zero, then the inverse transform floored at zero flow. The band is the 5, 50 and 95 per cent points at each step. The error model is the highest-posterior set's, not each drawn set's own.
+
+The share reported as coverage is the mean, over validation steps with finite observed flow, of whether the observed flow lies in $[q_{05}, q_{95}]$. A calibrated 90 per cent band would give about 0.90. Far lower means the error model is too optimistic; far higher, too cautious (vignette `bayesian-calibration`).
+
+Evidence: `R/bayes.R` (`calibrate_bayes`, `.boxcox_ar1_loglik`, `.error_model`, `.ar1_pairs`, `.dream_zs`, `.gelman_rubin`, `.bayes_result`, `posterior_band`, `.add_error`); `R/calib_uncertainty.R`; `R/configuration_part2.R` (`boxcox_flow`); `tests/testthat/test-bayes.R`, `test-boxcox.R`; vignettes `bayesian-calibration`, `fair-errors`.
+
+## Method 4: ensemble verification scores {#sec-unc-scores}
+
+These functions are exported but not called by any module. They are for judging an ensemble such as the posterior band run member by member. Every score is defined here.
+
+**[Published]** (equation checked numerically and against the repository's source notes; the paper was not available to the authors) CRPS of one forecast with members $x_1 \dots x_m$ and observation $y$:
+
+$$\text{CRPS} = \frac1m\sum_i |x_i - y| \;-\; \frac{1}{2m^2}\sum_{i,j}|x_i - x_j|,$$
+
+the second sum over all ordered pairs, computed from the sorted members as $\frac{2}{m^2}\sum_i (2i - m - 1)x_i$. The fair form divides the pair term by $m(m-1)$ instead of $m^2$ (that is, multiplies the sum by $m/(m-1)$), so a small ensemble is not penalised for its size (Ferro, 2014, as named in the code). The code gives no full reference. The form was recomputed numerically against a direct double sum, and by hand in `test-ensemble-scores.R`; it was not compared with the paper's text. A forecast with a missing observation gets NA; the fair form needs at least two members. (A missing member is a defect: see the defects list.)
+
+**[Published]** (equation checked numerically and against the repository's source notes; the paper was not available to the authors) Brier score of the forecast probability $p$ of an exceedance against the outcome $o \in \{0, 1\}$: $\text{BS} = \overline{(p - o)^2}$. The Murphy decomposition over bins $k$ with weight $w_k$, mean probability $\bar p_k$ and observed frequency $\bar o_k$, base rate $\bar o$:
+
+$$\text{BS} = \sum_k w_k(\bar p_k - \bar o_k)^2 - \sum_k w_k(\bar o_k - \bar o)^2 + \bar o(1 - \bar o),$$
+
+reliability minus resolution plus uncertainty, exact when each bin holds one probability. The code and the vignette name Murphy's decomposition without a year or reference. The identity was recomputed numerically and by the hand calculation in `test-ensemble-scores.R` ("Brier score and its decomposition"); no source text was compared.
+
+**[Not traced to a published source]** `ensemble_scores()` is the package's own summary, by lead time. For each distinct lead, over its forecasts with finite observation ($n$ of them):
+
+| Column | Definition |
+|---|---|
+| `crps` | mean over the $n$ forecasts of the CRPS |
+| `crps_fair` | the same, fair form |
+| `crpss` | $1 - \text{crps} / \overline{|\bar x - y|}$: the CRPS over the mean absolute error of the ensemble mean used as a single forecast |
+| `rmse` | $\sqrt{\overline{(\bar x - y)^2}}$, with $\bar x$ the ensemble mean |
+| `spread` | $\sqrt{\overline{\text{var}(x)}}$: the square root of the mean over forecasts of the members' sample variance (denominator $m - 1$) |
+| `spread_skill` | $\text{spread}/\text{rmse} \times \sqrt{(m+1)/m}$ |
+| `brier:T`, `reliability:T`, `resolution:T` | Brier score of the share of members above threshold $T$, against $y > T$, with its decomposition, each distinct probability its own bin |
+
+: Scores by lead time {#tbl-unc-scores}
+
+**Averaging.** The package averages in two directions, in this order. Over members, inside each forecast: the mean absolute error of the members, the mean pairwise distance, the member variance, and the ensemble mean. Then over forecasts at one lead: the mean of the CRPS, the mean of the variances before the square root, the mean of the squared error of the mean before its square root. Forecasts are weighted equally. No event weighting exists: a flood forecast counts as one among $n$ like any other, so a score over a record dominated by low flows says little about floods. Thresholds give flood-specific Brier scores. Leads are never pooled in the score table. The reliability tables (one per threshold, in 0.1-wide bins) pool all leads, and the reliability plot draws the first threshold only.
+
+In module 6's own output the averaging is simpler. The storm-band table is per flood, not averaged. The parameter-band coverage is a mean of a 0/1 over validation steps. The observed-within-band count is a sum over the ten floods.
+
+**[Not traced to a published source]** The rank histogram counts, for each forecast, the rank of the observation among the members, $1$ to $m+1$: members strictly below it, plus one, plus a random number from 0 to the number of ties (seed `seed`, default 1). Flat means reliable, U-shaped too narrow, humped too wide. The vignette reading is the package's own; it cites no source.
+
+Evidence: `R/ensemble_scores.R` (`crps_ensemble`, `brier_score`, `ensemble_scores`, `.obs_ranks`); `tests/testthat/test-ensemble-scores.R`; vignette `ensemble-verification`, `scoring`.
+
+## Method 5: the error model and its link to chapter 07 {#sec-unc-errmodel}
+
+The only autoregressive error model in module 6 is the one in @sec-unc-likelihood and @sec-unc-band: a lag-1 model on Box-Cox errors, used to weigh parameter sets and to scatter the predictive band. It is fitted once to calibration-window errors and is not updated at forecast time. The error *correction* that uses the latest observed error to adjust the next forecast, with its AR, ARMA and IMFS coefficient sets, belongs to module 7 and chapter 07 (vignette `ar-error-correction`).
+
+## How uncertainty feeds module 7 {#sec-unc-feeds}
+
+The hand-off carries `rain_error`, the 10 per cent higher rain's volume and peak change, the storm band's run count, flood count and number of floods with the observed peak inside, and the parameter band's coverage and table path. A search of `postprocess_site()` and the installed `reach.postproc` found no read of it. None exists: `postprocess_site()` records `3_checks` and `4_calibration` as the hand-offs it read. Module 7 repeats the rain scenario itself (`.pp_rain_errors()` reruns the model with rain times 0.9, 1 and 1.1 from `initial_state(model, 0.5)`) and its report calls this "as `input_uncertainty()` runs it". So uncertainty reaches module 7 as a shared definition of the scenario, not as data. This is in the defects list.
+
+## Worked example {#sec-unc-example}
+
+The data are synthetic: the practice site of `new_site(practice = TRUE)`, six years of made-up hourly data. The example shows behaviour, not performance. The calibration runs at effort `quick`. Module 6 then runs at `thorough` with `bayes_generations` set to its floor of 100, so that the Bayesian route is shown in the time a book can take. Real work uses 2000 or more, and the sampler will not have settled at 100.
+
+```{r}
+#| label: run-module
+#| cache: true
+site <- file.path(tempfile("unc-"), "Practice")
+file <- suppressMessages(new_site(site, practice = TRUE))
+s <- read_site_settings(file)
+s$stop_after_checks <- FALSE
+s$effort <- "quick"
+invisible(capture.output(suppressMessages(calibrate_site(s))))
+s$effort <- "thorough"
+s$bayes_generations <- 100L
+invisible(capture.output(suppressMessages(u <- input_uncertainty(s))))
+hand <- yaml::read_yaml(file.path(s$output, "6_uncertainty", "handoff.yml"))
+files <- list.files(file.path(s$output, "6_uncertainty"), recursive = TRUE)
+d <- reach.hydro:::.calib_data(s)
+in_val <- d$forcing$time >= as.POSIXct(s$validation[1], tz = "UTC") &
+  d$forcing$time <= as.POSIXct(s$validation[2], tz = "UTC") & is.finite(d$flow)
+with_noise <- posterior_band(u$bayes, d$forcing, draws = 100L, noise = TRUE)
+no_noise <- posterior_band(u$bayes, d$forcing, draws = 100L, noise = FALSE)
+width <- function(b) mean((b$q95 - b$q05)[in_val])
+cover <- function(b) mean((d$flow >= b$q05 & d$flow <= b$q95)[in_val])
+```
+
+### The scenarios
+
+@tbl-unc-ex-scen is the module's own table, `rain_and_evaporation_scenarios.csv`.
+
+```{r}
+#| label: tbl-unc-ex-scen
+#| tbl-cap: "The five scenarios (synthetic site)"
+knitr::kable(u$scenarios)
+```
+
+A 10 per cent rise in the rain moved the largest validation peak by `r u$scenarios$largest_peak_change_pct[3]` per cent and the flow volume by `r u$scenarios$flow_volume_change_pct[3]` per cent. The report therefore `r if (abs(u$scenarios$largest_peak_change_pct[3]) > 10) "does" else "does not"` carry the sentence that the floods amplify rain errors.
+
+### The storm band
+
+The runs: `r hand$storm_band$members`, seed 1, `rain_error` `r hand$rain_error`. The span of the factors was `r round(100 * exp(-1.645 * hand$rain_error))` to `r round(100 * exp(1.645 * hand$rain_error))` per cent of the measured rain for 90 per cent of storms.
+
+```{r}
+#| label: tbl-unc-ex-storm
+#| tbl-cap: "The ten largest validation floods and the rain-error band at each"
+knitr::kable(u$storm_band)
+```
+
+The observed peak lay inside the band for `r hand$storm_band$observed_within` of the `r hand$storm_band$floods` floods. A miss is information about the model, not only the rain: where the model peak is far from the observed peak, a rain error of the assumed size does not close the gap.
+
+### The parameter band
+
+Chains: `r u$bayes$chains`. Generations: `r u$bayes$generations`. Parameters: `r length(u$bayes$parameters)`. Model runs: `r u$bayes$runs` (that is 3 x 100 + 10 x `r length(u$bayes$parameters)`). Posterior sets kept: `r nrow(u$bayes$samples)`. Acceptance: `r round(100 * u$bayes$acceptance)` per cent.
+
+```{r}
+#| label: tbl-unc-ex-post
+#| tbl-cap: "The posterior summary; rhat above 1.2 means the chains disagree"
+knitr::kable(u$bayes$summary, digits = 3)
+```
+
+Parameters with `rhat` above 1.2: `r sum(u$bayes$summary$rhat > 1.2)` of `r nrow(u$bayes$summary)`. At 100 generations the search has not settled, and the module says so. The band that follows is therefore not to be believed; it shows the mechanics. The error model of the best set had $\rho$ = `r signif(u$bayes$error_model$rho, 4)` and $s^2$ = `r format(u$bayes$error_model$s2, digits = 3)` over `r u$bayes$error_model$m` innovations.
+
+Coverage of the 90 per cent band by the validation flow was `r round(100 * hand$parameter_band$coverage)` per cent. With the error model off, the same 100 sets give a band `r round(width(with_noise) / width(no_noise), 1)` times narrower in mean width (`r signif(width(no_noise), 3)` against `r signif(width(with_noise), 3)` m3/s) and coverage `r round(100 * cover(no_noise))` per cent. The difference is why `noise = TRUE` is the module's setting: parameters alone would claim near certainty.
+
+### Files written
+
+```{r}
+#| label: files
+cat(files, sep = "\n")
+```
+
+Plots: `largest_flood_with_rain_10pct_out.png`, `rain_error_band.png` and, at `thorough`, `parameter_uncertainty_band.png`. Each is the largest validation flood. The first shows the observed flow, the model, and the model with the rain 10 per cent lower and higher; the second the 5 to 95 per cent band of the storm runs with its median; the third the parameter band with noise.
+
+### Scores on ensembles with a known answer
+
+The ensembles below are synthetic. The truth scatters about a centre with spread 1. A reliable ensemble scatters its members about the same centre by the same amount; a narrow one by half; a wide one by twice. They show what the scores do, not how any real ensemble performs.
+
+```{r}
+#| label: scores
+set.seed(3)
+n <- 3000
+centre <- rnorm(n)
+truth <- centre + rnorm(n)
+members <- function(s, m = 19) centre + s * matrix(rnorm(n * m), n, m)
+high <- c(high = 1.5)
+sc <- rbind(right = ensemble_scores(members(1), truth, thresholds = high),
+            narrow = ensemble_scores(members(0.5), truth, thresholds = high),
+            wide = ensemble_scores(members(2), truth, thresholds = high))
+knitr::kable(sc[, c("crps", "crps_fair", "spread_skill", "brier:high", "reliability:high",
+                    "resolution:high")], digits = 3)
+```
+
+The narrow ensemble's `spread_skill` of `r round(sc["narrow", "spread_skill"], 2)` and the wide one's `r round(sc["wide", "spread_skill"], 2)` bracket the reliable one's `r round(sc["right", "spread_skill"], 2)`. The `crps` is lowest for the reliable ensemble (`r round(sc["right", "crps"], 3)`).
+
+The fair form's purpose is the number of members. The same reliable ensemble with 5 and with 50 members:
+
+```{r}
+#| label: fair
+few <- members(1, 5)
+many <- members(1, 50)
+fair_tab <- data.frame(
+  members = c(5, 50),
+  crps = c(mean(crps_ensemble(few, truth)), mean(crps_ensemble(many, truth))),
+  crps_fair = c(mean(crps_ensemble(few, truth, fair = TRUE)),
+                mean(crps_ensemble(many, truth, fair = TRUE))))
+knitr::kable(fair_tab, digits = 3)
+```
+
+The ordinary CRPS falls from `r round(fair_tab$crps[1], 3)` to `r round(fair_tab$crps[2], 3)` as members rise; the fair CRPS goes from `r round(fair_tab$crps_fair[1], 3)` to `r round(fair_tab$crps_fair[2], 3)`. Use the fair form to compare ensembles of different sizes. Module 6's own ensembles have 50, 100 or 200 storm members and 100 posterior draws, so the fair form is the one to quote when scoring across efforts.
+
+```{r}
+#| label: fig-unc-rank
+#| fig-cap: "Rank histograms of the narrow ensemble (synthetic)"
+#| fig-height: 3.2
+plot(ensemble_scores(members(0.5), truth), type = "rank")
+```
+
+### Tier 2: why these choices carry prose
+
+| Choice | Why it is here |
+|---|---|
+| DREAM(ZS) and the Box-Cox AR(1) likelihood | It sets the width of the parameter band and so what the report claims about parameters. |
+| 90 per cent central interval, 5 and 95 points | It is the interval every table, plot and coverage figure uses; changing it changes every reported figure. |
+| `noise = TRUE` | Without it the band shows parameters only and claims near certainty. |
+| Storm runs: 50, 100, 200; seed 1; `rain_error` | They set the width and the Monte Carlo noise of the storm band. |
+| `rhat` above 1.2 and the 100-generation floor | They decide whether the report asks for a rerun. |
+| Fair CRPS and member averaging | They decide how ensembles of different sizes are compared. |
+| Validation-only scoring, mask not applied | It decides which flows count in coverage and the floods table. |
+
+## The handoff {#sec-unc-handoff}
+
+`6_uncertainty/handoff.yml` holds `module` (name, run time, reach.hydro version, headline, and the checksums of the `1_rain` and `4_calibration` hand-offs read), `made_by`, `made_on`, then:
+
+- `rain_error`: the value used.
+- `rain_10pct_higher`: `volume_change_pct` and `largest_peak_change_pct`.
+- `storm_band`: `members`, `floods`, `observed_within`, `file`.
+- `parameter_band`: `coverage` and `file`, present only when the Bayesian calibration ran.
+
+It carries no `rhat` and no list of unsettled parameters; those are in `summary.md` and `tables/parameter_posterior.csv`. The folder also holds `report.html`, `report.md`, `summary.md`, `settings_used.yml`, `tables/` and `plots/`.
+
+The returned `pdm_input_uncertainty` list holds `settings`, `scenarios`, `storm_band`, `bayes` (a `pdm_bayes`, or NULL), `handoff` and `folder`.
+
+## The checks that stop the run {#sec-unc-stops}
+
+- `4_calibration` has not been run, or has no project or candidate: an error naming `calibrate_site()`, before any file is written.
+- `rain_error` outside (0, 1), `effort` not one of the three, `bayes_generations` below 100 or not a number (a fraction is cut to a whole number, not refused), `validation` not after `calibration`: `read_site_settings()` fails.
+- `calibrate_bayes()` is given a `band`: an error ("takes no peak band"). Module 6 never does.
+- Fewer than 11 scored flows after the warm-up: `calibrate_bayes()` stops ("Too few observed flows").
+- Not a stop: parameters with `rhat` above 1.2. The module writes the band and names them.
+
+## Reference table {#sec-unc-reference}
+
+```{r}
+#| label: tbl-unc-options
+#| tbl-cap: "Every uncertainty option and setting (tier 1)"
+opts <- read.csv("options/06.csv", stringsAsFactors = FALSE)
+knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+```
+
+Labels: 1 Published (with the qualifier of RULES.md), 2 Adapted, 3 Not traced to a published source, 4 Decision.

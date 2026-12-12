@@ -1,1 +1,537 @@
-# Postprocessing
+# Postprocessing {#sec-postprocessing}
+
+```{r}
+#| label: setup
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+opts <- utils::read.csv("options/07.csv", stringsAsFactors = FALSE)
+show <- function(prefix, cols = c("option", "default", "allowed", "effect", "label")) {
+  x <- opts[startsWith(opts$option, prefix), cols]
+  x$option <- sub("^postproc.yml: ", "", x$option)
+  rownames(x) <- NULL
+  knitr::kable(x)
+}
+num <- function(x, d = 3) formatC(x, digits = d, format = "g")
+```
+
+## Purpose
+
+Module 7 corrects a flow forecast with the error the model has just made. The error is the observed flow minus the simulated flow. An autoregressive (AR) or autoregressive moving average (ARMA) set carries that error forward over the lead time, and the forecast becomes the simulation plus the carried error. This is the updating IMFS runs. `postprocess_site()` builds four candidate sets for a calibrated model, checks each, scores each at fixed lead times on the validation floods, and recommends one for sign-off. It never adopts one.
+
+The method lives in two packages. `reach.postproc` holds the sets, the roots and checks, the fitting and the event-triggered methods. reach.hydro holds the run (`postprocess_site()`), the settings, the scores, the hindcast and the threshold scoring. @tbl-callpath gives the call path.
+
+| Step | reach.hydro | reach.postproc |
+|---|---|---|
+| Settings | `read_postproc_settings()` | none |
+| Time to peak | `pdm_response_time()` | none |
+| Check against FEH (optional) | `pdm_response_time(feh_time_to_peak_h)` | `feh_time_to_peak()` |
+| EA default set | `postprocess_site()` | `default_ar_parameters()` |
+| Default family set | `postprocess_site()` | `default_family_ar_parameters()` |
+| Fitted AR set | `postprocess_site()` | `fit_ar_from_events()` |
+| Fitted ARMA set | `postprocess_site()` | `fit_arma_from_events()`, `arma_innovations()`, `ma_invertibility()` |
+| Roots and checks | `.pp_criteria()` | `roots()`, `assess()` |
+| Correction at a lead | `.pp_fixed_lead()`, `.pp_fixed_lead_arma()` | `fixed_lead_ar()`, `fixed_lead_arma()` (held equal by test) |
+| Proofs of concept | `.pp_et_ar()`, `.pp_regimes()` | `forecast_et_ar()`, `et_ar_configuration()`, `fit_ar_from_events()` |
+| Warnings | `pdm_threshold_scores()` | none |
+| Hindcast | `pdm_hindcast()`, `hindcast_scores()`, `compare_forecasts()` | none |
+
+: Call path of module 7 {#tbl-callpath}
+
+Labels are numbered in the register and options files: 1 Published, 2 Adapted, 3 Not traced to a published source, 4 Decision. No citation was found for any of the AR or ARMA methods, so none is labelled Published, except the contingency formulas of the threshold scores. Where the code or a vignette names a method (Box-Jenkins, Hannan-Rissanen) without a citation, the label stays 3 and the name is reported.
+
+## Settings keys
+
+`postproc.yml` sits beside `site.yml`. The file groups keys (`scoring`, `forecast_runs`, `sets`, `feh`, `diagnostics`, `proof_of_concept`) for reading, but a key may sit in any group or at the top. An unknown key is an error naming it, and every problem is reported at once. A key left out takes its default. Without the file the defaults apply.
+
+**[Decision]** Every default below was set by the reach.hydro contributors in `postprocessing-plan.md` (decisions 4, 5 and 7, and the 2026-12-06 and 2026-12-09 additions). None was tuned on real data; the tests use the practice site and hand calculations. Moving `key_lead_h` moves which lead the recommendation is judged at. Moving `candidates`, `order` or `ma_order` changes which sets exist to be recommended. Moving the thresholds or the proof-of-concept settings changes diagnostics only.
+
+Evidence: `R/postproc_settings.R`, `.postproc_defaults()` and `read_postproc_settings()`; `inst/examples/postproc.yml`; `tests/testthat/test-postprocessing.R`, "the template reads back as the defaults", "every problem is reported at once".
+
+```{r}
+#| label: tbl-keys
+#| tbl-cap: "Every postproc.yml key (tier 1). Label 4 is Decision."
+show("postproc.yml: ", c("option", "default", "allowed", "effect"))
+```
+
+The defaults in the table are checked against the code.
+
+```{r}
+#| label: defaults-check
+d <- reach.hydro:::.postproc_defaults()
+keys <- sub("^postproc.yml: ", "", opts$option[startsWith(opts$option, "postproc.yml: ")])
+stopifnot(setequal(keys, names(d)))
+s <- read_postproc_settings(system.file("examples", "postproc.yml", package = "reach.hydro"))
+s
+```
+
+Settings fail early and together:
+
+```{r}
+#| label: settings-errors
+bad <- s
+bad$key_lead_h <- 7
+bad$order <- 4
+bad$propwet <- 0.5
+tryCatch(read_postproc_settings(bad), error = function(e) cat(conditionMessage(e)))
+```
+
+Fixed values the file cannot change (tolerance, criteria, band level, runs scored and so on) are listed in the options appendix under `fixed:`.
+
+## Conventions
+
+The error is `observed - simulated`, in m3/s, additive. It is positive when the model is too low. A set holds coefficients in the Deltares convention, where the error at step *t* is `a_1 e(t-1) + a_2 e(t-2) + a_3 e(t-3)`. An ARMA set adds moving-average terms on the innovations *r*:
+
+$$e_t = \sum_{i=1}^{p} a_i e_{t-i} + r_t + \sum_{j=1}^{q} b_j r_{t-j}.$$
+
+**[Not traced to a published source]** No citation was found for this form or for the sign convention. `reach.postproc`'s developer vignette names the Box-Jenkins backshift form as a different, reciprocal convention and does not cite a text. The MA terms are added, not subtracted, so a coefficient set copied from a text that subtracts them changes sign.
+
+Evidence: `reach.postproc/R/18-arma-fit.R`, `ARMAParameterSet`; `R/06-arma.R`, `forecast_arma()`; vignette `developer-mathematics`, "Modal roots versus reciprocal lag roots".
+
+The steps the calibration left out (the mask) become missing errors. Any quantity that needs a missing error is missing and drops out of the scores.
+
+## The method
+
+### Roots, stability and the checks
+
+**[Not traced to a published source]** The characteristic polynomial of a set is $z^p - a_1 z^{p-1} - \dots - a_p = 0$. Its roots *z* are the modal roots; a root with modulus above 1 grows. A root's decay time is $-1/\ln|z|$ steps, the time an error component takes to fall to 1/e. For a real positive root this is the whole story. For an oscillating or negative root `roots()` also gives an effective decay, the first time $e^{-t/\tau}\cos(2\pi t/T)$ falls to $e^{-1}$. `reach.postproc` reports the reciprocal (backshift) roots beside them.
+
+Evidence: `reach.postproc/R/04-roots-assessment.R`, `roots()`; vignette `developer-mathematics`; test `test-core.R`, "root round trip works".
+
+**[Decision]** `assess()` applies five tests: the order is permitted (2 or 3); no root grows; no non-growing root decays for the maximum time or more; not every root decays faster than the minimum useful time; no oscillating root completes a period in under 4.605 of its own decay times (`-2 log(0.1)`, equivalent to the oscillation still holding 1% of its amplitude after one period). The decay used by tests b and c is the effective one. The criteria are the Environment Agency's, as `reach.postproc` codes them for 15-minute steps: 240 steps (60 hours) at most, 8 steps (2 hours) at least. Nobody in the repository tuned them on real data. Raising the maximum admits slower sets; raising the minimum rejects sets that forget quickly.
+
+**[Decision]** reach.hydro keeps the criteria as 60 and 2 hours and converts to the model's step (`.pp_criteria()`), so an hourly model is judged at 60 and 2 steps. Whether the same hours suit an hourly model has not been tested on real data.
+
+Evidence: `reach.postproc/R/04-roots-assessment.R`, `assess()`; `reach.hydro/R/postproc_core.R`, `.pp_criteria()`; tests `test-postprocessing.R`, "the criteria are 60 and 2 hours at any step"; `test-core.R`, "defaults pass".
+
+```{r}
+#| label: roots-default
+ea <- default_ar_parameters()
+rt <- root_table(roots(ea, time_step_minutes = 15))
+knitr::kable(as.data.frame(rt[, c("root_real", "decay_time_steps", "effective_decay_time_steps", "decay_time_hours", "oscillation_period_steps")]), digits = 4)
+assess(ea)@summary
+assess(default_et_ar_steady_parameters())@summary
+```
+
+The EA 2024 default passes. The steady set used by the event-triggered proof of concept has a principal root so near 1 that its decay is `r num(roots(default_et_ar_steady_parameters())@table$decay_time_steps[1], 3)` steps, and `assess()` fails it. That is by construction, and it is reported as a defect for the note it lacks.
+
+### The correction at a lead time
+
+**[Not traced to a published source]** For an origin *k* steps before row *i*, with *L* the lead in steps, the AR correction at row *i* is the AR recurrence run *L* steps from the errors at the origin and the *p*-1 before it. The recurrence is linear in those errors, so the correction is $\sum_k w_k(L)\, e_{i-L-k+1}$, where $w_k(L)$ is the forecast *L* steps ahead from a unit error at lag *k* and zeros elsewhere. reach.hydro computes the weights once per set and lead and applies them to the whole series, because `fixed_lead_ar()` took 69 seconds a set for a year at 15 minutes. For an ARMA set the weights also fall on the last *q* innovations, with no innovation after the origin. A row with any needed error or innovation missing has no correction.
+
+Evidence: `reach.hydro/R/postproc_core.R`, `.pp_lead_weights()`, `.pp_fixed_lead()`, `.pp_arma_lead_weights()`; tests "the lead weights are the forecast from each unit error", "the correction matches reach.postproc's fixed_lead_ar()", "the ARMA correction matches reach.postproc's fixed_lead_arma()".
+
+### The default family and how a decay or time to peak sets it
+
+**[Not traced to a published source]** The family has one free number, the principal decay $\tau_1$ in steps. The principal root is $z_1 = e^{-1/\tau_1}$ ($z_1 = 1$ for infinite decay). The fast root is fixed, $z_3 = -e^{-3}$ (decay one third of a step, period two steps). The first coefficient is fixed at `1.765`, the sum of the roots, so the middle root is $z_2 = 1.765 - z_1 - z_3$. The coefficients come from $(z-z_1)(z-z_2)(z-z_3) = z^3 - a_1 z^2 - a_2 z - a_3$. A member exists only when $0 < z_2 < 1$, which needs $\tau_1$ of at least about 4.88 steps; below that the function stops. The code calls the published sets "points on this family"; no citation was found. The one-day member reproduces the EA 2024 default to rounding, and a test holds that.
+
+Evidence: `reach.postproc/R/14-default-parameter-family.R`, `default_family_ar_parameters()`, `standard_family_ar_table()`; tests `test-default-family-ar.R`, "one-day standard family reproduces the published default", "a principal decay too short to yield a valid middle root fails loudly"; vignette `default-parameter-family-section`. reach.hydro has a second copy of the same arithmetic, `ar_from_response_time()`, used by the hindcast.
+
+**[Not traced to a published source]** In the pipeline the principal decay is the model's own time to peak. The code and both packages' documentation call this an approximation: rain-to-peak time and forecast-error persistence are different quantities. The set is a starting estimate to be checked on events.
+
+**[Decision]** The model's time to peak is measured by `pdm_response_time()` at the median peak of the floods `3_checks` kept, with a 10 mm pulse and a baseflow share of 0.7. The reference flow was set by the reach.hydro contributors, untuned. A higher reference flow gives a different time to peak because the soil store and nonlinear groundwater change the response. The median uses floods from every window, which lets validation information reach the set (defect).
+
+Evidence: `reach.hydro/R/postprocess_site.R`, `peak_ref`, `response`, `build()`; `R/response_time.R`, `pdm_response_time()`; test `test-hindcast.R`, "response time matches the analytic two-store cascade".
+
+### Time to peak from FEH: where it is and is not used
+
+**[Not traced to a published source]** `feh_time_to_peak()` returns $1.563\,\mathrm{PROPWET}^{-1.09}\,\mathrm{DPLBAR}^{0.60}\,\mathrm{DPSBAR}^{-0.28}\,(1+\mathrm{URBEXT})^{-3.34}$ hours. The code calls it "the published FEH regression equation" and gives no citation, so the equation could not be checked against a source. A test holds it to a reference calculation.
+
+It is called in one place. `postprocess_site()` calls it only when `postproc.yml` gives `propwet`, `dplbar` and `dpsbar`, and passes the result to `pdm_response_time()`, which returns the ratio of the model's time to peak to it and flags a ratio outside 0.5 to 2. The ratio goes into the report. It does not set any decay. The call path is confirmed below by reading the function bodies of both packages.
+
+```{r}
+#| label: feh-callpath
+callers <- function(pkg, pattern) {
+  ns <- asNamespace(pkg)
+  hit <- Filter(function(f) {
+    obj <- get(f, ns)
+    is.function(obj) && any(grepl(pattern, deparse(obj)))
+  }, ls(ns, all.names = TRUE))
+  hit
+}
+list(reach.postproc = callers("reach.postproc", "feh_time_to_peak\\("),
+     reach.hydro = callers("reach.hydro", "feh_time_to_peak\\("))
+deparse(body(reach.hydro::postprocess_site))[grepl("feh|propwet", deparse(body(reach.hydro::postprocess_site)))]
+```
+
+Inside `reach.postproc` only the definition itself mentions the call syntax; no AR function uses it. `feh_lag()` is called nowhere. Everything else in the FEH set is excluded (see the FEH appendix).
+
+Evidence: `reach.postproc/R/16-feh-timescales.R`; `reach.hydro/R/postprocess_site.R`, `feh_tp`; `R/response_time.R`; tests `test-feh-timescales.R`; `test-hindcast.R`, "the FEH comparison flags a factor of two".
+
+### Event-pooled AR fitting
+
+**[Not traced to a published source]** `fit_ar_from_events()` fits $a_1 \dots a_p$ by weighted least squares with no intercept. Each event builds its own lagged rows, so no row spans two events; the rows are then stacked. The regression coefficients are the Deltares coefficients directly. In the pipeline the events are the floods `3_checks` kept that lie wholly in the calibration window and have no missing error, each taken from the start of its rise to the end of its recession.
+
+**[Decision]** The weighting is `variance` and is fixed in reach.hydro (not a `postproc.yml` key). Each row of an event weighs $1/(n_{rows}\cdot\mathrm{var})$, where var is the variance of the event's error series. The author of `reach.postproc` chose it after a numerical check on synthetic events in which one tenfold-larger event dragged an unweighted fit; `equal_event` ($1/n_{rows}$) barely helped. It has not been tested on real floods. The fit stops when the pooled rows number under order × 10 (`minimum_rows_per_parameter`, a rule of thumb). `strict` is off.
+
+Evidence: `reach.postproc/R/15-event-pooled-ar-fit.R`; tests `test-event-pooled-ar-fit.R`, "variance weighting resists domination by one atypical, high-variance event", "minimum_rows_per_parameter rejects a pooled fit with too little data"; vignettes `event-pooled-ar-fitting`, `setting-parameters-for-a-new-model`.
+
+### ARMA fitting and invertibility
+
+**[Not traced to a published source]** `fit_arma_from_events()` minimises the weighted sum of squared innovations over events (conditional least squares: each event's innovations restart at zero at its start, and its first *p* steps carry none). Innovations come from $y_t = e_t - \sum a_i e_{t-i}$ and $r_t = y_t - \sum b_j r_{t-j}$. The search starts from a Hannan-Rissanen estimate (a long AR fit gives first innovations, then a regression on lagged errors and those innovations) and runs BFGS (500 iterations, relative tolerance 1e-12). The estimator is named in the code and the vignette; neither cites a source. With `ma_order = 0` the fit is the AR fit exactly.
+
+An ARMA set is usable only if its MA part is invertible: every zero of $z^q + b_1 z^{q-1} + \dots + b_q$ lies inside the unit circle. Otherwise the innovations cannot be recovered from the errors. In the pipeline an ARMA set passes only if its AR part passes `assess()` and its MA part is invertible. Its forecast impulse weights are $\psi_0 = 1$, $\psi_j = \sum_i a_i \psi_{j-i} + b_j$.
+
+**[Decision]** `order` is 2 or 3 and `ma_order` 1 or 2, as `read_postproc_settings()` allows. The AR limit is stated to be the orders IMFS takes. The MA limit has no stated source; the plan records that the FEWS pages leave unclear whether a fixed ARMA set runs. Untuned.
+
+Evidence: `reach.postproc/R/18-arma-fit.R`; `reach.hydro/R/postprocess_site.R`, `build()`, `invertible`; tests `test-arma-fit.R`, "fit_arma_from_events() recovers an ARMA(1,1) process", "with no MA part, the fit is fit_ar_from_events()'s least squares".
+
+### Candidate sets and the recommendation
+
+**[Decision]** Four sets: `default` (EA 2024), `family`, `fitted` (AR, order from `order`), `arma`. Each is checked, then scored at every lead over the validation window and over the validation floods by mean absolute error (MAE) with and without the update. The recommendation uses the validation floods at `key_lead_h`. Of the sets that may be recommended and pass the checks, those that beat no updating are kept; the lowest MAE wins unless a simpler set is within 2% of it, in the order default, family, fitted, arma. With none left, none is recommended and the reason says why. Set by the reach.hydro contributors, 2026-12-06. Untuned. A tighter tolerance favours the lowest error; a looser one favours simpler sets.
+
+**[Decision]** A model not at 15 minutes is for testing only: the EA default is shown and never recommended there, and the hand-off warns that sets must be worked out again at 15 minutes.
+
+Evidence: `reach.hydro/R/postproc_core.R`, `.pp_recommend()`; `R/postprocess_site.R`, `eligible`; tests "the lowest error wins, unless a simpler set is within 2%", "within 2%, an AR set wins over the ARMA set".
+
+### Event-triggered and time-jumped AR
+
+**[Not traced to a published source]** Event-triggered AR (ET-AR) holds a steady set and an event set of equal order and a trigger. The forecast starts on the steady set and switches once, permanently, to the event set when the trigger is first true; the error state carries across. Triggers are a supplied logical series, rain summed over a window at or above a threshold, an updated level or flow crossing a threshold, and a catchment wetness index (CWI) rain threshold scaled by 1 at CWI 125 or below, falling linearly to 0 at 165. `reach.postproc` marks all of it untested, not validated on real events and not deployable in IMFS. The pipeline runs it as a proof of concept only: steady set `default_et_ar_steady_parameters()`, event set `event_ar_parameters()` with principal decay equal to the time to peak (middle root decay 5.203171 steps, fast 1/3 step, set for 15 minutes), trigger rain summed over `et_ar_window_h` (default 3 h) reaching `et_ar_trigger_mm` (default 5 mm). The window and depth are **[Decision]**: reach.hydro contributors, untuned; a lower depth switches sooner and more often. It forecasts from every hour on each validation flood's rising limb with the rain as it fell, a perfect rain forecast. It is never recommended.
+
+**[Not traced to a published source]** Time-jumped AR (TJ-AR) takes *p* errors separated by *jump* steps, solves for the modal weights by a scaled Vandermonde system, and projects the modal solution forward. It stops when the scaled condition number exceeds 1e12 (**[Decision]**, set by the `reach.postproc` author). `jump = 1` is ordinary AR. The pipeline does not call it; plan item 3 left it out.
+
+Evidence: `reach.postproc/R/09-et-ar-configuration.R`, `R/10-et-ar-triggers.R`, `R/11-et-ar-forecast.R`, `R/12-tj-ar.R`, `R/13-et-tj-ar.R`; `reach.hydro/R/postprocess_site.R`, `.pp_et_ar()`; tests `test-et-ar-forecast.R`, `test-et-ar-triggers.R`, `test-tj-ar.R`; vignette `event-triggered-and-time-jumped-ar`.
+
+### Hindcast and forecast comparison
+
+**[Not traced to a published source]** `pdm_hindcast()` reruns forecasts from regular origins (every 6 h by default, horizon 48 h) using the rain that fell as the forecast rain, so the scores measure the model and its updating, not a rain forecast. Methods: `none` (the simulation), `persistence` (the last observed flow held), each entry of `ar` (the simulation plus the AR projection of the last three errors, raised to `lower_limit`), `fitted` (AR(3) by least squares on `fit_window`) and `state` (a state correction). The simulation runs continuously without updating, so an origin uses observations up to itself only. By default `ar` holds the EA 2024 default and a default-family set whose decay is the model's time to peak at the 90th percentile of observed flow (**[Decision]**: contributors, untuned).
+
+`hindcast_scores()` scores each method at each lead over every origin where the forecast and the observation are finite, so the number of pairs differs between methods. Skill is $1 - \mathrm{MSE}/\mathrm{MSE}_{persistence}$ on the same pairs, so 0 is no better than persistence. `lead_ratio` is the lead over the time to peak. With `thresholds` it adds step-based POD, FAR and CSI, counting a forecast at or above the threshold.
+
+**[Not traced to a published source]** The `state` method cites Moore (2007), Eq. 28-30, in the code. The equations were not checked against the paper here, so the label stays 3.
+
+`compare_forecasts()` hindcasts each candidate alike, picks at each lead the method with the best skill (or one named method), and ranks candidates by mean skill over `leads_h` (or by mean threshold score). Because the best method is chosen on the pairs it is then scored on, the ranking is optimistic.
+
+Evidence: `reach.hydro/R/hindcast.R`, `pdm_hindcast()`, `hindcast_scores()`; `R/forecast_compare.R`; tests `test-hindcast.R`, "hindcast methods reproduce their definitions", "lead-time scores match a hand calculation"; `test-forecast-compare.R`; vignettes `hindcasts`, `forecast-choice`, `ar-error-correction`.
+
+### Threshold scoring and the averaging rule
+
+**[Not traced to a published source]** An event is an episode with flow above the threshold; dry spells shorter than `gap_h` (24 h) merge episodes and episodes shorter than `min_duration_h` (0) are dropped. A simulated event is a hit if its first crossing lies within `tolerance_h` (6 h) of an observed event's. Pairs are matched one to one, closest first, ties to the earlier observed event. Unmatched observed events are misses, unmatched simulated events false alarms. Missing observations count as below the threshold. Module 7 uses these defaults and cannot change them.
+
+**[Published]** The contingency scores are POD = hits/(hits+misses), FAR = false alarms/(hits+false alarms), CSI = hits/(hits+misses+false alarms), frequency bias = (hits+false alarms)/(hits+misses). The step scores add POFD, the equitable threat score and the Peirce skill score from the step-wise 2 by 2 table. The code cites Jolliffe and Stephenson (2012), *Forecast Verification*, 2nd edition, Wiley. I checked the formulas against the standard definitions; the book itself was not to hand, so no page is given.
+
+**[Not traced to a published source]** The averaging rule. The errors in time, peak, size, duration and volume are averaged over the hits only. A miss or a false alarm adds nothing to them, so a model that misses its largest floods can show small errors. Within the table the averaging differs by column:
+
+- `crossing_error_h`, `abs_crossing_error_h`, `peak_timing_error_h` and `duration_error_h` are plain means over the hits, in hours, positive when the simulation is late or long;
+- `peak_error` is a plain mean of the relative errors `sim_peak / obs_peak - 1`, so a small event counts as much as a large one;
+- `volume_error` is a ratio of sums, total simulated excess over total observed excess minus 1, so large events dominate.
+
+Scores with an empty denominator are `NA`. Few hits give fragile means: the worked example has two events at the higher threshold.
+
+Evidence: `reach.hydro/R/thresholds.R`, `pdm_threshold_scores()`, `.find_events()`, `.match_events()`, `.hit_errors()`, `.step_scores()`; tests `test-thresholds.R`, "event scores match a hand count", "matching is one to one and closest first", "step scores follow the contingency definitions".
+
+### Averaging in this module
+
+| Sense | What the module does |
+|---|---|
+| Spatial rain averaging | None here. The catchment rain series arrives from module 1 and is used as the forecast rain. |
+| Time, missing blocks | Masked steps give missing errors. A correction needing a missing error or innovation is missing, and its row leaves the MAE. Innovations restart after a gap. A flood with a missing error is not fitted. The Ljung-Box statistic passes over missing steps. An ET-AR origin with any needed rain or error missing is skipped. |
+| Time, summed rain | The ET-AR trigger sums rain over a right-aligned window including the current step and prior rain. Rain is summed, never averaged. The forecast-run origin is the rain-weighted mean step of the flood's rain window. |
+| Errors over steps | The recommendation's MAE pools every step of every validation flood, so a long flood weighs more. |
+| Errors over events | Gain from updating is reported per flood and summarised by the median. Threshold errors average over hits (above). Fits weight events by variance (above). |
+| Over ensemble members | None. The three rain factors in `rain_error_updates.csv` are run separately, not averaged. |
+| Over origins and leads | Hindcast scores pool over origins at each lead. `compare_forecasts()` takes the unweighted mean skill over the leads asked for. |
+
+### Diagnostics
+
+Each is evidence, never a set to deploy. All are **[Decision]** unless marked, set by the reach.hydro contributors and untuned.
+
+- Root contributions: what each root adds at each lead (`decompose_ar()`), and the AR impulse response.
+- Lower limit: how often the update would be held at `lower_limit`. The scores do not apply the limit (defect).
+- The sets against the published family by principal decay (at 15 minutes only).
+- Error structure: ACF and PACF of the errors over the whole record, floods, rising limbs and recessions. The Ljung-Box statistic of the one-step leftover after updating is worked from the autocorrelation with missing steps passed over, with `order + ma` degrees of freedom removed, and is held equal to `stats::Box.test()` on a complete series. **[Not traced to a published source]**.
+- Timing against gain: each flood's peak timing error against the gain from updating.
+- Box-Cox (`boxcox_lambda`, offset 0) and a subtracted mean: sets refitted on transformed or centred errors. **[Not traced to a published source]**: the code says "as FEWS documents it" and the plan names the FEWS wiki, which was not read here. Diagnostic until FEWS's handling is confirmed.
+- Year by year: a set fitted per water year (October to September).
+- Warnings with updating, by `pdm_threshold_scores()`.
+- Innovation band: the update plus or minus the 95% normal quantile times sigma times the root of the summed squared impulse weights, with sigma the root mean square of the one-step innovations in the calibration window. **[Not traced to a published source]**. It is as wide in a flood as out of one.
+- Rain 10% out and the correction each of the latest 30 calibration runs needs, with the judged set held fixed.
+
+## Worked example
+
+The data are synthetic (the practice site), so the example shows behaviour, not performance. The model is the starting structure proposed as the candidate, not a calibrated model, to keep the run short. The site is hourly, so the run is for testing only.
+
+```{r}
+#| label: build
+#| cache: true
+#| warning: false
+home <- file.path(tempfile("site7-"), "Practice")
+site_file <- suppressMessages(new_site(home, practice = TRUE))
+s <- read_site_settings(site_file)
+s$stop_after_checks <- FALSE
+s$calibration_mode <- "manual"
+invisible(capture.output(suppressMessages(calibrate_site(s))))
+options(reach.hydro.user = "Ann Custodian", reach.hydro.role = "custodian")
+project_dir <- file.path(home, "4_calibration", "project")
+entries <- reach.hydro:::.read_entries(reach.hydro:::.project_path(project_dir))
+sid <- entries[[which(vapply(entries, `[[`, "", "type") == "structure_selected")]]$id
+invisible(propose_candidate(project_dir, sid, "The starting structure, for the worked example"))
+pc <- postprocess_site(s)
+
+m7 <- file.path(home, "7_postprocessing")
+tab <- function(n) utils::read.csv(file.path(m7, "tables", n))
+handoff <- yaml::read_yaml(file.path(m7, "handoff.yml"))
+sets_tab <- tab("candidate_sets.csv")
+scores_tab <- tab("lead_time_scores.csv")
+roots_tab <- tab("roots.csv")
+floods_tab <- tab("floods_used.csv")
+used <- yaml::read_yaml(file.path(m7, "settings_used.yml"))
+png_raw <- lapply(c(roots = "roots.png", lead_times = "lead_times.png"),
+                  function(f) readBin(file.path(m7, "plots", f), "raw", 1e7))
+plots <- list.files(file.path(m7, "plots"))
+tables <- list.files(file.path(m7, "tables"))
+
+# Series for the sub-examples
+d <- reach.hydro:::.calib_data(s)
+project <- reach.hydro:::.calib_project(s)
+model <- project$model
+forcing <- d$forcing
+flow <- d$flow
+time <- forcing$time
+simulated <- run_pdm(model, forcing[c("rain", "pet")], initial_state(model, 0.5))$output$q_m3s
+keep <- reach.hydro:::.calib_scoring(s, d)$mask$keep
+observed <- ifelse(keep, flow, NA_real_)
+errors <- observed - simulated
+fit_f <- floods_tab[floods_tab$window == "calibration" & floods_tab$complete, ]
+val_f <- floods_tab[floods_tab$window == "validation", ]
+segs <- lapply(seq_len(nrow(fit_f)), function(i) errors[fit_f$start[i]:fit_f$end[i]])
+val_rows <- unlist(Map(seq.int, val_f$start, val_f$end))
+in_win <- function(w) which(time >= as.POSIXct(w[1], tz = "UTC") & time <= as.POSIXct(w[2], tz = "UTC"))
+cal_rows <- in_win(s$calibration)
+vr <- in_win(s$validation)
+key <- handoff$key_lead_h
+dt <- 1
+
+# FEH check with made-up descriptors
+feh_h <- feh_time_to_peak(0.5, 6, 100, 0.01)
+peak_ref <- median(floods_tab$peak_flow)
+rt <- pdm_response_time(model, peak_ref, feh_time_to_peak_h = feh_h)
+tp_h <- rt$time_to_peak_h
+
+# Hindcast and comparison
+hc <- pdm_hindcast(model, forcing, flow, window = vr[1:(24 * 120)], every_h = 12, horizon_h = 24,
+                   fit_window = cal_rows)
+hs <- hindcast_scores(hc)
+cfg <- project$config
+cfg$fc <- cfg$fc * 0.8
+cmp <- compare_forecasts(list(candidate = model, low_fc = pdm_from_config(cfg)), forcing, flow,
+                         leads_h = c(1, 3, 6, 12), window = vr[1:(24 * 120)], every_h = 12,
+                         horizon_h = 12, ar = list(ea = ar_ea_default()))
+```
+
+### The run and its files
+
+```{r}
+#| label: run-summary
+cat(handoff$module$headline, "\n")
+c(floods_kept = nrow(floods_tab), fitted_to = handoff$floods$fitted_to, validation = handoff$floods$validation)
+sets_tab[, c("set", "passed", "eligible", "checks", "mae_none", "mae_updated")]
+unlist(handoff$left_out)
+```
+
+The `default` set passes no check here and is not eligible, because the model is hourly. The `family` set is left out with the reason shown: the model's time to peak, `r num(handoff$time_to_peak_h, 3)` hours, is `r num(handoff$time_to_peak_h, 3)` steps, under the 4.88 the family needs. The module recommended `r handoff$recommendation$set`, at `r num(sets_tab$mae_updated[sets_tab$set == handoff$recommendation$set])` m3/s MAE at `r key` hours over the validation floods against `r num(sets_tab$mae_none[1])` without updating. The files written are `r length(tables)` tables and `r length(plots)` plots.
+
+```{r}
+#| label: fig-roots
+#| fig-cap: "The roots of each set (roots.png): the grey band is the decay the checks accept."
+#| echo: false
+#| results: asis
+fp <- knitr::opts_current$get("fig.path")
+dir.create(fp, recursive = TRUE, showWarnings = FALSE)
+f <- file.path(fp, "m7-roots.png")
+writeBin(png_raw$roots, f)
+cat(sprintf("![The roots of each set, from roots.png: grey band is the decay the checks accept.](%s)\n", f))
+```
+
+### Choosing order and fitting: AR or ARMA
+
+Justification: the order and the MA part change which sets pass and which is recommended.
+
+```{r}
+#| label: orders
+orders <- list(c(2, 0), c(3, 0), c(2, 1), c(3, 1), c(3, 2))
+ord <- do.call(rbind, lapply(orders, function(o) {
+  fit <- suppressWarnings(fit_arma_from_events(segs, ar_order = o[1], ma_order = o[2],
+                                               weighting = "variance"))
+  a <- unname(fit@ar@coefficients)
+  b <- unname(fit@ma)
+  ck <- assess(fit@ar, time_step_minutes = 60, maximum_decay_time = 60,
+               minimum_useful_decay_time = 2)
+  inn <- if (length(b)) arma_innovations(errors, fit) else NULL
+  corr <- reach.hydro:::.pp_fixed_lead_arma(errors, inn, a, b, key)
+  m <- reach.hydro:::.pp_mae(observed, simulated, corr, val_rows)
+  data.frame(ar = o[1], ma = o[2], passes_assess = ck@passed,
+             invertible = ma_invertibility(b)$invertible, converged = fit@fit$converged,
+             mae_updated = m[["mae_updated"]], mae_none = m[["mae_none"]])
+}))
+ord
+```
+
+The lowest error among the orders is AR `r ord$ar[which.min(ord$mae_updated)]`, MA `r ord$ma[which.min(ord$mae_updated)]`; `r sum(ord$passes_assess)` of `r nrow(ord)` pass the checks.
+
+### Event pooling
+
+Justification: the weighting and the choice to fit to floods alone change the coefficients and the root checks.
+
+```{r}
+#| label: pooling
+pool <- function(events, w, label) {
+  x <- fit_ar_from_events(events, order = 3, weighting = w)
+  ck <- assess(x, time_step_minutes = 60, maximum_decay_time = 60, minimum_useful_decay_time = 2)
+  corr <- reach.hydro:::.pp_fixed_lead(errors, unname(x@coefficients), key)
+  m <- reach.hydro:::.pp_mae(observed, simulated, corr, val_rows)
+  data.frame(fit = label, a_1 = x@coefficients[[1]], a_2 = x@coefficients[[2]],
+             a_3 = x@coefficients[[3]], passes_assess = ck@passed, mae_updated = m[["mae_updated"]])
+}
+pooled <- rbind(pool(segs, "variance", "floods, variance"),
+                pool(segs, "equal_event", "floods, equal_event"),
+                pool(segs, "none", "floods, none"),
+                pool(list(errors[cal_rows]), "none", "whole calibration window"))
+rownames(pooled) <- NULL
+pooled
+shares <- attr(fit_ar_from_events(segs, order = 3), "fit_per_event")$weight_share
+```
+
+On this site variance weighting gives the highest validation error of the three flood weightings (`r num(pooled$mae_updated[1], 3)` against `r num(pooled$mae_updated[2], 3)` and `r num(pooled$mae_updated[3], 3)`), and a fit to the whole window does better than the flood fits (`r num(pooled$mae_updated[4], 3)`). The synthetic errors do not behave as real flood errors may, so this is a behaviour, not a verdict. The largest event weight share is `r num(max(shares), 2)` and the smallest `r num(min(shares), 2)`.
+
+### The default family
+
+Justification: the time to peak and the step decide whether a family member exists at all.
+
+```{r}
+#| label: family
+try_family <- function(h, step) {
+  x <- tryCatch(default_family_ar_parameters(h, units = "hours", time_step_minutes = step),
+                error = function(e) NULL)
+  if (is.null(x)) return(data.frame(decay_h = h, step_min = step, built = FALSE, a_1 = NA, a_2 = NA, a_3 = NA, passes_assess = NA))
+  data.frame(decay_h = h, step_min = step, built = TRUE, a_1 = x@coefficients[[1]],
+             a_2 = x@coefficients[[2]], a_3 = x@coefficients[[3]],
+             passes_assess = assess(x, time_step_minutes = step,
+                                    maximum_decay_time = 60 * 60 / step,
+                                    minimum_useful_decay_time = 2 * 60 / step)@passed)
+}
+fam <- rbind(try_family(tp_h, 15), try_family(tp_h, 60), try_family(9, 15), try_family(24, 15))
+fam
+shortest <- uniroot(function(s) 1.765 - exp(-1 / s) + exp(-3) - 1, c(2, 20))$root
+```
+
+The time to peak of the practice model at the median flood peak is `r num(tp_h, 3)` hours. At 15 minutes that is `r num(tp_h * 4, 3)` steps and a member exists; at 60 minutes it is `r num(tp_h, 3)` steps and none does. The shortest decay the family allows is `r num(shortest, 4)` steps. The FEH check, with made-up descriptors, gives `r num(feh_h, 3)` hours, a ratio to the model of `r num(rt$feh$ratio, 2)`, flagged: `r rt$feh$flag`.
+
+### The recommendation and its averaging
+
+Justification: pooling steps or averaging floods can change the ranking.
+
+```{r}
+#| label: averaging
+cs <- sets_tab
+inn <- arma_innovations(errors, arma_parameters(c(cs$a_1[cs$set == "arma"], cs$a_2[cs$set == "arma"],
+                                                  cs$a_3[cs$set == "arma"]), cs$b_1[cs$set == "arma"]))
+corr <- lapply(seq_len(nrow(cs)), function(i) {
+  b <- if (cs$b_1[i] != 0) cs$b_1[i] else numeric()
+  reach.hydro:::.pp_fixed_lead_arma(errors, if (length(b)) inn else NULL,
+                                    c(cs$a_1[i], cs$a_2[i], cs$a_3[i]), b, key)
+})
+per_flood <- sapply(corr, function(cc) vapply(seq_len(nrow(val_f)), function(i) {
+  reach.hydro:::.pp_mae(observed, simulated, cc, val_f$start[i]:val_f$end[i])[["mae_updated"]]
+}, 0))
+avg <- rbind(pooled_steps = sapply(corr, function(cc) reach.hydro:::.pp_mae(observed, simulated, cc, val_rows)[["mae_updated"]]),
+             mean_of_floods = colMeans(per_flood, na.rm = TRUE),
+             median_of_floods = apply(per_flood, 2, median, na.rm = TRUE))
+colnames(avg) <- cs$set
+round(avg, 4)
+tol <- formals(reach.hydro:::.pp_recommend)$tolerance
+```
+
+The tolerance is `r tol`. The lowest error is the `r colnames(avg)[which.min(avg["pooled_steps", ])]` set when pooled, the `r colnames(avg)[which.min(avg["mean_of_floods", ])]` set by the mean of floods and the `r colnames(avg)[which.min(avg["median_of_floods", ])]` set by the median. Pooled steps give a different figure from the mean of floods, since each step counts once and so long floods count more; I did not test why the figures differ in size.
+
+### Threshold scoring and its averaging
+
+Justification: the hit-only averaging decides what the timing and size errors mean.
+
+```{r}
+#| label: thresholds
+lev <- unlist(handoff$diagnostics$warnings_updated$thresholds)
+sim_v <- simulated[vr]
+obs_v <- flow[vr]
+arma_corr <- corr[[which(cs$set == "arma")]]
+upd_v <- ifelse(is.finite(arma_corr[vr]), sim_v + arma_corr[vr], sim_v)
+cols <- c("threshold", "flow_m3s", "hits", "misses", "false_alarms", "pod", "far", "csi",
+          "crossing_error_h", "peak_timing_error_h", "peak_error", "duration_error_h", "volume_error")
+rbind(cbind(forecast = "no updating", as.data.frame(pdm_threshold_scores(sim_v, obs_v, lev, dt_hours = 1))[cols]),
+      cbind(forecast = "ARMA update", as.data.frame(pdm_threshold_scores(upd_v, obs_v, lev, dt_hours = 1))[cols]))
+# By hand at the higher threshold, ARMA update
+lv <- lev[[2]]
+oe <- reach.hydro:::.find_events(!is.na(obs_v) & obs_v > lv, 24, 0)
+se <- reach.hydro:::.find_events(upd_v > lv, 24, 0)
+pr <- reach.hydro:::.match_events(oe, se, 6)
+pairs_h <- (se$start[pr$sim] - oe$start[pr$obs])
+list(observed_events = nrow(oe), simulated_events = nrow(se), matched_pairs = nrow(pr),
+     crossing_error_by_hand_h = mean(pairs_h))
+```
+
+The hand calculation takes the `r nrow(pr)` matched pairs and averages their crossing errors: `r num(mean(pairs_h), 3)` hours. The `r nrow(se) - nrow(pr)` unmatched simulated events count as false alarms and enter no error.
+
+### Hindcast and forecast comparison
+
+Justification: this is how the update is judged against persistence and against a rival model.
+
+```{r}
+#| label: hindcast
+names(hc$ar)
+as.data.frame(hs[hs$lead_h %in% c(1, 3, 6, 12, 24), c("method", "lead_h", "n", "mae", "skill")])
+cmp$ranking
+```
+
+`persistence` is the baseline, so a skill below 0 means the method is worse than holding the last flow. The ranking is by mean skill over the leads asked for, with each candidate's best method at each lead.
+
+```{r}
+#| label: fig-leads
+#| echo: false
+#| results: asis
+f <- file.path(fp, "m7-leads.png")
+writeBin(png_raw$lead_times, f)
+cat(sprintf("![The error against lead time, with and without updating (lead_times.png).](%s)\n", f))
+```
+
+## The handoff
+
+`7_postprocessing/handoff.yml` records the module, the checksums of the hand-offs it read (`3_checks`, `4_calibration`), the time step and `testing_only`, the criteria, the floods, the lead times, every set with its coefficients, checks and scores, the recommendation with its rule and `adopted: false`, and the diagnostics files. A recommended set is also written as a FEWS `parameters` block (`order_ar`, `order_ma`, one row a coefficient). Each proof of concept is recorded under `proof_of_concept` with `operational: false`.
+
+```{r}
+#| label: handoff
+names(handoff)
+handoff$recommendation[c("set", "reason", "rule", "adopted")]
+str(handoff$recommendation$fews, max.level = 1)
+names(handoff$proof_of_concept)
+vapply(handoff$proof_of_concept, function(p) isTRUE(p$operational), TRUE)
+used$postproc$key_lead_h
+```
+
+Plots written: `roots.png`, `lead_times.png`, `root_contributions.png`, `error_acf.png`, `timing_vs_gain.png`, `forecast_runs.png` and `poc_et_ar.png`. Tables are named in the hand-off; proofs of concept are `poc_*.csv`.
+
+## Checks that stop the run
+
+```{r}
+#| label: gates
+fresh <- file.path(tempfile("gate-"), "Practice")
+fresh_file <- suppressMessages(new_site(fresh, practice = TRUE))
+tryCatch(postprocess_site(read_site_settings(fresh_file)), error = function(e) cat(conditionMessage(e), "\n"))
+```
+
+| Check | Effect |
+|---|---|
+| `reach.postproc` not installed | Stops, naming the install line |
+| `3_checks` not run | Stops, naming `check_record()` |
+| `4_calibration` not run, or no candidate | Stops, naming `calibrate_site()` or the app |
+| No floods table in `3_checks` | Stops |
+| Settings invalid | Stops, listing every problem |
+| A lead time or `key_lead_h` not a whole number of model steps | Stops |
+| More than 12 forecast runs a flood | Stops |
+| No candidate set can be built | Stops, listing each reason |
+| One set cannot be built (for example the family at a short decay, or ARMA on an old `reach.postproc`) | The set is left out and the reason recorded |
+| A set fails `assess()`, or an ARMA MA part is not invertible | The set is scored but cannot be recommended |
+| Model not at 15 minutes | Runs for testing only; the EA default is not eligible |
+| No validation flood | No recommendation |
+| No set beats no updating | No recommendation, with the reason |
+| `3_checks` or `4_calibration` changes after the run | `catchment_status()` reports the module out of date |

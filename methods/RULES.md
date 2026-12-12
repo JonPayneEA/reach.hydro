@@ -32,6 +32,13 @@ Show the label as a bold tag at the start of the method's paragraph, for example
 - Use `library(reach.hydro)`, `library(reach.rate)`, `library(reach.postproc)` (installed from the current checkouts). Build the practice site in a temporary folder inside the chunk. Keep a chapter's render under a few minutes: reuse a shared practice site per chapter, and cache expensive fits with `cache: true` in the chunk options.
 - If an example cannot run, say why in the chapter and in your defects file. Do not delete the block silently.
 
+## Rule for labels when the source paper is not available (applies to every chapter)
+The authors of this book could not open the cited papers. So:
+- **Published** is allowed only where the method is a standard definition that you or the verifier recomputed numerically (for example CRPS, Brier score, a storage-law integral), or where the equation is cited by the code or the repository's source notes AND recomputed numerically. Add this qualifier after the label: "equation checked numerically and against the repository's source notes; the paper was not available to the authors". Equation numbers are never asserted unless the repository itself gives them.
+- **Adapted** requires knowing both the published method and the change. If the paper was not available, use **Not traced to a published source**, and say that the code cites the paper (give the citation as the code gives it) and that the comparison was not made.
+- The register holds labels 3 and 4 only. Add one register item per chapter, "Published labels resting on the repository's source notes", asking the author to confirm equation numbers against the papers.
+- Never write "I" in the book. Write "the authors" or the third person.
+
 ## Chapter shape
 Purpose; settings keys; the method (labelled); a worked example; the handoff; the checks that stop the run.
 

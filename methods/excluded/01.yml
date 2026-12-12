@@ -1,0 +1,24 @@
+- method: Hardy (1971) multiquadric as published, equation not opened
+  reason: The chapter labels the multiquadric Adapted on the code's statement of its form. The paper was not available.
+- method: Sinclair and Pegram (2005) conditional merging as published
+  reason: Source not opened. Only the package's own form is described.
+- method: DMCA-ESR event detection (Giani et al. 2021, 2022) internals
+  reason: Used as documented by find_events(). Treated as a black box here; the algorithm was not checked against the papers.
+- method: Budyko limits and Fu's curve in water_balance() and balance_diagnosis()
+  reason: Only the handoff outputs are described. The balance diagnosis belongs with the rating and checks chapters.
+- method: Rating band and rating follow-up read from 2_rating/handoff.yml
+  reason: Belongs to reach.rate (module 2). Module 1 never applies a rating and only passes the band through.
+- method: PET check against Oudin's estimate (pet_check, oudin_pet)
+  reason: PET, not rain. Only the verdict reaches the handoff.
+- method: flow_quality() verdict
+  reason: Flow, not rain.
+- method: rainfall_statistics.R (rainfall_events, api, idf_empirical)
+  reason: Not called by any module 1 function. idf_empirical is design rainfall.
+- method: FEH design rainfall and flood estimation
+  reason: No FEH function is called from module 1 (searched the module's R files).
+- method: H19 NetCDF and Parquet reading internals
+  reason: File handling, not a method. Layout checks and the factors built from the files are described.
+- method: Report plots and report.html (.rain_stage_report)
+  reason: Presentation only.
+- method: catchment_weighted_mean and areal_rainfall inside a run
+  reason: Described as standalone exports. No pipeline function calls them.

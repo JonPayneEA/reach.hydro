@@ -1,1 +1,629 @@
-# Checks
+# Checks {#sec-checks}
+
+```{r}
+#| label: setup
+#| echo: false
+#| message: false
+#| warning: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
+opts <- read.csv("options/03.csv", stringsAsFactors = FALSE)
+tier1 <- function(pattern) {
+  rows <- opts[grepl(pattern, opts$option), c("option", "default", "allowed", "effect", "label")]
+  knitr::kable(rows, row.names = FALSE)
+}
+```
+
+## Purpose {#sec-checks-purpose}
+
+Module `3_checks` decides whether a record can support a calibration. It reads the flow, the potential evaporation and the rain that `site.yml` names, puts them on one step, tests the water balance year by year, finds the floods, screens them, reads the recessions and the single gauges, and writes a handoff that separates what stops a run from what is only noted. It calibrates nothing.
+
+The entry point is `check_record()`. `calibrate_site()` calls it when `3_checks` is missing or out of date, and `run_catchment()` runs it as the third module, after `2_rating` and `1_rain`. The module is written to the folder that `output:` names in `site.yml`, which is the folder of `site.yml` itself unless told otherwise.
+
+Two things leave the module. The first is the handoff, `3_checks/handoff.yml`, whose `stops` and `notes` `run_catchment()` reads. The second is the floods table, `3_checks/tables/events.csv`, which `7_postprocessing` reads as the floods that were kept. I found no call in `calibrate_site()` that passes the quality flags of this module to the events objective of `4_calibration`. That objective screens its own events with `screen_events()` and no quality codes, so the flagged-flow rules below shape what the checks report and what module 7 reads, not the calibration score. The scoring lever is `mask_quality`, which is outside this chapter.
+
+Evidence: `R/calib_checks.R`, `check_record()`; `R/run_catchment.R`, `.run_check_stops()`; `R/postprocess_site.R`, `.pp_floods()`; `R/event_objective.R`, `.event_windows()`; `NEWS.md`, the entry "Floods that rest on flagged flow are set aside".
+
+### Where the module calls other functions {#sec-checks-callpath}
+
+In order, `check_record()` calls:
+
+1. `read_site_settings()` through `.calib_settings()`, which validates every key in `site.yml`, not only the keys this module uses.
+2. `.calib_data()`, which reads each series with `read_hydro_series()`, puts them on one grid with `align_series()`, converts units with `convert_units()` and handles gaps with `fill_gaps()` and `zero_negatives()`.
+3. `check_inputs()`, written to `input_checks.txt`.
+4. `water_balance()`, which itself calls `find_events()` for the baseflow index.
+5. `find_events()` then `screen_events()` on the first rain series.
+6. `flow_quality()` for two plots, when the flow file has quality codes.
+7. `recession_analysis()`.
+8. `gauge_response()`, when `data: rain_gauges` is given.
+
+`flow_markers()`, `clock_check()` and `pet_check()` are not called by `check_record()`. `flow_markers()` is called by `5_diagnostics`, by the project registration that sets default thresholds, by the event floor in the events objective and by `7_postprocessing`. `clock_check()` and `pet_check()` are called by the rain comparison, `1_rain`. They sit in this chapter because they check the record, and each is described below with its real call path.
+
+```{r}
+#| label: callpath
+#| code-fold: true
+# Where the three supporting checks are called from, by reading the package source.
+used_by_check_record <- vapply(c("flow_markers", "clock_check", "pet_check", "flow_quality"),
+                               function(f) any(grepl(paste0(f, "\\("),
+                                                      deparse(body(reach.hydro::check_record)))),
+                               logical(1))
+used_by_check_record
+```
+
+## Settings keys {#sec-checks-keys}
+
+Tier 1. Every key of `site.yml` that module 3 reads, with its default. The `label` column carries the provenance label of the setting. Plumbing keys that only name a file or a title carry **[Not traced to a published source]** because that is all that was found; the labels that matter are on the limits.
+
+```{r}
+#| label: tier1-site
+#| echo: false
+tier1("^site.yml")
+```
+
+The settings reader validates every key whenever `check_record()` runs, so a bad value in a key that no check uses, such as `effort`, still stops module 3. The reader reports every problem at once. `settings_used.yml` in `3_checks` records the keys as read.
+
+Tier 1 for the arguments of `check_record()` and the values it fixes. The function takes one argument. The limits it does not expose as keys are in the second half of this table.
+
+```{r}
+#| label: tier1-check-record
+#| echo: false
+tier1("^check_record")
+```
+
+Tier 1 for every argument of `screen_events()`.
+
+```{r}
+#| label: tier1-screen
+#| echo: false
+tier1("^screen_events")
+```
+
+Reference rows for the supporting functions (`find_events()` as called, `flow_quality()`, `flow_markers()`, `clock_check()`, `pet_check()`, `water_balance()`, `recession_analysis()`, `gauge_response()`, `check_inputs()` and the unit and gap rules) are at the end of the chapter, in @sec-checks-support.
+
+## The method {#sec-checks-method}
+
+Each paragraph below opens with its provenance label. A single line of evidence follows each method. Where a limit is a Decision, the paragraph says who set it, whether it has been tuned on real data, and what changes if it moves. For every limit in this chapter the commit history shows the value was written in an assistant-authored commit, and no tuning on real catchments is recorded in the code, tests, vignettes or `NEWS.md`. I say "untuned" on that evidence only.
+
+### Reading the series: units, gaps and negatives {#sec-checks-reading}
+
+**[Decision]** Flow units are guessed, not named. `site.yml` has no unit key. `.calib_data()` calls `convert_units(from = "auto")` on the flow, and a flow whose mean is above 100 is read as litres a second and divided by 1000. Rain and potential evaporation are taken as already in mm per step. The guess is written into the series notes, so a reviewer can see it. The rule was set by the package authors, untuned. If the limit moves up, a large river would be read correctly; as it stands, a catchment with a mean flow above 100 m3/s is scaled down by 1000 without a stop. Why keep it: a unit slip of this size is the commonest silent fault in a flow file, and a guess that is written into the notes is cheaper than none.
+
+Evidence: `R/calib_common.R`, `.calib_data()`; `R/prepare.R`, `convert_units()` and `.guess_units()`; `tests/testthat/test-prepare.R`.
+
+**[Decision]** Gaps are treated by series. Potential evaporation gaps are joined linearly, with no limit on the gap length (`max_gap_h` is left at `Inf`). A gap in any rain series stops the checks with a message that names the five longest gaps. Flow gaps are never filled: they stay missing, and their share is reported. Negative rain is set to zero and noted. Single gauges are not filled. Set by the package authors, untuned. The consequence of moving the evaporation rule is small, as PET is smooth, but a long interpolated gap is invisible in the water balance. The rain rule is strict because a model cannot run through a gap in its input.
+
+Evidence: `R/calib_common.R`, `.calib_data()`; `R/prepare.R`, `fill_gaps()` and `zero_negatives()`.
+
+**[Decision]** `check_inputs()` compares annual rain and PET totals and the runoff ratio with ranges for the British Isles: rain 400 to 4000 mm, PET 250 to 1200 mm, runoff ratio 0.1 to 0.9. It writes `input_checks.txt` and stops nothing. Set by the package authors, untuned. Outside the British Isles the ranges would flag a sound record.
+
+Evidence: `R/prepare.R`, `check_inputs()`; `R/calib_checks.R`, `check_record()`.
+
+### The water balance and the first two stops {#sec-checks-balance}
+
+**[Adapted]** The water and energy limits of Budyko (1974), cited in the code, are applied as gates. The water limit says flow cannot exceed rain, so a runoff ratio above 1 is impossible. The energy limit says the loss, rain minus flow, cannot exceed potential evaporation by more than a margin. `water_balance()` measures both for each water year and for the whole record, over the steps where rain, PET and flow are all present. The change from the source is the use as a pass or fail test. `check_record()` stops the run when the whole-record runoff ratio is above 1 or the whole-record losses over PE are above 1, with no margin. The year flags allow a 10 per cent margin on the energy limit. The source book was not available to me, so the equation is checked against the statement in the code only. Moving the margin to zero would flag more years; widening it would let through years with too much rain.
+
+Evidence: `R/water_balance.R`, `water_balance()`, `.balance_row()` and `.flag_years()`; `R/calib_checks.R`, the `stops` block; `tests/testthat/test-water-balance.R`.
+
+**[Decision]** Four limits flag individual water years: a year is judged only if at least `min_complete` (0.9) of its flow is present; it is flagged if its runoff ratio is further than `tolerance` (0.4) of the median from the median of the years; the record is flagged as changing at a year boundary if the mean runoff ratio differs across it by more than `shift` (0.25), with two judged years or more each side and years already flagged left out; and a year's loss may exceed PET by `energy_margin` (0.1). Set by the package authors, untuned. Flagged years and a shift appear in the report and the notes. They never stop a run. Tightening `tolerance` flags more years on a wet-and-dry record.
+
+Evidence: `R/water_balance.R`, `.flag_years()` and `.ratio_change()`; `tests/testthat/test-water-balance.R`.
+
+**[Not traced to a published source]** The double-mass curve is cumulative flow depth against cumulative rain depth over the steps where both are present, drawn with a straight line through its ends. The code cites no source for it. A kink marks a change in one of the records.
+
+Evidence: `R/water_balance.R`, `water_balance()` and `.spec_double_mass()`.
+
+**[Not traced to a published source]** The baseflow index is the sum of the baseflow line of `find_events()` over the sum of flow. The code says it is close to, but not the same as, the standard UK index from five-day minima. No source is cited for either.
+
+Evidence: `R/water_balance.R`, `water_balance()`.
+
+**[Decision]** Three wordings in the report turn on fixed values: "a lot" of missing flow above 10 per cent, a "groundwater-fed catchment losing water" when the runoff ratio is below 0.35 and the baseflow index is above 0.65, and a gauge to check when its lag is negative or it has more than one dry event. They change text and the `warnings` list only. Untuned.
+
+Evidence: `R/calib_checks.R`, `check_record()`.
+
+### Finding the floods {#sec-checks-events}
+
+**[Adapted]** Floods come from `find_events()`, the DMCA-ESR routine of Giani et al. (2022) built on the response time of Giani et al. (2021), both cited in the code. The code says it is an independent implementation from the published description, checked against the authors' reference code on three synthetic records, with one deliberate difference: overlapping events merge into one spanning all of them. I could not open the papers or run the reference code, and no test in the repository repeats that comparison. The tests do check that the compiled core and the R reference agree event for event. `check_record()` calls it with the catchment rain, the flow, the step and the area, and leaves every other argument at its default: `rain_min` of 0.2 mm an hour scaled by the step to the power minus one half, `max_response_h` of 150, `independent` on, `separation` 3, `trough` 2/3, `recession` 0.1 and no rain-window trimming.
+
+Evidence: `R/events.R`, `find_events()`, `response_time_dmca()`; `tests/testthat/test-events.R`, "the C core matches the R reference event for event".
+
+**[Adapted]** Events of one flood are merged by an independence rule that the code says is the one used for UK peaks-over-threshold series. I checked it against the Flood Estimation Handbook, Volume 3, section 23, which gives the Flood Studies Report rules. Two peaks are independent only if they are separated by at least three times the average time to rise, and the minimum flow between them falls below two-thirds of the first peak. The code differs in two ways. It measures the separation in response times from the DMCA search, not in times to rise. It compares the trough with the smaller of the two peaks, not the first. The change gives a rule that needs no list of clean events. No FEH function is called: the rule is written into `.independent_rows()`.
+
+Evidence: `R/events.R`, `.independent_rows()`; `tests/testthat/test-events.R`, "independent events merge the fragments of one flood".
+
+**[Not traced to a published source]** A flow window that ends high on its recession is extended while the flow keeps falling, down to `recession` (0.1) of the rise, stopping at the next event, at `max_response_h`, or where the flow rises by more than 5 per cent over its lowest value so far. The code gives the reason: the published windows can end while flow is still well above where it started, so the baseflow line climbs and quick flow is understated. The 0.1 and the 5 per cent are untuned.
+
+Evidence: `R/events.R`, `.extend_recession()`; `tests/testthat/test-events.R`, "a flow window that ends high on the recession is extended down it".
+
+**[Adapted]** The baseflow line joins each event's flow-window start to its end by straight lines, taken in turn, and is never above the flow. The code names the reference code's `BASEFLOW_CURVE` as its model. Every screening test below works on flow above this line, not on total flow. This is deliberate: a high steady baseflow is then neither counted as event runoff nor mistaken for a rise.
+
+Evidence: `R/events.R`, `.baseflow_line()`; `R/event_screen.R`, the header of `screen_events()`.
+
+### The quality-code convention {#sec-checks-codes}
+
+**[Decision]** A flow or rain series may carry a quality code at each step, read from a column named `quality`, `quality_code`, `qualitycode` or `flag`. Five names are used: Good, Estimated, Suspect, Rejected and Missing. The defaults follow reach.io: `Good` and `1` are good, `Missing` is a gap, and `Estimated`, `Suspect`, `Rejected`, `2`, `3` and `4` are flagged. I read the integer scheme in reach.io, `R/silver.R`, which defines 1 as Good, 2 as Estimated, 3 as Suspect and 4 as Rejected. The same three lists exist for flow (`flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes`) and for rain (`rain_*_codes`). The reader refuses a code that sits in two lists. `check_record()` also stops, naming the code, if the data carry a code that none of the three lists names, so a mislabelled code cannot pass as good. A step with no code (empty or `NA`) is not flagged. Set by the package authors following reach.io, untuned in the sense that no real record has tested which codes should count. If a code moves from the flagged to the good list, the floods it touched return to the used set.
+
+Evidence: `R/site_settings.R`, `.check_site_settings()`; `R/calib_checks.R`, `.code_check()`; `tests/testthat/test-run-catchment.R`, "the flow quality codes have reach.io defaults and are checked" and "a quality code the settings do not name stops the checks and is named".
+
+Two points the lists do not make obvious. `screen_events()` flags any non-empty code that is not in `good_codes`, so a code the settings call missing is flagged by the screen, and counted as flagged in the handoff shares, though `flow_quality()` treats it as a gap. And only the first rain series supplies rain codes. Both are in the defects file.
+
+### Screening the floods {#sec-checks-screen}
+
+**[Not traced to a published source]** `screen_events()` flags floods "a hydrologist would not trust" and, by default, sets six of the seven flags aside. Its rise measure is `rise_ratio`, the peak's rise above the baseflow line beneath it, divided by that baseflow, with `Inf` where the baseflow is zero. The code cites no source for the screen. `NEWS.md` dates it to version 0.12.0 and says the tests work above the baseflow line "so a high, steady baseflow is neither counted as event runoff nor mistaken for a rise".
+
+Evidence: `R/event_screen.R`, `screen_events()`; `tests/testthat/test-event-screen.R`, "small rises over a high baseflow are screened out".
+
+The seven flags follow. Each limit is a **[Decision]**, set in the code by the package authors, untuned on real catchments, and each has a one-line reason and a worked example in @sec-checks-example-flags.
+
+**[Decision]** `small_rise`, limit `min_rise` 0.2. Raised when `rise_ratio` is below 0.2, that is, when the peak rises less than a fifth of the baseflow beneath it. Reason: a few per cent of noise moves the peak of a small rise by hours, so its size and timing carry no information. Raising it sets aside more floods on a groundwater-fed river; at 0 the flag never fires. It sets the event aside by default.
+
+**[Decision]** `quickflow_above_rain`, limit `max_ratio` 1. Raised when quick flow over event rain, the runoff ratio, is above 1. Reason: an event cannot shed more water than fell, so more means the rain record missed the storm, the area is wrong or the flow is. 1 is a physical bound, not a fitted value. It needs `area_km2`, and it sets the event aside by default.
+
+**[Decision]** `gaps`, limit `max_gap` 0.1. Raised when more than a tenth of the steps in the flow window are not finite. Reason: a score over a window with a tenth missing is a score over a different window. It sets the event aside by default.
+
+**[Decision]** `flagged_peak`, no limit beyond the code. Raised when the peak step's code is not good. Reason: the peak is what a flood model is fitted to, and a peak that someone drew through a gap is not an observation of that flood. It needs `quality` and sets the event aside by default.
+
+**[Decision]** `flagged_rise`, limit `max_flagged_rise` 0.25 (`event_max_flagged_rise_pct` 25). Raised when more than a quarter of the steps from the start of the flow window to the peak, both included, are flagged or missing. Reason: a rise built mostly on estimated flow has an estimated shape and timing. It needs `quality` and sets the event aside by default.
+
+**[Decision]** `flagged_rain`, limit `max_flagged_rain` 0 (`event_max_flagged_rain_pct` 0). Raised when more than that share of the steps of the event's rain window carry a rain code that is not good, so 0 means any. Reason: rain from a donor gauge can miss the burst that drove the peak, and a flagged step in the window is not an observation of that storm. It needs `rain_quality` and sets the event aside by default. This is the strictest limit in the module, and the one that moves the count most (@sec-checks-example-codes).
+
+**[Decision]** `above_gauging`, limit `highest_gauged_m3s`. Raised when the peak is above the highest gauged flow. Reason: the rating beyond it is extrapolated, so the size may be wrong, but its timing rarely is, and these are usually the floods that matter most. It marks the event and leaves it in. Adding it to `exclude` sets such floods aside.
+
+Evidence: `R/event_screen.R`, `screen_events()` and its `raised` list; `tests/testthat/test-event-screen.R`, "each flag is raised and only the excluded ones drop an event".
+
+**[Not traced to a published source]** The event-level rule for flagged flow is: an event whose peak, or whose rise, rests on flagged or missing flow is set aside whole, not weighted down. A flagged step on the recession alone leaves the event in. A missing step on the rise counts against it as a flagged one does. The rule is applied the same way to the rain window. The reason in the code is that a flood model is fitted to the peak, so a peak the owner of the record marked as estimated is "someone's line through a gap". The rule says nothing about how a flagged flow should be weighted in scoring: it removes the event from the module's used set and from the postprocessing floods, and leaves calibration scoring alone (`mask_quality` is the lever). Flagged rain outside every flood's rain window is counted in the handoff and left unchanged, so the model still receives it.
+
+Evidence: `R/event_screen.R`, `screen_events()`, the `rise_bad` and `rain_bad` blocks; `tests/testthat/test-event-screen.R`, "a flagged rise is set aside, a flagged recession is not"; `R/calib_checks.R`, `.flagged_outside_floods()`.
+
+### Flow quality and the flagged share {#sec-checks-quality}
+
+**[Not traced to a published source]** `flow_quality()` counts the flow's codes by flow band and by water year. Bands are by exceedance: low (below the median), medium (median to the 90th percentile), high (to the 99th) and peaks (the highest 1 per cent). A step is counted if its flow is finite and its code is not in `missing`; it is flagged if the code is not in `good`. The verdict is, in order: **flags gather at the peaks** when the peaks' flagged share is at least `peak_share` (0.1) and twice the record's; **flags gather in some years** when a water year's share is at least `year_share` (0.2) and twice the record's; **flags are few** under `few` (0.01); otherwise **flags spread through the record**. No source is cited. The three shares are **[Decision]** values, untuned. In `check_record()` the function only draws two plots, `flow_quality_by_band.png` and, for the largest flood set aside for flagged flow, `flagged_flood.png`. The verdict is not written to the handoff.
+
+Evidence: `R/flow_quality.R`, `flow_quality()`; `tests/testthat/test-flow-quality.R`; `R/visuals_flags.R`.
+
+**[Not traced to a published source]** The flagged share in the handoff is a separate count: the share of all steps with a code that is non-empty and not in the good list, taken over the whole series, whatever the flow. It is reported as `flow_quality_codes$flagged_share_pct` for flow and `rain_quality_codes$flagged_share_pct` for rain, with `flagged_outside_floods_pct`, the share of flagged rain steps that fall outside every flood's rain window. When a series has no quality column the shares are null. The two flagged shares, this one and the share inside `flow_quality()`, differ whenever missing codes are present (@sec-checks-defects-note).
+
+Evidence: `R/calib_checks.R`, the handoff list and `.flagged_outside_floods()`; `tests/testthat/test-run-catchment.R`, "flagged rain outside every flood is counted separately".
+
+### Recessions and the single gauges {#sec-checks-recess}
+
+**[Published]** The recession analysis relates the rate of fall to the flow on logarithmic axes after Brutsaert and Nieber (1977) and Kirchner (2009), both cited. The store table, linear 1, quadratic 1.5, cubic 5/3 and exponential 2, I checked by algebra rather than against the papers: for a power store with outflow q equal to k times S to the power m, and no inflow, the rate of fall is m times k to the power 1/m times q to the power (2m minus 1) over m, which gives 1, 1.5 and 5/3 for m of 1, 2 and 3. For an exponential store the rate of fall is a times q squared, which gives 2. The code's comment states the same relation.
+
+Evidence: `R/recession.R`, `.store_slopes` and the header of `recession_analysis()`.
+
+**[Decision]** The fit, called at its defaults, aggregates flow to daily means and rain to daily sums, treats a day with more than a tenth of its flow missing as missing and missing rain as none, keeps steps that fall, carry no rain above 0.1 mm and come at least three response times after the last rain, drops runs shorter than three steps and the first step of each run, bins by log flow into 20 bins, drops bins with fewer than three points, fits a weighted line to the log of each bin's mean, and takes a 95 per cent interval from 200 resamples of whole runs. The stores whose slope lies inside the interval are called consistent. The weights by bin count follow Kirchner as the code states. The rest are the package's choices, untuned. The code's own benchmark finds the slope found the true store in 8 of 16 made-up catchments, so the result is a check, not a choice of store.
+
+Evidence: `R/recession.R`, `.aggregate_series()`, `.recession_points()`, `.recession_fit()`; `tests/testthat/test-recession.R`.
+
+**[Adapted]** `gauge_response()` takes each rain gauge alone and correlates its rain with the rise in flow a few steps later, applying the cross-correlation analysis of Larocque et al. (1998), cited in the code, gauge by gauge. The lag of the strongest correlation is the gauge's `lag_h`; a negative lag means the clock is late or the flow's is early. For the 20 largest floods, the gauge whose rain best matches the rise at its own lag wins the flood. A gauge counts as dry for a flood if it recorded under a tenth of the median gauge when that median is at least 5 mm. The wins, the dry count and the other limits are the package's choices, untuned. `check_record()` lists a gauge to check on a negative lag or more than one dry event.
+
+Evidence: `R/gauge_response.R`, `gauge_response()`; `tests/testthat/test-gauge-response.R`.
+
+### Flow markers: QMED and flow duration {#sec-checks-markers}
+
+**[Adapted]** `flow_markers()` computes QMED as the median of the annual maxima of complete water years, October to September, and `Q<p>` as the flow exceeded `p` per cent of the time. I checked the QMED definition against the Flood Estimation Handbook, Volume 3 (Robson and Reed), sections 2.1 to 2.3: QMED is the middle-ranking annual maximum, the mean of the two central values for an even count, in water years starting on 1 October, from instantaneous or 15-minute peaks. R's `median()` matches, including the even case. The changes are four. A year counts only if at least 90 per cent of its steps are observed. The maxima are of the step series given, so from daily means QMED is lower, as the code says. Two to nine complete years are accepted with a warning, where the Handbook recommends the annual-maximum median from 14 years and a peaks-over-threshold estimate for 2 to 13. And the warning text says the Handbook prefers 10 or more, which I could not find in the Volume 3 text I read: its 14-year rule is for the method, and its 10-year figure is for a distribution-free confidence interval. Fewer than 2 complete years stops the function.
+
+**FEH call path.** QMED here follows the Flood Estimation Handbook definition on the record. It does no FEH estimation. `flow_markers()` and its helper `.annual_maxima()` call `stats::median()` and `stats::quantile()` only; neither calls a function from the `feh_*` files. No pipeline function calls the catchment-descriptor estimator `qmed_cds()` or the donor and urban adjustments. The check is run at render time in @sec-checks-example-markers. Where `flow_markers()` is called: `diagnose_site()` for stand-in warning thresholds at half QMED and QMED, project registration (`.marker_levels()`) for the default thresholds `QMED`, `Q1` and `Q5` from the calibration rows only, the events objective (`.event_floor()`) for a flow floor such as `0.5QMED`, and `7_postprocessing`. It is not called by `check_record()`.
+
+Evidence: `R/flow_markers.R`, `flow_markers()` and `.annual_maxima()`; `tests/testthat/test-flow-markers.R`, "markers follow their definitions"; `R/calib_diagnose.R`, `R/project_entries.R`, `R/event_objective.R`, `R/postproc_diagnostics.R`.
+
+**[Not traced to a published source]** The `Q<p>` markers use R's default quantile (type 7) of the finite flows. The code gives no source. The note in `flow_markers()` warns that exceedance markers count time, not floods.
+
+Evidence: `R/flow_markers.R`, `flow_markers()`.
+
+**[Decision]** The completeness share `complete` is 0.9, and the warning threshold is 10 complete years. Set by the package authors, untuned. Raising `complete` drops more years from QMED, and on a gappy record it can drop QMED altogether.
+
+Evidence: `R/flow_markers.R`, `.annual_maxima()`.
+
+### Clock and PET checks {#sec-checks-clockpet}
+
+**[Not traced to a published source]** `clock_check()` finds whether a rain series' clock is out against a reference over the same place. For British Summer Time (01:00 UTC on the last Sunday of March to the same hour on the last Sunday of October) and winter time apart, it computes the correlation of the series with the reference at each lag up to `max_lag_h` (3). The best lag counts only if its correlation beats lag 0 by `margin` (0.05) and the period has at least `min_wet` (30) wet steps. The verdict is one of: logged in local time (an hour late in summer, in step in winter), an hour out in summer time, stamped at the step's end (one step late in both), out all year, unsteady, in step, or not enough rain. The code cites no source. The three limits are **[Decision]** values, untuned. Called from `1_rain`, per gauge, against the radar over it or the mean of the other gauges; not from `check_record()`. `gauge_response()` in this module gives a coarser clock hint through the lag.
+
+Evidence: `R/clock_check.R`, `clock_check()`; `R/rain_checks.R`, `.rain_clocks()`; `tests/testthat/test-clock-check.R`.
+
+**[Published]** `oudin_pet()` is the temperature-based potential evaporation of Oudin et al. (2005): PE equals Ra over (lambda times rho) times (T plus 5) over 100 for T above minus 5 degrees, else 0, with lambda 2.45 MJ per kg, rho 1000 kg per m3 and Ra the extraterrestrial radiation of FAO-56 (Allen et al., 1998), equations 21 to 25. The tests check Ra against FAO-56 example 8 and the formula by hand. I did not have the papers, so the check is against those tests and the equations as quoted in the code.
+
+**[Not traced to a published source]** `pet_check()` sums the supplied PET and the Oudin estimate to whole days over the days they share (at least `min_days`, 365), and gives a verdict: the seasons look wrong if the monthly means correlate below `season_r` (0.9), then PET reads high above `high` (1.25) times Oudin's total, reads low below `low` (0.8), else in line. The four limits are **[Decision]** values, untuned; Oudin's formula is rough, so only a wide departure counts. Called from `1_rain` when `rain.yml` gives a temperature file; not from `check_record()`.
+
+Evidence: `R/pet_check.R`, `oudin_pet()`, `pet_check()`; `R/rain_stage_checks.R`; `tests/testthat/test-pet-check.R`.
+
+### What stops the run, and what is only noted {#sec-checks-stops}
+
+**[Decision]** `check_record()` writes `stops` and `notes` to the handoff. A stop is a record that cannot support a calibration. There are four, and only the second and fourth have a setting to move:
+
+1. More flow than rain over the record: the whole-record runoff ratio is above 1.
+2. More water lost than evaporation can take: the whole-record losses over PE are above 1.
+3. More missing flow than `check_max_missing_pct` (25 per cent of the steps of the grid, the warm-up and validation years included).
+4. Fewer floods kept after screening than `check_min_floods` (10, counted over the whole record).
+
+Items 1 and 2 are fixed in the code. The settings `check_max_missing_pct` and `check_min_floods` are the author's judgement and untuned. A stop halts `run_catchment()` before `4_calibration`. `proceed = TRUE` does not pass it; only `proceed = "checks"`, naming the gate, does. Moving `check_min_floods` up stops shorter records; moving `check_max_missing_pct` up lets a gappy record through to a calibration that scores only the steps present.
+
+A note never blocks. There are up to four: floods set aside because the rain window is flagged (with the share of flagged rain still given to the model outside floods), floods set aside because the peak or rise rests on flagged flow (with the reminder that scoring includes those steps unless `mask_quality` names the codes), a set-aside share above `check_max_set_aside_pct` (25 per cent) and a shift in the runoff ratio. With `stop_after_checks` true (the default in a new `site.yml`) the run also pauses at the checks so the report is read, whatever the notes. The default limits were chosen by judgement and, in the words of `NEWS.md`, "not tuned on data".
+
+Evidence: `R/calib_checks.R`, the `stops` and `notes` blocks; `R/run_catchment.R`, `run_catchment()` and `.run_gate()`; `tests/testthat/test-run-catchment.R`, "a record that fails the checks stops before calibration, and proceed = TRUE does not pass it" and "check_record() hands on what stops a calibration and what is only noted".
+
+### Averaging in this module {#sec-checks-averaging}
+
+Module 3 does little averaging, and I name each case. **Spatial:** `check_record()` does not average gauges to a catchment. The catchment rain arrives from `1_rain` or the rain file, and the checks use its first series. The rain series compared in the report are totals per year, not averages across space. `gauge_response()` defaults its catchment rain to the row mean of the gauges, but `check_record()` passes the catchment rain explicitly, so that default is not used here. **Over time:** the water balance sums rain, PET and flow depth over the steps where all three are present, so a gap in flow removes the rain of that step from the ratio; flow is averaged to daily means in the recession analysis (a day with more than a tenth missing is missing, missing rain counts as none) and rain is summed; QMED is a median over years. The runoff ratios of years are averaged unweighted before and after a boundary. **Of errors and scores:** none. The module scores no model.
+
+Evidence: `R/water_balance.R`, `.balance_row()`, `.ratio_change()`; `R/recession.R`, `.aggregate_series()`; `R/calib_checks.R`.
+
+## Worked example on the practice site {#sec-checks-example}
+
+The data are synthetic: `new_site(practice = TRUE)` writes six years of hourly flow, PET, catchment rain and two single gauges from `synthetic_catchment()`. The examples show how the checks behave, not how well they perform on a real catchment.
+
+```{r}
+#| label: practice
+site <- suppressMessages(new_site(file.path(tempdir(), "checks_main"), practice = TRUE))
+s <- read_site_settings(site)
+keys <- c("area_km2", "step_hours", "stop_after_checks", "check_max_missing_pct",
+          "check_min_floods", "check_max_set_aside_pct", "event_max_flagged_rise_pct",
+          "event_max_flagged_rain_pct", "highest_gauged_m3s")
+data.frame(key = keys, value = vapply(keys, function(k) format(s[[k]]), ""), row.names = NULL)
+```
+
+Run the module on it.
+
+```{r}
+#| label: run-main
+checks <- check_record(s)
+```
+
+```{r}
+#| label: main-headline
+h <- checks$handoff
+h$module$headline
+sort(list.files(file.path(dirname(site), "3_checks"), recursive = TRUE))
+```
+
+The practice flow file has no quality column, so no quality flag can fire and the shares are null: `r is.null(h$flow_quality_codes$flagged_share_pct)` for flow and `r is.null(h$rain_quality_codes$flagged_share_pct)` for rain. The checks found `r h$events$found` floods and set aside `r h$events$set_aside`.
+
+### Each screening flag {#sec-checks-example-flags}
+
+The table and chunks below take the practice floods and provoke each flag in turn, on a copy of the series, so each result is the function's own output. The floods are those the module found, `checks$events`.
+
+```{r}
+#| label: flags-setup
+ev <- checks$events
+flow <- checks$flow
+rain <- checks$forcing$rain
+n <- length(flow)
+good <- rep("Good", n)
+top <- ev$event[which.max(ev$peak_flow)]
+mid <- ev$event[which.min(abs(ev$peak_flow - stats::median(ev$peak_flow)))]
+gauged <- s$highest_gauged_m3s
+rows <- list()
+note_row <- function(flag, provoked, measured, limit, x, e) {
+  rows[[flag]] <<- data.frame(flag = flag, provoked_by = provoked, measured = signif(measured, 3),
+                              limit = limit, flags_raised = x$flags[e], kept = x$use[e])
+}
+```
+
+**small_rise.** The practice record already holds one flood whose rise is lost in its baseflow. The sweep shows how the limit moves the count.
+
+```{r}
+#| label: flag-small-rise
+small <- screen_events(ev, flow, highest_gauged_m3s = gauged)
+ev[ev$flags == "small_rise", c("event", "peak_flow", "rise_ratio", "flags", "use")]
+sweep <- sapply(c(0.1, 0.2, 0.5, 1), function(m) sum(!screen_events(ev, flow, min_rise = m)$use))
+data.frame(min_rise = c(0.1, 0.2, 0.5, 1), set_aside = sweep)
+e <- which(small$flags == "small_rise")
+note_row("small_rise", "the practice record itself", small$rise_ratio[e], formals(screen_events)$min_rise, small, e)
+```
+
+Why a fifth: below it the peak's size and timing are within the noise of the baseflow. The sweep is the practical cost: raising the limit to `0.5` sets aside `r sweep[3]` floods and to `1` sets aside `r sweep[4]`.
+
+**quickflow_above_rain.** Scale the rain of the largest flood to a fifth, find the events again, and screen.
+
+```{r}
+#| label: flag-quickflow
+k <- 0.2
+less <- rain
+w <- ev$rain_start[ev$event == top]:ev$rain_end[ev$event == top]
+less[w] <- less[w] * k
+ev_less <- find_events(less, flow, checks$forcing$time, dt = s$step_hours, area_km2 = s$area_km2)
+q <- screen_events(ev_less, flow, highest_gauged_m3s = gauged)
+e <- which(ev_less$flow_start <= ev$peak_row[ev$event == top] & ev_less$flow_end >= ev$peak_row[ev$event == top])
+q[e, c("event", "rain_mm", "quickflow_mm", "runoff_ratio", "flags", "use")]
+note_row("quickflow_above_rain", "rain of the largest flood cut to a fifth", q$runoff_ratio[e], formals(screen_events)$max_ratio, q, e)
+```
+
+Why 1: the water cannot be more than fell. The same flood, with its rain cut to a twentieth, is not found at all (the next chunk returns `FALSE` when no event holds its peak), which is why a gauge that recorded nothing is caught by a rise in flow with no event around it, not by this flag.
+
+```{r}
+#| label: flag-quickflow-none
+none <- rain
+none[w] <- none[w] * 0.05
+ev_none <- find_events(none, flow, checks$forcing$time, dt = s$step_hours, area_km2 = s$area_km2)
+pk <- ev$peak_row[ev$event == top]
+any(ev_none$flow_start <= pk & ev_none$flow_end >= pk)
+```
+
+**gaps.** Blank 15 per cent of the flow window of a mid-sized flood.
+
+```{r}
+#| label: flag-gaps
+w2 <- seq.int(ev$flow_start[ev$event == mid], ev$flow_end[ev$event == mid])
+holes <- flow
+holes[w2[seq_len(ceiling(0.15 * length(w2)))]] <- NA
+g <- screen_events(ev, holes, highest_gauged_m3s = gauged)
+e <- which(ev$event == mid)
+note_row("gaps", "15 per cent of one flow window blanked", mean(!is.finite(holes[w2])), formals(screen_events)$max_gap, g, e)
+g[e, c("event", "flags", "use")]
+```
+
+Why a tenth: a window with more than that missing is scored over a different hydrograph.
+
+**flagged_peak, flagged_rise and the recession.** Code the largest flood's peak step as estimated, a mid-sized flood's whole rise as suspect, and another flood's recession only as estimated.
+
+```{r}
+#| label: flag-flow
+codes_peak <- good
+codes_peak[ev$peak_row[ev$event == top]] <- "Estimated"
+p <- screen_events(ev, flow, quality = codes_peak, highest_gauged_m3s = gauged)
+e <- which(ev$event == top)
+note_row("flagged_peak", "peak step of the largest flood coded Estimated", as.numeric(p$flagged_rise_share[e]), "any flagged peak", p, e)
+p[e, c("event", "flags", "use", "flagged_rise_share")]
+
+r_idx <- seq.int(ev$flow_start[ev$event == mid], ev$peak_row[ev$event == mid] - 1L)
+codes_rise <- good
+codes_rise[r_idx] <- "Suspect"
+rs <- screen_events(ev, flow, quality = codes_rise)
+e <- which(ev$event == mid)
+note_row("flagged_rise", "every step of the rise but the peak coded Suspect", rs$flagged_rise_share[e], formals(screen_events)$max_flagged_rise, rs, e)
+rs[e, c("event", "flags", "use", "flagged_rise_share")]
+loose <- screen_events(ev, flow, quality = codes_rise, max_flagged_rise = 1)
+loose[e, c("event", "flags", "use")]
+
+other <- ev$event[ev$event != mid & ev$event != top][5]
+codes_tail <- good
+codes_tail[seq.int(ev$peak_row[ev$event == other] + 1L, ev$flow_end[ev$event == other])] <- "Estimated"
+tl <- screen_events(ev, flow, quality = codes_tail)
+tl[ev$event == other, c("event", "flags", "use")]
+```
+
+Why any flagged peak and a quarter of the rise: the peak is what a flood model is fitted to, and a rise that is mostly estimated has an estimated shape. The loose limit of 1 lets the same rise through, and a flagged recession alone leaves the event in.
+
+**flagged_rain.** Code one step at the start of a flood's rain window as estimated.
+
+```{r}
+#| label: flag-rain
+rain_codes <- good
+rain_codes[ev$rain_start[ev$event == mid]] <- "Estimated"
+fr <- screen_events(ev, flow, rain_quality = rain_codes)
+e <- which(ev$event == mid)
+note_row("flagged_rain", "first step of one rain window coded Estimated", fr$flagged_rain_share[e], formals(screen_events)$max_flagged_rain, fr, e)
+fr[e, c("event", "flags", "use", "flagged_rain_share")]
+looser <- screen_events(ev, flow, rain_quality = rain_codes, max_flagged_rain = 0.5)
+looser[e, c("event", "flags", "use")]
+```
+
+Why any step: rain from a donor gauge can miss the burst that drove the peak. With a limit of one half the same window passes.
+
+**above_gauging.** The practice record's largest flood is above its highest gauging, which is flagged and kept; naming it in `exclude` sets it aside.
+
+```{r}
+#| label: flag-gauging
+a <- screen_events(ev, flow, highest_gauged_m3s = gauged)
+e <- which(ev$event == top)
+note_row("above_gauging", "the practice record's largest flood", a$peak_flow[e], gauged, a, e)
+a[e, c("event", "peak_flow", "flags", "use")]
+strict <- screen_events(ev, flow, highest_gauged_m3s = gauged,
+                        exclude = c(formals(screen_events)$exclude |> eval(), "above_gauging"))
+strict[e, c("event", "flags", "use")]
+```
+
+Why flag and keep: the rating's size may be wrong beyond the highest gauging, rarely its timing, and these are the floods that matter most.
+
+The one-line summary of the seven runs, each from the output above:
+
+```{r}
+#| label: flags-summary
+do.call(rbind, rows) |> `rownames<-`(NULL)
+```
+
+### A record with quality codes {#sec-checks-example-codes}
+
+A copy of the practice site, with the 60 highest flows coded `Estimated`, and about every 25th wet step of the rain coded `Estimated`. This is a fault put in on purpose, in synthetic data, to show how the module reports it.
+
+```{r}
+#| label: coded-site
+coded <- suppressMessages(new_site(file.path(tempdir(), "checks_coded"), practice = TRUE))
+fl_file <- file.path(dirname(coded), "data", "flow.csv")
+dd <- data.table::fread(fl_file)
+dd$quality <- "Good"
+dd$quality[order(dd$value, decreasing = TRUE)[1:60]] <- "Estimated"
+data.table::fwrite(dd, fl_file)
+rn_file <- file.path(dirname(coded), "data", "rain.csv")
+rr <- data.table::fread(rn_file)
+rr$quality <- "Good"
+wet <- which(rr[[2]] > 2)
+rr$quality[wet[seq(1, length(wet), by = 25)]] <- "Estimated"
+data.table::fwrite(rr, rn_file)
+coded_checks <- suppressMessages(check_record(read_site_settings(coded)))
+hc <- coded_checks$handoff
+data.frame(reason = names(hc$events$by_reason), floods = unlist(hc$events$by_reason))
+c(found = hc$events$found, set_aside = hc$events$set_aside)
+c(flow_flagged_pct = hc$flow_quality_codes$flagged_share_pct,
+  rain_flagged_pct = hc$rain_quality_codes$flagged_share_pct,
+  rain_flagged_outside_floods_pct = hc$rain_quality_codes$flagged_outside_floods_pct)
+unlist(hc$notes)
+```
+
+A share of `r hc$rain_quality_codes$flagged_share_pct` per cent of rain steps flagged sets aside `r hc$events$by_reason$flagged_rain` of `r hc$events$found` floods, because the limit is 0 and the flagged steps sit in storms. That is what the setting does, and it is the single limit most worth reviewing. The module also writes the plots that show it:
+
+```{r}
+#| label: coded-plots
+#| fig-cap:
+#|   - "The share of flow flagged in each flow band. Flags that rise towards the peaks matter most."
+#|   - "The largest flood set aside for flagged flow, its window shaded and its rise darker."
+plots <- file.path(dirname(coded), "3_checks", "plots")
+knitr::include_graphics(file.path(plots, c("flow_quality_by_band.png", "flagged_flood.png")))
+```
+
+The event balance plot of the practice record shows each flood's quick flow against its rain, floods set aside drawn hollow.
+
+```{r}
+#| label: balance-plot
+#| fig-cap: "Each flood's quick flow against its rain in the practice record, with the runoff ratio limit."
+knitr::include_graphics(file.path(dirname(site), "3_checks", "plots", "events_balance.png"))
+```
+
+An unknown code stops the checks, and names the code.
+
+```{r}
+#| label: unknown-code
+dd$quality[5000] <- "Provisional"
+data.table::fwrite(dd, fl_file)
+tryCatch(suppressMessages(check_record(read_site_settings(coded))), error = function(e) conditionMessage(e))
+```
+
+### What stops the run {#sec-checks-example-stops}
+
+A third copy, with every flow doubled (so there is more flow than rain) and a block of 38 per cent of the flow blanked.
+
+```{r}
+#| label: stopped-site
+bad <- suppressMessages(new_site(file.path(tempdir(), "checks_stopped"), practice = TRUE))
+bf <- file.path(dirname(bad), "data", "flow.csv")
+bd <- data.table::fread(bf)
+bd$value <- 2 * bd$value
+bd$value[5000:25000] <- NA
+data.table::fwrite(bd, bf)
+bad_checks <- suppressMessages(check_record(read_site_settings(bad)))
+unlist(bad_checks$handoff$stops)
+unlist(bad_checks$handoff$notes)
+```
+
+The practice record meets its defaults, so `check_record()` hands on no stop. The floods limit is the one a settings change moves cleanly:
+
+```{r}
+#| label: stops-floods
+tight <- s
+tight$check_min_floods <- 100000
+tight$check_max_set_aside_pct <- 0
+tight_checks <- suppressMessages(check_record(tight))
+unlist(tight_checks$handoff$stops)
+unlist(tight_checks$handoff$notes)
+```
+
+### Units, gaps and negatives {#sec-checks-example-units}
+
+```{r}
+#| label: units-gaps
+flow_s <- reach.hydro:::.calib_data(s)$flow
+as_ls <- convert_units(flow_s * 1000, "auto", dt = 1, quantity = "flow")
+tail(preparation_notes(as_ls), 1)$detail
+all.equal(as.numeric(as_ls), flow_s)
+dg <- reach.hydro:::.calib_data(s)
+holey <- dg$rains[[1]]
+holey[100:130] <- NA
+tryCatch(fill_gaps(holey, "stop", dg$grid$time, "rain"), error = function(e) conditionMessage(e))
+```
+
+### QMED from the practice record {#sec-checks-example-markers}
+
+```{r}
+#| label: markers
+markers <- flow_markers(flow_s, dt = s$step_hours, time = checks$forcing$time)
+markers
+wy <- as.POSIXlt(checks$forcing$time, tz = "UTC")
+by_year <- tapply(flow_s, wy$year + 1900 + (wy$mon >= 9), max)
+by_year
+all.equal(markers$value[markers$name == "QMED"], signif(stats::median(by_year), 6))
+```
+
+The warning above is the function's own: six complete water years is under its threshold of ten. The value is the median of the annual maxima in the second table. The FEH call path, checked on the compiled function:
+
+```{r}
+#| label: feh-callpath
+feh_names <- grep("^(feh_|qmed_)", getNamespaceExports("reach.hydro"), value = TRUE)
+body_text <- paste(deparse(body(flow_markers)), deparse(body(reach.hydro:::.annual_maxima)),
+                   deparse(body(reach.hydro:::.parse_marker)), collapse = " ")
+length(feh_names) > 0
+any(vapply(feh_names, function(f) grepl(paste0(f, "("), body_text, fixed = TRUE), logical(1)))
+```
+
+The first line says the package exports FEH functions; the second says none of them is called by `flow_markers()` or its helpers.
+
+### Clock and PET checks on the practice gauges {#sec-checks-example-clockpet}
+
+The practice catchment rain stands in for a reference, and Gauge A for the series. To show a fault, a copy of the gauge is delayed one hour in summer time only, as a logger on local time would be.
+
+```{r}
+#| label: clock
+dg <- reach.hydro:::.calib_data(s)
+tm <- dg$grid$time
+gauge_a <- dg$grid[["gauge: Gauge A"]]
+reference <- dg$forcing$rain
+clock_check(tm, gauge_a, reference)$verdict
+summer <- reach.hydro:::.in_bst(tm)
+late <- reference
+idx <- which(summer)
+idx <- idx[idx > 1]
+late[idx] <- reference[idx - 1]
+clock_check(tm, late, reference)
+```
+
+PET against Oudin's formula needs a temperature. The practice site has none, so the chunk draws an invented seasonal one. The verdicts show the behaviour only.
+
+```{r}
+#| label: pet
+doy <- as.integer(format(tm, "%j"))
+temp <- 10 - 6 * cos(2 * pi * (doy - 15) / 365)
+pet <- dg$forcing$pet
+c(as_supplied = pet_check(tm, pet, tm, temp, latitude = 52)$verdict,
+  times_1.5 = pet_check(tm, 1.5 * pet, tm, temp, latitude = 52)$verdict,
+  constant = pet_check(tm, rep(mean(pet), length(pet)), tm, temp, latitude = 52)$verdict)
+```
+
+## The handoff {#sec-checks-handoff}
+
+`3_checks/handoff.yml` holds the module's record (name, headline, the checksums of the `1_rain` and `2_rating` handoffs it read, so `catchment_status()` marks it out of date when either runs again), `made_by` and `made_on`, and then what it hands on:
+
+| Field | Holds |
+|---|---|
+| `period`, `step_hours`, `years`, `rain` | the grid and the first rain series |
+| `missing_flow_pct` | share of grid steps with no flow |
+| `water_balance` | whole-record runoff ratio, losses over PE, baseflow index, flagged years, the year the runoff ratio shifts after |
+| `events` | `found`, `set_aside` and `by_reason`, the floods each reason set aside (a flood with two reasons counts under both) |
+| `flow_quality_codes`, `rain_quality_codes` | the three code lists, the flagged-rise or flagged-rain limit, the flagged share, and for rain the share outside floods |
+| `recessions` | slope, interval, nearest store |
+| `gauges_to_check`, `warnings` | gauges to check; the report's warnings, the rain comparison's included |
+| `stops`, `notes` | what blocks a calibration; what is only noted |
+
+The handoff for the practice record is the list `h` above. `check_record()` also writes `report.html`, `summary.md`, `settings_used.yml`, `input_checks.txt`, tables (`water_balance_by_year.csv`, `events.csv`, `recession_stores.csv`, `gauge_response.csv`, `gauge_response_events.csv` and, with several rain files, `rain_series_compared.csv`) and plots. The plots are `series.png`, `budyko.png`, `years.png`, `double_mass.png`, `runoff_ratio_by_year.png`, `events_balance.png`, `recessions.png`, `gauge_response.png`, and, as they apply, `rain_series_compared.png`, `flow_quality_by_band.png` and `flagged_flood.png`. The returned object is a `pdm_record_checks` list.
+
+Evidence: `R/calib_checks.R`, `check_record()`; `R/calib_common.R`, `.calib_finish()`; `tests/testthat/test-calibration-modules.R`, "check_record() writes 3_checks".
+
+## The checks that stop the run {#sec-checks-stoplist}
+
+| What | Where | Effect |
+|---|---|---|
+| A rain series has a gap | `fill_gaps(rule = "stop")` in `.calib_data()` | `check_record()` stops with an error naming the longest gaps |
+| A required file is missing, or a key is bad | `read_site_settings()` | every problem is reported at once and nothing runs |
+| A quality code is in none of the three lists | `.code_check()` | `check_record()` stops with an error naming the code |
+| Whole-record runoff ratio above 1 | `stops` in the handoff | `run_catchment()` halts before `4_calibration` |
+| Whole-record losses over PE above 1 | `stops` | as above |
+| Missing flow above `check_max_missing_pct` | `stops` | as above |
+| Floods kept below `check_min_floods` | `stops` | as above |
+| `stop_after_checks` true | `calibrate_site()`, `run_catchment()` | stops after the checks so the report is read; `calibrate_site()` returns `NULL` |
+
+A stop in the handoff is passed only by `run_catchment(proceed = "checks")`. Everything else in the report, including flagged years, set-aside shares, gauges to check and a shift in the runoff ratio, is advice.
+
+Evidence: `R/run_catchment.R`, `run_catchment()`; `R/calib_calibrate.R`, `calibrate_site()`; `tests/testthat/test-run-catchment.R`.
+
+## Reference rows for the supporting functions {#sec-checks-support}
+
+Tier 1 for `find_events()` as called, the flow quality and flow marker functions, the clock and PET checks, `water_balance()`, `recession_analysis()`, `gauge_response()`, `check_inputs()` and the unit and gap rules.
+
+```{r}
+#| label: tier1-support
+#| echo: false
+tier1("^(find_events|flow_quality|flow_markers|clock_check|oudin_pet|pet_check|water_balance|recession_analysis|gauge_response|check_inputs|convert_units|fill_gaps)")
+```
+
+## Defects and doubtful behaviour {#sec-checks-defects-note}
+
+Found while writing this chapter; none is fixed here. The full list, with where, what was observed and what was expected, is `methods/defects/03.yml`. The two that change a result: the `flagged_rain` screen uses `flow_good_codes` where the rain has its own `rain_good_codes`, and a code the settings call missing is counted as flagged by the screen and the handoff shares, though `flow_quality()` counts it as a gap.

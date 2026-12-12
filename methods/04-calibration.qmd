@@ -1,1 +1,552 @@
-# Auto-calibration
+# Auto-calibration {#sec-cal}
+
+```{r}
+#| label: setup
+#| include: false
+library(reach.hydro)
+library(reach.rate)
+library(reach.postproc)
+options(width = 90)
+```
+
+## Purpose {#sec-cal-purpose}
+
+Module 4 fits the PDM to the gauged flow without a person steering it. It takes the flow that `2_rating` produced, the checked record from `3_checks`, and a structure (see chapter 04, [PDM configurations](04-pdm.qmd)). It returns a calibrated model, a validation score and a hand-off file for modules 5 and 6.
+
+The model never sees a level. Level-to-flow conversion belongs to the rating (chapter 02, [Rating](02-rating.qmd)); calibration flow arrives already rated.
+
+This chapter covers the search (optimisers and their settings), the score (objective functions and the averaging inside them), what the calibration leaves out (the mask, the peak band and the quality flags), and the routes built on them: staged, Pareto, Bayesian, project, batch. It also covers comparing calibrations. Structure choice is in chapter [PDM configurations](04-pdm.qmd). The checks that feed the event rules are in chapter [Checks](03-checks.qmd). The Bayesian band used for uncertainty is in chapter [Uncertainty](06-uncertainty.qmd).
+
+There is no multi-site calibration in the package. `calibrate_batch()` calibrates each basin on its own, and nothing averages errors across sites. The "multi" in `calibrate_pdm_multi()` means multi-objective.
+
+Evidence: `R/configuration_part2.R` (`calibrate_pdm`), `R/calibrate_multi.R`, `R/bayes.R`, `R/staged.R`, `R/project_entries.R`, `R/batch.R`, `R/calib_common.R`.
+
+## Settings keys {#sec-cal-settings}
+
+`calibrate_site()` reads these keys of `site.yml`. Every calibration function argument and key is in @tbl-cal-options.
+
+| Key | Default | What it does |
+|---|---|---|
+| `calibration`, `validation` | none | The fitting window and the scoring window. `validation` must start after `calibration` ends. |
+| `effort` | `standard` | Starts and run budget (@tbl-cal-effort). |
+| `calibration_mode` | `auto` | `auto`, `manual` or `both`. |
+| `forecast_use` | `stage` | `stage`, `hydrodynamic_rated` or `hydrodynamic_own`. Sets the peak tolerance. |
+| `peak_tolerance` | `auto` | `auto`, or a number. `auto` gives 0 for `stage` and `hydrodynamic_rated`, 0.5 for `hydrodynamic_own`. |
+| `peak_tolerance_cap` | 0.5 | Cap on the band as a fraction of flow. |
+| `mask_quality`, `mask_periods` | empty | Quality codes and periods left out of the score. |
+| `rainfall_factor` | `null` | `null`, a fixed value, `auto`, or a range to search. |
+| `choices` | `manual` | `auto` lets the rain comparison decide the rainfall factor. |
+| `thresholds` | none | Flood thresholds, registered for scoring. Not used in the objective. |
+| `bayes_generations` | 2000 | Used only at effort `thorough`, inside module 6. |
+| `stop_after_checks` | `true` | Stops before module 4 when module 3 raised a failure. |
+
+: Calibration keys of `site.yml` {#tbl-cal-settings}
+
+| Effort | Starts | Budget (model runs per search) |
+|---|---|---|
+| `quick` | 2 | 150 |
+| `standard` | 3 | 300 |
+| `thorough` | 4 | 600 |
+
+: Effort and the work module 4 does {#tbl-cal-effort}
+
+**[Decision]** The three effort levels were set by the package authors in `.calib_plan()`. The code, tests and vignettes record no tuning of them on real data. Raising the budget lengthens the run roughly in proportion and lets the search settle further. Lowering it leaves the search unconverged, which the worked examples below show.
+
+Evidence: `R/calib_common.R` (`.calib_plan`); `R/site_settings.R` (`read_site_settings`); `inst/examples/site.yml`.
+
+## Method 1: the search {#sec-cal-search}
+
+`calibrate_pdm()` is the single-objective engine. Every route in this chapter calls it or its multi-objective sibling.
+
+**Unit box.** Every parameter is mapped to [0, 1] between its bounds. Parameters named in `log_scale` are uniform in the log between their bounds. Bounds come from `calibration_bounds()` (table `inst/calibration-bounds.csv`), which the chapter on [PDM configurations](04-pdm.qmd) describes. A trial that fails to run scores 1e30, so the search moves away from it.
+
+**[Decision]** The bounds table was set by the package authors. The rainfall factor `fc` has a range of 0.6 to 1.6 but is fixed at its configured value unless an override names it. `td` is not in the default bounds; the events stage searches 0 to `td_max`. No tuning of the bounds on real data is recorded.
+
+**Start state.** The model starts from a state set by `start`. With `"flow"` (the default) the store is in steady state at the first observed flow, with a fraction `baseflow_fraction` (0.7) of that flow in baseflow. With `"soil"` the soil store starts at `soil_fraction` (0.5) of capacity.
+
+**[Decision]** The values 0.7 and 0.5 are fixed by the authors. Changing them moves the first days of the run, which `warmup` should discard. No tuning is recorded.
+
+**Warm-up.** `warmup` is a count of leading steps (default 0 in `calibrate_pdm()`) that are run but not scored. `calibrate_pdm()` needs `warmup` below the length of the record and at least 2 scored values. The staged and project routes take `warmup` from the same argument; `calibrate_site()` takes it from the start of the calibration window, because the model is run on a lead-in before `calibration`.
+
+**Starts.** With `starts` above 1 the first start is the configured point and the rest are uniform draws in the unit box, made with the seed. The best start is the one with the lowest score. Starts may run in parallel (`cores`, or the option `reach.hydro.cores`) and give the same answer as a serial run.
+
+Three optimisers are offered, chosen by `method`.
+
+**[Published]** `lbfgsb` (the default) is L-BFGS-B from `stats::optim`, with box constraints [0, 1] in the unit box.
+
+**[Published]** `nelder_mead` is Nelder and Mead's simplex from `stats::optim`. The box constraint is met by a logistic transform of the unit box (`.nelder_mead_box`), so the simplex searches an unbounded space.
+
+**[Published]** `dds` is Dynamically Dimensioned Search, Tolson and Shoemaker (2007), doi:10.1029/2005WR004723. `control$maxit` is the total number of runs per start (default 200). A coordinate is perturbed with probability $1 - \ln(i)/\ln(m)$ for run $i$ of a budget $m$, so early runs change many parameters and late runs change one. The perturbation is normal with standard deviation $r = 0.2$ of the unit range, reflected at the bounds. A trial at least as good as the best replaces it. Each start is seeded with `seed + i`. I could not open the paper in this environment; the equation was checked against the code's own comments and the published algorithm as I know it.
+
+**[Decision]** $r = 0.2$ is the value recommended by the DDS paper and fixed here. `control$maxit` of 200 is a package default with no recorded tuning on real data. A comment in the code, and `inst/extdata/search_study.csv`, record that L-BFGS-B beat DDS at about 560 runs per start on 30 synthetic catchments. That study is synthetic, not real data.
+
+Evidence: `R/configuration_part2.R` (`calibrate_pdm`, `.search_box`, `.start_state`, `.dds_box`, `.nelder_mead_box`, `.start_points`); `R/calib_calibrate.R`; `tests/testthat/test-calibrate_multistart.R` ("starts on several cores match starts run one by one").
+
+### Defaults that differ by route {#sec-cal-defaults}
+
+The routes do not share defaults. The table is the reader's guard against assuming they do.
+
+| Route | Method | Runs per start | Starts | Seed |
+|---|---|---|---|---|
+| `calibrate_pdm()` | `lbfgsb` | `maxit` 200 | 1 | `NULL` |
+| `calibrate_pdm_multi()` | `padds` | `maxit` 100 | 2 | 1 |
+| `log_pareto_calibration()` | `padds` | `maxit` 200 | 2 | 1 |
+| `calibrate_staged()` | `lbfgsb` (`NULL`) | 200, stage budget 300 | 1 | `NULL` |
+| `calibrate_project()` | `lbfgsb` | `maxit` 40 | 2 | 1 |
+| `calibrate_batch()` | `lbfgsb` | `maxit` 200 | 10 | 1 |
+| `calibrate_site()` | `dds` | `maxit` = budget | by effort | 1 |
+
+: Search defaults by route {#tbl-cal-route-defaults}
+
+**[Decision]** These defaults were set separately by the authors for each route. No code or test explains why `calibrate_project()` uses 40 runs and `calibrate_pdm()` 200. A reader running two routes with the defaults compares unequal searches.
+
+Evidence: the argument lists of each function in `R/`; `R/calib_common.R` (`.calib_plan`).
+
+## Method 2: the objective {#sec-cal-objective}
+
+`objective` in `calibrate_pdm()` is one of `rmse` (the first listed, so the default), `nse`, `log_nse`, `log_rmse`, `boxcox`, `threshold` or `events`. Every one is minimised. The search sees the loss, not the efficiency.
+
+| Objective | Loss minimised |
+|---|---|
+| `rmse` | root mean square error of flow |
+| `nse` | $\sum (s-o)^2 / \sum (o-\bar o)^2$, which is 1 minus the Nash-Sutcliffe efficiency |
+| `log_rmse` | root mean square error of $\ln(q + \epsilon)$ |
+| `log_nse` | the NSE loss on $\ln(q + \epsilon)$ |
+| `boxcox` | the NSE loss on the Box-Cox flow, optionally with per-step weights |
+| `threshold` | the threshold term alone |
+| `events` | the event objective (@sec-cal-events) |
+
+: Objectives {#tbl-cal-objectives}
+
+The offset is `log_offset`, default 0.01 m3/s. The Box-Cox flow is $((q + \epsilon)^\lambda - 1)/\lambda$ with $\lambda$ = `boxcox_lambda`, default 0.5. `weights` (see `flow_weights()`) give per-step weights to the Box-Cox loss.
+
+**[Published]** The NSE loss follows Nash and Sutcliffe (1970); `1 - NSE` is the quantity the code minimises. `gof_metrics()` cites Nash and Sutcliffe (1970), J. Hydrol. 10(3), 282-290, for the efficiency; I could not open the paper. The loss is checked in `test-staged.R` ("log NSE and the volume penalty score as documented").
+
+**[Adapted]** The Box-Cox transform is from the likelihood literature (McInerney et al. 2017, cited in the code for comparing powers). Here it is applied to an NSE loss, not to a likelihood, so the result is a squared-error score on transformed flow, not a probability. The reason is to give low flows more weight than the plain NSE without the 0.01 sensitivity of the log.
+
+**[Decision]** `log_offset` 0.01 m3/s and `boxcox_lambda` 0.5 are fixed by the authors. No tuning on real data is recorded. A larger offset flattens the low-flow weighting; a smaller $\lambda$ approaches the log.
+
+**Volume term.** `volume_weight` adds $w\,|\sum s / \sum o - 1|$ to the loss.
+
+**[Decision]** The default is 0 for `calibrate_pdm()` and 1 for stage 1 of the staged route. Both are fixed by the authors, with no recorded tuning.
+
+**Threshold term.** With `thresholds` given, `threshold_weight` (default 1) times the mean threshold loss is added to the loss. `threshold_score` is one of `pod`, `far`, `csi` (default), `pod_step`, `far_step`, `csi_step`, `ets_step`, `pss_step`. The mean is over thresholds. A score undefined for a threshold counts as the worst, 1. The method needs `dds` or `nelder_mead` because the loss is a step function of the parameters, and the observed flow must exceed each threshold. `calibrate_site()` registers thresholds but does not use them in the objective.
+
+**[Not traced to a published source]** The code and tests cite nothing for adding a threshold score to the NSE loss. The scores themselves are standard contingency scores (probability of detection, false alarm ratio, critical success index).
+
+Evidence: `R/configuration_part2.R` (`calibrate_pdm`, `.objective_loss`); `R/thresholds.R` (`.threshold_headlines`); `tests/testthat/test-staged.R`; `tests/testthat/test-event-calibration.R` ("thresholds attach to the last stage").
+
+### The averaging inside the objectives {#sec-cal-averaging}
+
+Calibration averages in four places. Each is stated here so that a reviewer knows what is weighted by what.
+
+- **Over time steps.** The NSE, RMSE and Box-Cox losses pool all scored steps with equal weight. A long recession counts for as much as the same number of flood steps. This is why the NSE favours floods only because their errors are large, not because they count more.
+- **Over events.** The event objective pools the NSE over all scored events (squared errors summed over all windows, divided by squared deviations from each window's own mean) but takes the plain mean of the peak errors and of the timing errors across events. A small event's peak error counts as much as a large one's.
+- **Over thresholds.** The threshold term is the mean over thresholds.
+- **Across objectives.** The single-objective routes add terms with fixed weights (the volume and threshold terms above). The Pareto route does not add them; it keeps each loss apart (@sec-cal-pareto).
+
+The reports differ from the objective. `calibration_checks()`, `batch_events()` and `compare_calibrations()` summarise events by their median, not their mean.
+
+**[Decision]** The mix of pooled and mean averages, and the use of medians in reports, was chosen by the authors. No source or tuning is recorded. It means the number a report prints for peak error is not the number the events objective minimised. See the defects file.
+
+Evidence: `R/event_objective.R` (`.event_terms`); `R/calibration_checks.R` (`.event_summary`); `R/batch.R` (`batch_events`); `R/compare_calibrations.R`.
+
+## Method 3: event scoring {#sec-cal-events}
+
+`objective = "events"` scores the model on the largest storms, not on every step. The loss is
+
+$$
+L = w_{nse}\,(1 - \mathrm{NSE}_{pooled}) + w_{peak}\,\overline{\left|\frac{\hat q_p}{q_p} - 1\right|} + w_{timing}\,\overline{\frac{|\Delta t|}{h}}
+$$
+
+with `event_weights` $= (1, 0.5, 0.5)$ by default. The weights are not normalised. $\Delta t$ is the shift in peak time in hours and $h = \max(h_{resp}, \Delta)$, where $h_{resp}$ is the catchment response time from the DMCA analysis in `find_events()` and $\Delta$ is the model step.
+
+**Which events.** Events come from `find_events(independent = TRUE)`, found on the whole record and screened by `screen_events()` unless `event_screen` is `NULL` or the events table has a `use` column. Only events that start after the warm-up and have at least two observed flows are kept. The largest `event_share` (default 0.5, rounded up, at least 1) by observed peak are scored. `event_settings` (default `tolerance_h` 6, `gap_h` 24, `min_duration_h` 0) set how events are separated. A flow floor can replace the share: a marker such as `"Q1"` or `"0.5QMED"`, `c(peak = x)`, or a registered threshold name in a project.
+
+**[Adapted]** Events are found by the method of Giani et al. (2022), cited in the code, as I understand it from the code's comments; the paper was not opened. The loss is the package's own combination of a pooled NSE, a peak error and a timing error. The change from the published event definition is that events are found on the whole record and then scored under the mask (@sec-cal-mask).
+
+**[Decision]** `event_share` 0.5, the weights (1, 0.5, 0.5), `td_max` 6 hours, and the event budget of 300 runs were set by the authors. No tuning on real data is recorded. Raising `w_timing` makes the fit chase the peak time at the cost of the volume.
+
+**Time delay.** The parameter `td` (a pure delay in hours) is not in the default bounds. The staged route's events stage searches it from 0 to `td_max`.
+
+Evidence: `R/event_objective.R`; `R/events.R` (`find_events`); `R/event_screen.R`; `tests/testthat/test-event-calibration.R` ("the events objective scores the truth as perfect", "calibrate_pdm fits the time delay on events").
+
+## Method 4: the calibration mask and the peak band {#sec-cal-mask}
+
+The mask leaves steps out of the score. The model still runs on every step and events are still found on the whole record. The mask only decides what is scored.
+
+`calibration_mask(time, periods, quality, mask_quality = character(0), within, warn_share = 0.25)` returns a list with `keep` (logical), `reason`, `masked` and `share`. Pass `m$keep` to `calibrate_pdm(mask = )`. The argument must be a logical vector, not the list.
+
+- `periods` is a table of `from`, `to` and `reason`, inclusive at both ends.
+- `mask_quality` names the quality codes to leave out. It is empty by default, so nothing is masked on quality unless asked.
+- `within` restricts masking to a window, such as the steps after the warm-up.
+- The mask warns when more than `warn_share` (0.25) of the window is masked.
+
+**Masking never removes a flow for being high.** The mask marks flows known to be wrong, by period or by quality code. It does not leave a flow out for being high, above the top of the rating or above the highest gauging, as the documentation of `calibration_mask()` states.
+
+**How peaks are scored under the mask.** An event whose peak is masked is dropped whole. An event masked only elsewhere keeps its unmasked steps.
+
+**[Decision]** The 25 per cent warning threshold, and the rule that high flows are never masked, were fixed by the authors. No tuning is recorded. The warning changes nothing but a message.
+
+### The peak band {#sec-cal-band}
+
+A rated flow is uncertain, most at the top. `peak_band(observed, band, factor = 0.5, cap = 0.5)` turns a table of fractional errors by flow (`q`, `lower`, `upper`) into a band for every step. It interpolates on log flow, multiplies by `factor` and caps at `cap`. `tolerate(sim, observed, band)` is a dead band: where the simulation is inside the band, it is scored as if it equalled the observation; outside, it is scored from the nearer edge.
+
+The site settings `forecast_use` and `peak_tolerance` choose whether a band is used. With `stage` or `hydrodynamic_rated` it is 0: the rating's error cancels where forecasts go back through the same rating. With `hydrodynamic_own`, the factor is 0.5. A `peak_tolerance` above 0 with no band stops the run.
+
+**[Decision]** The factor 0.5 and cap 0.5 are fixed by the authors. No tuning is recorded. Setting the factor to 0 gives the unbanded score.
+
+`calibrate_bayes()` refuses a band.
+
+### The flagged-flow and flagged-rain rules {#sec-cal-flags}
+
+`screen_events()` can set an event aside for three reasons: `flagged_peak`, `flagged_rise` (more than `max_flagged_rise`, default 0.25, of the rise is flagged) and `flagged_rain` (more than `max_flagged_rain`, default 0, of the rain window is flagged). A fourth flag, `above_gauging`, is raised but does not exclude. The site keys are `flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes`, `event_max_flagged_rise_pct` (default 25), the `rain_*` equivalents and `event_max_flagged_rain_pct` (default 0).
+
+**These rules do not reach the calibration score.** They are applied in `check_record()` (module 3). Calibration calls `screen_events()` without quality codes, so none of the flags can fire. Flagged flow reaches the score only through `mask_quality`, which is empty by default. The `events.csv` and its `use` column written by module 3 are not read by `calibrate_site()`. The worked example below shows the rule firing when codes are supplied. This is logged in the defects file.
+
+**[Decision]** The default thresholds (25 per cent of the rise, 0 per cent of the rain) were fixed by the authors. No tuning on real data is recorded.
+
+Evidence: `R/calibration_mask.R` (`calibration_mask`, `peak_band`, `tolerate`); `R/event_screen.R` (`screen_events`); `R/calib_checks.R` (`check_record`); `R/calib_calibrate.R` (`scoring_inputs`); `tests/testthat/test-calibration-mask.R`, `test-mask-routes.R`, `test-event-screen.R` ("a flagged peak sets the event aside, and nothing is flagged without codes").
+
+## Method 5: staged calibration {#sec-cal-staged}
+
+`calibrate_staged()` runs `pdm_stages()` in turn, each stage starting where the last ended.
+
+| Stage | Parameters | Objective |
+|---|---|---|
+| 1 volume and baseflow | slow: `fc` if unlocked, `distribution`, `recharge`, `groundwater` | `log_nse` with `volume_weight` 1 |
+| 2 fast response | surface and `distribution.b` | `nse` |
+| 3 polish | all, over the full bounds | `nse` |
+| 4 events (`events = TRUE`) | `td` and the fast parameters | `events`, DDS, `td_max` 6, `event_budget` 300 |
+| 5 Pareto (`pareto = `) | chosen objectives | PA-DDS, `pareto_choose = "knee"`, `pareto_budget` 300 |
+
+: The stages {#tbl-cal-stages}
+
+`method` is `NULL` (L-BFGS-B) and `budget` 300 by default. Thresholds attach to the last stage and force DDS. `coarse_dt` optionally runs stages 1 and 2 on a coarser step: rain, evaporation and abstraction are summed, flow is averaged, a coarse step is missing if any fine step is, the mask is `all()` of the fine masks and the band is the mean of the fine bands.
+
+**[Decision]** The stage order and the full-bounds polish were set by the authors. A polish confined to a quarter of each range either side was the default until 2026-11-05, when `search_study.csv` (30 synthetic catchments) showed the confined polish could not leave a poor stage-1 fit. The study is synthetic; it has not been repeated on real data. `band` in `pdm_stages()` restores the confined polish.
+
+`calibrate_site()` calls `pdm_stages(events = TRUE, td_max = 6, event_budget = budget, method = "dds", budget = budget)`, sets `coarse_dt` to 1 hour when the step is finer than one hour, and changes the polish objective to `boxcox`. `log_staged_calibration()` writes one `auto_calibration` entry per stage to the calibration log.
+
+Evidence: `R/staged.R` (`pdm_stages`, `calibrate_staged`, `.stage_bounds`); `R/calib_common.R`; `inst/extdata/search_study.csv`; `tests/testthat/test-staged.R` ("each stage moves only its own parameters and starts where the last ended", "a logged staged calibration writes one entry per stage, chained").
+
+## Method 6: the Pareto route {#sec-cal-pareto}
+
+`calibrate_pdm_multi()` keeps several losses apart and returns the set of parameter sets that no other set beats on every loss.
+
+`objectives` (default `nse_loss`, `log_rmse`, `abs_bias`) are drawn from the whole-record losses `rmse`, `log_rmse`, `nse_loss`, `kge_loss`, `abs_bias`, `peak_relative_error`, `boxcox_loss`, the event losses `event_nse_loss`, `event_peak_error`, `event_timing_error`, and `threshold_loss`. Timing and threshold losses need a method other than `lbfgsb`.
+
+**[Published]** `method = "padds"` (the default) is Pareto-Archived DDS, Asadzadeh and Tolson (2013). A coordinate is perturbed with probability $1 - \ln(i)/\ln(m+1)$. The point perturbed is chosen from the archive by crowding distance. $r = 0.2$. Each job is seeded `seed + job$id`. The paper was not opened here; the check is against the code's comments.
+
+**[Adapted]** The other methods (`dds`, `lbfgsb`, `nelder_mead`) are run once per row of a weights matrix, as scalarisations of the losses. The weight rows are normalised. The default rows are the identity (each loss alone) plus an equal-weight row. `scales` divide the losses (default 1). The compromise is the best scaled weighted sum under the last row of weights.
+
+`n_samples` (default 64 for `calibrate_pdm_multi()` and `log_pareto_calibration()`, 32 in the staged route) is the number of weight rows or archive samples. `starts` is 2 and `seed` 1.
+
+`pareto_front()` keeps ties. `pareto_choose()` picks one set by `objective` (lowest on one loss), `weights` (lowest scaled weighted sum) or `knee` (lowest sum of the losses after each is scaled 0 to 1 across the front). `pareto_validate()` scores the front on a check window, masked and raw. `pareto_band()` gives the band of flows from the chosen sets.
+
+**[Decision]** The knee rule, the identity-plus-equal weight rows and the sample counts were set by the authors. No tuning is recorded.
+
+The mask and band are accepted on every Pareto route. The design notes `calibration-mask-design.md` and `mask-routes-design.md` say otherwise; they are out of date and the code is the truth.
+
+Evidence: `R/calibrate_multi.R`; `R/calibration_metrics.R`; `R/pareto.R`; `tests/testthat/test-calibrate_multi.R`, `test-pareto.R` ("PA-DDS is the default and repeatable", "the knee of a front", "scoring the front on a check period, and its band").
+
+## Method 7: the Bayesian route {#sec-cal-bayes}
+
+`calibrate_bayes(generations = 1000, chains = 3, lambda = 0.5, log_offset = 0.01, ar1 = TRUE, temper = 1, warmup = 0, start = "flow", seed = 1, mask, band)` samples the parameters. It needs `generations` of at least 10 and `chains` of at least 2.
+
+**Likelihood.** Errors are taken on the Box-Cox flow. With `ar1 = TRUE` they follow a lag-1 autoregression whose coefficient $\rho$ and variance $s^2$ are profiled out (plugged in at their best value for each candidate), so the log-likelihood is $-(m/2)(\ln(2\pi s^2) + 1)$ over the $m$ scored steps. The autoregression restarts after a gap in the record.
+
+**[Not traced to a published source]** The code cites McInerney et al. (2017) only for the Box-Cox power. The plug-in treatment of $\rho$ and $s^2$, which makes the posterior a profile likelihood rather than a full posterior, is not traced to a source in the code, tests or vignettes. The tests check closed-form values.
+
+**Sampler.** **[Adapted]** DREAM(ZS), ter Braak and Vrugt (2008) and Vrugt (2016), without the snooker step. The archive holds $10d$ past states. The crossover probability is drawn from {1/3, 2/3, 1}. The jump rate is $2.38/\sqrt{2 d^*}$, set to 1 on every fifth generation (a deterministic rule where the paper draws it at random, hence Adapted). Noise is $N(0, 10^{-6})$. Proposals are reflected at the bounds. The first half of each chain is burn-in. $\hat R$ is the Gelman-Rubin statistic over the second halves; the code flags a parameter above 1.2.
+
+**[Decision]** The archive size, the 1.2 threshold and the burn-in fraction are the authors' choices, with no recorded tuning. `temper` below 1 flattens the likelihood.
+
+**Priors.** `prior_uniform`, `prior_normal`, `prior_lognormal`, and `priors_from_table(widen)`. The default prior is uniform over the bounds.
+
+`posterior_band(draws = 100, probs = c(0.05, 0.5, 0.95), noise = TRUE)` runs the model for drawn parameter sets and, with `noise`, adds the fitted error model.
+
+The mask is accepted; a band is refused. In `calibrate_site()` the Bayesian route runs only at effort `thorough`, inside module 6 (`input_uncertainty()`), with `bayes_generations` (default 2000, at least 100).
+
+Evidence: `R/bayes.R`; `R/calib_uncertainty.R`; `tests/testthat/test-bayes.R` ("the likelihood of autocorrelated errors", "DREAM(ZS) recovers a Gaussian target", "a Bayesian calibration with a mask").
+
+## Method 8: project, batch and comparing calibrations {#sec-cal-project}
+
+**Project route.** `calibrate_project()` runs the logged route: `start_calibration_project()`, `register_data()`, `select_structure()`, optionally `recommend_structure()` (12 calibrations; the choice is in the [PDM chapter](04-pdm.qmd)), `log_staged_calibration()`, `propose_candidate()`, `validate_candidate()`, `test_candidate()` (once) and `build_report()`. Defaults: `starts` 2, `seed` 1, `control = list(maxit = 40)`, `method = "lbfgsb"`, `recommend = FALSE`, `zones` 1, `cores` 1.
+
+`register_data()` records the headline (`nse`, `log_nse`, `kge`, `rmse`, `log_rmse`, `abs_volume_error` or `csi:<threshold>`, default `nse`), `tie_tolerance` 0.02, `wettest_years` 2, and `markers` (`QMED`, `Q1`, `Q5`). The candidate proposed is the last stage's fit unless another trial beats it on the headline by more than the tie tolerance. `log_auto_calibration()` archives every trial; `equally_good` keeps at most 50 sets within the tie tolerance.
+
+**[Decision]** The tie tolerance 0.02 and the cap of 50 are the authors' choices, with no recorded tuning. A larger tolerance proposes the final stage more often and keeps more sets.
+
+**Batch.** `calibrate_batch(objective = c("nse", "rmse", "log_rmse"), starts = 10, seed = 1, control = list(maxit = 200), method = "lbfgsb", staged = FALSE, test = FALSE, cores = 1)` runs the project steps for every basin, resumably. The basin seed is $(\text{strtoi}(\text{first 7 hex digits of md5(id)}, 16) + \text{seed}) \bmod 2147483647$, so a basin's seed does not depend on the others. A staged batch uses the `pdm_stages()` defaults, with no events stage and no DDS. `basin.yml` takes the site scoring keys. `batch_status()`, `batch_results()` and `batch_events()` report. No error or score is averaged across basins.
+
+**Comparing calibrations.** `compare_calibrations(models, forcing, observed, windows, warmup = 0, start = "flow", n_events = 10, markers = c("QMED", "Q1"))` runs models on the same data and reports scores by window, at thresholds and on events (the median error). `event_states()` and `run_events()` rerun events from saved states, with a lead-in of `max(24, 3 * response_h)` hours.
+
+`review_calibration(drop = 0.1)` and `review_batch()` read the log.
+
+Evidence: `R/calibrate_project.R`; `R/project_entries.R`; `R/batch.R`; `R/compare_calibrations.R`; `R/event_states.R`; `R/review.R`; `tests/testthat/test-calibrate-project.R`, `test-batch.R` ("seeds depend on the basin and inputs are checked"), `test-event-states.R`.
+
+## Worked examples {#sec-cal-examples}
+
+The data in every example are synthetic. They are the practice site, built by `new_site(<dir>, practice = TRUE)` in a temporary folder. The site is hourly, has a 60 km2 catchment, and its true parameters are in `data/truth.csv`, so every fit can be judged against the answer. The examples fit a 15-month window with the first 90 days as warm-up, a short window chosen to keep the render to a few minutes. They search four or five parameters of the standard PDM and hold the rest at their preset values. Both choices make the fits quicker and less well determined than a full calibration.
+
+```{r}
+#| label: ex-setup
+#| cache: true
+f <- new_site(file.path(tempdir(), "site"), practice = TRUE)
+s <- read_site_settings(f)
+d <- reach.hydro:::.calib_data(s)
+rows <- which(d$forcing$time >= as.POSIXct("2012-07-01", tz = "UTC") &
+              d$forcing$time <= as.POSIXct("2013-09-30 23:00", tz = "UTC"))
+fc <- d$forcing[rows, ]
+q <- d$flow[rows]
+truth <- read.csv(file.path(dirname(f), "data", "truth.csv"))
+tv <- function(p) truth$value[truth$parameter == p]
+cfg <- pdm_presets("standard")
+cfg$area_km2 <- 60
+cfg$dt <- 1
+b <- calibration_bounds(cfg)
+lo <- setNames(b$lower, b$path)
+up <- setNames(b$upper, b$path)
+warm <- 2160
+sel4 <- c("distribution.cmax", "distribution.b", "surface.k1", "surface.k2")
+sel5 <- c("distribution.cmax", "distribution.b", "recharge.kg", "surface.k1", "surface.k2")
+ls4 <- intersect(b$path[b$scale == "log"], sel4)
+ls5 <- intersect(b$path[b$scale == "log"], sel5)
+fmt <- function(x, n = 3) formatC(x, format = "f", digits = n)
+# Simulated flow of a fit over the whole window, started as calibration starts it
+sim_of <- function(fit) {
+  st <- reach.hydro:::.start_state(fit$model, "flow", q[1], 0.7, 0.5)
+  run_pdm(fit$model, fc[c("rain", "pet")], st)$output$q_m3s
+}
+# Scores of a fit against a given observed flow, after the warm-up
+score_of <- function(fit, obs = q) {
+  pdm_scorecard(sim_of(fit)[-seq_len(warm)], obs[-seq_len(warm)])
+}
+```
+
+The window has `r length(rows)` hourly steps, a largest flow of `r fmt(max(q), 1)` m3/s, and the first `r warm` steps are warm-up. The true values are cmax `r tv("distribution.cmax")`, b `r tv("distribution.b")`, kg `r tv("recharge.kg")`, and k1 and k2 `r tv("surface.k1")` and `r tv("surface.k2")` hours, so a reader can compare each fit with them.
+
+### Example 1: optimiser choice and settings {#sec-cal-ex-optimiser}
+
+Justification: the three optimisers differ in what they spend runs on, and the budget is the setting that matters, so one objective and one budget are held fixed and the method is varied.
+
+```{r}
+#| label: ex-optimiser
+#| cache: true
+opt <- lapply(c("lbfgsb", "nelder_mead", "dds"), function(m) {
+  fit <- calibrate_pdm(cfg, fc, q, lo[sel4], up[sel4], warmup = warm, objective = "nse",
+                       method = m, log_scale = ls4, control = list(maxit = 150), seed = 1)
+  list(method = m, fit = fit, runs = sum(fit$start_results$evaluations))
+})
+names(opt) <- c("lbfgsb", "nelder_mead", "dds")
+tab_opt <- do.call(rbind, lapply(opt, function(o) data.frame(
+  method = o$method, loss = o$fit$objective, runs = o$runs,
+  cmax = o$fit$parameters[["distribution.cmax"]], b = o$fit$parameters[["distribution.b"]],
+  k1 = o$fit$parameters[["surface.k1"]], k2 = o$fit$parameters[["surface.k2"]])))
+knitr::kable(tab_opt, digits = 4, row.names = FALSE)
+```
+
+All three use the budget `maxit = 150` as a limit on iterations, and L-BFGS-B counts a gradient as extra runs, so the run counts differ: `r tab_opt$runs[1]` for `lbfgsb`, `r tab_opt$runs[2]` for `nelder_mead` and `r tab_opt$runs[3]` for `dds`. The NSE loss ends at `r fmt(tab_opt$loss[1], 4)`, `r fmt(tab_opt$loss[2], 4)` and `r fmt(tab_opt$loss[3], 4)`. DDS has the highest loss because 150 runs is a short budget for it; its design spends the early runs exploring. The k1 and k2 values are near each other in a PDM with two equal stores, so a fit may swap them. That ambiguity is in the model, not the optimiser. The `dds` fit has also moved cmax to `r fmt(tab_opt$cmax[3], 0)` and b to `r fmt(tab_opt$b[3], 2)`, against true values of `r tv("distribution.cmax")` and `r tv("distribution.b")`: cmax and b trade against each other, so a short search can sit on a ridge.
+
+### Example 2: objective function {#sec-cal-ex-objective}
+
+Justification: `nse`, `log_nse` and `boxcox` are the three that give different optima (`rmse` has the same optimum as `nse`, so it is omitted). DDS at 200 runs is used because it needs no gradient and so treats all three the same way.
+
+```{r}
+#| label: ex-objective
+#| cache: true
+objs <- c("nse", "log_nse", "boxcox")
+fits_obj <- lapply(objs, function(o)
+  calibrate_pdm(cfg, fc, q, lo[sel5], up[sel5], warmup = warm, objective = o, method = "dds",
+                log_scale = ls5, control = list(maxit = 200), seed = 1))
+names(fits_obj) <- objs
+tab_obj <- do.call(rbind, lapply(objs, function(o) {
+  sc <- score_of(fits_obj[[o]])
+  data.frame(objective = o, NSE = sc[["nse"]], logNSE = sc[["log_nse"]],
+             volume_error = sc[["volume_error"]])
+}))
+knitr::kable(tab_obj, digits = 4, row.names = FALSE)
+```
+
+Each fit scores best on the measure it minimised, within the noise of an unconverged search: NSE `r fmt(tab_obj$NSE[1], 4)` for `nse`, log NSE `r fmt(tab_obj$logNSE[2], 4)` for `log_nse`. The `boxcox` fit sits between, with NSE `r fmt(tab_obj$NSE[3], 4)` and log NSE `r fmt(tab_obj$logNSE[3], 4)`. The volume error is `r fmt(tab_obj$volume_error[1], 3)`, `r fmt(tab_obj$volume_error[2], 3)` and `r fmt(tab_obj$volume_error[3], 3)`. None of them has a volume penalty (`volume_weight` is 0). The choice of objective moves the answer by amounts a reader can read off the table.
+
+### Example 3: event versus continuous scoring {#sec-cal-ex-events}
+
+Justification: the events objective is the one route that scores peaks and timing directly, so it is compared with the continuous NSE fit on the same data, scored on peak error.
+
+```{r}
+#| label: ex-events
+#| cache: true
+ev <- find_events(fc$rain, q, fc$time, dt = 1, area_km2 = 60)
+resp_h <- attr(ev, "response")$response_h
+pe <- c("distribution.b", "surface.k1", "surface.k2")
+fit_ev <- calibrate_pdm(cfg, fc, q, c(lo[pe], td = 0), c(up[pe], td = 6), warmup = warm,
+                        objective = "events", method = "dds",
+                        log_scale = c("surface.k1", "surface.k2"),
+                        control = list(maxit = 200), seed = 1, event_share = 0.5)
+fit_cont <- calibrate_pdm(cfg, fc, q, lo[pe], up[pe], warmup = warm, objective = "nse",
+                          method = "dds", log_scale = c("surface.k1", "surface.k2"),
+                          control = list(maxit = 200), seed = 1)
+sc_ev <- score_of(fit_ev)
+sc_cont <- score_of(fit_cont)
+```
+
+`find_events()` found `r nrow(ev)` events and a response time of `r resp_h` hours. The events fit reports its objective as: `r fit_ev$objective_name`. It searched a time delay and found `r fmt(fit_ev$parameters[["td"]], 2)` hours; the practice site's truth has no delay, so a value above zero shows the search trading a delay against the storage times. The peak error of the largest flow in the window is `r fmt(sc_ev[["peak_error"]], 3)` for the events fit and `r fmt(sc_cont[["peak_error"]], 3)` for the continuous fit. The NSE is `r fmt(sc_ev[["nse"]], 4)` and `r fmt(sc_cont[["nse"]], 4)`. In this run the events fit did not improve the largest peak, and it cost NSE. That is a finding about 200 DDS runs on four parameters, not about the objective: the events fit is judged on the mean over the scored events, which a single peak error does not measure. The events fit also moved k1 to `r fmt(fit_ev$parameters[["surface.k1"]], 1)` and k2 to `r fmt(fit_ev$parameters[["surface.k2"]], 1)` hours, against true values of `r tv("surface.k1")` and `r tv("surface.k2")`, with a delay to compensate.
+
+### Example 4: the mask and the quality rules {#sec-cal-ex-mask}
+
+Justification: a fault is the case the mask exists for. The record gets a gauge fault that reads zero for eleven days, a period that holds the window's largest flow, and the fit is scored against the clean flow, which the fitting never saw.
+
+```{r}
+#| label: ex-mask
+#| cache: true
+bad <- q
+hit <- which(fc$time >= as.POSIXct("2013-01-09", tz = "UTC") &
+             fc$time < as.POSIXct("2013-01-20", tz = "UTC"))
+bad[hit] <- 0
+m <- calibration_mask(fc$time,
+                      periods = data.frame(from = "2013-01-09 00:00", to = "2013-01-19 23:00",
+                                           reason = "gauge read zero"),
+                      within = seq_along(q) > warm)
+args <- list(cfg, fc, NULL, lo[sel5], up[sel5], warmup = warm, objective = "nse",
+             method = "dds", log_scale = ls5, control = list(maxit = 200), seed = 1)
+fitq <- function(obs, ...) { a <- args; a[[3]] <- obs; do.call(calibrate_pdm, c(a, list(...))) }
+f_clean <- fitq(q)
+f_fault <- fitq(bad)
+f_mask <- fitq(bad, mask = m$keep)
+tab_mask <- do.call(rbind, lapply(list(clean = f_clean, fault = f_fault, masked = f_mask), function(ft) {
+  sc <- score_of(ft)
+  data.frame(NSE = sc[["nse"]], peak_error = sc[["peak_error"]])
+}))
+tab_mask$fit <- c("clean record", "fault, no mask", "fault, masked")
+clean_share <- calibration_mask(fc$time)$share
+knitr::kable(tab_mask[c("fit", "NSE", "peak_error")], digits = 4, row.names = FALSE)
+```
+
+The mask left out `r sum(!m$keep)` steps, a share of `r fmt(m$share, 3)` of the record. A record with nothing to mask has a share of `r clean_share`. Scored against the clean flow, the faulty fit has an NSE of `r fmt(tab_mask$NSE[2], 3)` and a peak error of `r fmt(tab_mask$peak_error[2], 2)`. The masked fit has `r fmt(tab_mask$NSE[3], 3)` and `r fmt(tab_mask$peak_error[3], 3)`. The masked fit is as good as the clean one or better only because 200 DDS runs is not converged; the table's lesson is the gap to the unmasked fault, not the order of the first and third rows.
+
+The scoring summary that `calibrate_pdm()` returns for the masked fit is: scored steps `r f_mask$scoring$scored_steps`, masked steps `r f_mask$scoring$masked_steps`.
+
+The flagged-flow rules, by contrast, need quality codes the calibration does not pass. The next chunk shows them working when the codes are given.
+
+```{r}
+#| label: ex-screen
+#| cache: true
+ev2 <- find_events(fc$rain, q, fc$time, dt = 1, area_km2 = 60)
+qual <- rep("Good", length(q))
+pk <- ev2$peak_row[which.max(ev2$peak_flow)]
+qual[(pk - 3):(pk + 1)] <- "Estimated"
+n_plain <- sum(!screen_events(ev2, q)$use)
+scr <- screen_events(ev2, q, quality = qual)
+n_coded <- sum(!scr$use)
+```
+
+Without codes, `screen_events()` set aside `r n_plain` events. With the largest peak's rise marked "Estimated", it set aside `r n_coded`. In a calibration run no codes are passed, so the count is always the first.
+
+Now the peak band. The band table below is made up for the example; the practice site has no gauging record.
+
+```{r}
+#| label: ex-band
+#| cache: true
+band_tab <- data.frame(q = c(0.3, 1, 5, 15, 25),
+                       lower = c(-0.05, -0.06, -0.08, -0.15, -0.25),
+                       upper = c(0.05, 0.06, 0.1, 0.2, 0.35))
+pb <- peak_band(q, band_tab, factor = 0.5, cap = 0.5)
+f_band <- fitq(q, band = pb)
+sc_band <- score_of(f_band)
+```
+
+The widest band is `r fmt(max(-pb$lower), 3)` below and `r fmt(max(pb$upper), 3)` above the flow, after the factor of 0.5. The fit with the band has a peak error of `r fmt(sc_band[["peak_error"]], 3)` against the observed flow, and the scoring summary says the tolerance was on: `r f_band$scoring$peak_tolerance`. Its loss, `r fmt(f_band$objective, 4)`, is not comparable with the unbanded loss, `r fmt(f_clean$objective, 4)`, because the two are scored by different rules.
+
+### Example 5: the Pareto route {#sec-cal-ex-pareto}
+
+Justification: three losses that pull in different directions (whole-record fit, flood peaks, volume bias) show a front. 32 samples, 2 starts and 100 runs keep it to seconds.
+
+```{r}
+#| label: ex-pareto
+#| cache: true
+t0 <- Sys.time()
+fr <- calibrate_pdm_multi(cfg, fc, q, lo[sel4], up[sel4],
+                          objectives = c("nse_loss", "event_peak_error", "abs_bias"),
+                          n_samples = 32, starts = 2, control = list(maxit = 100),
+                          warmup = warm, log_scale = ls4, seed = 1)
+secs <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+fr_again <- calibrate_pdm_multi(cfg, fc, q, lo[sel4], up[sel4],
+                                objectives = c("nse_loss", "event_peak_error", "abs_bias"),
+                                n_samples = 32, starts = 2, control = list(maxit = 100),
+                                warmup = warm, log_scale = ls4, seed = 1)
+knee <- pareto_choose(fr, knee = TRUE)
+```
+
+The search made `r nrow(fr$archive)` archived trials, of which `r nrow(fr$pareto)` are on the front. The run took about `r round(secs)` seconds. A second run with the same seed gives an identical front: `r identical(fr$pareto, fr_again$pareto)`. The scales applied to the losses are `r paste(names(fr$scales), fmt(fr$scales, 3), collapse = ", ")`. The knee set is the one with the lowest sum of losses after each is scaled to 0 to 1 over the front. Its scores:
+
+```{r}
+#| label: ex-pareto-knee
+#| cache: true
+kn <- knee$scores
+knitr::kable(kn[, c(sel4, grep("^loss_", names(kn), value = TRUE))], digits = 4, row.names = FALSE)
+```
+
+The lowest NSE loss anywhere on the front is `r fmt(min(fr$pareto$loss_nse_loss), 4)`, against `r fmt(kn$loss_nse_loss, 4)` at the knee, so the knee gives up whole-record fit to bring the peak and bias losses down. The front, not any one point on it, is the result. A reader who needs one model takes the knee, or the point lowest on the loss that matters most.
+
+### Example 6: the Bayesian route {#sec-cal-ex-bayes}
+
+Justification: the Bayesian route is only readable if the sampler has settled. Three parameters are searched, with k2 and kg held at their true values, so the k1 and k2 swap seen in example 1 does not leave two modes. 400 generations and three chains keep it to seconds, and the output shows whether that was enough.
+
+```{r}
+#| label: ex-bayes
+#| cache: true
+cfgb <- cfg
+cfgb$surface$k2 <- 12
+cfgb$recharge$kg <- 4000
+bsel <- c("distribution.cmax", "distribution.b", "surface.k1")
+lsb <- intersect(b$path[b$scale == "log"], bsel)
+bf <- calibrate_bayes(cfgb, fc, q, lo[bsel], up[bsel], generations = 400, chains = 3,
+                      warmup = warm, log_scale = lsb, seed = 1)
+bsum <- bf$summary
+pbnd <- posterior_band(bf, fc, draws = 30)
+inside <- q[-seq_len(warm)] >= pbnd$q05[-seq_len(warm)] & q[-seq_len(warm)] <= pbnd$q95[-seq_len(warm)]
+```
+
+```{r}
+#| label: ex-bayes-summary
+#| cache: true
+knitr::kable(bsum, digits = 3)
+```
+
+The acceptance rate was `r fmt(bf$acceptance, 3)`. The error model's lag-1 coefficient was `r fmt(bf$error_model$rho, 3)`. The `rhat` column should be below 1.2. Here `r sum(bsum$rhat > 1.2)` of `r nrow(bsum)` parameters are above it, so the chains have not settled and this summary is a demonstration of the diagnostic, not a posterior to use. A real run needs more generations. Of the scored steps, `r fmt(mean(inside), 3)` fall inside the 5 to 95 per cent band from 30 draws with noise. The band was drawn from only 30 parameter sets, so that coverage figure has its own sampling error.
+
+### Example 7: the hand-off {#sec-cal-ex-handoff}
+
+`calibrate_site()` was not run at render time. A quick-effort run on the practice site's full windows took 4.3 minutes when it was tried while the chapter was written, which is longer than this chapter's render allows. It is logged as not runnable in the defects file. The hand-off it wrote contained: module name and run, the reach.hydro version, the headline, the checksums of the modules it read, `calibration_mode`, the candidate, the structure (recharge, distribution, groundwater), the calibration and validation NSE, `effort`, `masked_share`, `peak_tolerance`, `for_review` and the name of the `.inp` file. That list is also in the next section.
+
+## The hand-off {#sec-cal-handoff}
+
+`4_calibration/handoff.yml` holds `module` (name, run, version, headline and the checksums of `3_checks` files read), `made_by`, `made_on`, `project`, `calibration_mode`, `candidate`, `structure` (`recharge`, `distribution`, `groundwater`), `nse` (`calibration`, `validation`), `effort`, `masked_share`, `peak_tolerance`, `for_review` and `inp`. The folder also holds `report.html`, `summary.md`, `settings_used.yml`, `tables/calibration_mask.csv`, `tables/review.csv` and the PDM for PCs `.inp` file. Modules 5 and 6 read this file and the project folder. They stop with an error naming `calibrate_site()` when it is missing.
+
+## The checks that stop the run {#sec-cal-stops}
+
+- `validation` not after the end of `calibration`; `effort` not one of three; `bayes_generations` below 100: `read_site_settings()` fails.
+- Test years without a validation window: `calibrate_project()` refuses before searching.
+- `warmup` not below the record length, or fewer than 2 scored values: `calibrate_pdm()` stops.
+- A flow that does not exceed a threshold, with a threshold objective: stops. A threshold objective with `lbfgsb`: stops.
+- The events objective with no events to score, or a total sum of squares of 0: stops.
+- `peak_tolerance` above 0 with no band: stops.
+- `calibrate_bayes()` given a `band`, with fewer than 10 generations or 2 chains: stops.
+- `mask` not logical: stops.
+- Not a stop: more than 25 per cent masked (a warning), and `rhat` above 1.2 (named in the summary).
+- With `stop_after_checks` true, a failure in module 3 stops module 4 before any search.
+
+Evidence: `R/site_settings.R`; `R/configuration_part2.R`; `R/event_objective.R`; `R/bayes.R`; `R/calibrate_project.R`; `R/calib_common.R`; `tests/testthat/test-calibration-modules.R`.
+
+## Reference table {#sec-cal-reference}
+
+```{r}
+#| label: tbl-cal-options
+#| tbl-cap: "Every calibration option and setting (tier 1)"
+opts <- read.csv("options/04b.csv", stringsAsFactors = FALSE)
+knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+```
+
+Labels: Published, Adapted, Not traced to a published source, Decision.

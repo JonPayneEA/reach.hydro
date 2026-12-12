@@ -1,0 +1,21 @@
+- where: R/catchment_aggregation.R areal_rainfall()
+  observed: With G1 = c(2.1, 3, NA, 1), G2 = c(1.8, NA, NA, 0.5) and weights 0.6 and 0.4, a step where every gauge is missing returns 0. The function is not called by the pipeline and has no test.
+  expected: A step with no gauge reporting should be NA, as the weighted averages in R/rain_averages.R give.
+- where: R/rain_inputs.R .rain_on_one_step(); module 1 series
+  observed: A value of -2 in a gauge file passes unchanged into the averages, ranking and handoff series (Thiessen -0.617 at that step, series minimum -2). Calibration zeroes negatives, module 1 does not.
+  expected: Negative rain should be set to 0 or flagged in module 1 so the ranking and the rain error do not use it.
+- where: R/rain_inputs.R .rain_download_gauges(); R/calib_checks.R rain code screen; written series/*.csv
+  observed: Only the code Missing is acted on. Other flags are counted in gauge_downloads.csv. Gauge files' quality column is ignored. series/*.csv holds time and value only, so module 3 reads no quality codes for rain from 1_rain. Read from the code and the output header; module 3 not run on this.
+  expected: Rain quality codes should reach module 3, or the chapter's flagged-rain screen should say it sees none.
+- where: R/rain_ranking.R .rain_recommend(); compare_rain() documentation and vignette
+  observed: Documentation says up to three series are recommended. The code adds the best radar series and the fewest-missed average after three averages, so up to five can be recommended.
+  expected: Documentation and code should agree on the maximum.
+- where: R/rain_averages.R .rain_weighted_average() against R/rainfall_merge.R merge_rainfall(method = 'thiessen')
+  observed: Two meanings of Thiessen. compare_rain() holds fixed weights and renormalises over reporting gauges. merge_rainfall(method = 'thiessen') gives each cell to the nearest reporting gauge at every step. The results differ when a gauge is missing.
+  expected: One meaning, or names that tell them apart.
+- where: R/season_factor_test.R test_season_factors(); R/rain_stage_data.R wet steps
+  observed: water_year_start is fixed at 10 whatever year_start_month is. Surface averages use a wet-step threshold of any gauge above 0 while cross-validation and the variogram use above 0.1 mm.
+  expected: The water year start should follow the setting, and one wet-step threshold should be used or the difference documented.
+- where: 'Radar and long-term average paths: h19, h19_bias, h19_season, multiquadric_h19, ked_h19, multiquadric_lta, ked_lta, lta_correction'
+  observed: Not run in the chapter. The practice site has no H19 or long-term average data and the H19 archive is restricted. Described from the code and unit tests only.
+  expected: A run on data that include radar and a long-term average grid.
