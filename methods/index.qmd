@@ -44,6 +44,27 @@ Each module writes `report.html`, `summary.md`, `handoff.yml`, `settings_used.ym
 
 `run_catchment()` runs the modules in order and stops at three gates, after rain, rating and checks, so the analyst reads the output before the next module runs. Passing `proceed = TRUE` runs through them. The rain module's water balance reads `2_rating/handoff.yml` where it exists, so the rating runs first.
 
+
+```{r}
+#| label: fig-route
+#| echo: false
+#| fig-cap: "The route through the pipeline. Each settings file drives a function, each function writes a folder, and the handoff files carry the evidence forward. Reads are listed inside each function's box. Source: yaml-guide.md."
+source("diagrams.R")
+.f <- file.path("figs", "route.png")
+fig_route(.f)
+knitr::include_graphics(.f)
+```
+
+```{r}
+#| label: fig-files
+#| echo: false
+#| fig-cap: "The four settings files and the groups of keys each holds. site.yml drives modules 3 to 6. Source: yaml-guide.md, section 5."
+source("diagrams.R")
+.f <- file.path("figs", "files.png")
+fig_files(.f)
+knitr::include_graphics(.f)
+```
+
 The sources for this section are `yaml-guide.md`, `catchment-layout-design.md` and `R/run_catchment.R`. Chapter 4 is split in two: PDM configurations, then auto-calibration.
 
 ## Worked examples

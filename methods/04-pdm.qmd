@@ -98,6 +98,17 @@ The reference table at the end of the chapter lists every option with its defaul
 8. The two outflows are converted to m^3^/s with the factor area/3.6, and `qc` is added.
 9. The water balance of the step is computed and reported.
 
+
+```{r}
+#| label: fig-step
+#| echo: false
+#| fig-cap: "One interval of the model, in the order the code runs it. Split recharge divides the direct runoff between the surface and groundwater stores instead of taking recharge from the soil store. Source: pdm_step()."
+source("diagrams.R")
+.f <- file.path("figs", "step.png")
+fig_step(.f)
+knitr::include_graphics(.f)
+```
+
 Every output row holds the requested and the realised evaporation and recharge, the three storages, the delay store and `balance_error_mm`.
 
 ## Methods
@@ -368,6 +379,20 @@ knitr::kable(ex2)
 ```
 
 With the soil at `r soil0` mm and `r net0` mm of net rain in one interval, the families give runoff from `r fmt(min(ex2$runoff_mm), 2)` mm (`r ex2$family[which.min(ex2$runoff_mm)]`) to `r fmt(max(ex2$runoff_mm), 2)` mm (`r ex2$family[which.max(ex2$runoff_mm)]`). The ordering is not explained by bounded against unbounded laws alone: the bounded rectangular law gives more runoff than the bounded Pareto law. The quadrature error is at most `r sci(worst_quadrature)` mm, so the corrected laws are self-consistent: S(C) agrees with the integral of 1 - F(c). That is the check that could be made without the paper.
+
+
+```{r}
+#| label: fig-ex-capacity
+#| fig-cap: "The five capacity families at a mean capacity of 100 mm. Left, the share of the catchment whose capacity is below c. Right, the storage held at each level of the store. Real output of the example above."
+cc <- seq(0, 400, length.out = 400)
+fam_col <- c(Pareto = "#1B6F80", Rectangular = "#C0562B", Triangular = "#6B8E23", Exponential = "#8B5A9E", Lognormal = "#555555")
+par(mfrow = c(1, 2), mar = c(4, 4, 1, 1))
+plot(NA, xlim = c(0, 400), ylim = c(0, 1), xlab = "Capacity c, mm", ylab = "Share of catchment")
+for (n in names(dists)) lines(cc, capacity_cdf(dists[[n]], cc), col = fam_col[[n]], lwd = 2)
+plot(NA, xlim = c(0, 400), ylim = c(0, 110), xlab = "Level c, mm", ylab = "Stored, mm")
+for (n in names(dists)) lines(cc, storage_from_capacity(dists[[n]], cc), col = fam_col[[n]], lwd = 2)
+legend("bottomright", legend = names(dists), col = fam_col, lwd = 2, bty = "n", cex = 0.8)
+```
 
 ### Example 3: the recharge rule and the time step
 
