@@ -16,6 +16,7 @@ screen_events(
   max_flagged_rise = 0.25,
   rain_quality = NULL,
   max_flagged_rain = 0,
+  rain_good_codes = NULL,
   exclude = c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak",
     "flagged_rise", "flagged_rain")
 )
@@ -43,10 +44,13 @@ baseflow.}
 to its peak, that may be flagged or missing.}
 
 \item{rain_quality}{\code{NULL}, or the quality code of the rain at each step, as text, on the same
-steps as \code{observed}. Uses \code{good_codes}.}
+steps as \code{observed}.}
 
 \item{max_flagged_rain}{Largest share of the steps of an event's rain window that may be
 flagged. 0 leaves out an event with any flagged rain step.}
+
+\item{rain_good_codes}{The codes that mean the rain is good. Any other code is flagged.
+\code{NULL}, the default, uses \code{good_codes}.}
 
 \item{exclude}{Flags that leave an event out (\code{use = FALSE}).}
 }

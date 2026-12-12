@@ -1,5 +1,18 @@
 # reach.hydro (development version)
 
+- **The rain's good codes now decide the rain flags.** `screen_events()` takes `rain_good_codes`
+  (default `NULL`, which uses `good_codes`, as before). The record checks pass
+  `rain_good_codes` from `site.yml`; until now they passed the flow's good codes, so the setting
+  had no effect. The record checks also say, in the report and as `screen_applied: false` in the
+  handoff, when the first rain series has no quality codes and the rain screen was not applied.
+  A catchment run's `1_rain/series/` files hold only time and value, so there the screen applies
+  only if `site.yml` points at a rain file that carries the codes.
+- **Print methods for the FEH classes now register.** The five top-level
+  `S7::method(print, X) <-` calls assigned an object named `print` in the namespace, which
+  shadowed base `print` and stopped every `S3method(print, ...)` entry taking effect on the
+  installed package. Under `load_all` they all registered, so the tests missed it. They are now S3
+  methods on the S7 classes, and `test-print-registration.R` checks the installed namespace.
+
 - **Floods whose rain is flagged are set aside too.** `screen_events()` takes `rain_quality`, the
   rain's code at each step, and `max_flagged_rain`, and raises `flagged_rain` (more than
   `max_flagged_rain` of the steps of the event's rain window are flagged; 0 means any) with the
