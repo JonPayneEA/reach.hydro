@@ -124,7 +124,7 @@ fig_step <- function(file) {
     B("ro", 1.7, 5.4, 3.0, 0.9, "Direct runoff\n(what the soil cannot hold)", "note"),
     B("rc", 6.3, 5.4, 3.0, 0.9, "Recharge\n(rule: standard, split, demand)", "note"),
     B("sur", 1.7, 3.5, 3.0, 0.9, "Surface store\ncascade k1, k2", "store"),
-    B("gw", 6.3, 3.5, 3.0, 0.9, "Groundwater store\ncubic (kg), or linear, quadratic", "store"),
+    B("gw", 6.3, 3.5, 3.0, 0.9, "Groundwater store\ncubic (kb), or linear, quadratic", "store"),
     B("q", 4.0, 1.6, 6.6, 0.9, "x area / 3.6, plus constant flow qc\nFlow in m3/s (not delayed)", "out"))
   arrows <- data.frame(from = c("rain", "td", "pet", "soil", "soil", "ro", "rc", "sur", "gw"),
                        to = c("td", "soil", "soil", "ro", "rc", "sur", "gw", "q", "q"))

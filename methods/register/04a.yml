@@ -106,7 +106,7 @@
 - item: "Time delay td acts on the rain, with fractional delays split between two steps"
   label: 3
   where: "Time delay, rainfall factor, constant flow, units"
-  finding: "Moore (2007) Table 1 names td but, per the source notes, does not say where it acts. Until PR #41 the code delayed the outflows. It now delays the corrected rain before the soil store, on the author's instruction. Fractional delays split each step's rain between two steps. The code cites Table 1 but the comparison was not made."
+  finding: "Moore (2007) Table 1 names td but, per the source notes, does not say where it acts. Until PR #41 the code delayed the outflows. It now delays the corrected rain before the soil store, a decision recorded in the description of PR #41. Fractional delays split each step's rain between two steps. The code cites Table 1 but the comparison was not made."
   author_decision: "Confirm the placement at the rain. Compare with the cited source and, if the change is known, relabel as Adapted. State correction is still refused for td above zero; decide whether to lift that."
 - item: "Underflow integration and adaptive cubic store with negative input"
   label: 3
