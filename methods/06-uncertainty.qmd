@@ -1,4 +1,4 @@
-# Uncertainty {#sec-uncertainty}
+# Module 6: Uncertainty {#sec-uncertainty}
 
 ```{r}
 #| label: setup

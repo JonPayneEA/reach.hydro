@@ -1,1 +1,18 @@
-# Option tables
+# Option tables {.unnumbered}
+
+Every setting the pipeline reads, with its default, its allowed values, its effect and its provenance label. The tables are built from the chapters' option files when the book renders. The prose chapters explain the settings that change a decision.
+
+```{r}
+#| echo: false
+#| results: asis
+files <- sort(list.files("options", pattern = "\\.csv$", full.names = TRUE))
+d <- do.call(rbind, lapply(files, read.csv, stringsAsFactors = FALSE, check.names = FALSE))
+d$module[d$module == "pdm"] <- "4_calibration (PDM)"
+names(d) <- c("Module", "Option", "Default", "Allowed", "Effect", "Label")
+cat(sprintf("%d options in all.\n\n", nrow(d)))
+for (m in unique(d$Module)) {
+  cat("\n## ", m, "\n\n", sep = "")
+  print(knitr::kable(d[d$Module == m, c("Option", "Default", "Allowed", "Effect", "Label")], row.names = FALSE))
+  cat("\n\n")
+}
+```

@@ -1,4 +1,4 @@
-# Auto-calibration {#sec-cal}
+# Module 4b: Auto-calibration {#sec-cal}
 
 ```{r}
 #| label: setup

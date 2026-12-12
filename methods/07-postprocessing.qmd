@@ -1,4 +1,4 @@
-# Postprocessing {#sec-postprocessing}
+# Module 7: Postprocessing {#sec-postprocessing}
 
 ```{r}
 #| label: setup

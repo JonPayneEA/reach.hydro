@@ -1,4 +1,4 @@
-# Rain {#sec-rain}
+# Module 1: Rain {#sec-rain}
 
 ```{r}
 #| label: setup

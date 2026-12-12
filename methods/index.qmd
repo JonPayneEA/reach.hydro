@@ -28,7 +28,23 @@ Rendered from commit `r hash`.
 
 ## The pipeline
 
-(To be written by the assembly pass: the settings files, the handoffs, the gates.)
+A catchment is one folder. Four settings files drive seven modules, and each module writes a numbered subfolder.
+
+| Settings file | Function | Output folder |
+|---|---|---|
+| `rain.yml` | `compare_rain()` | `1_rain/` |
+| `rating.yml` | `review_rating()` | `2_rating/` |
+| `site.yml` | `check_record()` | `3_checks/` |
+| `site.yml` | `calibrate_site()` | `4_calibration/` |
+| `site.yml` | `diagnose_site()` | `5_diagnostics/` |
+| `site.yml` | `input_uncertainty()` | `6_uncertainty/` |
+| `postproc.yml` | `postprocess_site()` | `7_postprocessing/` |
+
+Each module writes `report.html`, `summary.md`, `handoff.yml`, `settings_used.yml`, `tables/` and `plots/`. A later module reads an earlier module's `handoff.yml`, never its tables, so a module's internals can change without breaking the rest. The numbers give the order the evidence flows in. They do not require it: any module can run alone, given its inputs.
+
+`run_catchment()` runs the modules in order and stops at three gates, after rain, rating and checks, so the analyst reads the output before the next module runs. Passing `proceed = TRUE` runs through them. The rain module's water balance reads `2_rating/handoff.yml` where it exists, so the rating runs first.
+
+The sources for this section are `yaml-guide.md`, `catchment-layout-design.md` and `R/run_catchment.R`. Chapter 4 is split in two: PDM configurations, then auto-calibration.
 
 ## Worked examples
 

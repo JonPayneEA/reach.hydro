@@ -1,4 +1,4 @@
-# PDM configurations
+# Module 4a: PDM configurations {#sec-pdm}
 
 ```{r setup}
 #| include: false

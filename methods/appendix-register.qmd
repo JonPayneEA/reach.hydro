@@ -1,1 +1,41 @@
-# Provenance register
+# Provenance register {.unnumbered}
+
+This appendix lists every item labelled Not traced to a published source or Decision, one line per item, taken from the chapters' register files when the book renders. The label says only what was found in the code, tests and vignettes. It does not claim the method is new. The last column states what the author is asked to confirm.
+
+Items labelled Published are not listed. Each rests on the repository's source notes and a numerical recomputation, because the papers were not available to the authors of this book. The chapters state this where each label appears.
+
+```{r}
+#| echo: false
+#| results: asis
+library(yaml)
+esc <- function(x) vapply(strsplit(paste0(x, " "), "`", fixed = TRUE), function(p) {
+  i <- seq_along(p) %% 2 == 1
+  p[i] <- gsub("$", "\\$", p[i], fixed = TRUE)
+  sub(" $", "", paste(p, collapse = "`"))
+}, "")
+files <- sort(list.files("register", pattern = "\\.yml$", full.names = TRUE))
+chap <- c("01" = "1 Rain", "02" = "2 Rating", "03" = "3 Checks", "04a" = "4 PDM configurations",
+          "04b" = "4 Auto-calibration", "05" = "5 Diagnostics", "06" = "6 Uncertainty",
+          "07" = "7 Postprocessing")
+lab <- c("3" = "Not traced", "4" = "Decision")
+rows <- do.call(rbind, lapply(files, function(f) {
+  x <- yaml::read_yaml(f)
+  if (!length(x)) return(NULL)
+  id <- sub("\\.yml$", "", basename(f))
+  data.frame(Chapter = chap[[id]],
+             Item = vapply(x, function(i) as.character(i$item), ""),
+             Label = lab[vapply(x, function(i) as.character(i$label), "")],
+             Finding = vapply(x, function(i) as.character(i$finding), ""),
+             Decision = vapply(x, function(i) as.character(i$author_decision), ""),
+             stringsAsFactors = FALSE)
+}))
+cat(sprintf("The register holds %d items: %d Not traced to a published source and %d Decision.\n\n",
+            nrow(rows), sum(rows$Label == "Not traced"), sum(rows$Label == "Decision")))
+for (ch in unique(rows$Chapter)) {
+  cat("\n## ", ch, "\n\n", sep = "")
+  r <- rows[rows$Chapter == ch, ]
+  for (i in seq_len(nrow(r))) {
+    cat(sprintf("**%s** (%s)\n\n%s\n\n*To confirm:* %s\n\n", esc(r$Item[i]), r$Label[i], esc(r$Finding[i]), esc(r$Decision[i])))
+  }
+}
+```

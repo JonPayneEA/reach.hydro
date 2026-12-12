@@ -1,4 +1,4 @@
-# Diagnostics {#sec-diagnostics}
+# Module 5: Diagnostics {#sec-diagnostics}
 
 ```{r}
 #| label: setup

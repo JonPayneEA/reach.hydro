@@ -1,4 +1,4 @@
-# Checks {#sec-checks}
+# Module 3: Checks {#sec-checks}
 
 ```{r}
 #| label: setup
@@ -459,7 +459,10 @@ A share of `r hc$rain_quality_codes$flagged_share_pct` per cent of rain steps fl
 #|   - "The share of flow flagged in each flow band. Flags that rise towards the peaks matter most."
 #|   - "The largest flood set aside for flagged flow, its window shaded and its rise darker."
 plots <- file.path(dirname(coded), "3_checks", "plots")
-knitr::include_graphics(file.path(plots, c("flow_quality_by_band.png", "flagged_flood.png")))
+dir.create("figs/03", recursive = TRUE, showWarnings = FALSE)
+nm <- c("flow_quality_by_band.png", "flagged_flood.png")
+file.copy(file.path(plots, nm), file.path("figs/03", nm), overwrite = TRUE)
+knitr::include_graphics(file.path("figs/03", nm))
 ```
 
 The event balance plot of the practice record shows each flood's quick flow against its rain, floods set aside drawn hollow.
@@ -467,7 +470,8 @@ The event balance plot of the practice record shows each flood's quick flow agai
 ```{r}
 #| label: balance-plot
 #| fig-cap: "Each flood's quick flow against its rain in the practice record, with the runoff ratio limit."
-knitr::include_graphics(file.path(dirname(site), "3_checks", "plots", "events_balance.png"))
+file.copy(file.path(dirname(site), "3_checks", "plots", "events_balance.png"), "figs/03/events_balance.png", overwrite = TRUE)
+knitr::include_graphics("figs/03/events_balance.png")
 ```
 
 An unknown code stops the checks, and names the code.

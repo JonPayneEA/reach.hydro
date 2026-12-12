@@ -1,4 +1,4 @@
-# Rating {#sec-rating}
+# Module 2: Rating {#sec-rating}
 
 ```{r}
 #| label: chapter-init

@@ -1,1 +1,32 @@
-# FEH methods left out
+# Where FEH enters {.unnumbered}
+
+The book leaves out Flood Estimation Handbook methods unless a pipeline function calls them. This appendix gives the call paths found by searching the package source, and lists what the chapters left out.
+
+## Call paths
+
+- `postprocess_site()` calls `feh_time_to_peak()` once, in `R/postprocess_site.R`. The result is a ratio check on the time to peak. Chapter 7 describes it.
+- `fit_gev()` and `fit_glo()` in `R/flood_frequency.R` call `feh_single_site()`. No other function in the package calls them, so the pipeline reaches them only if a user calls them directly. Flood quantiles in the pipeline come from the flow markers, such as QMED, which use no `feh_*` function.
+- No other function outside the `feh_*` files calls a `feh_*` function. The search covered every file under `R/`.
+
+## Left out of the chapters
+
+```{r}
+#| echo: false
+#| results: asis
+library(yaml)
+esc <- function(x) vapply(strsplit(paste0(x, " "), "`", fixed = TRUE), function(p) {
+  i <- seq_along(p) %% 2 == 1
+  p[i] <- gsub("$", "\\$", p[i], fixed = TRUE)
+  sub(" $", "", paste(p, collapse = "`"))
+}, "")
+files <- sort(list.files("excluded", pattern = "\\.yml$", full.names = TRUE))
+chap <- c("01" = "1 Rain", "02" = "2 Rating", "03" = "3 Checks", "04a" = "4 PDM configurations",
+          "04b" = "4 Auto-calibration", "05" = "5 Diagnostics", "06" = "6 Uncertainty", "07" = "7 Postprocessing")
+for (f in files) {
+  x <- yaml::read_yaml(f)
+  if (!length(x)) next
+  cat("\n### ", chap[[sub("\\.yml$", "", basename(f))]], "\n\n", sep = "")
+  for (i in x) cat("- **", esc(i$method), ".** ", esc(i$reason), "\n", sep = "")
+  cat("\n")
+}
+```

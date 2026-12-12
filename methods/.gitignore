@@ -11,3 +11,4 @@ _freeze/
 *.rmarkdown
 *.knit.md
 /.Rhistory
+figs/
