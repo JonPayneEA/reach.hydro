@@ -13,6 +13,7 @@ book:
         - 01-rain.qmd
         - 02-rating.qmd
         - 03-checks.qmd
+        - 04-pdm.qmd
         - 04-calibration.qmd
         - 05-diagnostics.qmd
         - 06-uncertainty.qmd
