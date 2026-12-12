@@ -225,7 +225,7 @@ check_record <- function(settings) {
                           flow, highest_gauged_m3s = s$highest_gauged_m3s,
                           quality = flow_codes, good_codes = s$flow_good_codes,
                           max_flagged_rise = s$event_max_flagged_rise_pct / 100,
-                          rain_quality = rain_codes,
+                          rain_quality = rain_codes, rain_good_codes = s$rain_good_codes,
                           max_flagged_rain = s$event_max_flagged_rain_pct / 100)
   data.table::fwrite(events, out("events.csv"))
   pdm_save(events, out("events_balance.png"), type = "balance")
@@ -247,7 +247,12 @@ check_record <- function(settings) {
        "  aside too: a flagged peak is a line drawn through a gap, not an observation.",
        sprintf("- So is a flood whose rain window has more than %g%% of its steps flagged: that rain may",
                s$event_max_flagged_rain_pct),
-       "  have missed the burst that drove the peak.", "")
+       "  have missed the burst that drove the peak.", "",
+       if (is.null(rain_codes)) c(
+         "- **The rain screen was not applied.** The first rain series has no quality codes in this",
+         "  run, so no flood was set aside for flagged rain. A catchment run's rain series, in",
+         "  `1_rain/series/`, hold only time and value. Point `site.yml` at a rain file that carries",
+         "  the codes to apply it.", ""))
   report$plot("events_balance.png", "Each flood's quick flow against its rain")
   # Where the flow's quality codes fall, and what a flood set aside for flagged flow looked like.
   if (!is.null(flow_codes)) {
@@ -397,6 +402,7 @@ check_record <- function(settings) {
            good = as.list(s$rain_good_codes), missing = as.list(s$rain_missing_codes),
            flagged = as.list(s$rain_flagged_codes),
            max_flagged_rain_pct = s$event_max_flagged_rain_pct,
+           screen_applied = !is.null(rain_codes),
            flagged_share_pct = if (is.null(rain_codes)) NULL else
              round(100 * mean(!is.na(rain_codes) & nzchar(rain_codes) &
                                 !rain_codes %in% s$rain_good_codes), 2),

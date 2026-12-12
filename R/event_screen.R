@@ -63,7 +63,9 @@
 #' @param quality `NULL`, or the quality code at each step of `observed`, as text.
 #' @param good_codes The codes that mean the flow is good. Any other code is flagged.
 #' @param rain_quality `NULL`, or the quality code of the rain at each step, as text, on the same
-#'   steps as `observed`. Uses `good_codes`.
+#'   steps as `observed`.
+#' @param rain_good_codes The codes that mean the rain is good. Any other code is flagged.
+#'   `NULL`, the default, uses `good_codes`.
 #' @param max_flagged_rain Largest share of the steps of an event's rain window that may be
 #'   flagged. 0 leaves out an event with any flagged rain step.
 #' @param max_flagged_rise Largest share of the rise, from the start of the event's flow window
@@ -87,7 +89,7 @@
 screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_gap = 0.1,
                           highest_gauged_m3s = NULL, quality = NULL,
                           good_codes = c("Good", "1"), max_flagged_rise = 0.25,
-                          rain_quality = NULL, max_flagged_rain = 0,
+                          rain_quality = NULL, max_flagged_rain = 0, rain_good_codes = NULL,
                           exclude = c("small_rise", "quickflow_above_rain", "gaps",
                                       "flagged_peak", "flagged_rise", "flagged_rain")) {
   .check(is.data.frame(events) && all(c("flow_start", "flow_end", "peak_row") %in% names(events)),
@@ -103,6 +105,8 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
   .check(is.null(quality) || (length(quality) == length(observed) && !is.list(quality)),
          "quality must give one code a step, as long as observed, or be NULL")
   .check(is.character(good_codes), "good_codes must be text, such as c(\"Good\", \"1\")")
+  if (is.null(rain_good_codes)) rain_good_codes <- good_codes
+  .check(is.character(rain_good_codes), "rain_good_codes must be text, such as c(\"Good\", \"1\")")
   .check(.scalar(max_flagged_rise, 0, 1), "max_flagged_rise must lie between 0 and 1")
   .check(is.null(rain_quality) || (length(rain_quality) == length(observed) &&
                                      !is.list(rain_quality)),
@@ -135,7 +139,7 @@ screen_events <- function(events, observed, min_rise = 0.2, max_ratio = 1, max_g
   rain_bad <- if (is.null(rain_code) || !all(c("rain_start", "rain_end") %in% names(events))) {
     rep(0, nrow(events))
   } else {
-    flagged_rain <- !is.na(rain_code) & nzchar(rain_code) & !rain_code %in% good_codes
+    flagged_rain <- !is.na(rain_code) & nzchar(rain_code) & !rain_code %in% rain_good_codes
     vapply(seq_len(nrow(events)), function(e) {
       a <- events$rain_start[e]
       b <- events$rain_end[e]

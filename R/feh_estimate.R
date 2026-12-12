@@ -76,7 +76,8 @@ FloodEstimate <- S7::new_class(
   }
 )
 
-S7::method(print, FloodEstimate) <- function(x, ...) {
+#' @exportS3Method print reach.hydro::FloodEstimate
+`print.reach.hydro::FloodEstimate` <- function(x, ...) {
   cat(x@quantity, "\n", sep = "")
   has <- length(x@lower) > 0L
   for (i in seq_along(x@value)) {
