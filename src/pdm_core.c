@@ -947,7 +947,7 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
 #define COL(j, k) fluxes[(int64_t)(j) * n_steps + (k)]
   for (t = 0; t < n_steps; ++t) {
     double r = rain[t], ev = pet[t], old, pr, et_requested, dr_requested, et, dr, net;
-    double soil_next, runoff, fast, slow, d1, d2, e1, e2, natural, losses = 0;
+    double soil_next, runoff, fast, slow, natural, losses = 0, pin;
     double ab = abstraction == NULL ? 0 : abstraction[t];
     route_out surf, gw;
     ext_out x = {0, 0, 0, 0};
@@ -966,7 +966,10 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
     /* Same order as pdm_step(): correct the rain, request evaporation (Eq. 8) and recharge from
        the storage at the start of the step, then limit both to the water available. */
     old = total_storage(soil, srf, surface, gwr, ground, ds, dg, n_pending);
-    pr = r * in->fc;
+    /* The delay td acts on the corrected rain, before the soil store; ds is the rain queue and
+       the other three queues are not used. */
+    pin = r * in->fc;
+    pr = delay(ds, work, n_pending, pin, ratio);
     /* Negative PE is condensation: its whole depth joins the soil store, however dry the soil,
        as dew forms on surfaces whatever the soil moisture. Positive PE is scaled by Eq. 8. */
     et_requested = ev < 0 ? ev : ev * (-expm1(in->be * log1p(-soil / smax)));
@@ -1006,10 +1009,6 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
       gw = route_step(gwr, ground, slow / dt, dt, e);
     }
     if (e->code != PDM_OK) return;
-    d1 = delay(ds, work, n_pending, surf.outflow, ratio);
-    d2 = delay(dg, work, n_pending, gw.outflow, ratio);
-    e1 = delay(dse, work, n_pending, surf.q_end, ratio);
-    e2 = delay(dge, work, n_pending, gw.q_end, ratio);
     soil = soil_next;
     step = step + 1;
     if (!check(e, isfinite(soil) && isfinite(surface[0]) && isfinite(surface[1]) &&
@@ -1017,22 +1016,22 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
                "Invalid parameter(s): non-finite model state")) {
       return;
     }
-    /* Flow at the outlet: delayed volumes as a mean rate, converted to m3/s (1 mm/h over 1 km2
-       is 1/3.6 m3/s), plus the constant flow. */
-    natural = d1 + d2;
+    /* Flow at the outlet: the outflow volumes as a mean rate, converted to m3/s (1 mm/h over
+       1 km2 is 1/3.6 m3/s), plus the constant flow. */
+    natural = surf.outflow + gw.outflow;
     q[t] = natural / dt * factor + in->qc;
-    q_end[t] = (e1 + e2) * factor + in->qc;
+    q_end[t] = (surf.q_end + gw.q_end) * factor + in->qc;
     if (fluxes != NULL) {
       /* The unrestricted split adds runoff (alpha + beta - 1) to the routes, or takes it away;
          it is counted as an input, so the residual stays a numerical error. */
       double gain = fast + slow - runoff - dr;
-      double residual = old + pr + gain - et - natural - losses -
+      double residual = old + pin + gain - et - natural - losses -
         total_storage(soil, srf, surface, gwr, ground, ds, dg, n_pending);
       double c_now = cap_from_storage(&dist, soil, e);
       if (e->code != PDM_OK) return;
       COL(0, t) = step;
       COL(1, t) = r;
-      COL(2, t) = pr;
+      COL(2, t) = pin;
       COL(3, t) = ev;
       COL(4, t) = et;
       COL(5, t) = et_requested;
@@ -1041,8 +1040,8 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
       COL(8, t) = runoff;
       COL(9, t) = fast;
       COL(10, t) = slow;
-      COL(11, t) = d1;
-      COL(12, t) = d2;
+      COL(11, t) = surf.outflow;
+      COL(12, t) = gw.outflow;
       COL(13, t) = natural / dt * factor;
       COL(14, t) = q[t];
       COL(15, t) = q_end[t];
@@ -1694,14 +1693,6 @@ static int steady_storage(const pdm_route* r, double q, double* s, const char* t
   return 1;
 }
 
-/* initial_flow.R, .steady_queue: n full values of v, then the fractional remainder. */
-static void steady_queue(double* queue, size_t len, double ratio, double v) {
-  double n = floor(ratio);
-  size_t i;
-  for (i = 0; i < len; ++i) queue[i] = v;
-  queue[len - 1] = (ratio - n) * v;
-}
-
 int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
                             double baseflow_fraction, double soil_fraction, double* state,
                             int64_t state_length, char* message, int64_t message_length) {
@@ -1767,10 +1758,8 @@ int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
   state[3] = ground[0];
   state[4] = ground[1];
   state[5] = 0;
-  steady_queue(state + 6, n_pending, params->td / params->dt, qs * params->dt);
-  steady_queue(state + 6 + n_pending, n_pending, params->td / params->dt, qb * params->dt);
-  steady_queue(state + 6 + 2 * n_pending, n_pending, params->td / params->dt, qs);
-  steady_queue(state + 6 + 3 * n_pending, n_pending, params->td / params->dt, qb);
+  /* The delay acts on the rain, whose past is not known, so the queues start empty. */
+  for (i = 0; i < 4 * n_pending; ++i) state[6 + i] = 0;
   for (i = 0; i < 6; ++i) {
     if (!isfinite(state[i])) {
       set_error(&e, PDM_ERR_NUMERICAL, "Steady-state start produced a non-finite state");

@@ -56,7 +56,16 @@ test_that("workbench_try matches a full run and improves the peaks", {
   for (e in seq_along(fixed$runs)) {
     rows <- seq.int(wb$saved$first[e], wb$saved$last[e])
     late <- rows >= wb$events$flow_start[e]
-    expect_equal(fixed$runs[[e]][late], full[rows][late], tolerance = 1e-6)
+    # td acts on the rain, so a changed td also moves the soil store the saved state holds, by a
+    # fraction of a per cent here; the surface stores alone would match to 1e-6.
+    expect_equal(fixed$runs[[e]][late], full[rows][late], tolerance = 5e-3)
+  }
+  stores_only <- workbench_try(wb, c(surface.k1 = 2))
+  full_stores <- .workbench_full_run(wb, stores_only$configuration)
+  for (e in seq_along(stores_only$runs)) {
+    rows <- seq.int(wb$saved$first[e], wb$saved$last[e])
+    late <- rows >= wb$events$flow_start[e]
+    expect_equal(stores_only$runs[[e]][late], full_stores[rows][late], tolerance = 1e-6)
   }
   expect_lt(stats::median(abs(fixed$scores$peak_error)), stats::median(abs(wb$scores$peak_error)))
   shape <- workbench_try(wb, c(distribution.b = 0.6))

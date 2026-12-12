@@ -139,12 +139,14 @@ routing store. Negative demand from Sg>Sgmax is prevented by clipping the defici
 ratio to zero.
 
 Table 1 names td but does not specify where/how the delay is discretized. Here
-td delays both natural outlet pathways after routing, before adding qc. A delay
-of (n+f)*dt delivers fractions (1−f) and f at offsets n and n+1. This conserves
-volumes for interval-constant flow, includes water in transit in the balance,
-and uses the same interpolation for endpoint flow samples. Initially queues are
-empty. State-correction gains operate on unlagged endpoint flows, so state
-correction is deliberately unavailable for td>0.
+td delays the corrected rain (rain times fc) before the soil store; PET, abstraction
+and qc are not delayed. A delay of (n+f)*dt delivers fractions (1−f) and f of each
+step's rain at offsets n and n+1. This conserves volume, includes rain in transit
+in the balance, and starts with an empty queue: the rain before the run is not
+known, so the first td hours deliver no rain, which the warm-up discards. (Until
+this change td delayed both outlet pathways after routing, before adding qc.)
+State correction is still unavailable for td>0: the restriction dates from when the
+delay acted on the outflow and has not been revisited.
 
 ### Parameter provenance and exclusions
 

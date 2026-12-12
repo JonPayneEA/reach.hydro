@@ -96,7 +96,7 @@ groundwater:                # slow routing
   solver: adaptive
 be: 1.0
 fc: 1.0                     # rainfall factor
-td: 0.0                     # time delay, h
+td: 0.0                     # time delay on the rain, h
 qc: 0.0                     # constant flow, m3/s
 area_km2: 44
 dt: 1.0                     # model step, h

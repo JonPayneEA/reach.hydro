@@ -1,5 +1,17 @@
 # reach.hydro (development version)
 
+- **The time delay `td` now acts on the rain, not the outflow.** The corrected rain (rain times
+  `fc`) reaches the soil store `td` hours after it falls, through the first delay queue
+  (`delay_surface`, in mm). The surface and groundwater outflows are no longer delayed. PET,
+  abstraction and `qc` are not delayed. Moore (2007), Table 1, does not say where `td` acts.
+  Results are unchanged for `td = 0`. For `td > 0`, the flow differs and the rain in transit is
+  reported as `delay_mm`. A start from an observed flow now leaves the delay queues empty, so no
+  rain reaches the soil for the first `td` hours, which a warm-up discards. The other three queue
+  slots are unused and kept for the state layout. State correction is still refused for `td > 0`.
+  The golden files of the four cases with `td > 0` (`quarter_hour_delay`, `custom_state`,
+  `snow_quarter_hour`, `flow_delay`) are regenerated; all others are unchanged. Saved
+  calibrations with `td > 0` simulate differently and need refitting.
+
 - **The rain's good codes now decide the rain flags.** `screen_events()` takes `rain_good_codes`
   (default `NULL`, which uses `good_codes`, as before). The record checks pass
   `rain_good_codes` from `site.yml`; until now they passed the flow's good codes, so the setting

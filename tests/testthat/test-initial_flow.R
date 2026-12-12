@@ -51,15 +51,19 @@ test_that(
   }
 )
 
-# Guards: pre-filled delay queues release the observed flow immediately
+# Guards: the delay acts on the rain, whose past is unknown, so the queues start empty
 test_that(
-  "with an outlet delay the queued water reproduces the observed flow",
+  "with a time delay the rain queue starts empty and holds the first rain in transit",
   {
     model <- flow_models()$delay
     state <- initial_state_from_flow(model, 0.5, 0.6)
-    out <- run_pdm(model, data.frame(rain = rep(0, 4), pet = 0), state)$output
-    expect_equal(out$q_m3s[1:2], c(0.5, 0.5), tolerance = 1e-12)
-    expect_lt(out$q_m3s[4], 0.5)
+    expect_true(all(state@delay_surface == 0))
+    expect_true(all(state@delay_groundwater == 0))
+    expect_true(all(state@delay_surface_end == 0))
+    expect_true(all(state@delay_groundwater_end == 0))
+    out <- run_pdm(model, data.frame(rain = c(5, rep(0, 3)), pet = 0), state)$output
+    expect_equal(out$delay_mm[1], 5 * model@fc, tolerance = 1e-12)
+    expect_true(all(abs(out$balance_error_mm) < 1e-9))
   }
 )
 

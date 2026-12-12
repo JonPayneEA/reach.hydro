@@ -32,7 +32,8 @@ functions.}
 
 \item{fc}{Nonnegative dimensionless rainfall correction factor.}
 
-\item{td}{Nonnegative common outlet delay in hours.}
+\item{td}{Nonnegative time delay in hours, applied to the corrected rain before it reaches the
+soil store.}
 
 \item{qc}{Finite signed external constant flow in cubic metres per second.}
 
