@@ -1,0 +1,35 @@
+# About this book {.unnumbered}
+
+This book states how the reach.hydro calibration pipeline works, module by module, and what evidence stands behind each method. Much of the analysis is not published methodology. Each method carries one of four labels, so a reviewer can see at once which parts rest on a source and which rest on judgement.
+
+```{r}
+#| echo: false
+hash <- tryCatch(system("git rev-parse --short HEAD", intern = TRUE), error = function(e) "unknown")
+```
+
+Rendered from commit `r hash`.
+
+## How to read it
+
+| Reader | Start with |
+|---|---|
+| Reviewer | The provenance labels below, then the register in the appendices |
+| Analyst | The chapter for the module you are running |
+
+## The four labels
+
+**[Published]** The code or a vignette cites a source, and the equation has been checked against it. The citation is given.
+
+**[Adapted]** A published method changed for this use. The change and its reason are stated.
+
+**[Not traced to a published source]** No citation was found in the code, tests or vignettes. This says only what was found. It does not claim the method is new.
+
+**[Decision]** A setting or limit fixed by judgement. The value, who set it, whether it has been tuned on real data, and what changes if it moves are stated.
+
+## The pipeline
+
+(To be written by the assembly pass: the settings files, the handoffs, the gates.)
+
+## Worked examples
+
+Every example runs on the package's synthetic practice site when the book renders, so it shows how a method behaves, not how well it performs on a real catchment.
