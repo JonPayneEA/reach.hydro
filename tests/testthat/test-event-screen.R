@@ -146,3 +146,24 @@ test_that("a flagged step in an event's rain window sets the event aside", {
   expect_error(screen_events(e, f$flow, rain_quality = rain_q, max_flagged_rain = -1),
                "between 0 and 1")
 })
+
+test_that("the rain codes have their own good set, separate from the flow's", {
+  f <- flag_fixture()
+  e <- f$events
+  rain_q <- rep("Good", f$n)
+  rain_q[e$rain_start[2]] <- "Estimated"
+  # "Estimated" counted as good rain leaves the event in, whatever the flow's good set says.
+  ok <- screen_events(e, f$flow, min_rise = 0, rain_quality = rain_q,
+                      good_codes = "Good", rain_good_codes = c("Good", "Estimated"))
+  expect_false(any(grepl("flagged_rain", ok$flags)))
+  # The flow's good set no longer decides the rain: "Estimated" is good for flow only.
+  flow_set <- screen_events(e, f$flow, min_rise = 0, rain_quality = rain_q,
+                            good_codes = c("Good", "Estimated"), rain_good_codes = "Good")
+  expect_match(flow_set$flags[2], "flagged_rain")
+  # Left NULL, the rain uses the flow's set, as before.
+  same <- screen_events(e, f$flow, min_rise = 0, rain_quality = rain_q,
+                        good_codes = c("Good", "Estimated"))
+  expect_false(any(grepl("flagged_rain", same$flags)))
+  expect_error(screen_events(e, f$flow, rain_quality = rain_q, rain_good_codes = 1),
+               "rain_good_codes must be text")
+})

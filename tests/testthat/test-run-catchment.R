@@ -299,9 +299,29 @@ test_that("the rain codes have defaults, are checked, and flagged rain sets floo
   expect_gt(out$handoff$events$by_reason$flagged_rain, 0L)
   expect_gt(out$handoff$rain_quality_codes$flagged_share_pct, 0)
   expect_match(paste(unlist(out$handoff$notes), collapse = " "), "rain in its window is flagged")
+  expect_true(out$handoff$rain_quality_codes$screen_applied)
+  # The rain's own good set decides the rain flags, not the flow's.
+  txt <- readLines(file)
+  txt <- sub("^rain_good_codes:.*$", "rain_good_codes: [Good, '1', Estimated]", txt)
+  writeLines(sub("^rain_flagged_codes:.*$", "rain_flagged_codes: [Suspect, Rejected, '2', '3', '4']",
+                 txt), file)
+  s2 <- read_site_settings(file)
+  expect_true("Estimated" %in% s2$rain_good_codes)
+  expect_false("Estimated" %in% s2$flow_good_codes)
+  out2 <- suppressMessages(check_record(s2))
+  expect_identical(out2$handoff$events$by_reason$flagged_rain, 0L)
   d$quality[10] <- "Provisional"
   data.table::fwrite(d, rain_file)
-  expect_error(suppressMessages(check_record(read_site_settings(file))), "rain has quality code")
+  expect_error(suppressMessages(check_record(s2)), "rain has quality code")
+})
+
+test_that("a record with no rain codes says the rain screen was not applied", {
+  file <- new_site(file.path(tempdir(), "checks_no_rain_codes"), practice = TRUE)
+  on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  out <- suppressMessages(check_record(read_site_settings(file)))
+  expect_false(out$handoff$rain_quality_codes$screen_applied)
+  expect_match(paste(readLines(file.path(dirname(file), "3_checks", "summary.md")),
+                     collapse = " "), "rain screen was not applied")
 })
 
 test_that("flagged rain outside every flood is counted separately", {
