@@ -146,7 +146,7 @@ Evidence: `R/events.R`, `.baseflow_line()`; `R/event_screen.R`, the header of `s
 
 Evidence: `R/site_settings.R`, `.check_site_settings()`; `R/calib_checks.R`, `.code_check()`; `tests/testthat/test-run-catchment.R`, "the flow quality codes have reach.io defaults and are checked" and "a quality code the settings do not name stops the checks and is named".
 
-Two points the lists do not make obvious. `screen_events()` flags any non-empty code that is not in `good_codes`, so a code the settings call missing is flagged by the screen, and counted as flagged in the handoff shares, though `flow_quality()` treats it as a gap. And only the first rain series supplies rain codes. Both are in the defects file.
+Two points the lists do not make obvious. `screen_events()` flags any non-empty code that is not in `good_codes`, so a code the settings call missing is flagged by the screen, and counted as flagged in the handoff shares, though `flow_quality()` treats it as a gap. And only the first rain series supplies rain codes. Both are in the defects file. The rain screen reads `rain_good_codes`, the rain's own list, and says in the report and in the handoff (`screen_applied`) when the first rain series has no codes.
 
 ### Screening the floods {#sec-checks-screen}
 
@@ -632,4 +632,4 @@ tier1("^(find_events|flow_quality|flow_markers|clock_check|oudin_pet|pet_check|w
 
 ## Defects and doubtful behaviour {#sec-checks-defects-note}
 
-Found while writing this chapter; none is fixed here. The full list, with where, what was observed and what was expected, is `methods/defects/03.yml`. The two that change a result: the `flagged_rain` screen uses `flow_good_codes` where the rain has its own `rain_good_codes`, and a code the settings call missing is counted as flagged by the screen and the handoff shares, though `flow_quality()` counts it as a gap.
+Found while writing this chapter. The full list, with where, what was observed and what was expected, is `methods/defects/03.yml`, with a status line where a later change has dealt with one. The `flagged_rain` screen used `flow_good_codes` where the rain has its own `rain_good_codes`; PR #40 fixed that, and the examples here run on the fixed package. One that still changes a result: a code the settings call missing is counted as flagged by the screen and the handoff shares, though `flow_quality()` counts it as a gap.

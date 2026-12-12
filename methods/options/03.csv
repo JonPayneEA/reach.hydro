@@ -20,7 +20,7 @@ module,option,default,allowed,effect,label
 3_checks,site.yml: flow_missing_codes,[Missing],list of text,Flow quality codes that mean a gap. Used by the code check and by flow_quality(); not passed to the screen.,Decision
 3_checks,site.yml: flow_flagged_codes,"[Estimated, Suspect, Rejected, ""2"", ""3"", ""4""]",list of text,Codes named as flagged. They decide only whether a code is known: a code in none of the three flow lists stops the checks. Flagging itself is by absence from flow_good_codes.,Decision
 3_checks,site.yml: event_max_flagged_rise_pct,25,number from 0 to 100,A flood is set aside when more than this share of the steps from the start of its rise to its peak is flagged or missing. Untuned.,Decision
-3_checks,site.yml: rain_good_codes,"[Good, ""1""]",list of text,Rain quality codes that mean good. Used by the code check and the flagged-share figures; the flagged_rain screen uses flow_good_codes instead (see the defects file).,Decision
+3_checks,site.yml: rain_good_codes,"[Good, ""1""]",list of text,Rain quality codes that mean good. Used by the code check, the flagged-share figures and the flagged_rain screen.,Decision
 3_checks,site.yml: rain_missing_codes,[Missing],list of text,Rain quality codes that mean a gap.,Decision
 3_checks,site.yml: rain_flagged_codes,"[Estimated, Suspect, Rejected, ""2"", ""3"", ""4""]",list of text,Rain codes named as flagged; a code in none of the three rain lists stops the checks.,Decision
 3_checks,site.yml: event_max_flagged_rain_pct,0,number from 0 to 100,A flood is set aside when more than this share of the steps of its rain window is flagged. 0 sets aside a flood with any flagged rain step. Untuned.,Decision
@@ -37,7 +37,7 @@ module,option,default,allowed,effect,label
 3_checks,"check_record: fixed, groundwater verdict",runoff ratio below 0.35 and baseflow index above 0.65,none,Report wording only: names a groundwater-fed catchment losing water.,Decision
 3_checks,"check_record: fixed, gauge to check","negative lag, or more than 1 dry event",none,"A gauge is listed in gauges_to_check, and in the warnings, on either condition.",Decision
 3_checks,"check_record: fixed, gauge clock hint",lags 1 hour or more apart,none,Adds a clock or time-zone hint to the report text.,Decision
-3_checks,check_record: screen settings passed,"min_rise, max_ratio and max_gap at the screen_events() defaults; good_codes = flow_good_codes",none,The three screen limits are not site.yml keys. flow_good_codes is also passed as good_codes for the rain quality screen.,Decision
+3_checks,check_record: screen settings passed,"min_rise, max_ratio and max_gap at the screen_events() defaults; good_codes = flow_good_codes, rain_good_codes = rain_good_codes",none,The three screen limits are not site.yml keys. The flow codes and the rain codes each have their own good set.,Decision
 3_checks,screen_events(events),none (required),"table from find_events(), with its baseflow attribute",Events to screen.,Not traced to a published source
 3_checks,screen_events(observed),none (required),"numeric flow, m3/s, as passed to find_events()",The flow series the events index into.,Not traced to a published source
 3_checks,screen_events(min_rise),0.2,"number, 0 or more","small_rise: raised when the peak's rise above the baseflow beneath it, over that baseflow, is below this. Untuned.",Decision
@@ -45,7 +45,7 @@ module,option,default,allowed,effect,label
 3_checks,screen_events(max_gap),0.1,number from 0 to 1,gaps: raised when more than this share of the flow window is missing. Untuned.,Decision
 3_checks,screen_events(highest_gauged_m3s),NULL,"positive flow, or NULL",above_gauging: raised when the peak is above it. Without it the flag is never raised.,Decision
 3_checks,screen_events(quality),NULL,"NULL, or one code per step of observed, as text",Switches on flagged_peak and flagged_rise. A step with no code (NA or empty) is not flagged.,Not traced to a published source
-3_checks,screen_events(good_codes),"c(""Good"", ""1"")",text,"Codes that mean good, for the flow quality and the rain quality alike. Any other non-empty code is flagged, including a code the settings call missing.",Decision
+3_checks,screen_events(good_codes),"c(""Good"", ""1"")",text,"Codes that mean good for the flow quality. Any other non-empty code is flagged, including a code the settings call missing. rain_good_codes does the same for the rain quality and defaults to this.",Decision
 3_checks,screen_events(max_flagged_rise),0.25,number from 0 to 1,flagged_rise: raised when the share of flagged or missing steps from the flow window's start to the peak is above this. Untuned.,Decision
 3_checks,screen_events(rain_quality),NULL,"NULL, or one code per step on the same steps as observed",Switches on flagged_rain.,Not traced to a published source
 3_checks,screen_events(max_flagged_rain),0,number from 0 to 1,flagged_rain: raised when the share of flagged steps in the event's rain window is above this. 0 means any. Untuned.,Decision
@@ -90,3 +90,4 @@ module,option,default,allowed,effect,label
 3_checks,check_inputs(ranges),"rain 400 to 4000 mm a year, pet 250 to 1200 mm a year, runoff ratio 0.1 to 0.9",list of ranges,Flags totals outside the British Isles ranges. Written to input_checks.txt only; no stop.,Decision
 3_checks,convert_units(from),auto for flow; mm_per_step for rain and PET,as in the function,Flow with a mean above 100 is read as litres a second. Rain and PET are taken as already in mm per step.,Decision
 3_checks,fill_gaps(rule),interpolate for PET; stop for rain; none for flow,"stop, zero, interpolate or none",PET gaps of any length are joined linearly; any rain gap stops the checks; flow gaps stay missing.,Decision
+3_checks,screen_events(rain_good_codes),NULL (uses good_codes),text,"Codes that mean good for the rain quality. Any other non-empty code is flagged. check_record() passes the site's rain_good_codes.",Decision

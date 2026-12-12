@@ -189,7 +189,7 @@ with `event_weights` $= (1, 0.5, 0.5)$ by default. The weights are not normalise
 
 **[Decision]** `event_share` 0.5, the weights (`r paste(eval(formals(calibrate_pdm)$event_weights), collapse = ", ")` for NSE, peak and timing), `td_max` (`r formals(pdm_stages)$td_max` hours) and the event budget (`r formals(pdm_stages)$event_budget` runs) were set by the authors. No tuning on real data is recorded.
 
-**Time delay.** The parameter `td` (a pure delay in hours) is not in the default bounds. The staged route's events stage searches it from 0 to `td_max`.
+**Time delay.** The parameter `td` (a delay on the rain, in hours) is not in the default bounds. The staged route's events stage searches it from 0 to `td_max`.
 
 Evidence: `R/event_objective.R`; `R/events.R` (`find_events`); `R/event_screen.R`; `tests/testthat/test-event-calibration.R` ("the events objective scores the truth as perfect", "calibrate_pdm fits the time delay on events").
 

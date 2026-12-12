@@ -76,7 +76,7 @@ A PDM configuration is a nested list, read from YAML or built in R. The top leve
 | `recharge` | how water reaches groundwater | `type` is one of four |
 | `surface` | routing of direct runoff | default cascade of two linear stores |
 | `groundwater` | routing of recharge | default cubic store; may carry an `extension` list |
-| `be`, `fc`, `td`, `qc`, `area_km2`, `dt` | catchment-wide settings | exponent, rainfall factor, delay, constant flow, area, step |
+| `be`, `fc`, `td`, `qc`, `area_km2`, `dt` | catchment-wide settings | exponent, rainfall factor, time delay on the rain, constant flow, area, step |
 
 A multi-zone configuration instead holds `area_km2`, `dt`, optionally `fc`, and a named list `zones` of single-zone configurations. Within a component, an unknown or misspelt parameter name is an error.
 
@@ -88,28 +88,27 @@ The reference table at the end of the chapter lists every option with its defaul
 
 `pdm_step()` is the reference implementation, and `run_pdm()` loops it. In order, one interval does this.
 
-1. Rain is multiplied by `fc`.
+1. Rain is multiplied by `fc` and delayed by `td`: the corrected rain enters a queue and reaches the soil store `td` hours after it fell.
 2. Actual evaporation is requested from the soil storage at the start of the interval (Eq. 8), and recharge is requested from the same storage.
 3. Evaporation is met first and recharge takes what is left, so neither overdraws the store.
 4. The net depth fills the soil store, and what cannot be stored is direct runoff.
 5. Direct runoff goes to the surface store and recharge to the groundwater store. Split recharge instead divides the direct runoff between them.
 6. Each store is routed over the interval with its inflow held constant.
-7. Both outflows pass through the outlet delay `td`.
-8. The two outflows are converted to m^3^/s with the factor area/3.6, and `qc` is added.
-9. The water balance of the step is computed and reported.
+7. The two outflows are converted to m^3^/s with the factor area/3.6, and `qc` is added.
+8. The water balance of the step is computed and reported, with the rain still in the queue counted as stored.
 
 
 ```{r}
 #| label: fig-step
 #| echo: false
-#| fig-cap: "One interval of the model, in the order the code runs it. Split recharge divides the direct runoff between the surface and groundwater stores instead of taking recharge from the soil store. Source: pdm_step()."
+#| fig-cap: "One interval of the model, in the order the code runs it. The time delay acts on the corrected rain before the soil store. Split recharge divides the direct runoff between the surface and groundwater stores instead of taking recharge from the soil store. Source: pdm_step()."
 source("diagrams.R")
 .f <- file.path("figs", "step.png")
 fig_step(.f)
 knitr::include_graphics(.f)
 ```
 
-Every output row holds the requested and the realised evaporation and recharge, the three storages, the delay store and `balance_error_mm`.
+Every output row holds the requested and the realised evaporation and recharge, the three storages, the rain in the delay queue (`delay_mm`) and `balance_error_mm`. `rain_corrected_mm` is the rain after `fc` and before the delay.
 
 ## Methods
 
@@ -207,11 +206,11 @@ The two agree to `r sci(abs(route_step(es, s0, u, 1)$storage - fine))` mm.
 
 Evidence: `R/routing_2.R` (`route_step` for `FlodeExponentialRouting`), `vignettes/model-equations.Rmd` section Routing, test `the exponential store gamma changes nothing from a flow start, so is not searched` (`tests/testthat/test-structures.R`).
 
-### Outlet delay, rainfall factor, constant flow, units
+### Time delay, rainfall factor, constant flow, units
 
-**[Not traced to a published source]** Outlet delay `td`. Table 1 of Moore (2007) names `td` but does not say how it is discretised. The code delays both routed outflows, after routing and before `qc` is added. A delay of (n + f) intervals releases the fraction 1 - f of each interval's water n intervals later and f of it n + 1 intervals later. Volume is conserved and water in transit counts in the balance, but a sharp peak is spread over two intervals when the delay is not a whole number of steps. State correction is therefore unavailable when `td` is above zero. The code cites Table 1 of Moore (2007). The comparison with the paper was not made, so the change is not stated as an adaptation.
+**[Not traced to a published source]** Time delay `td`. Table 1 of Moore (2007) names `td` but does not say where it acts or how it is discretised. The code delays the corrected rain, before the soil store, and leaves PET, abstraction and `qc` undelayed. A delay of (n + f) intervals releases the fraction 1 - f of each interval's rain n intervals later and f of it n + 1 intervals later. Volume is conserved and rain in the queue counts in the balance. A fractional delay spreads a burst of rain over two intervals. A start from an observed flow leaves the queue empty, because the rain before the run is not known, so the first `td` hours deliver no rain. State correction is still unavailable when `td` is above zero: the restriction dates from an earlier version in which `td` delayed the outflows. The code cites Table 1 of Moore (2007). The comparison with the paper was not made, so the change is not stated as an adaptation. Until package PR #41, `td` delayed both outflows after routing, before `qc`; the placement at the rain follows the author's instruction, not a source.
 
-Evidence: `R/model.R` (`.delay`, `initial_state`), `source-notes.md` section Discrete boundary policies and time delay, test `fractional delay conserves and converts interval volume` (`tests/testthat/test-model.R`).
+Evidence: `R/model_part2.R` (`pdm_step`), `R/model.R` (`.delay`), `src/pdm_core.c` (`run`), `source-notes.md` section Discrete boundary policies and time delay, tests `td delays the rain: a whole-step delay is the same run on shifted rain`, `a fractional td splits each step's rain between two steps and conserves volume` and `both engines agree with the delay on the rain` (`tests/testthat/test-model.R`).
 
 **[Published]** Rainfall factor `fc`, constant flow `qc` and catchment area. `fc` multiplies the rain before anything else and `qc` is a constant flow in m^3^/s added at the outlet (Moore 2007, Table 1). One millimetre per hour over one square kilometre is 1/3.6 m^3^/s, so the conversion at the outlet is (depth/dt) × area/3.6. Equation checked numerically and against the repository's source notes; the paper was not available to the authors.
 
@@ -229,7 +228,7 @@ Evidence: `R/groundwater_extension.R` (`.extended_adaptive`, `.extended_solve`),
 
 ### Starting states
 
-**[Not traced to a published source]** Cold start, steady-state start and spin-up. `initial_state()` puts the soil at a fraction (0.5 by default) of Smax with empty routing stores and delay queues. `initial_state_from_flow()` assumes steady state at an observed flow. The natural flow (observed less `qc`) is converted to mm/h and divided into baseflow and surface flow. Each routing store is set to deliver its share in equilibrium. The soil store is set so recharge equals baseflow: S = st + (kg × qb)^(1/bg) for standard recharge, the inverse of Eq. 13 for demand recharge, and `soil_fraction` of capacity for split recharge, whose soil level the flow does not set. The soil is capped at Smax with a warning. `spin_up()` repeats a forcing period. No citation was found for any of the three.
+**[Not traced to a published source]** Cold start, steady-state start and spin-up. `initial_state()` puts the soil at a fraction (0.5 by default) of Smax with empty routing stores and delay queues. `initial_state_from_flow()` assumes steady state at an observed flow, with the delay queue empty. The natural flow (observed less `qc`) is converted to mm/h and divided into baseflow and surface flow. Each routing store is set to deliver its share in equilibrium. The soil store is set so recharge equals baseflow: S = st + (kg × qb)^(1/bg) for standard recharge, the inverse of Eq. 13 for demand recharge, and `soil_fraction` of capacity for split recharge, whose soil level the flow does not set. The soil is capped at Smax with a warning. `spin_up()` repeats a forcing period. No citation was found for any of the three.
 
 **[Decision]** The calibration start. Every trial of automatic calibration starts in steady state at the first observed flow with a baseflow share of 0.7 (`start = "flow"`, `baseflow_fraction = 0.7`). The value was set in commit `e33b240` (2 November 2026, authored by Claude), and no record was found that it was tuned on real data. The share fixes how much water sits in the slow store, which the run remembers for weeks. A different share changes the first weeks of every trial and, where the warm-up is short, the fitted groundwater constant. `start = "soil"` is the behaviour before version 0.4.1 and needs a warm-up long enough for the slowest store to fill.
 
@@ -310,6 +309,7 @@ Each of these changes a decision. The reference table at the end lists the rest.
 | Snow (example 9) | It changes the rain the PDM sees. |
 | Two zones (example 10) | It adds a third timescale and four searched parameters. |
 | PDM for PCs file round trip (example 11) | It changes the cubic solver silently when a model is compared with PDM for PCs. |
+| Time delay (example 12) | It moves the whole response in time, and acts on the rain before the soil store. |
 
 ### Example 1: the configuration file and its checks
 
@@ -618,6 +618,44 @@ shipped_names
 ```
 
 The parameter values survive the round trip to ten significant figures (`kb` is written as the cube root of its value and comes back as `r format(back$groundwater$kb, digits = 12)`), but the solver does not: the preset was written with the adaptive cubic solver, because `solver` is not a field of the file, and it is read back as `r back$groundwater$solver`. This follows the manual's convention that PDM for PCs steps the cubic store by Smith's method. It means a model written to a file and read back is not the model that was written, by an amount example 4 measures. The shipped example file, read as the manual documents, gives `cmax` `r shipped$distribution$cmax`, `bg` `r shipped$recharge$bg` and `kb` `r shipped$groundwater$kb` (the file's `kb` of 13 cubed).
+
+### Example 12: the time delay acts on the rain {#sec-pdm-ex-td}
+
+Justification: `td` moves the whole response in time, so it is the one setting a hydrograph shows at a glance. The check below states the rule exactly: a whole-step delay gives the same flow as the undelayed model run on rain shifted by that many steps.
+
+```{r ex12}
+#| label: ex-td
+win <- which(forcing$time >= as.POSIXct("2013-01-05", tz = "UTC") &
+             forcing$time <= as.POSIXct("2013-01-20 23:00", tz = "UTC"))
+td3 <- set_path(base, "td", 3)
+q0 <- run_base(base)$q_m3s
+q3 <- run_base(td3)$q_m3s
+shifted <- forcing
+shifted$rain <- c(rep(0, 3), forcing$rain[seq_len(nrow(forcing) - 3)])
+q0s <- run_base(base, shifted)$q_m3s
+shift_diff <- max(abs(q3 - q0s))
+```
+
+The largest difference between the delayed run and the undelayed run on rain shifted by three steps is `r sci(shift_diff)` m^3^/s over `r length(q3)` steps.
+
+```{r}
+#| label: fig-ex-td
+#| fig-cap: "Simulated flow of the standard preset on the practice rain with no delay and with a three-hour delay on the rain. Real output of the example above."
+par(mar = c(4, 4, 1, 1))
+plot(forcing$time[win], q0[win], type = "l", lwd = 2, col = "#1B6F80", xlab = "", ylab = "Flow, m3/s",
+     ylim = range(q0[win], q3[win]))
+lines(forcing$time[win], q3[win], lwd = 2, col = "#C0562B")
+legend("topright", legend = c("td = 0", "td = 3 h"), col = c("#1B6F80", "#C0562B"), lwd = 2, bty = "n")
+```
+
+The delay does not change the volume. The rain in the queue counts as stored water, so the balance error stays at rounding level:
+
+```{r}
+#| label: ex-td-balance
+m3 <- pdm_from_config(td3)
+o3 <- run_pdm(m3, forcing, start_from_flow(m3))$output
+c(max_balance_error_mm = max(abs(o3$balance_error_mm)), max_rain_in_queue_mm = max(o3$delay_mm))
+```
 
 ## The handoff
 

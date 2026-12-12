@@ -117,18 +117,18 @@ fig_files <- function(file) {
 # One interval of the model (04-pdm.qmd, "One model step").
 fig_step <- function(file) {
   boxes <- rbind(
-    B("rain", 2.0, 9.2, 3.2, 0.8, "Rain x fc", "file"),
-    B("pet", 6.0, 9.2, 3.2, 0.8, "PET", "file"),
+    B("rain", 2.0, 10.8, 3.2, 0.8, "Rain x fc", "file"),
+    B("td", 2.0, 9.2, 3.2, 0.8, "Time delay td\n(rain queue)", "fun"),
+    B("pet", 6.3, 9.2, 3.0, 0.8, "PET", "file"),
     B("soil", 4.0, 7.4, 6.6, 1.0, "Soil store (capacity distribution: cmax, b)\nevaporation met first, recharge takes the rest", "store"),
     B("ro", 1.7, 5.4, 3.0, 0.9, "Direct runoff\n(what the soil cannot hold)", "note"),
     B("rc", 6.3, 5.4, 3.0, 0.9, "Recharge\n(rule: standard, split, demand)", "note"),
     B("sur", 1.7, 3.5, 3.0, 0.9, "Surface store\ncascade k1, k2", "store"),
     B("gw", 6.3, 3.5, 3.0, 0.9, "Groundwater store\ncubic (kg), or linear, quadratic", "store"),
-    B("td", 4.0, 1.9, 6.6, 0.8, "Outlet delay td", "fun"),
-    B("q", 4.0, 0.5, 6.6, 0.8, "x area / 3.6, plus constant flow qc\nFlow in m3/s", "out"))
-  arrows <- data.frame(from = c("rain", "pet", "soil", "soil", "ro", "rc", "sur", "gw", "td"),
-                       to = c("soil", "soil", "ro", "rc", "sur", "gw", "td", "td", "q"))
-  diagram(boxes, arrows, c(-0.4, 8.4), c(0, 10), size = 3, file = file, width = 7, height = 7.6)
+    B("q", 4.0, 1.6, 6.6, 0.9, "x area / 3.6, plus constant flow qc\nFlow in m3/s (not delayed)", "out"))
+  arrows <- data.frame(from = c("rain", "td", "pet", "soil", "soil", "ro", "rc", "sur", "gw"),
+                       to = c("td", "soil", "soil", "ro", "rc", "sur", "gw", "q", "q"))
+  diagram(boxes, arrows, c(-0.4, 8.4), c(0.9, 11.4), size = 3, file = file, width = 7, height = 7.6)
 }
 
 # The search loop of calibrate_pdm() (04-calibration.qmd, Method 1).

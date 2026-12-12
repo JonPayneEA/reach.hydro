@@ -103,11 +103,11 @@
   where: "Routing"
   finding: "Default differs from the Smith recurrence of Eq. 24-25. The code cites its source but the comparison was not made."
   author_decision: "Compare with the cited source and, if the change is known, relabel as Adapted."
-- item: "Outlet delay td discretisation"
+- item: "Time delay td acts on the rain, with fractional delays split between two steps"
   label: 3
-  where: "Routing"
-  finding: "Fractional delays split between two steps. The code cites its source but the comparison was not made."
-  author_decision: "Compare with the cited source and, if the change is known, relabel as Adapted."
+  where: "Time delay, rainfall factor, constant flow, units"
+  finding: "Moore (2007) Table 1 names td but, per the source notes, does not say where it acts. Until PR #41 the code delayed the outflows. It now delays the corrected rain before the soil store, on the author's instruction. Fractional delays split each step's rain between two steps. The code cites Table 1 but the comparison was not made."
+  author_decision: "Confirm the placement at the rain. Compare with the cited source and, if the change is known, relabel as Adapted. State correction is still refused for td above zero; decide whether to lift that."
 - item: "Underflow integration and adaptive cubic store with negative input"
   label: 3
   where: "Groundwater extension"
