@@ -15,6 +15,10 @@ tab <- function(prefix, cols = c("option", "default", "allowed", "effect", "labe
   rownames(d) <- NULL
   if (all(c("option", "default", "allowed", "effect", "label") %in% names(d))) opt_table(d) else knitr::kable(d)
 }
+tabs <- function(prefixes) {
+  d <- do.call(rbind, lapply(prefixes, function(p) opts[startsWith(opts$option, p), c("option", "default", "allowed", "effect", "label")]))
+  opt_table(d)
+}
 pc <- function(x, d = 1) sprintf("%.*f%%", d, 100 * x)
 quiet <- function(x) suppressMessages(suppressWarnings(x))
 pr <- reach.hydro:::.rating_practice_data()
@@ -694,23 +698,26 @@ tab("suggest_breakpoints(")
 
 ```{r}
 #| label: ref-apply
-for (p in c("apply_rating(", "apply_rating_interval(", "apply_rating_versioned(", "apply_rating_inverse(",
+#| results: asis
+cat(tabs(c("apply_rating(", "apply_rating_interval(", "apply_rating_versioned(", "apply_rating_inverse(",
             "rate_level(", "rating_uncertainty(", "set_operational_limits(", "extend_rating_low(",
-            "graft_rating(", "rating_bootstrap(")) print(tab(p))
+            "graft_rating(", "rating_bootstrap(")))
 ```
 
 ### Gap checks and assessments {#sec-rating-ref-gaps}
 
 ```{r}
 #| label: ref-gaps
-for (p in c("check_limb_continuity(", "detect_rc_gaps(", "resolve_rc_gaps(", "align_limb_equations(",
+#| results: asis
+cat(tabs(c("check_limb_continuity(", "detect_rc_gaps(", "resolve_rc_gaps(", "align_limb_equations(",
             "align_limb_boundaries(", "compare_gaugings_to_rating(", "validate_gaugings(",
-            "assess_rating(")) print(tab(p))
+            "assess_rating(")))
 ```
 
 ### The record check and the reach.hydro functions {#sec-rating-ref-hydro}
 
 ```{r}
 #| label: ref-hydro
-for (p in c("check_flow_record(", "review_rating(", "rating_follow_up(")) print(tab(p))
+#| results: asis
+cat(tabs(c("check_flow_record(", "review_rating(", "rating_follow_up(")))
 ```
