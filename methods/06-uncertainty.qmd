@@ -9,6 +9,17 @@ library(reach.postproc)
 options(width = 90)
 ```
 
+::: {.callout-note title="At a glance"}
+- **What it does.** Says how far the flow can be wrong because the inputs and the parameters are. It never recalibrates.
+- **Reads.** The model that `4_calibration` proposed, and the rain from `1_rain`. It records the checksums of both hand-offs.
+- **Writes.** A scenarios table, a storm-by-storm rain band and, at `thorough` only, a parameter band. It also writes `handoff.yml`, `summary.md`, `report.html`, `report.md`, tables and plots.
+- **Gate.** None. The only gates are after `1_rain`, `2_rating` and `3_checks`.
+- **Settings most worth changing.** `effort` sets 50, 100 or 200 storm runs, and the Bayesian band runs only at `thorough`. `rain_error` is the standard deviation of the log of each storm's rain factor (default 0.15), and a larger value widens the band. `bayes_generations` is the number of generations per chain at `thorough` (default 2000, floor 100).
+- **Look first at.** The scenarios table. It shows how far flow volume and the largest peak move when rain, then evaporation, is 10 per cent out.
+- **What stops the run.** `4_calibration` has not been run or has no project or candidate. A setting is invalid, such as `rain_error` outside 0 to 1. The Bayesian step finds fewer than 11 scored flows. A parameter with `rhat` above 1.2 does not stop it. The module names the parameter.
+- **Labelled items to read first.** The Decision items on `rain_error` and on the `rhat` limit of 1.2. The storm band, likelihood, sampler and parameter band are Not traced to a published source. CRPS and the Brier score are Published, checked numerically only.
+:::
+
 ## Purpose {#sec-unc-purpose}
 
 Module 6 says how far the flow can be wrong because the inputs and the parameters are. It does not recalibrate. It reads the model that `4_calibration` proposed and asks three questions. How far does the flow move when the rain, then the evaporation, is 10 per cent out? What band of flows do storm-by-storm rain errors allow? With effort `thorough`, what band do the parameters allow, once the calibration years have spoken?

@@ -16,6 +16,17 @@ tier1 <- function(pattern) {
 }
 ```
 
+::: {.callout-note title="At a glance"}
+- Module 3 decides whether a record can support a calibration. It calibrates nothing.
+- It reads the flow, the potential evaporation and the rain that `site.yml` names.
+- It writes `3_checks/handoff.yml`, a report, tables and plots. The floods table, `3_checks/tables/events.csv`, is read by `7_postprocessing`.
+- The gate: four stops halt `run_catchment()` before `4_calibration`. With `stop_after_checks` true, the default in a new `site.yml`, the run also pauses so the report is read. Only `proceed = "checks"` passes a stop.
+- Three settings worth changing: `check_min_floods` (10) stops shorter records when raised; `check_max_missing_pct` (25) lets a gappy record through when raised; `event_max_flagged_rain_pct` (0) sets aside any flood with a flagged rain step.
+- Look first at `stops` and `notes` in the handoff. Notes never block.
+- Stops: runoff ratio above 1, losses over PE above 1, too much missing flow, too few floods kept. A rain gap, a bad key or an unknown quality code stops `check_record()` with an error.
+- Read the Decision items first: the stops, the quality-code convention and the flagged rain limit. Then the Not traced items on the water balance limits and the rule for flagged flow.
+:::
+
 ## Purpose {#sec-checks-purpose}
 
 Module `3_checks` decides whether a record can support a calibration. It reads the flow, the potential evaporation and the rain that `site.yml` names, puts them on one step, tests the water balance year by year, finds the floods, screens them, reads the recessions and the single gauges, and writes a handoff that separates what stops a run from what is only noted. It calibrates nothing.

@@ -16,6 +16,17 @@ show <- function(prefix, cols = c("option", "default", "allowed", "effect", "lab
 num <- function(x, d = 3) formatC(x, digits = d, format = "g")
 ```
 
+::: {.callout-note title="At a glance"}
+- **What it does.** Corrects a flow forecast with the error the model has just made. It builds four candidate sets, checks and scores each, and recommends one for sign-off. It never adopts one.
+- **Reads.** The hand-offs of `3_checks` and `4_calibration`. It needs the `reach.postproc` package.
+- **Writes.** Tables and plots, and `handoff.yml` with the recommendation and `adopted: false`. A recommended set is also written as a FEWS `parameters` block.
+- **Gate.** This chapter states none. Chapters 5 and 6 list the gates as after `1_rain`, `2_rating` and `3_checks`.
+- **Settings most worth changing.** `key_lead_h` is the lead time the recommendation is judged at (default 2 hours). `candidates` sets which of the four sets are built (default `default`, `family`, `fitted`, `arma`). `order` is the AR order, 2 or 3 (default 3).
+- **Look first at.** The headline and `recommendation` in `handoff.yml`. Then read `candidate_sets.csv`, which shows which sets passed, which were eligible and their error with and without updating.
+- **What stops the run.** `3_checks` or `4_calibration` has not been run, there is no floods table, or the settings are invalid. A lead time that is not a whole number of steps also stops it, as does a set of candidates that cannot be built.
+- **Labelled items to read first.** The Decision items on the recommendation rule and on `key_lead_h`. No citation was found for the AR or ARMA methods, so they are Not traced to a published source. Only the contingency scores of the threshold scoring are Published.
+:::
+
 ## Purpose
 
 Module 7 corrects a flow forecast with the error the model has just made. The error is the observed flow minus the simulated flow. An autoregressive (AR) or autoregressive moving average (ARMA) set carries that error forward over the lead time, and the forecast becomes the simulation plus the carried error. This is the updating IMFS runs. `postprocess_site()` builds four candidate sets for a calibrated model, checks each, scores each at fixed lead times on the validation floods, and recommends one for sign-off. It never adopts one.

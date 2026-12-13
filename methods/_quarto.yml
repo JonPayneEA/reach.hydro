@@ -8,6 +8,7 @@ book:
   author: "Environment Agency Forecasting and Warning Team"
   chapters:
     - index.qmd
+    - guide.qmd
     - part: "Pipeline"
       chapters:
         - 01-rain.qmd
@@ -25,6 +26,10 @@ book:
         - appendix-feh.qmd
         - appendix-defects.qmd
         - appendix-glossary.qmd
+        - appendix-references.qmd
+
+filters:
+  - evidence.lua
 
 format:
   html:

@@ -15,3 +15,26 @@ Terms as this book uses them. Each is defined by the pipeline's own behaviour.
 **Event screen.** The rule set that decides which flood events enter a calibration or a score.
 
 **Preset.** A named PDM starting configuration, such as `standard`.
+
+## Terms from the chapters
+
+Each chapter's terms of art, merged and sorted. A term two chapters both define appears once, with the longer definition.
+
+```{r}
+#| echo: false
+#| results: asis
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fs <- sort(list.files("glossary", pattern = "\\.md$", full.names = TRUE))
+ents <- unlist(lapply(fs, function(f) {
+  x <- readLines(f, encoding = "UTF-8")
+  x <- x[nzchar(trimws(x))]
+  x[grepl("^\\*\\*", x)]
+}))
+term <- sub("^\\*\\*(.+?)\\.?\\*\\*.*$", "\\1", ents)
+key <- tolower(gsub("[^A-Za-z0-9]", "", term))
+keep <- tapply(seq_along(ents), key, function(i) i[which.max(nchar(ents[i]))])
+keep <- unlist(keep)
+ents <- ents[keep]; term <- term[keep]
+ents <- ents[order(tolower(term))]
+cat(paste0(ents, collapse = "\n\n"), "\n")
+```

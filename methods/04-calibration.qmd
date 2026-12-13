@@ -9,6 +9,18 @@ library(reach.postproc)
 options(width = 90)
 ```
 
+::: {.callout-note title="At a glance"}
+- Module 4b fits the PDM to the gauged flow without a person steering the search.
+- It reads the rated flow from `2_rating`, the checked record from `3_checks` and a structure from Module 4a.
+- It writes `4_calibration/handoff.yml`, with `report.html`, `summary.md`, `settings_used.yml`, two tables and the PDM for PCs `.inp` file.
+- No gate follows module 4. With `stop_after_checks` true, a module 3 failure stops the run before any search.
+- Change first: `effort` (starts and runs per search), `forecast_use` with `peak_tolerance` (whether a peak band is used), and `mask_quality` with `mask_periods` (what is left out of the score).
+- Look first at `nse` (calibration and validation) and `masked_share` in `handoff.yml`.
+- The run stops on a validation window that does not start after the calibration window, an unknown `effort`, a `warmup` that is not below the record length, or a `peak_tolerance` above 0 with no band.
+- Read the **[Decision]** items first. Then read the **[Not traced to a published source]** items on the mask, the peak band and the flagged-flow rules, which do not reach the score.
+:::
+
+
 ## Purpose {#sec-cal-purpose}
 
 Module 4 fits the PDM to the gauged flow without a person steering it. It takes the flow that `2_rating` produced, the checked record from `3_checks`, and a structure (see chapter 04, [PDM configurations](04-pdm.qmd)). It returns a calibrated model, a validation score and a hand-off file for modules 5 and 6.

@@ -25,6 +25,19 @@ f3 <- function(x) sprintf("%.3f", x)
 options_table <- utils::read.csv("options/01.csv", stringsAsFactors = FALSE)
 ```
 
+::: {.callout-note title="At a glance"}
+
+- **What it does.** Module `1_rain` turns the gauges' records into catchment rain for calibration and says which version of that rain to trust.
+- **What it reads.** The gauge rain (files, or downloaded from the Hydrology API), the flow, the PET, the catchment boundary, `rain.yml`, and `2_rating/handoff.yml` for the balance and the mask.
+- **What it writes.** `1_rain/handoff.yml` (the recommended series, in order, with their warnings), `report.html` and `settings_used.yml`.
+- **The gate.** `run_catchment()` stops after `1_rain` and prints the first series and the warnings. It carries on when you call it again or give `proceed = "rain"`. It also stops, whatever `proceed` says, when the comparison ended early to ask for a gauge search or radar layouts. A poor ranking never stops the run.
+- **Three settings to change first.** `rain_methods` sets which averages are built and ranked. `grid_spacing_m` sets the cell size behind the Thiessen weights (500 by default). `lta_correction` sets whether each gauge is scaled to the long-term average (`none`, `relative` or `absolute`).
+- **Look first at.** `1_rain/report.html`, then the ranking: each series' place and its 90% range, and which series are `apart_from_best`.
+- **What stops the run.** A missing or non-positive `area_km2`, a missing data folder, boundary or input file, a bad `gauge_source`, a series with no values, or series that share no stretch. The full list is in "Checks that stop the run".
+- **Read these labelled items first.** The missing-gauge rule (**[Decision]**, only `Missing` is acted on, and **[Not traced to a published source]** for the renormalisation), the recommendation rule (**[Decision]**), and the handoff gate (**[Decision]**).
+
+:::
+
 ## Purpose
 
 Module `1_rain` turns the gauges' records into catchment rain that calibration can use, and says which version of that rain to trust. It builds the catchment average several ways, sets each series and each gauge against the river's flow, ranks them, and writes the first three or so, with their warnings, to `handoff.yml`. Calibration reads that file and nothing else from this module.

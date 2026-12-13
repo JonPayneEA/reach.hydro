@@ -54,6 +54,18 @@ run_base <- function(config, data = forcing, baseflow = 0.7) {
 }
 ```
 
+::: {.callout-note title="At a glance"}
+- Module 4a describes the PDM that every later module calibrates, scores and forecasts with, and how a configuration of it is built and checked.
+- It reads a configuration (YAML or an R list), forcing with `rain` and `pet`, and an observed flow for a flow start.
+- It writes a valid configuration, search ranges from `calibration_bounds()`, a starting-state rule and a chosen structure. The output columns it defines include `q_m3s` and `balance_error_mm`.
+- No gate follows module 4. The gates follow modules 1, 2 and 3.
+- Change first: the recharge rule (baseflow and, for demand recharge, step dependence), the capacity distribution (how much a small storm runs off), and the starting state (how much of the first weeks is the start and not the model).
+- Look first at `balance_error_mm`. It should be zero to rounding in every step.
+- The run stops on an unknown key, type or parameter, `!expr` in a YAML file, an invalid parameter value, malformed forcing, or a state that does not fit the model.
+- Read the **[Decision]** items first: the calibration start, the preset and file values, the calibration bounds and the tie tolerance. Then read the **[Not traced to a published source]** items. The preset is a template and no default is calibrated.
+:::
+
+
 ## Purpose
 
 This chapter describes the rainfall-runoff model that every later module calibrates, scores and forecasts with: the probability-distributed model (PDM) of Moore (2007), as the package implements it. It covers the equations, every parameter and structure option, the YAML model files, the compiled core, the reader and writer for PDM for PCs input files, how a model is started, how its calibration bounds are set, how a structure is chosen, and the checks that refuse an invalid configuration.

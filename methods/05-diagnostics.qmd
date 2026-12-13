@@ -22,6 +22,17 @@ ensure_site <- function() {
 num <- function(x, d = 2) formatC(x, format = "f", digits = d)
 ```
 
+::: {.callout-note title="At a glance"}
+- **What it does.** Judges a finished calibration on validation years the search never saw. It never recalibrates.
+- **Reads.** The candidate model in `4_calibration`. It also re-reads the data files.
+- **Writes.** Plots, tables and a short summary for a person to read, and `handoff.yml`.
+- **Gate.** None. `run_catchment()` has no stop after this module. The gates are `rain`, `rating` and `checks` only.
+- **Settings most worth changing.** `effort` sets which diagnostics run (sensitivity and forecast skill from standard, stress tests at thorough only). `thresholds` sets the warning flows that are scored (none given means stand-ins at half QMED and QMED). `validation` sets the years that every plot, threshold score, lead time and season table uses.
+- **Look first at.** The parameters flagged `at_bound`. The chapter calls a parameter pressed against its limit the clearest sign that the model is bent to hide a fault.
+- **What stops the run.** Errors only. There is no hand-off, project or candidate in `4_calibration`. There are fewer than ten recession points. There are fewer than two complete water years for QMED.
+- **Labelled items to read first.** The Decision items on `edge`, on the warning thresholds and on the stress tests. The stress tests have no threshold for a large drop, so the reader judges it. Most other methods here are Not traced to a published source.
+:::
+
 ## Purpose {#sec-diag-purpose}
 
 Module 5 (`5_diagnostics`) judges a calibration after it is made. It never recalibrates. It reads the candidate model in `4_calibration`, runs it over the validation years the search never saw, and writes plots, tables and a short summary for a person to read. It has no pass or fail gate. The author of the calibration, or a reviewer, decides to accept, reject or revisit it from what the module shows.

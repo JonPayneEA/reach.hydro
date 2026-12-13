@@ -19,6 +19,19 @@ quiet <- function(x) suppressMessages(suppressWarnings(x))
 pr <- reach.hydro:::.rating_practice_data()
 ```
 
+::: {.callout-note title="At a glance"}
+
+- **What it does.** Module 2 asks how far a flow station's flow can be trusted, and where. It checks the archived flow. It never applies a rating to it.
+- **What it reads.** The archived flow and the stage, a rain file, and the gaugings and the operational ratings export where they exist.
+- **What it writes.** `2_rating/handoff.yml` and `report.html`. When it fits a candidate rating, it also writes `candidate_rating/` and `series/candidate_flow.csv`.
+- **The gate.** `run_catchment()` runs `2_rating` first. It stops only when `follow_up$action_needed` is TRUE, unless you give `proceed = TRUE` or `proceed = "rating"`. The stop is a request to read the report, not a failure.
+- **Three settings to change first.** `candidate_rating` (`auto`, `always` or `never`) decides whether a candidate is fitted. `candidate_boot` sets the draws behind the band: below 100 is refused, and 0 removes the band. `dry_rain_mm` (with `dry_hours`) decides which steps count as dry, and so how many months the dry-rise check can flag.
+- **Look first at.** `2_rating/report.html` and the follow-up verdict, then the table of the gaugings against the rating in force.
+- **What stops the run.** A setting that fails validation or an unknown key, a missing `flow_file` or `rain_file`, no stage file and no WISKI ID, no gauging with a stage and a flow, or no usable rating. Most other faults give a note and skip one check.
+- **Read these labelled items first.** The rule that reach.hydro checks and never applies a rating (**[Decision]**), the follow-up rule and its thresholds (**[Decision]**), and the rating equation (**[Not traced to a published source]**).
+
+:::
+
 ## Purpose {#sec-rating-purpose}
 
 Module 2 asks one question of a flow station: how far can its flow be trusted, and where? It reads the archived flow and the stage it was made from, reads the gaugings and the operational ratings export where they exist, and writes `2_rating/handoff.yml` for the modules that follow. The rain comparison reads it for its water balance. Calibration reads it for the rating's band, the flow to leave out and the highest flow gauged.
