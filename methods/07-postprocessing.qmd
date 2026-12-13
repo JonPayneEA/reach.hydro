@@ -185,6 +185,18 @@ Evidence: `reach.postproc/R/18-arma-fit.R`; `reach.hydro/R/postprocess_site.R`, 
 
 Evidence: `reach.hydro/R/postproc_core.R`, `.pp_recommend()`; `R/postprocess_site.R`, `eligible`; tests "the lowest error wins, unless a simpler set is within 2%", "within 2%, an AR set wins over the ARMA set".
 
+```{r}
+#| label: fig-pp-flow
+#| echo: false
+#| fig-cap: "From the hand-offs to a recommendation: four candidate sets are built, checked, scored on the validation floods and the choice is recorded with adopted set to false."
+source("diagrams.R")
+source("diagrams-07.R")
+.f <- file.path("figs", "07", "flow.png")
+dir.create(dirname(.f), recursive = TRUE, showWarnings = FALSE)
+fig_pp_flow(.f)
+knitr::include_graphics(.f)
+```
+
 ### Event-triggered and time-jumped AR
 
 **[Not traced to a published source]** Event-triggered AR (ET-AR) holds a steady set and an event set of equal order and a trigger. The forecast starts on the steady set and switches once, permanently, to the event set when the trigger is first true; the error state carries across. Triggers are a supplied logical series, rain summed over a window at or above a threshold, an updated level or flow crossing a threshold, and a catchment wetness index (CWI) rain threshold scaled by 1 at CWI 125 or below, falling linearly to 0 at 165. `reach.postproc` marks all of it untested, not validated on real events and not deployable in IMFS. The pipeline runs it as a proof of concept only: steady set `default_et_ar_steady_parameters()`, event set `event_ar_parameters()` with principal decay equal to the time to peak (middle root decay 5.203171 steps, fast 1/3 step, set for 15 minutes), trigger rain summed over `et_ar_window_h` (default 3 h) reaching `et_ar_trigger_mm` (default 5 mm). The window and depth are **[Decision]**: reach.hydro contributors, untuned; a lower depth switches sooner and more often. It forecasts from every hour on each validation flood's rising limb with the rain as it fell, a perfect rain forecast. It is never recommended.
@@ -333,6 +345,22 @@ unlist(handoff$left_out)
 The `default` set passes no check here and is not eligible, because the model is hourly. The `family` set is left out with the reason shown: the model's time to peak, `r num(handoff$time_to_peak_h, 3)` hours, is `r num(handoff$time_to_peak_h, 3)` steps, under the `r num(uniroot(function(s) 1.765 - exp(-1 / s) + exp(-3) - 1, c(2, 20))$root, 3)` steps the family needs. The module recommended `r handoff$recommendation$set`, at `r num(sets_tab$mae_updated[sets_tab$set == handoff$recommendation$set])` m3/s MAE at `r key` hours over the validation floods against `r num(sets_tab$mae_none[1])` without updating. The files written are `r length(tables)` tables and `r length(plots)` plots.
 
 ```{r}
+#| label: fig-pp-sets
+#| echo: false
+#| fig-cap: "Mean absolute error of each candidate set over the validation floods at the key lead, with and without updating (practice site, synthetic, hourly)."
+#| fig-width: 6.5
+#| fig-height: 3.5
+mm <- t(as.matrix(sets_tab[, c("mae_none", "mae_updated")]))
+colnames(mm) <- sets_tab$set
+par(mar = c(4.2, 4.4, 1, 1), cex = 0.85)
+bp <- barplot(mm, beside = TRUE, col = c("grey70", "#1B6F80"), border = NA,
+              ylim = c(0, max(mm) * 1.3), ylab = paste0("MAE at ", key, " h (m3/s)"))
+text(bp, mm, labels = formatC(mm, digits = 3, format = "g"), pos = 3, cex = 0.75)
+legend("topright", bty = "n", fill = c("grey70", "#1B6F80"), border = NA,
+       legend = c("no updating", "updated"))
+```
+
+```{r}
 #| label: fig-roots
 #| fig-cap: "The roots of each set (roots.png): the grey band is the decay the checks accept."
 #| echo: false
@@ -445,6 +473,47 @@ tol <- formals(reach.hydro:::.pp_recommend)$tolerance
 
 The tolerance is `r tol`. The lowest error is the `r colnames(avg)[which.min(avg["pooled_steps", ])]` set when pooled, the `r colnames(avg)[which.min(avg["mean_of_floods", ])]` set by the mean of floods and the `r colnames(avg)[which.min(avg["median_of_floods", ])]` set by the median. Pooled steps give a different figure from the mean of floods, since each step counts once and so long floods count more; The authors did not test why the figures differ in size.
 
+```{r}
+#| label: fig-pp-flood
+#| echo: false
+#| fig-cap: "The largest validation flood of the practice site (synthetic): observed flow, the simulation and the simulation with the recommended set applied at the key lead."
+#| fig-width: 6.5
+#| fig-height: 3.5
+rec_i <- which(cs$set == handoff$recommendation$set)
+big <- val_f[which.max(val_f$peak_flow), ]
+rows <- max(1, big$start - 24):min(length(time), big$end)
+tm <- time[rows]
+par(mar = c(4.2, 4.2, 1, 1), cex = 0.85)
+plot(tm, observed[rows], type = "n", xlab = "", ylab = "Flow (m3/s)",
+     ylim = range(0, observed[rows], simulated[rows], na.rm = TRUE))
+lines(tm, simulated[rows], col = "grey55", lwd = 1.5)
+lines(tm, (simulated + corr[[rec_i]])[rows], col = "#1B6F80", lwd = 1.5)
+lines(tm, observed[rows], col = "black", lwd = 1.5)
+legend("topright", bty = "n", cex = 0.8, lwd = 1.5, col = c("black", "grey55", "#1B6F80"),
+       legend = c("observed", "simulation, no updating",
+                  paste0("updated, ", key, " h lead, ", cs$set[rec_i], " set")))
+```
+
+```{r}
+#| label: fig-pp-gain
+#| echo: false
+#| fig-cap: "Mean absolute error of each validation flood with updating against without it, for each candidate set (practice site, synthetic). Both axes are logarithmic."
+#| fig-width: 6.5
+#| fig-height: 3.8
+cols_set <- c(default = "#E08A3C", fitted = "#1B6F80", arma = "#10343B")
+none_f <- vapply(seq_len(nrow(val_f)), function(i)
+  reach.hydro:::.pp_mae(observed, simulated, corr[[1]], val_f$start[i]:val_f$end[i])[["mae_none"]], 0)
+lim <- range(none_f, per_flood, na.rm = TRUE)
+par(mar = c(4.2, 4.2, 1, 1), cex = 0.85)
+plot(lim, lim, type = "n", log = "xy", xlab = "MAE of the flood, no updating (m3/s)",
+     ylab = "MAE of the flood, updated (m3/s)")
+abline(0, 1, lty = 2, col = "grey50")
+for (j in seq_len(ncol(per_flood))) points(none_f, per_flood[, j], pch = 19, cex = 0.6,
+                                           col = adjustcolor(cols_set[[cs$set[j]]], 0.6))
+legend("topleft", bty = "n", cex = 0.8, pch = 19, col = cols_set[cs$set], legend = cs$set)
+text(lim[2], lim[1], "below the line: updating helped", adj = c(1, 0), cex = 0.75, col = "grey30")
+```
+
 ### Threshold scoring and its averaging
 
 Justification: the hit-only averaging decides what the timing and size errors mean.
@@ -484,6 +553,24 @@ cmp$ranking
 ```
 
 `persistence` is the baseline, so a skill below 0 means the method is worse than holding the last flow. The ranking is by mean skill over the leads asked for, with each candidate's best method at each lead.
+
+```{r}
+#| label: fig-pp-hind
+#| echo: false
+#| fig-cap: "Mean absolute error against lead time for each hindcast method (practice site, synthetic, 120 days, origins every 12 hours)."
+#| fig-width: 6.5
+#| fig-height: 3.5
+hh <- as.data.frame(hs)
+meth <- c(none = "grey55", persistence = "#E08A3C", ea_2024 = "#C0392B", fitted = "#1B6F80")
+par(mar = c(4.2, 4.2, 1, 1), cex = 0.85)
+plot(range(hh$lead_h), range(hh$mae[hh$method %in% names(meth)], na.rm = TRUE), type = "n",
+     xlab = "Lead time (h)", ylab = "MAE (m3/s)")
+for (m in names(meth)) {
+  x <- hh[hh$method == m, ]
+  lines(x$lead_h, x$mae, col = meth[[m]], lwd = 1.8)
+}
+legend("topleft", bty = "n", cex = 0.8, lwd = 1.8, col = meth, legend = names(meth))
+```
 
 ```{r}
 #| label: fig-leads

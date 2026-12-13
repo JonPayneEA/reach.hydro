@@ -17,6 +17,18 @@ It also holds the package's ensemble verification scores (`crps_ensemble()`, `br
 
 Evidence: `R/calib_uncertainty.R` (`input_uncertainty`), `R/bayes.R`, `R/ensemble_scores.R`, `R/run_catchment.R`.
 
+```{r}
+#| label: fig-unc-methods
+#| echo: false
+#| fig-cap: "The three methods of module 6, what each reads and what each writes. The Bayesian method runs only at effort thorough."
+source("diagrams.R")
+source("diagrams-06.R")
+.f <- file.path("figs", "06", "methods.png")
+dir.create(dirname(.f), recursive = TRUE, showWarnings = FALSE)
+fig_unc_methods(.f)
+knitr::include_graphics(.f)
+```
+
 ## How the module is invoked and gated {#sec-unc-gate}
 
 `input_uncertainty(settings)` takes `site.yml`, its folder, or settings from `read_site_settings()`. `run_catchment()` runs it as the sixth module, after `5_diagnostics`, with no gate of its own: the only gates are after `1_rain`, `2_rating` and `3_checks`. It stops with an error naming `calibrate_site()` when `4_calibration/handoff.yml` is missing, when the `project` folder is missing, or when the project has no candidate. The test `test-calibration-modules.R` ("diagnose_site() and input_uncertainty() name calibrate_site() before it has run") checks that nothing is written in that case.
@@ -225,6 +237,23 @@ knitr::kable(u$scenarios)
 
 A 10 per cent rise in the rain moved the largest validation peak by `r u$scenarios$largest_peak_change_pct[3]` per cent and the flow volume by `r u$scenarios$flow_volume_change_pct[3]` per cent. The report therefore `r if (abs(u$scenarios$largest_peak_change_pct[3]) > 10) "does" else "does not"` carry the sentence that the floods amplify rain errors.
 
+```{r}
+#| label: fig-unc-scen
+#| echo: false
+#| fig-cap: "Change in flow volume and in the largest validation peak under each of the four scenarios (synthetic site). The dotted lines mark 10 per cent."
+#| fig-width: 6.5
+#| fig-height: 3.5
+par(mar = c(4.6, 4.2, 1, 1), cex = 0.85)
+sc4 <- u$scenarios[-1, ]
+sc_mat <- rbind(`Flow volume` = sc4$flow_volume_change_pct, `Largest peak` = sc4$largest_peak_change_pct)
+colnames(sc_mat) <- sub(" 10%", "\n10%", sc4$scenario)
+barplot(sc_mat, beside = TRUE, col = c("#1B6F80", "#E08A3C"), border = NA,
+        ylim = range(0, sc_mat) * 1.25, ylab = "Change from the base run (per cent)")
+abline(h = 0)
+abline(h = c(-10, 10), lty = 3, col = "grey50")
+legend("topleft", fill = c("#1B6F80", "#E08A3C"), border = NA, bty = "n", legend = rownames(sc_mat))
+```
+
 ### The storm band
 
 The runs: `r hand$storm_band$members`, seed 1, `rain_error` `r hand$rain_error`. The span of the factors was `r round(100 * exp(-1.645 * hand$rain_error))` to `r round(100 * exp(1.645 * hand$rain_error))` per cent of the measured rain for 90 per cent of storms.
@@ -236,6 +265,28 @@ knitr::kable(u$storm_band)
 ```
 
 The observed peak lay inside the band for `r hand$storm_band$observed_within` of the `r hand$storm_band$floods` floods. A miss is information about the model, not only the rain: where the model peak is far from the observed peak, a rain error of the assumed size does not close the gap.
+
+```{r}
+#| label: fig-unc-storm
+#| echo: false
+#| fig-cap: "The rain-error band at each of the ten largest validation floods (synthetic site): the 5 to 95 per cent range and median of the storm runs, with the model and observed peaks. The vertical axis is logarithmic."
+#| fig-width: 6.5
+#| fig-height: 3.8
+sb <- u$storm_band
+par(mar = c(6.2, 4.2, 1, 1), cex = 0.85)
+xs <- seq_len(nrow(sb))
+plot(xs, sb$observed_peak, type = "n", log = "y", xaxt = "n", xlab = "",
+     ylim = range(sb$band_low, sb$band_high, sb$observed_peak), ylab = "Peak flow (m3/s)")
+axis(1, at = xs, labels = sb$flood, las = 2, cex.axis = 0.8)
+segments(xs, sb$band_low, xs, sb$band_high, lwd = 6, col = "#BFD9DF", lend = 1)
+points(xs, sb$band_mid, pch = 95, cex = 2, col = "#1B6F80")
+points(xs, sb$model_peak, pch = 4, col = "grey30")
+points(xs, sb$observed_peak, pch = ifelse(sb$observed_within_band, 19, 1), cex = 1.2,
+       col = ifelse(sb$observed_within_band, "#10343B", "#C0392B"))
+legend("topright", bty = "n", cex = 0.8, pch = c(15, 95, 4, 19, 1), pt.cex = c(1.5, 2, 1, 1, 1),
+       col = c("#BFD9DF", "#1B6F80", "grey30", "#10343B", "#C0392B"),
+       legend = c("5 to 95% band", "median", "model peak", "observed, inside", "observed, outside"))
+```
 
 ### The parameter band
 
@@ -250,6 +301,27 @@ knitr::kable(u$bayes$summary, digits = 3)
 Parameters with `rhat` above 1.2: `r sum(u$bayes$summary$rhat > 1.2)` of `r nrow(u$bayes$summary)`. At 100 generations the search has not settled, and the module says so. The band that follows is therefore not to be believed; it shows the mechanics. The error model of the best set had $\rho$ = `r signif(u$bayes$error_model$rho, 4)` and $s^2$ = `r format(u$bayes$error_model$s2, digits = 3)` over `r u$bayes$error_model$m` innovations.
 
 Coverage of the 90 per cent band by the validation flow was `r round(100 * hand$parameter_band$coverage)` per cent. With the error model off, the same 100 sets give a band `r round(width(with_noise) / width(no_noise), 1)` times narrower in mean width (`r signif(width(no_noise), 3)` against `r signif(width(with_noise), 3)` m3/s) and coverage `r round(100 * cover(no_noise))` per cent. The difference is why `noise = TRUE` is the module's setting: parameters alone would claim near certainty.
+
+```{r}
+#| label: fig-unc-flood
+#| echo: false
+#| fig-cap: "The parameter band for the largest validation flood, with and without the error model (synthetic site, 100 generations, so for mechanics only)."
+#| fig-width: 6.5
+#| fig-height: 3.5
+i_pk <- which.max(ifelse(in_val, d$flow, -Inf))
+rows <- max(1, i_pk - 72):min(length(d$flow), i_pk + 120)
+tm <- d$forcing$time[rows]
+par(mar = c(4.2, 4.2, 1, 1), cex = 0.85)
+plot(tm, d$flow[rows], type = "n", xlab = "", ylab = "Flow (m3/s)",
+     ylim = range(0, with_noise$q95[rows], d$flow[rows], na.rm = TRUE))
+polygon(c(tm, rev(tm)), c(with_noise$q05[rows], rev(with_noise$q95[rows])), col = "#BFD9DF", border = NA)
+polygon(c(tm, rev(tm)), c(no_noise$q05[rows], rev(no_noise$q95[rows])), col = "#E08A3C", border = NA)
+lines(tm, with_noise$q50[rows], col = "#1B6F80", lwd = 1.5)
+lines(tm, d$flow[rows], col = "black", lwd = 1.5)
+legend("topright", bty = "n", cex = 0.8, lwd = c(NA, NA, 1.5, 1.5), pch = c(15, 15, NA, NA),
+       col = c("#BFD9DF", "#E08A3C", "#1B6F80", "black"), pt.cex = 1.5,
+       legend = c("90% band, with error model", "90% band, parameters only", "median", "observed"))
+```
 
 ### Files written
 
@@ -280,6 +352,32 @@ knitr::kable(sc[, c("crps", "crps_fair", "spread_skill", "brier:high", "reliabil
 ```
 
 The narrow ensemble's `spread_skill` of `r round(sc["narrow", "spread_skill"], 2)` and the wide one's `r round(sc["wide", "spread_skill"], 2)` bracket the reliable one's `r round(sc["right", "spread_skill"], 2)`. The `crps` is lowest for the reliable ensemble (`r round(sc["right", "crps"], 3)`).
+
+```{r}
+#| label: fig-unc-reliab
+#| echo: false
+#| fig-cap: "Reliability of the probability of exceeding 1.5 for the three synthetic ensembles. Points on the dashed line are reliable; bins with fewer than 20 cases are left out."
+#| fig-width: 6.5
+#| fig-height: 3.6
+old_seed <- .Random.seed
+set.seed(11)
+ev <- truth > high[["high"]]
+bins <- seq(0, 1, by = 0.1)
+par(mar = c(4.2, 4.2, 1, 1), cex = 0.85)
+plot(0:1, 0:1, type = "n", xlab = "Forecast probability of exceeding 1.5",
+     ylab = "Observed frequency")
+abline(0, 1, lty = 2, col = "grey50")
+cols <- c(right = "#1B6F80", narrow = "#C0392B", wide = "#E08A3C")
+for (nm in names(cols)) {
+  p <- rowMeans(members(c(right = 1, narrow = 0.5, wide = 2)[[nm]]) > high[["high"]])
+  b <- cut(p, bins, include.lowest = TRUE)
+  ok <- tabulate(b, length(bins) - 1) >= 20
+  px <- tapply(p, b, mean)[ok]; py <- tapply(ev, b, mean)[ok]
+  lines(px, py, type = "b", pch = 19, col = cols[[nm]])
+}
+legend("topleft", bty = "n", cex = 0.8, lty = 1, pch = 19, col = cols, legend = names(cols))
+.Random.seed <- old_seed
+```
 
 The fair form's purpose is the number of members. The same reliable ensemble with 5 and with 50 members:
 

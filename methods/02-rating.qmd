@@ -131,6 +131,24 @@ c(n = nrow(gaug), lowest_m = min(gaug$stage_m), highest_m = max(gaug$stage_m))
 
 The set is built as follows. The true rating has two limbs that meet at `r b0` m (a = `r a0` m, C = `r C1`, n = `r n1` below and `r n2` above). `r n_g` stages are drawn between `r min(gaug$stage_m)` and `r max(gaug$stage_m)` m, and each gauged flow carries multiplicative log-normal error with a standard deviation of `r noise_sd`.
 
+
+```{r}
+#| label: fig-rating-gaugings
+#| echo: false
+#| fig-cap: "The synthetic gaugings against the true two-limb rating. The dashed line is the breakpoint where the limbs meet. Scatter is proportional to the reading, so it widens in absolute terms with flow."
+#| fig-height: 3.6
+#| fig-width: 6.5
+hh <- seq(0.13, 2.3, length.out = 300)
+op <- par(mar = c(4, 4, 1, 1), cex = 0.85)
+plot(gaug$stage_m, gaug$discharge_cms, pch = 16, col = "#1B6F80", xlab = "Stage (m)",
+     ylab = "Discharge (m3/s)", xlim = c(0, 2.3))
+lines(hh, truth(hh), col = "#B5472B", lwd = 2)
+abline(v = b0, lty = 2, col = "grey40")
+legend("topleft", bty = "n", pch = c(16, NA), lty = c(NA, 1), lwd = c(NA, 2),
+       col = c("#1B6F80", "#B5472B"), legend = c("Gaugings", "True rating"))
+par(op)
+```
+
 ## Choosing the fitting objective {#sec-rating-objective}
 
 **Why this is tier 2.** The objective decides which gaugings steer the curve, and so which flows are best rated. It changes the coefficients, the percentage error by band and the uncertainty band.
@@ -206,6 +224,27 @@ data.frame(stage_m = at,
            constrained = apply_rating(con, at)$discharge,
            segmented = apply_rating(seg, at)$discharge) |>
   knitr::kable(digits = 3)
+```
+
+```{r}
+#| label: fig-rating-junction
+#| echo: false
+#| fig-cap: "The three constructions close to the breakpoint. The independent fit leaves a step at the junction. The constrained and segmented fits are continuous by construction."
+#| fig-height: 3.6
+#| fig-width: 6.5
+hz <- seq(0.9, 1.5, length.out = 200)
+op <- par(mar = c(4, 4, 1, 1), cex = 0.85)
+plot(hz, truth(hz), type = "n", xlab = "Stage (m)", ylab = "Discharge (m3/s)",
+     ylim = range(truth(hz)) * c(0.9, 1.1))
+lines(hz, truth(hz), col = "grey50", lwd = 4)
+lines(hz, apply_rating(ind, data.frame(stage = hz))$discharge, col = "#B5472B", lwd = 2, lty = 1)
+lines(hz, apply_rating(con, data.frame(stage = hz))$discharge, col = "#1B6F80", lwd = 2, lty = 2)
+lines(hz, apply_rating(seg, data.frame(stage = hz))$discharge, col = "#5B8C3A", lwd = 2, lty = 3)
+abline(v = b0, lty = 2, col = "grey70")
+legend("topleft", bty = "n", lwd = c(4, 2, 2, 2), lty = c(1, 1, 2, 3),
+       col = c("grey50", "#B5472B", "#1B6F80", "#5B8C3A"),
+       legend = c("True rating", "Independent", "Constrained", "Segmented"))
+par(op)
 ```
 
 Evidence: `reach.rate/R/rate_optimise.R` (`rate_optimise_constrained()`, `suggest_breakpoints()`); `reach.rate/R/rate_optimise_segmented.R`; `reach.rate/R/fit_rating.R` (`breakpoint_origins()`); `reach.rate/vignettes/segmented_model_guide.Rmd`, `rating_curves_guide.Rmd`; `tests/testthat/test-rate_optimise_segmented.R`, `test-breakpoint_candidates.R`.
@@ -312,6 +351,27 @@ rating_limbs(extended)[, .(limb, lower_stage_m, upper_stage_m, C, a, n)]
 
 At 3.0 m, `r round(3.0 - max(gaug$stage_m), 2)` m above the highest gauging, the independent fit gives `r round(rf$discharge[5], 2)` m³/s against a true `r round(truth(3.0), 2)`, an error of `r pc(rf$discharge[5] / truth(3.0) - 1)`. That is a property of this seed, not a rule. The segmented fit marks 0.1 m and 0.2 m as `extrapolated = FALSE` though its `support` column says `extrapolation` (see defects).
 
+```{r}
+#| label: fig-rating-extrapolation
+#| echo: false
+#| fig-cap: "Extrapolation beyond the gauged range. The shaded band is the range of the gaugings. Above it the independent fit is extrapolated and slowly separates from the true rating. The dashed line marks the upper operational limit of the worked example, 2.5 m."
+#| fig-height: 3.6
+#| fig-width: 6.5
+he <- seq(0.15, 3.0, length.out = 300)
+qe <- quiet(apply_rating(ind, data.frame(stage = he)))$discharge
+op <- par(mar = c(4, 4, 1, 1), cex = 0.85)
+plot(he, truth(he), type = "n", xlab = "Stage (m)", ylab = "Discharge (m3/s)",
+     ylim = range(c(truth(he), qe, gaug$discharge_cms)))
+rect(min(gaug$stage_m), -1e3, max(gaug$stage_m), 1e3, col = "#E8F1F4", border = NA)
+lines(he, truth(he), col = "grey50", lwd = 4)
+lines(he, qe, col = "#B5472B", lwd = 2)
+points(gaug$stage_m, gaug$discharge_cms, pch = 16, col = "#1B6F80", cex = 0.7)
+abline(v = 2.5, lty = 2, col = "grey40")
+legend("topleft", bty = "n", pch = c(NA, NA, 16), lwd = c(4, 2, NA),
+       col = c("grey50", "#B5472B", "#1B6F80"), legend = c("True rating", "Independent fit", "Gaugings"))
+par(op)
+```
+
 Evidence: `reach.rate/R/support.R`, `fit_rating.R` (`set_operational_limits()`, `.require_operational_range()`), `extend_rating_low.R`, `graft_rating.R`, `apply_rating.R`, `rate_optimise_segmented.R` (the `apply_rating` method), `kernel.R`; `tests/testthat/test-support.R`, `test-extend_rating_low.R`, `test-graft_rating.R`.
 
 ## Uncertainty sources {#sec-rating-uncertainty}
@@ -352,6 +412,30 @@ rbind(original = rating_limbs(fr)$C, scaled = rating_limbs(scaled)$C,
 ```
 
 The 2.8 m row is `extrapolation` in the `support` column: the gauged range ends at `r max(gaug$stage_m)` m, and the band there is a statement about the sampling of gaugings that do not reach it. The ratio of the two Cs is `r round(rating_limbs(scaled)$C[1] / rating_limbs(fr)$C[1], 4)` on limb 1, which is the factor of 1.05 that the exact-scaling shortcut relies on.
+
+```{r}
+#| label: fig-rating-band
+#| echo: false
+#| fig-cap: "The fitted rating with its sampling band and its combined band (sampling plus a shared gauging error) at five stages, over the gaugings. The highest stage is beyond the gauged range."
+#| fig-height: 3.6
+#| fig-width: 6.5
+hb <- seq(0.3, 2.9, length.out = 200)
+qb <- quiet(apply_rating(fr, data.frame(stage = hb)))$discharge
+bs <- b[source == "sampling"]; bc <- b[source == "combined"]
+op <- par(mar = c(4, 4, 1, 1), cex = 0.85)
+plot(hb, qb, type = "l", col = "#1B6F80", lwd = 2, xlab = "Stage (m)", ylab = "Discharge (m3/s)",
+     ylim = range(c(qb, bs$lower, bs$upper, bc$lower, bc$upper), na.rm = TRUE))
+points(gaug$stage_m, gaug$discharge_cms, pch = 16, col = "grey60", cex = 0.6)
+arrows(bc$stage_m + 0.02, bc$lower, bc$stage_m + 0.02, bc$upper, angle = 90, code = 3,
+       length = 0.04, col = "#B5472B", lwd = 1.5)
+arrows(bs$stage_m - 0.02, bs$lower, bs$stage_m - 0.02, bs$upper, angle = 90, code = 3,
+       length = 0.04, col = "#1B6F80", lwd = 1.5)
+abline(v = max(gaug$stage_m), lty = 2, col = "grey40")
+legend("topleft", bty = "n", pch = c(NA, 16, NA, NA), lty = c(1, NA, 1, 1),
+       col = c("#1B6F80", "grey60", "#1B6F80", "#B5472B"),
+       legend = c("Fitted rating", "Gaugings", "Sampling band", "Combined band"))
+par(op)
+```
 
 Evidence: `reach.rate/R/rating_uncertainty.R`, `design/E2_separated_uncertainty.md`, `R/sensitivity.R` (`.sens_settings()`, `.sens_curve()`); `tests/testthat/test-rating_uncertainty.R`, `test-sensitivity.R`. The hand-off side is in `reach.hydro/R/rain_rating.R`, `.rain_candidate_band()`.
 
@@ -397,6 +481,21 @@ as.data.frame(assessment_checks(rc$assessment))[, c("check_id", "status")]
 ```
 
 The check dates the revision to `r format(rc$revisions$time, "%Y-%m-%d")`, calls it a `r rc$revisions$kind` of `r rc$revisions$shift_m` m, and reads two periods. The off-curve and known-ratings checks that need other inputs are not assessed or pass, as the table shows.
+
+```{r}
+#| label: fig-rating-record
+#| echo: false
+#| fig-cap: "The synthetic flow record read back as stage against flow, by period. After 1 July the same stages return more flow, so the curve moves up by the stage shift the check reports."
+#| fig-height: 3.6
+#| fig-width: 6.5
+op <- par(mar = c(4, 4, 1, 1), cex = 0.85)
+ix <- seq(1, length(stage), by = 20)
+plot(stage[ix], flow[ix], pch = 16, cex = 0.5, xlab = "Stage (m)", ylab = "Discharge (m3/s)",
+     col = ifelse(shifted[ix], "#B5472B", "#1B6F80"))
+legend("topleft", bty = "n", pch = 16, col = c("#1B6F80", "#B5472B"),
+       legend = c("Before the revision", "After the revision"))
+par(op)
+```
 
 ## Gaugings against the rating in force {#sec-rating-gaugings}
 
@@ -518,6 +617,18 @@ How the hand-off is read.
 - **The rain comparison** reads `2_rating/handoff.yml` through `.rating_read_handoff()`: the record summary (for `balance_diagnosis()` and `rating_follow_up()`), the limb table, the candidate's band rebuilt from `candidate_band.csv` over the gauged stages, the candidate's flow and the stage on its grid (averaged where its step is longer; NA where any value in the step is NA), the mask and the band. It writes the rating's mask and `rating_band` into its own `1_rain/handoff.yml`, and records the checksum of `2_rating/handoff.yml` it read.
 - **Calibration** takes the rating's band and mask from `1_rain/handoff.yml`. Where there is no rain comparison, it reads `2_rating/handoff.yml` directly for the band and the mask. In both cases `highest_gauged_m3s` comes from `2_rating/handoff.yml` unless given. A hand-off that cannot be read is a settings error. `peak_tolerance` above zero with no band anywhere is a settings error telling the user to set it to 0 or to give gaugings.
 - **Staleness.** Each module records the checksum of every hand-off it read. `catchment_status()` marks a module `out of date` when one of those has changed. `1_rain` records `2_rating`; `3_checks` records `1_rain` and `2_rating`; `calibrate_site()` reruns `check_record()` if `3_checks` is not `ok`. A rerun that changed nothing material still marks later modules.
+
+```{r}
+#| label: fig-rating-handoff
+#| echo: false
+#| fig-cap: "What module 2 reads, what it decides and what it hands on. The hand-off file is the only file later modules read. The rain comparison reads it directly, and calibration takes the rating's band and mask from it or from the rain hand-off."
+source("diagrams.R")
+source("diagrams-02.R")
+dir.create(file.path("figs", "02"), recursive = TRUE, showWarnings = FALSE)
+.f <- file.path("figs", "02", "handoff.png")
+fig_rating_handoff(.f)
+knitr::include_graphics(.f)
+```
 
 ### The gate {#sec-rating-gate}
 

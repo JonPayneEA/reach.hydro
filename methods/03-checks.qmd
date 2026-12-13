@@ -52,6 +52,19 @@ used_by_check_record <- vapply(c("flow_markers", "clock_check", "pet_check", "fl
 used_by_check_record
 ```
 
+```{r}
+#| label: fig-checks-sequence
+#| echo: false
+#| fig-cap: "The order of the calls inside check_record(). Steps 6 and 8 run only when the codes or the gauges exist. The result is the handoff."
+#| fig-width: 6.5
+#| fig-height: 3.2
+source("diagrams.R")
+source("diagrams-03.R")
+.f <- file.path("figs", "03", "checks_sequence.png")
+fig_checks_sequence(.f)
+knitr::include_graphics(.f)
+```
+
 ## Settings keys {#sec-checks-keys}
 
 Tier 1. Every key of `site.yml` that module 3 reads, with its default. The `label` column carries the provenance label of the setting. Plumbing keys that only name a file or a title carry **[Not traced to a published source]** because that is all that was found; the labels that matter are on the limits.
@@ -239,6 +252,19 @@ Evidence: `R/pet_check.R`, `oudin_pet()`, `pet_check()`; `R/rain_stage_checks.R`
 
 Items 1 and 2 are fixed in the code. The settings `check_max_missing_pct` and `check_min_floods` are the author's judgement and untuned. A stop halts `run_catchment()` before `4_calibration`. `proceed = TRUE` does not pass it; only `proceed = "checks"`, naming the gate, does. Moving `check_min_floods` up stops shorter records; moving `check_max_missing_pct` up lets a gappy record through to a calibration that scores only the steps present.
 
+```{r}
+#| label: fig-checks-stops
+#| echo: false
+#| fig-cap: "Four stops halt the run before calibration. Notes are written to the handoff and never block."
+#| fig-width: 6.5
+#| fig-height: 4
+source("diagrams.R")
+source("diagrams-03.R")
+.f <- file.path("figs", "03", "checks_stops.png")
+fig_checks_stops(.f)
+knitr::include_graphics(.f)
+```
+
 A note never blocks. There are up to four: floods set aside because the rain window is flagged (with the share of flagged rain still given to the model outside floods), floods set aside because the peak or rise rests on flagged flow (with the reminder that scoring includes those steps unless `mask_quality` names the codes), a set-aside share above `check_max_set_aside_pct` (25 per cent) and a shift in the runoff ratio. With `stop_after_checks` true (the default in a new `site.yml`) the run also pauses at the checks so the report is read, whatever the notes. The default limits were chosen by judgement and, in the words of `NEWS.md`, "not tuned on data".
 
 Evidence: `R/calib_checks.R`, the `stops` and `notes` blocks; `R/run_catchment.R`, `run_catchment()` and `.run_gate()`; `tests/testthat/test-run-catchment.R`, "a record that fails the checks stops before calibration, and proceed = TRUE does not pass it" and "check_record() hands on what stops a calibration and what is only noted".
@@ -278,6 +304,32 @@ sort(list.files(file.path(dirname(site), "3_checks"), recursive = TRUE))
 ```
 
 The practice flow file has no quality column, so no quality flag can fire and the shares are null: `r is.null(h$flow_quality_codes$flagged_share_pct)` for flow and `r is.null(h$rain_quality_codes$flagged_share_pct)` for rain. The forcing covers `r round(as.numeric(difftime(max(checks$forcing$time), min(checks$forcing$time), units = "days")) / 365.25, 1)` years. The checks found `r h$events$found` floods and set aside `r h$events$set_aside`.
+
+```{r}
+#| label: fig-water-balance
+#| echo: false
+#| fig-cap: "The water balance of the practice record. Left, the runoff ratio of each water year against the median of the years and the band of 40 per cent of the median that the year flag allows. Right, the double-mass curve of cumulative flow against cumulative rain, with the straight line through its ends."
+#| fig-width: 6.5
+#| fig-height: 3.4
+wb <- checks$wb
+yr <- wb$years
+med <- stats::median(yr$runoff_ratio)
+tol <- formals(reach.hydro::water_balance)$tolerance
+if (!is.numeric(tol)) tol <- 0.4
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 0.5), cex = 0.8)
+bp <- barplot(yr$runoff_ratio, names.arg = yr$period, ylim = c(0, 1), col = "#1B6F80",
+              border = NA, xlab = "Water year", ylab = "Runoff ratio")
+abline(h = med, lty = 2)
+abline(h = med * (1 + c(-1, 1) * tol), lty = 3, col = "#B04A1E")
+dm <- wb$double_mass
+ok <- is.finite(dm$rain_mm) & is.finite(dm$flow_mm)
+cr <- dm$rain_mm[ok]; cf <- dm$flow_mm[ok]
+i <- unique(c(seq(1, length(cr), by = 24), length(cr)))
+plot(cr[i], cf[i], type = "l", lwd = 2, col = "#1B6F80",
+     xlab = "Cumulative rain (mm)", ylab = "Cumulative flow (mm)")
+lines(c(0, cr[length(cr)]), c(0, cf[length(cf)]), lty = 2)
+par(op)
+```
 
 ### Each screening flag {#sec-checks-example-flags}
 
@@ -423,6 +475,26 @@ The one-line summary of the seven runs, each from the output above:
 do.call(rbind, rows) |> `rownames<-`(NULL)
 ```
 
+```{r}
+#| label: fig-event-screen
+#| echo: false
+#| fig-cap: "The floods of the practice record on its flow, drawn on a log axis. Each point is a flood's peak. Floods kept are grey, the flood set aside for a small rise is hollow red, and the largest flood is above the highest gauged flow (dashed line), which flags it and keeps it."
+#| fig-width: 6.5
+#| fig-height: 3.6
+tm <- checks$forcing$time
+sc <- screen_events(ev, flow, highest_gauged_m3s = gauged)
+op <- par(mar = c(4, 4, 1, 0.5), cex = 0.8)
+plot(tm, pmax(flow, 1e-3), type = "l", log = "y", col = "#9DB7BF", lwd = 0.6,
+     xlab = "Date", ylab = "Flow (m3/s)")
+kept <- sc$use
+points(tm[sc$peak_row[kept]], sc$peak_flow[kept], pch = 16, cex = 0.5, col = "#555555")
+points(tm[sc$peak_row[!kept]], sc$peak_flow[!kept], pch = 1, cex = 1.4, lwd = 1.5, col = "#B04A1E")
+hi <- grepl("above_gauging", sc$flags)
+points(tm[sc$peak_row[hi]], sc$peak_flow[hi], pch = 17, cex = 1.2, col = "#1B6F80")
+abline(h = gauged, lty = 2)
+par(op)
+```
+
 ### A record with quality codes {#sec-checks-example-codes}
 
 A copy of the practice site, with the 60 highest flows coded `Estimated`, and about every 25th wet step of the rain coded `Estimated`. This is a fault put in on purpose, in synthetic data, to show how the module reports it.
@@ -451,7 +523,26 @@ c(flow_flagged_pct = hc$flow_quality_codes$flagged_share_pct,
 unlist(hc$notes)
 ```
 
-A share of `r hc$rain_quality_codes$flagged_share_pct` per cent of rain steps flagged sets aside `r hc$events$by_reason$flagged_rain` of `r hc$events$found` floods, because the limit is 0 and the flagged steps sit in storms. That is what the setting does, and it is the single limit most worth reviewing. The module also writes the plots that show it:
+A share of `r hc$rain_quality_codes$flagged_share_pct` per cent of rain steps flagged sets aside `r hc$events$by_reason$flagged_rain` of `r hc$events$found` floods, because the limit is 0 and the flagged steps sit in storms. That is what the setting does, and it is the single limit most worth reviewing.
+
+```{r}
+#| label: fig-set-aside
+#| echo: false
+#| fig-cap: "Floods set aside, by reason, on the practice record and on the copy with quality codes. The flagged rain limit of 0 accounts for most of the difference."
+#| fig-width: 6.5
+#| fig-height: 3.2
+reasons <- names(h$events$by_reason)
+m <- rbind(practice = unlist(h$events$by_reason[reasons]),
+           coded = unlist(hc$events$by_reason[reasons]))
+op <- par(mar = c(4, 9.5, 1, 0.5), cex = 0.8)
+barplot(m[, rev(seq_along(reasons))], beside = TRUE, horiz = TRUE, las = 1,
+        names.arg = rev(reasons), col = c("#9DB7BF", "#1B6F80"), border = NA,
+        xlab = "Floods set aside")
+legend("right", legend = rownames(m), fill = c("#9DB7BF", "#1B6F80"), border = NA, bty = "n")
+par(op)
+```
+
+The module also writes the plots that show it:
 
 ```{r}
 #| label: coded-plots

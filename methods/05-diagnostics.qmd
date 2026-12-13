@@ -46,6 +46,19 @@ knitr::kable(plan[c("sensitivity", "forecast", "stress", "budget"), ])
 
 Evidence: `R/calib_common.R` (`.calib_plan`); `R/calib_diagnose.R` (`diagnose_site`). The budget is the evaluation count of each calibration inside the stress tests.
 
+```{r}
+#| label: fig-diag-method
+#| echo: false
+#| fig-cap: "What module 5 reads, runs and writes. Each box on the right is a section of this chapter. Sensitivity runs at standard and thorough effort, and the stress tests at thorough only."
+source("diagrams.R")
+source("diagrams-05.R")
+dir.create(file.path("figs", "05"), recursive = TRUE, showWarnings = FALSE)
+.f <- file.path("figs", "05", "method.png")
+fig_diag_method(.f)
+knitr::include_graphics(.f)
+```
+
+
 ### What module 5 does not run {#sec-diag-notrun}
 
 The starting map named several tools that the pipeline calls from other modules, or not at all. They are left out of this module and listed in `excluded/05.yml`.
@@ -97,6 +110,47 @@ files
 
 The model is run from the project's registered data and start rule (`project_series()`), not from the `simulated` series used by the tables below, which starts from a half-full soil store.
 
+```{r}
+#| label: fig-diag-hydro
+#| echo: false
+#| fig-cap: "Observed and simulated flow over the validation years of the practice site, on a log axis. The dotted lines are the stand-in warning thresholds. The data are synthetic, so the fit shows behaviour, not performance."
+#| fig-height: 3.4
+#| fig-width: 6.5
+vw <- as.POSIXct(settings$validation, tz = "UTC")
+tt <- d$forcing$time
+iv <- which(tt >= vw[1] & tt <= vw[2])
+th_ <- as.data.frame(dg$thresholds)
+op <- par(mar = c(3.4, 4, 0.8, 0.8), mgp = c(2.4, 0.7, 0))
+plot(tt[iv], pmax(d$flow[iv], 0.05), type = "l", log = "y", col = "grey35", lwd = 0.8,
+     xlab = "Date", ylab = "Flow (m3/s)", las = 1)
+lines(tt[iv], pmax(dg$simulated[iv], 0.05), col = "#1B6F80", lwd = 0.8)
+abline(h = th_$flow_m3s, lty = 3, col = "#B5541C")
+text(tt[iv][1], th_$flow_m3s, th_$threshold, adj = c(0, -0.4), cex = 0.7, col = "#B5541C")
+legend("bottomright", c("Observed", "Simulated"), col = c("grey35", "#1B6F80"), lwd = 1.5,
+       bty = "n", cex = 0.8, horiz = TRUE)
+par(op)
+```
+
+```{r}
+#| label: fig-diag-fdc
+#| echo: false
+#| fig-cap: "Flow duration curves for the validation years, observed and simulated, from 500 quantiles between 0.1 and 99.9 per cent exceedance. Where the lines part, the model is biased at that part of the flow range."
+#| fig-height: 3.4
+#| fig-width: 6.5
+ok <- iv[is.finite(d$flow[iv]) & is.finite(dg$simulated[iv]) & d$flow[iv] > 0 & dg$simulated[iv] > 0]
+ex <- seq(0.1, 99.9, length.out = 500)
+qo <- stats::quantile(d$flow[ok], 1 - ex / 100, names = FALSE)
+qs <- stats::quantile(dg$simulated[ok], 1 - ex / 100, names = FALSE)
+op <- par(mar = c(3.4, 4, 0.8, 0.8), mgp = c(2.4, 0.7, 0))
+plot(ex, qo, type = "l", log = "y", col = "grey35", lwd = 1.6, xlab = "Exceedance (per cent of time)",
+     ylab = "Flow (m3/s)", las = 1, ylim = range(c(qo, qs)))
+lines(ex, qs, col = "#1B6F80", lwd = 1.6, lty = 2)
+legend("topright", c("Observed", "Simulated"), col = c("grey35", "#1B6F80"), lwd = 1.6,
+       lty = c(1, 2), bty = "n", cex = 0.8)
+par(op)
+```
+
+
 Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/visuals_series.R` (`project_series`, `.spec_duration`, `.spec_volume`, `.spec_residuals`, `.running_mean`); `tests/testthat/test-visuals.R`.
 
 ## Parameters at a bound {#sec-diag-bounds}
@@ -135,6 +189,28 @@ knitr::kable(ck$summary, digits = 3)
 ```
 
 The model's DMCA response time against the river's, in hours: `r ck$response_h[["simulated"]]` against `r ck$response_h[["observed"]]`.
+
+```{r}
+#| label: fig-diag-peaks
+#| echo: false
+#| fig-cap: "Observed against simulated peak for each event in the validation window, with timing error as the point colour. Points below the line are peaks the model under-predicts. The dashed lines mark the 20 per cent band."
+#| fig-height: 3.8
+#| fig-width: 5
+ee <- ck$events
+ee <- ee[is.finite(ee$observed_peak) & is.finite(ee$simulated_peak) & ee$period != "outside", ]
+if (!nrow(ee)) ee <- ck$events[is.finite(ck$events$observed_peak) & is.finite(ck$events$simulated_peak), ]
+lim <- range(c(ee$observed_peak, ee$simulated_peak))
+tcol <- ifelse(ee$timing_error_h > 0, "#B5541C", ifelse(ee$timing_error_h < 0, "#1B6F80", "grey40"))
+op <- par(mar = c(3.6, 4, 0.8, 0.8), mgp = c(2.4, 0.7, 0))
+plot(ee$observed_peak, ee$simulated_peak, log = "xy", xlim = lim, ylim = lim, pch = 19, col = tcol,
+     xlab = "Observed peak (m3/s)", ylab = "Simulated peak (m3/s)", las = 1)
+abline(0, 1, col = "grey30")
+abline(0, 1.2, lty = 2, col = "grey60"); abline(0, 0.8, lty = 2, col = "grey60")
+legend("topleft", c("Simulated late", "Simulated early", "On time"), pch = 19,
+       col = c("#B5541C", "#1B6F80", "grey40"), bty = "n", cex = 0.8)
+par(op)
+```
+
 
 Evidence: `R/calibration_checks.R` (`.event_summary`); `R/events.R` (`event_scores`, `.event_scores_r`, `.basin_events`); `R/visuals_calibration.R` (`.spec_peaks`, `.spec_timing`).
 
@@ -251,6 +327,29 @@ data.frame(series = c("river", "model"), slope = c(rr$slope, rm$slope),
 
 The river's slope is `r num(rr$slope)` and the model's `r num(rm$slope)`. The module reports the two slopes in its summary but not their intervals. If the model's slope lies outside the river's interval, the low-flow decay differs and the structure deserves a look. Here the intervals are `r num(rr$ci[1])` to `r num(rr$ci[2])` and `r num(rm$ci[1])` to `r num(rm$ci[2])`.
 
+```{r}
+#| label: fig-diag-recession
+#| echo: false
+#| fig-cap: "Daily rate of fall against flow in recession, for the river and the model, on log axes. The lines are the fitted slopes. A model that drains at a different rate from the river has a different slope."
+#| fig-height: 3.8
+#| fig-width: 5.5
+pr <- rr$points; pm <- rm$points
+op <- par(mar = c(3.6, 5.6, 0.8, 0.8), mgp = c(2.4, 0.7, 0))
+plot(pr$flow, pr$rate, log = "xy", pch = 16, cex = 0.5, col = grDevices::adjustcolor("grey35", 0.5),
+     xlim = range(c(pr$flow, pm$flow)), ylim = range(c(pr$rate, pm$rate)),
+     xlab = "Flow (m3/s)", ylab = "", las = 1)
+title(ylab = "Rate of fall", line = 4)
+points(pm$flow, pm$rate, pch = 16, cex = 0.5, col = grDevices::adjustcolor("#1B6F80", 0.5))
+fx <- exp(seq(log(min(pr$flow)), log(max(pr$flow)), length.out = 50))
+lines(fx, exp(rr$intercept) * fx^rr$slope, col = "grey20", lwd = 2)
+fy <- exp(seq(log(min(pm$flow)), log(max(pm$flow)), length.out = 50))
+lines(fy, exp(rm$intercept) * fy^rm$slope, col = "#1B6F80", lwd = 2, lty = 2)
+legend("topleft", c("River", "Model"), col = c("grey20", "#1B6F80"), lwd = 2, lty = c(1, 2),
+       bty = "n", cex = 0.8)
+par(op)
+```
+
+
 Evidence: `R/recession.R` (`recession_analysis`, `.aggregate_series`, `.recession_points`, `.recession_fit`, `.recession_ci`); `R/events.R` (`response_time_dmca`); `tests/testthat/test-recession.R`; `inst/benchmarks/recession_stores.R` is cited in the code and was not run.
 
 ## Stress tests {#sec-diag-stress}
@@ -300,6 +399,28 @@ one <- setdiff(weak, both)
 ```
 
 The module lists as barely mattering every parameter negligible under either objective: `r paste(weak, collapse = ", ")`. That wording is looser than it should be. Negligible under every objective: `r if (length(both)) paste(both, collapse = ", ") else "none"`. Negligible under one objective only: `r if (length(one)) paste(one, collapse = ", ") else "none"`. For those, the ratio of `mu_star` to the objective's largest is `r if (length(one)) paste(sprintf("%s %s %.3f", one, sv$objective[sv$parameter %in% one], sv$ratio[sv$parameter %in% one]), collapse = "; ") else "not applicable"`, against the limit of 0.05 (`nse_loss` and `boxcox_loss` are the two objectives; the ratio is below the limit where the parameter is marked negligible and above it where it is not). Importance is relative to the largest effect, and the recharge and groundwater time constants have wide ranges, so they dwarf the rest (`global-sensitivity.Rmd` makes the same point).
+
+```{r}
+#| label: fig-diag-sens
+#| echo: false
+#| fig-cap: "Morris mean absolute effect (mu_star) of each parameter as a share of the largest effect for the same objective. Bars left of the dotted line at 0.05 are marked negligible."
+#| fig-height: 3.6
+#| fig-width: 6
+sw <- reshape(sv[, c("objective", "parameter", "ratio")], idvar = "parameter", timevar = "objective",
+              direction = "wide")
+rownames(sw) <- sw$parameter
+sm <- t(as.matrix(sw[, -1, drop = FALSE]))
+colnames(sm) <- sw$parameter
+op <- par(mar = c(3.6, 8.5, 0.8, 0.8), mgp = c(2.4, 0.7, 0))
+barplot(sm[, rev(seq_len(ncol(sm))), drop = FALSE], beside = TRUE, horiz = TRUE, las = 1, xlim = c(0, 1),
+        col = c("#1B6F80", "#E0B36A")[seq_len(nrow(sm))], cex.names = 0.75,
+        xlab = "mu_star over the largest mu_star")
+abline(v = 0.05, lty = 3, col = "#B5541C")
+legend("topright", sub("ratio.", "", rownames(sm), fixed = TRUE), fill = c("#1B6F80", "#E0B36A")[seq_len(nrow(sm))],
+       bty = "n", cex = 0.8)
+par(op)
+```
+
 
 Evidence: `R/sensitivity_global.R` (`pdm_sensitivity`, `.morris`, `.sobol`); `tests/testthat/test-sensitivity-global.R`.
 
