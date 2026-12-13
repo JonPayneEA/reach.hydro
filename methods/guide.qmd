@@ -89,7 +89,7 @@ The reference tables in the appendices list every setting with its default.
 - **To run a catchment of your own,** read Module 1 (rain) and Module 2 (rating) for the data they expect, then Module 3 (checks).
 - **To understand the model,** read Module 4a (PDM configurations).
 - **To judge a calibration,** read Module 5 (diagnostics), then the provenance register to see which methods rest on judgement.
-- **To check a term,** use the glossary. Every acronym in the book is in it.
+- **To check a term,** use the glossary, which defines the terms each chapter uses.
 - **For the package's own articles,** the package website carries step-by-step guides, including how to prepare your data and how to review a calibration.
 
 ## How the book is labelled
