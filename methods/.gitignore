@@ -12,3 +12,4 @@ _freeze/
 *.knit.md
 /.Rhistory
 figs/
+figure/
