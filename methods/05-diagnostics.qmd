@@ -4,6 +4,7 @@
 #| label: setup
 #| include: false
 library(reach.hydro)
+source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
 knitr::opts_chunk$set(cache.path = ".quarto/knitr-cache-05/")
@@ -87,7 +88,7 @@ Tier 1 is complete in the table below, which is read from `options/05.csv` when 
 #| label: options-table
 #| echo: false
 opts <- utils::read.csv("options/05.csv", stringsAsFactors = FALSE)
-knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+opt_table(opts[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 ## Outputs {#sec-diag-outputs}

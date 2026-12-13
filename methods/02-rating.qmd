@@ -5,6 +5,7 @@
 #| include: false
 library(reach.hydro)
 library(reach.rate)
+source("helpers.R")
 library(data.table)
 options(width = 90, digits = 4)
 opts <- read.csv("options/02.csv", stringsAsFactors = FALSE)
@@ -12,7 +13,7 @@ tab <- function(prefix, cols = c("option", "default", "allowed", "effect", "labe
   d <- opts[startsWith(opts$option, prefix), cols]
   d$option <- sub("^rating.yml: ", "", d$option)
   rownames(d) <- NULL
-  knitr::kable(d)
+  if (all(c("option", "default", "allowed", "effect", "label") %in% names(d))) opt_table(d) else knitr::kable(d)
 }
 pc <- function(x, d = 1) sprintf("%.*f%%", d, 100 * x)
 quiet <- function(x) suppressMessages(suppressWarnings(x))

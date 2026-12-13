@@ -4,6 +4,7 @@
 #| label: setup
 #| include: false
 library(reach.hydro)
+source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
 options(width = 100)
@@ -74,7 +75,7 @@ s <- options_table[grepl("^rain.yml: ", options_table$option), ]
 s$option <- sub("^rain.yml: ", "", s$option)
 # A regular expression must not be read as markdown.
 s$default <- ifelse(s$option == "radar_pattern", paste0("`", s$default, "`"), s$default)
-knitr::kable(s[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+opt_table(s[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 ```{r}
@@ -82,7 +83,7 @@ knitr::kable(s[, c("option", "default", "allowed", "effect", "label")], row.name
 #| echo: false
 #| tbl-cap: "The options of the averaging functions and the other functions in the call path."
 s <- options_table[!grepl("^rain.yml: ", options_table$option), ]
-knitr::kable(s[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+opt_table(s[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 ## The method

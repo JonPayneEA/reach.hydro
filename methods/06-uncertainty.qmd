@@ -4,6 +4,7 @@
 #| label: setup
 #| include: false
 library(reach.hydro)
+source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
 options(width = 90)
@@ -452,7 +453,7 @@ The returned `pdm_input_uncertainty` list holds `settings`, `scenarios`, `storm_
 #| label: tbl-unc-options
 #| tbl-cap: "Every uncertainty option and setting (tier 1)"
 opts <- read.csv("options/06.csv", stringsAsFactors = FALSE)
-knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+opt_table(opts[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 Labels: 1 Published (with the qualifier of RULES.md), 2 Adapted, 3 Not traced to a published source, 4 Decision.

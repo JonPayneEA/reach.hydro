@@ -4,6 +4,7 @@
 #| label: setup
 #| include: false
 library(reach.hydro)
+source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
 options(width = 90)
@@ -678,7 +679,7 @@ Evidence: `R/site_settings.R`; `R/configuration_part2.R`; `R/event_objective.R`;
 #| label: tbl-cal-options
 #| tbl-cap: "Every calibration option and setting (tier 1)"
 opts <- read.csv("options/04b.csv", stringsAsFactors = FALSE)
-knitr::kable(opts[, c("option", "default", "allowed", "effect", "label")])
+opt_table(opts[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 Labels: Published, Adapted, Not traced to a published source, Decision.

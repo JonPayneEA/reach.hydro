@@ -8,11 +8,12 @@
 library(reach.hydro)
 library(reach.rate)
 library(reach.postproc)
+source("helpers.R")
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
 opts <- read.csv("options/03.csv", stringsAsFactors = FALSE)
 tier1 <- function(pattern) {
   rows <- opts[grepl(pattern, opts$option), c("option", "default", "allowed", "effect", "label")]
-  knitr::kable(rows, row.names = FALSE)
+  opt_table(rows)
 }
 ```
 

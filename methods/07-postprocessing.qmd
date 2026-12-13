@@ -6,12 +6,13 @@
 library(reach.hydro)
 library(reach.rate)
 library(reach.postproc)
+source("helpers.R")
 opts <- utils::read.csv("options/07.csv", stringsAsFactors = FALSE)
 show <- function(prefix, cols = c("option", "default", "allowed", "effect", "label")) {
   x <- opts[startsWith(opts$option, prefix), cols]
   x$option <- sub("^postproc.yml: ", "", x$option)
   rownames(x) <- NULL
-  knitr::kable(x)
+  if (all(c("option", "default", "allowed", "effect", "label") %in% names(x))) opt_table(x) else knitr::kable(x)
 }
 num <- function(x, d = 3) formatC(x, digits = d, format = "g")
 ```

@@ -3,6 +3,7 @@
 ```{r setup}
 #| include: false
 library(reach.hydro)
+source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
@@ -707,7 +708,7 @@ Every option, with its default, allowed values and effect, then the calibration 
 ```{r reference}
 #| echo: false
 ref <- read.csv("options/04a.csv", stringsAsFactors = FALSE)
-knitr::kable(ref[, c("option", "default", "allowed", "effect", "label")], row.names = FALSE)
+opt_table(ref[, c("option", "default", "allowed", "effect", "label")])
 ```
 
 ## Where the code follows Moore (2007) and where it departs
