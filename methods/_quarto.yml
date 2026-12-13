@@ -33,6 +33,8 @@ format:
   docx:
     toc: true
     number-sections: true
+    reference-doc: reference.docx
+    echo: false
 
 execute:
   echo: true
