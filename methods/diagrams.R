@@ -53,7 +53,7 @@ diagram <- function(boxes, arrows, xlim, ylim, size = 3.3, file = NULL, width = 
     theme_void() + theme(plot.background = element_rect(fill = "white", colour = NA))
   if (!is.null(file)) {
     dir.create(dirname(file), recursive = TRUE, showWarnings = FALSE)
-    ragg::agg_png(file, width = width, height = height %||% width * diff(ylim) / diff(xlim),
+    ragg::agg_png(file, width = width, height = height %||% (width * diff(ylim) / diff(xlim)),
                   units = "in", res = 200)
     print(p); dev.off()
   }
