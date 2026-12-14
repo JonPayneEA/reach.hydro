@@ -70,7 +70,7 @@ Evidence: `R/events.R`, the help pages of `response_time_dmca()` and `find_event
 
 Tier 1. The arguments of the functions of this chapter, with defaults. The label column carries each setting's provenance label. Settings that sit in other chapters' tables are named, not repeated: the keys of `site.yml` and `rain.yml` that reach the method are in the tables of modules 1 and 3, the arguments of `screen_events()` in module 3, the weights and share of the events objective in module 4, and the settings of `response_config()` in module 5.
 
-How the pipeline's settings files reach the method: `rain.yml` has `event_max_response_h` (150), `event_independent` (true), `event_rain_min` (null, meaning the default) and `event_max_rain_gap_h` (null). They pass to `find_events()` as `max_response_h`, `independent`, `rain_min` and `max_rain_gap_h` in module 1 only. Module 3 and module 4 take no event settings from a file; they call `find_events()` at its defaults, with the area. `site.yml` carries only the flagged-share limits of the screen.
+How the pipeline's settings files reach the method: `rain.yml` has `event_max_response_h` (150), `event_independent` (true), `event_rain_min` (null, meaning the default) and `event_max_rain_gap_h` (null). They pass to `find_events()` as `max_response_h`, `independent`, `rain_min` and `max_rain_gap_h` in module 1 only. Module 3 and module 4 take no event settings from a file; they call `find_events()` at its defaults, with the area. `site.yml` carries no setting of the method itself, only the quality codes and the flagged-share limits of the screen.
 
 ```{r}
 #| label: tier1-response
@@ -185,7 +185,7 @@ Evidence: `R/events.R`, `.trim_rain_gaps()`; `tests/testthat/test-events.R`, "ma
 
 ### Step 7: the table, the baseflow line and the volumes {#sec-events-table}
 
-**[Not traced to a published source]** Each event has a rain window and a flow window, as row numbers and, when times are given, as times. The baseflow line joins each flow window's start to its end by straight lines, taken in turn, and is never above the flow. Outside the span it is the flow itself. The code names the reference code's `BASEFLOW_CURVE` as its model; the authors did not compare with it. With an area in km2, volumes are in mm of depth over the catchment:
+**[Not traced to a published source]** Each event has a rain window and a flow window, as row numbers and, when times are given, as times. The baseflow line joins the flow windows' start and end points in turn by straight lines, so it also crosses the gaps between events, and is never above the flow. Before the first start and after the last end it is the flow itself. The code names the reference code's `BASEFLOW_CURVE` as its model; the authors did not compare with it. With an area in km2, volumes are in mm of depth over the catchment:
 
 $$\text{depth (mm)} = \sum \text{flow} \times \frac{3.6\,\Delta t}{A},$$
 
@@ -207,7 +207,7 @@ Evidence: `R/response_time.R`, `pdm_response_time()`; `R/events.R`, `.basin_even
 
 ### Flood responses inside episodes {#sec-events-responses}
 
-**[Not traced to a published source]** `split_responses()` takes the events and cuts each one, which it calls an episode, into one or more flood responses, with their own rain attribution, start, peak and evaluation end. `score_responses()` scores a simulation one response at a time, pairing observed and simulated peaks one to one. The code cites Giani et al. (2022) for the episodes only. The scheme beyond that is the package's own, written to a specification the repository does not hold. **[Decision]** Every default of `response_config()` is declared provisional in the code, "selected for structured testing", and none has been validated across catchment types; the 17 settings are in the options table of module 5. The four rules that decide the output are: a peak counts if it reaches half of QMED; a peak is material if its prominence over the trough before it is at least 0.20; new rain is sought in the two response times before the peak; the primary window ends at persistent 90 per cent recovery or five response times after the peak, whichever is first. No pipeline function calls either function, so they change no decision in any module. They are for a person who wants the floods of a calibration separated more carefully than the episode.
+**[Not traced to a published source]** `split_responses()` takes the events and cuts each one, which it calls an episode, into one or more flood responses, with their own rain attribution, start, peak and evaluation end. `score_responses()` scores a simulation one response at a time, pairing observed and simulated peaks one to one. The episodes are those of `find_events()`, which cites Giani et al. (2022). The code cites no source for the scheme beyond that. It is the package's own, written to a specification the repository does not hold. **[Decision]** Every default of `response_config()` is declared provisional in the code, "selected for structured testing", and none has been validated across catchment types; the 17 settings are in the options table of module 5. The four rules that decide the output are: a peak counts if it reaches half of QMED; a peak is material if its prominence over the trough before it is at least 0.20; new rain is sought in the two response times before the peak; the primary window ends at persistent 90 per cent recovery or five response times after the peak, whichever is first. No pipeline function calls either function, so they change no decision in any module. They are for a person who wants the floods of a calibration separated more carefully than the episode.
 
 Evidence: `R/responses.R`, `response_config()`, `split_responses()`; `R/responses_score.R`, `score_responses()`; `vignettes/flood-responses.Rmd`; `tests/testthat/test-responses.R`.
 
@@ -234,7 +234,7 @@ Every pipeline call is `find_events()` with the catchment's own rain and flow an
 | Module 3, water balance | `water_balance()` | defaults | The baseflow line gives the baseflow index. If the call fails the index is missing. |
 | Modules 3 and 5, recessions | `recession_analysis()` | `response_time_dmca()` only | The dry spell before a recession step counts is the larger of the aggregation length and three response times. No events are cut. |
 | Module 4, calibration | the events objective, `.event_windows()`, in `calibrate_pdm()` and the events stage of `pdm_stages()` | `independent = TRUE`, area, defaults otherwise | The events scored, the largest share by observed peak after the screen, and the `Tr` that scales the timing term. |
-| Module 4, comparing | `compare_calibrations()`, `event_workbench()`, `event_states()` | `independent = TRUE` | The largest floods compared; a lead-in of `max(24, 3 × Tr)` hours before each rerun event. |
+| Module 4, comparing | `compare_calibrations()`, through `.comparison_events()`, and `event_workbench()` | `independent = TRUE` | The largest floods compared. The workbench reruns each event from a lead-in of `max(24, 5 × the summed upper bounds of the surface store time constants)` hours, through `event_states()`. `event_states()` takes its events from the caller and, when given no lead-in, uses `max(24, 3 × Tr)` hours. |
 | Module 5, diagnostics | `calibration_checks()` through `.basin_events()` | `rain_min`, `max_response_h`; `independent = TRUE` | Events scored on the candidate by window; the response time of the observed and of the simulated flow. |
 | Module 7, postprocessing | `postprocess_site()` reads `3_checks/tables/events.csv` | none | The floods the error-correction sets are fitted to and scored on. It does not call `find_events()`. |
 
@@ -422,7 +422,7 @@ knitr::kable(tab, row.names = FALSE)
 ```{r}
 #| label: fig-overview
 #| echo: false
-#| fig-cap: "The events of the practice record around its largest flood. Top, rain. Bottom, flow with each event's flow window shaded, its start (green triangle), peak (blue dot) and end (red triangle), and the baseflow line (dashed). Flow above the dashed line, within a window, is the event's quick flow."
+#| fig-cap: "The events of the practice record around its largest flood. Top, rain. Bottom, flow with each event's flow window shaded, its start (green triangle), peak (blue dot) and end (orange triangle), and the baseflow line (dashed). Flow above the dashed line, within a window, is the event's quick flow."
 #| fig-width: 6.5
 #| fig-height: 4.2
 tt <- fc$time[win]
@@ -647,7 +647,7 @@ The practice catchment of the full run has `r nrow(rep_ev)` floods in `3_checks/
 ```{r}
 #| label: fig-report-events
 #| echo: false
-#| fig-cap: "Two real report plots built on events. Left of the pair, from module 1: the flood windows with the response time and the shaded bursts of rain. Right, from module 3: each flood's quick flow against its rain, where a flood with more quick flow than rain is set aside."
+#| fig-cap: "Two real report plots built on events. Left of the pair, from module 1: the largest floods, each with its flow window, baseflow line and quick flow, and the bursts of rain shaded (bursts are joined across dry gaps of up to the response time). Right, from module 3: each flood's quick flow against its rain, where a flood with more quick flow than rain is set aside."
 knitr::include_graphics(c("_reportsite/site/1_rain/plots/flood_windows.png",
                           "_reportsite/site/3_checks/plots/events_balance.png"))
 ```

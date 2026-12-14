@@ -3,7 +3,7 @@
   expected: "The package's S3 print methods dispatch on the installed package as they do under load_all, and the S7 print methods are registered without creating a namespace object named print."
   status: "Fixed in PR #40 (merged). All S3 print registrations now take effect on the installed package."
 - where: "R/calib_diagnose.R, lead_for (warning lead time)"
-  observed: "The filter forecasts$time <= crossing time + 3600 acts on the origin time (pdm_hindcast sets time from the origin), so it does nothing beyond origin <= row. A forecast whose threshold exceedance falls after the crossing, at any lead within the horizon, counts as notice. Every lead on the practice site is 12 h, the horizon, with and without updating."
+  observed: "The filter forecasts$time <= crossing time + 3600 acts on the origin time (pdm_hindcast sets time from the origin), so it does nothing beyond origin <= row. A forecast whose threshold exceedance falls after the crossing, at any lead within the horizon, counts as notice. The leads on the practice site run from 10 to 12 h, close to the 12 h horizon, with and without updating."
   expected: "Notice that counts only forecasts reaching the threshold at about the observed crossing time, and a statement that the lead cannot exceed the horizon."
 - where: "R/calib_diagnose.R, forecast and lead-time calls with ar = list(ea = ar_ea_default())"
   observed: "Passing ar skips the 15-minute warning in .default_ar, so the EA 2024 set, defined for 15-minute steps, is applied to hourly data without comment."

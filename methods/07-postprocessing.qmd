@@ -657,7 +657,7 @@ The report opens with a title line (site, settings file, effort, package version
 
 ### The candidate sets
 
-The next subsection gives the model's time to peak at the median flood peak (`r sprintf("%.1f", rp_h$time_to_peak_h)` hours here), then one bullet for each candidate set with its verdict from the checks and its error at the key lead of `r rp_key` hours over the validation floods, against the error with no updating. A final bullet repeats that the EA 2024 default is set for 15 minutes and shown for reference only. A pass means every check of @sec-pp-roots held. Read the two errors side by side: an updated error below the no-updating error is the point of the module. Stop if a set that passes has an updated error at or above the no-updating error, because the recommendation then returns none.
+The next subsection gives the model's time to peak at the median flood peak (`r sprintf("%.1f", rp_h$time_to_peak_h)` hours here), then one bullet for each candidate set with its verdict from the checks and its error at the key lead of `r rp_key` hours over the validation floods, against the error with no updating. A final bullet repeats that the EA 2024 default is set for 15 minutes and shown for reference only. A pass means every check of @sec-pp-roots held. Read the two errors side by side: an updated error below the no-updating error is the point of the module. Stop if no set that passes has an updated error below the no-updating error, because the recommendation then returns none.
 
 ```{r}
 #| label: fig-pp-rep-roots
@@ -695,7 +695,7 @@ The report then forecasts each of the three largest validation floods many times
 knitr::include_graphics(rp_img("forecast_runs.png"))
 ```
 
-@fig-pp-rep-runs has a row for each flood and a panel for each forecast origin, left to right from the furthest to the nearest. Every panel shares one axis, hours from the observed peak. The dashed line is when the forecast was issued, rain is drawn down from the top, black is the observed flow, the simulation with no updating is blue and the updated forecast is pink, with a ring on the key lead. The report text calls the simulation grey; the plot draws it blue, which the defects file records. Good is the pink peak closing on the black peak panel by panel, nearer than the blue line. Stop when the pink peak stays low or late until the last panels, because the warning would then come too late, and when the early panels do no better than the blue line. In the first row the updated peak falls `r paste(rp_at1, collapse = " and ")` hours after the observed one in every panel, so updating corrects the height and not the timing.
+@fig-pp-rep-runs has a row for each flood and a panel for each forecast origin, left to right from the furthest to the nearest. Every panel in a row shares one axis, hours from the observed peak, but the rows differ in range. The dashed line is when the forecast was issued, rain is drawn down from the top, black is the observed flow, the simulation with no updating is blue and the updated forecast is pink, with a ring on the key lead. The report text calls the simulation grey; the plot draws it blue, which the defects file records. Good is the pink peak closing on the black peak panel by panel, nearer than the blue line. Stop when the pink peak stays low or late until the last panels, because the warning would then come too late, and when the early panels do no better than the blue line. In the first row the updated peak falls `r paste(rp_at1, collapse = " and ")` hours after the observed one in every panel, so updating corrects the height and not the timing.
 
 | Table | What each row or column holds | What to look at |
 |------------------------------|----------------------------------------|------------------------------|
@@ -743,7 +743,7 @@ knitr::include_graphics(rp_img("root_contributions.png"))
 knitr::include_graphics(rp_img("error_acf.png"))
 ```
 
-@fig-pp-rep-acf shows on the left how much of the error persists at each lag and on the right what each lag adds once the shorter lags are known. Good is left lines that fall slowly, so an AR set can carry the error forward, and right lines near 0 after two or three lags, so three coefficients suffice. The left panel meets that for the whole record, the floods and the recessions. The rising-limb line dips and recovers instead of falling, which the report reads as one set suiting neither well. The right panel cannot be read for the floods and rising limbs: `r sum(abs(rp_struct$pacf) > 1)` of `r nrow(rp_struct)` partial autocorrelations in `error_structure.csv` lie outside the range of minus 1 to 1, which a partial autocorrelation cannot do. That is recorded as a defect. Trust the whole-record and recession lines only.
+@fig-pp-rep-acf shows on the left how much of the error persists at each lag and on the right what each lag adds once the shorter lags are known. Good is left lines that fall slowly, so an AR set can carry the error forward, and right lines near 0 after two or three lags, so three coefficients suffice. The left panel meets that for the whole record, the floods and the recessions. The rising-limb line dips and recovers instead of falling. That is not the pattern the report's guidance names, which is rising limbs fading much faster than recessions. The right panel cannot be read for the floods and rising limbs: `r sum(abs(rp_struct$pacf) > 1)` of `r nrow(rp_struct)` partial autocorrelations in `error_structure.csv` lie outside the range of minus 1 to 1, which a partial autocorrelation cannot do. That is recorded as a defect. Trust the whole-record and recession lines only.
 
 ```{r}
 #| label: fig-pp-rep-timing
@@ -771,7 +771,7 @@ knitr::include_graphics(rp_img("timing_vs_gain.png"))
 | Table | What each row or column holds | What to look at |
 |------------------------------|----------------------------------------|------------------------------|
 | `yearly_sets.csv` | One row for each water year: floods, coefficients, principal decay, `passed`, `checks`. | A year that fails, and the spread of `principal_decay_h`. Every complete flood is used, validation floods included (see the defects). |
-| `warnings_updated.csv` | A `none` row, then one row for each set, lead and threshold: contingency scores, event counts, timing, size and step scores. | Empty rows: a threshold no event reaches scores nothing. The averaging rule of @sec-pp-threshold applies. |
+| `warnings_updated.csv` | A `none` row for each threshold, then one row for each set, lead and threshold: contingency scores, event counts, timing, size and step scores. | Empty rows: a threshold no event reaches scores nothing. The averaging rule of @sec-pp-threshold applies. |
 | `innovation_band.csv` | One row for each set and lead: `level`, `sigma`, the half-width, and the coverage over validation steps and over flood steps. | `flood_coverage` against `level`. |
 | `rain_error_updates.csv` | One row for each rain factor and set: errors without and with updating, and `gain_pct`. | The `mae_updated` column across the three rain rows. `gain_pct` rises with the no-updating error. |
 | `calibration_runs_correction.csv` | One row for each calibration run (the latest 30 at most): `entry`, `type`, `candidate`, errors and `mean_abs_correction`. | The `candidate` row against the others. `r sum(duplicated(rp_need[, c("mae_none", "mae_updated")]))` runs repeat an earlier row. |
@@ -800,7 +800,7 @@ knitr::include_graphics(rp_img("poc_et_ar.png"))
 
 : Tables behind the proof of concept {#tbl-pp-rep-d}
 
-Evidence: `R/postprocess_site.R` (`postprocess_site`: the `note()` blocks, `report$plot()` calls and `fwrite()` calls; `.pp_draw_roots`, `.pp_draw_leads`, `.pp_draw_structure`, `.pp_draw_timing`, `.pp_draw_et_ar`); `R/postproc_runs.R` (`.pp_runs_table`, `.pp_draw_runs`); `R/postproc_diagnostics.R` (`.pp_warnings`, `.pp_band`, `.pp_rain_errors`, `.pp_runs_need`); `R/report_blocks.R` (`report_alert`, not called by this module).
+Evidence: `R/postprocess_site.R` (`postprocess_site`: the `note()` blocks, `report$plot()` calls and `fwrite()` calls; `.pp_draw_roots`, `.pp_draw_leads`, `.pp_draw_contributions`, `.pp_draw_structure`, `.pp_draw_timing`, `.pp_draw_et_ar`); `R/postproc_runs.R` (`.pp_runs_table`, `.pp_draw_runs`); `R/postproc_diagnostics.R` (`.pp_warnings`, `.pp_band`, `.pp_rain_errors`, `.pp_runs_need`); `R/report_blocks.R` (`report_alert`, not called by this module).
 
 ## The handoff
 
