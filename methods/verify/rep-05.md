@@ -1,4 +1,4 @@
-FAIL
+PASS
 
 Verifier: independent of the author. Scope: section `## Reading the report {#sec-diag-report}` of `methods/05-diagnostics.qmd`, and the seven rows appended to `methods/defects/05.yml` (rows 11 to 17). Evidence: the practice-site run in `methods/_reportsite/site/5_diagnostics` (run 2026-12-14, reach.hydro 0.77.0, effort quick), each of the 16 PNGs viewed, the six CSVs read, and the code in `R/calib_diagnose.R`, `R/visuals_series.R`, `R/visuals_calibration.R`, `R/calibration_checks.R`, `R/recession.R`, `R/events.R`, `R/calib_common.R`, `inst/notes/calibration_plots.R`. All 41 inline R expressions in the section were evaluated against the files and give the values the prose implies. No full render was run. No git command run. Voice checked by search: no em dash, en dash, exclamation mark, double hyphen, banned phrase, "I", "novel" or US spelling in the section.
 
@@ -76,3 +76,14 @@ All 16 files in `plots/` are described (hydrograph, duration, volume, residuals,
 ## Observation outside scope
 
 `defects/05.yml` row 2 says every lead on the practice site is 12 h, with and without updating. The current `warning_lead_time.csv` gives 11, 10, 12, 12, 12, 10 (updated) and 11, 10, 11, 12, 12, NA (plain). The row's mechanism (filter acts on origin) is still sound, but its practice-site sentence is wrong for this run. Not edited.
+
+## Re-verification after fixes
+
+| Earlier failure | Now | Result |
+|---|---|---|
+| 1 Starts plot named stages | Text says far apart "shows as hollow points standing well above the filled one"; no stage named. Matches the PNG and the `.spec_starts` legend | Resolved |
+| 2 Recession interval claim | Text now tells the reader to read the two intervals in the legend; slopes 1.96 and 2.57 still inline | Resolved |
+| 3 td at zero | New sentence says a zero lower bound is left unflagged and names td at 0. `.bound_flags` flags the lower end only when `lower != 0` (or split alpha, free beta); `parameters.csv` has td 0 with lower 0 and blank `at_bound`; PNG shows td at 0, blue | Resolved. The gloss "no time delay was needed" is an interpretation of td = 0, not traced to a test |
+| `defects/05.yml` row 2 | Now says leads run 10 to 12 h; `warning_lead_time.csv` gives 10 to 12 | Confirmed |
+
+Residual note, not a failure: the stages paragraph still types "the second stage drops log NSE here". It is true (log NSE 0.54 at stage 2) but hand-typed.

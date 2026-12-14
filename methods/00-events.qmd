@@ -645,11 +645,17 @@ h3 <- yaml::read_yaml(file.path(site_run, "3_checks", "handoff.yml"))
 The practice catchment of the full run has `r nrow(rep_ev)` floods in `3_checks/tables/events.csv`, of which `r sum(rep_ev$use)` are kept. The handoff of module 3 records `r h3$events$found` found and `r h3$events$set_aside` set aside.
 
 ```{r}
-#| label: fig-report-events
+#| label: fig-report-flood-windows
 #| echo: false
-#| fig-cap: "Two real report plots built on events. Left of the pair, from module 1: the largest floods, each with its flow window, baseflow line and quick flow, and the bursts of rain shaded (bursts are joined across dry gaps of up to the response time). Right, from module 3: each flood's quick flow against its rain, where a flood with more quick flow than rain is set aside."
-knitr::include_graphics(c("_reportsite/site/1_rain/plots/flood_windows.png",
-                          "_reportsite/site/3_checks/plots/events_balance.png"))
+#| fig-cap: "From the module 1 report: the largest floods, each with its flow window, baseflow line and quick flow, and the bursts of rain shaded (bursts are joined across dry gaps of up to the response time)."
+knitr::include_graphics("_reportsite/site/1_rain/plots/flood_windows.png")
+```
+
+```{r}
+#| label: fig-report-events-balance
+#| echo: false
+#| fig-cap: "From the module 3 report: each flood's quick flow against its rain. A flood with more quick flow than rain is set aside."
+knitr::include_graphics("_reportsite/site/3_checks/plots/events_balance.png")
 ```
 
 ### Flood responses inside an episode {#sec-events-ex-responses}

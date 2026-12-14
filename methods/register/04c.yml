@@ -1,7 +1,7 @@
 - item: "Hash chain of entries (each entry holds the MD5 of the file before it), and the four uses of MD5: chain, data, series, output"
   label: 3
   where: "The method: checksums and what they prove"
-  finding: "The code and the design record cite no source for the chain. It is tested in the repository. A consistent rewrite of every later entry, and an edit to the newest entry, pass verify_project(), as the worked example shows; the function's documentation names only the newest entry."
+  finding: "The code and the design record cite no source for the chain. It is tested in the repository. A consistent rewrite of every later entry, and an edit to the newest entry, pass verify_project(), as the worked example shows; the documentation of verify_project() says a later entry or a sign-off catches an edit to the newest entry, and a test shows it does not (see the defects file)."
   author_decision: "Decide whether the record needs more than version control for a determined rewrite, for example the chain head copied into the sign-off or held outside the folder, or keep the limit as stated."
 - item: "Entry format: eleven types, a header on every entry, one YAML file per entry, no database"
   label: 3

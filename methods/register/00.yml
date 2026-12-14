@@ -23,11 +23,16 @@
   where: "Step 4: one event per flood"
   finding: "Decision. Written so that a list of the largest events counts one flood once. Every pipeline call uses it. The published method's events are available with independent = FALSE. On the practice record it takes 511 events to 299."
   author_decision: "Confirm that merging should be the default for every module, including the rain comparison, where the event count sets the yardstick."
-- item: "Independence rule: separation = 3 response times, trough = 2/3"
+- item: "Independence rule itself (three tests on windows, peak gap and trough)"
   label: 3
   where: "Step 4: one event per flood"
-  finding: "Not traced to a published source. The code calls it the rule of UK peaks-over-threshold series; no code, test, vignette or NEWS entry names the Flood Estimation Handbook or a section of it. The values were set by the package authors and not tuned on real data."
-  author_decision: "Name the source of the rule and its values, or accept them as decisions."
+  finding: "Not traced to a published source. The code calls it the rule of UK peaks-over-threshold series; no code, test, vignette or NEWS entry names the Flood Estimation Handbook or a section of it."
+  author_decision: "Name the source of the rule, or accept it as written."
+- item: "separation = 3 response times, trough = 2/3"
+  label: 4
+  where: "Step 4: one event per flood"
+  finding: "Decision. Values fixed by the package authors; no tuning on real data recorded. Raising separation joins more events into long floods; lowering trough demands a deeper dip before two peaks are separate."
+  author_decision: "Confirm 3 and 2/3, or tune them on real catchments."
 - item: "recession = 0.1 and the 5 per cent rise that ends the walk"
   label: 4
   where: "Step 5: flow windows that run down the recession"

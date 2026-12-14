@@ -23,7 +23,7 @@ orig <- file.path(site, "4_calibration", "project")
 
 ::: {.callout-note title="At a glance"}
 - The package exists to record each calibration so that it can be defended. The record is the project folder in `4_calibration/project`: one YAML file per action, never edited, each holding a checksum of the one before.
-- It reads nothing from the earlier modules except the data that `calibrate_site()` registers. It writes `4_calibration/project` and names it, with the candidate, in `4_calibration/handoff.yml`.
+- It reads no results of the earlier modules. `calibrate_site()` checks that `3_checks` is up to date, reads the source data files again and registers them. It writes `4_calibration/project` and names it, with the candidate, in `4_calibration/handoff.yml`.
 - Eleven entry types: project start, data registered, structure selected, trial, automatic calibration, note, candidate, validation, test, sign-off, reopen. A trial entry holds its parent, the changes, the full configuration, the scores, the checksum of the output, the person's verdict and the reasoning.
 - The candidate is the run proposed for use. `calibrate_site()` proposes the last stage of its search unless an earlier fit beats it on the headline score by more than the tie tolerance (0.02).
 - Sign-off is the Steward's act. It needs the Steward role, a clean `verify_project()`, a validated latest candidate, a test entry when a test window is registered, four ticked checks, a statement, and a Steward who wrote none of the calibration entries (names and logins both compared). After it the project is closed until a Steward reopens it.
@@ -71,7 +71,7 @@ Tier 1 for the arguments of the writing functions that the Custodian and the Ste
 ```{r}
 #| label: tier1-functions
 #| echo: false
-tier1("^start_calibration_project|^register_data|^log_|^preview|^propose|^sign_off|^reopen")
+tier1("^start_calibration_project|^register_data|^select_structure|^log_|^preview|^propose|^sign_off|^reopen")
 ```
 
 Tier 1 for the checking and reporting functions, and for the limits fixed in code.
@@ -79,12 +79,12 @@ Tier 1 for the checking and reporting functions, and for the limits fixed in cod
 ```{r}
 #| label: tier1-verify
 #| echo: false
-tier1("^verify|^build_report|^Fixed")
+tier1("^verify|^build_report|^read_|^project_trials|^Fixed")
 ```
 
 ## The method {#sec-record-method}
 
-Each paragraph opens with its provenance label. No paper is cited by the code for the record itself, so most items are Not traced to a published source, and the settings fixed by judgement are Decisions. For every limit in this chapter the design record shows the value was agreed on 1 November 2026 and no tuning on real catchments is recorded in the code, tests, vignettes or design notes. "Untuned" is said on that evidence only.
+Each paragraph opens with its provenance label. No paper is cited by the code for the record itself, so most items are Not traced to a published source, and the settings fixed by judgement are Decisions. The design record states the output rounding and the event settings (agreed 1 November 2026) and the tie tolerance (agreed 2 November 2026). It does not state the lock times, the log offset, or the soil and baseflow fractions. For every limit in this chapter no tuning on real catchments is recorded in the code, tests, vignettes or design notes. "Untuned" is said on that evidence only. `NEWS.md` is the one place with more. It records the tie-tolerance rule for the candidate as prompted by a real catchment (Beggearn Huish, calibration NSE 0.898 proposed over 0.936) and it reports CAMELS-GB trials and bulk calibrations, which were not traced to the 0.02 value, and a benchmark on made-up catchments, where the best validation score beat the others by a median 0.003 in log NSE, below the 0.02 tolerance in 15 of 16. That shows the rule was written in response to a real failure and that 0.02 sits above typical differences between structures. It does not show that 0.02 was chosen by tuning on real data, and no other limit in this chapter has any such record.
 
 ### What the project folder holds {#sec-record-folder}
 
@@ -102,7 +102,7 @@ folders[!grepl("/", files)] <- "(project folder)"
 as.data.frame(table(folder = folders), responseName = "files")
 ```
 
-**[Decision]** The lock is a folder, because creating a folder is atomic on local and network drives: exactly one writer succeeds. A second writer polls every 0.2 s for up to 30 s, then stops with a message naming the lock. A lock older than 600 s is taken to belong to a session that died. It is not deleted where it stands. It is renamed aside, which one session only can do, its age is checked again, and only a lock confirmed stale is removed. The authors set 30 s and 600 s, untuned. If the stale limit falls below the time one writer needs, a live writer could lose its lock. If it rises, a crashed session blocks the project for longer. The writing functions that run model code (`log_trial()`, `propose_candidate()`) run the model outside the lock where they can, and the checks that depend on the latest entries are repeated inside it.
+**[Decision]** The lock is a folder, because creating a folder is atomic on local and network drives: exactly one writer succeeds. A second writer polls every 0.2 s for up to 30 s, then stops with a message naming the lock. A lock older than 600 s is taken to belong to a session that died. It is not deleted where it stands. It is renamed aside, which one session only can do, its age is checked again, and only a lock confirmed stale is removed. The authors set 30 s and 600 s, untuned. If the stale limit falls below the time one writer needs, a live writer could lose its lock. If it rises, a crashed session blocks the project for longer. The writing functions that run model code (`log_trial()`, `propose_candidate()`) run the model outside the lock where they can. `validate_candidate()`, `test_candidate()` and `sign_off_project()` repeat the checks that depend on the latest entries inside it.
 
 Evidence: `R/project_log.R`, `.with_lock()`, `.acquire_lock()`; `R/project_entries.R`, `validate_candidate()`, `test_candidate()`, `sign_off_project()`.
 
@@ -128,7 +128,7 @@ Evidence: `R/project_log.R`, `.entry_types`, `.append_entry()`; `R/project_entri
 
 A trial is a run that starts from a parent run and changes named parameters. The trial entry records the parent, each change as a `from` and a `to`, and the complete configuration that was run, so a reader never has to rebuild it from a chain of changes. It records every score on the project scorecard, calibration window only, and the MD5 of the simulated flow. It records the verdict, `better`, `worse` or `inconclusive`, which is the person's own judgement and is never computed. It records the reasoning, which must be real text: an empty or blank string stops the call. The scores are those of the project scorecard, described below, so every trial, by hand or by search, is scored alike.
 
-**[Not traced to a published source]** Runs form a tree. Every `structure_selected`, `trial` and `auto_calibration` entry names the run it started from, so the log keeps the path taken, dead ends included. `project_trials()` lists the tree as a table with one row per run.
+**[Not traced to a published source]** Runs form a tree. Every `trial` and `auto_calibration` entry names the run it started from, and a `structure_selected` entry is a root of the tree, so the log keeps the path taken, dead ends included. `project_trials()` lists the tree as a table with one row per run.
 
 Evidence: `R/project_entries.R`, `log_trial()`, `preview_trial()`, `.require_text()`; `R/project_read.R`, `project_trials()`.
 
@@ -163,13 +163,13 @@ Evidence: `R/project_log.R`, `.identity()`, `.roles`, `.login()`; `R/calib_commo
 **[Not traced to a published source]** The log uses MD5 checksums in four places. The code cites no source for the design, which is a standard hash chain.
 
 1. **The chain.** Each entry stores the MD5 of the file before it. Editing, deleting or inserting an earlier entry changes that file's checksum, so the next entry's `previous` no longer matches.
-2. **The data.** At registration the MD5 of each forcing, observed and rating file is stored. Every run first checks the registered files against it, and `verify_project()` checks them again.
+2. **The data.** At registration the MD5 of each forcing, observed and rating file is stored. Every run first checks the forcing and observed files against it, and `verify_project()` checks every registered file again, the rating included.
 3. **The series.** The saved series of the candidate, the validation and the test carry their MD5 in the entry.
 4. **The outputs.** Every run records the MD5 of its simulated flow, rounded to 10 significant figures. `verify_project(rerun = TRUE)` repeats every run and compares.
 
 Two details keep the checks dependable. Carriage returns are removed before a file is hashed, so a Windows checkout that converts line endings does not break the chain. The 10-figure rounding is a **[Decision]** by the authors, untuned: it lets a project logged under one R version verify under another, and a coarser rounding would let a real change in the output pass.
 
-What the checksums prove is narrow. A change that is not matched by a change in every later entry breaks the chain at the next entry. A changed data file or series is caught. A rerun that no longer reproduces its output is caught, and its message names the software that changed since the entry was written. What they do not prove: the chain has no key and no signature. A person who edits an entry and then rewrites the `previous` line of every later entry produces a chain that `verify_project()` accepts. The newest entry has no successor to vouch for it, so a change to it passes until another entry follows, or a sign-off, or a comparison with version control. The design record and the function's documentation say the same: keep projects under version control or on a managed drive. The example below shows each case on a copy.
+What the checksums prove is narrow. A change that is not matched by a change in every later entry breaks the chain at the next entry. A changed data file or series is caught. A rerun that no longer reproduces its output is caught, and its message names the software that changed since the entry was written. What they do not prove: the chain has no key and no signature. A person who edits an entry and then rewrites the `previous` line of every later entry produces a chain that `verify_project()` accepts. The newest entry has no successor to vouch for it, so a change to it passes. The next entry, or a sign-off, records the changed file as it stands, so the chain never catches the change afterwards either. Only a comparison with version control or an earlier copy does. The design record and the function's documentation say the same: keep projects under version control or on a managed drive. The example below shows each case on a copy.
 
 Evidence: `R/project_log.R`, `.md5_file()`, `.series_md5()`, `.append_entry()`; `R/project_read.R`, `verify_project()`, `.verify_chain()`, `.verify_data()`, `.verify_series()`, `.verify_reruns()`, `.software_changes()`; `calibration-log-design.md`, "Integrity".
 
@@ -181,7 +181,7 @@ Evidence: `R/project_read.R`, `read_project()`, `read_entry()`, `project_trials(
 
 ### Manual calibration with `calibration_app()` {#sec-record-app}
 
-**[Not traced to a published source]** `calibration_app()` is a Shiny app over the same functions. Every button calls the exported function a script would call, so a project begun in the app can be continued in R and the other way round, and the same rules apply: roles, reasoning, scoring windows, integrity checks and the bar on signing off your own work. Shiny is a suggested package, so the app stops with an install line when it is missing. The app runs on the user's machine and reads local or shared-drive paths. Its tabs are Setup, Trial, History, Report and Sign-off. The Trial tab chooses a parent run, adjusts parameters and previews the hydrograph and scorecard against the parent, which is `preview_trial()` and writes nothing. Saving the trial calls `log_trial()` and needs a verdict and reasoning. The History tab proposes and validates the candidate. The Sign-off tab is for a Steward.
+**[Not traced to a published source]** `calibration_app()` is a Shiny app over the same functions. Every button calls the exported function a script would call, so a project begun in the app can be continued in R and the other way round, and the same rules apply: roles, reasoning, scoring windows, integrity checks and the bar on signing off your own work. Shiny is a suggested package, so the app stops with an install line when it is missing. The app runs on the user's machine and reads local or shared-drive paths. Its tabs are Setup, Trial, Events, History, Structures, Trade-offs, Report and Sign-off. The Trial tab chooses a parent run, adjusts parameters and previews the hydrograph and scorecard against the parent, which is `preview_trial()` and writes nothing. Saving the trial calls `log_trial()` and needs a verdict and reasoning. The History tab proposes and validates the candidate. The Sign-off tab is for a Steward.
 
 Given a catchment's folder or its `site.yml`, the app opens that site's own project, `4_calibration/project`, so manual trials go in the same log as the search. Trials start from the candidate when there is one, else from the latest run. With `calibration_mode: manual`, `calibrate_site()` starts the project, registers the data with the mask and the peak tolerance, selects the standard structure and stops. It writes a handoff that says `candidate: null`, so modules 5 to 7 stop until a candidate exists. The Custodian calibrates in the app, proposes the best run as the candidate, and runs `calibrate_site()` again, which validates the candidate, builds the report and brings the module up to date. With `calibration_mode: both` the search runs first and the hand refinement follows in the app.
 
@@ -195,7 +195,7 @@ Evidence: `R/app.R`, `calibration_app()`, `.app_project()`, `.default_parent()`;
 
 `calibrate_site()` then validates the candidate (one validation entry, the validation window scored once), builds the report and writes the hand-off. It registers the data with `wettest_years = 0` and no test window, so a site run holds no years back and its sign-off needs no test entry. A project registered with a test window or held-back years needs `test_candidate()` before sign-off. The test is scored once. A second call is refused. A poor test result does not block sign-off, but the steward guide says it must be explained.
 
-Evidence: `R/calibrate_project.R`, `calibrate_project()`, `.best_candidate()`, `.finish_project()`, `candidate_model()`; `R/project_entries.R`, `propose_candidate()`, `validate_candidate()`, `test_candidate()`; `R/calib_calibrate.R`, `calibrate_site()` (the `registration` list); `tests/testthat/test-calibrate-project.R`.
+Evidence: `NEWS.md`, the entry "`calibrate_project()` proposes the best fit in hand"; `R/calibrate_project.R`, `calibrate_project()`, `.best_candidate()`, `.finish_project()`, `candidate_model()`; `R/project_entries.R`, `propose_candidate()`, `validate_candidate()`, `test_candidate()`; `R/calib_calibrate.R`, `calibrate_site()` (the `registration` list); `tests/testthat/test-calibrate-project.R`.
 
 ### Sign-off {#sec-record-signoff}
 
@@ -228,7 +228,7 @@ Evidence: `R/project_entries.R`, `sign_off_project()`, `reopen_project()`, `.sam
 
 It does not judge whether the calibration is sound. It says the record is intact. The soundness is the Steward's call.
 
-Evidence: `R/project_read.R`, `verify_project()`, `.verify_numbering()`, `.verify_chain()`, `.verify_data()`, `.verify_series()`, `.verify_reruns()`; `tests/testthat/test-project-log.R`.
+Evidence: `R/project_read.R`, `verify_project()`, `.verify_numbering()`, `.verify_chain()`, `.verify_data()`, `.verify_series()`, `.verify_reruns()`; `tests/testthat/test-calibration_log.R`.
 
 ### How the Steward reviews {#sec-record-steward}
 
@@ -240,7 +240,7 @@ Evidence: `vignettes/steward-guide.Rmd`; `R/project_report.R`, `build_report()`,
 
 ### How the log links to `handoff.yml` {#sec-record-handoff-method}
 
-**[Not traced to a published source]** The link is a name and a number. `calibrate_site()` writes `project` (the folder name, `project`, relative to `4_calibration`) and `candidate` (the id of the candidate entry, which in turn names the run) into `4_calibration/handoff.yml`, with the structure, the calibration and validation NSE read from the candidate, `calibration_mode`, `effort`, `masked_share`, `peak_tolerance`, `for_review` and `inp`. Modules 5, 6 and 7 read the project through `.calib_project()`, which calls `read_projects()`, `candidate_model()` and `read_entry()`. They stop with an error naming `calibrate_site()` when the hand-off or the project is missing, or when the project has no candidate. The hand-off holds a checksum of each `3_checks` file read, so `catchment_status()` can say the module is out of date when module 3 is run again.
+**[Not traced to a published source]** The link is a name and a number. `calibrate_site()` writes `project` (the folder name, `project`, relative to `4_calibration`) and `candidate` (the id of the candidate entry, which in turn names the run) into `4_calibration/handoff.yml`, with the structure, the calibration and validation NSE read from the candidate, `calibration_mode`, `effort`, `masked_share`, `peak_tolerance`, `for_review` and `inp`. Modules 5, 6 and 7 read the project through `.calib_project()`, which calls `read_projects()`, `candidate_model()` and `read_entry()`. They stop with an error naming `calibrate_site()` when the hand-off or the project is missing, or when the project has no candidate. The hand-off holds a checksum of the `3_checks` hand-off, so `catchment_status()` can say the module is out of date when module 3 is run again.
 
 The hand-off does not carry the sign-off. No function after module 4 reads the status of the project, so a candidate that is not signed off still feeds modules 5 to 7, and a sign-off, being a new entry in the project, does not change `handoff.yml`. Module 7 writes `adopted: false` and says nothing is adopted until it is signed off. The approval of a run in service is a separate, opt-in mechanism: with a run log and a register of signed-off project folders set, `run_pdm()` marks each run `approved`, `superseded` or `unapproved` by matching the model's fingerprint, and never blocks a run.
 

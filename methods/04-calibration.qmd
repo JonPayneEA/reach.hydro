@@ -687,7 +687,7 @@ Evidence: `R/calib_calibrate.R` (`calibrate_site`); `R/calib_common.R` (`.calib_
 3. **What calibration left out, and how it scored the peaks.** The share of the calibration window left out of the scores, one bullet for each reason, and the peak rule. The method is in @sec-cal-mask and @sec-cal-band. The table behind it is `calibration_mask.csv`. In the practice run `r f1pc(rh4$masked_share)` per cent was left out, for `r msk$reason[1]`, `r msk$steps[1]` steps. The peak rule is "none" because the forecasts go back through the same rating.
 4. **For review.** Every finding of level `review` in `review.csv`, each with the setting that overrides it, and a closing paragraph on rerunning into a new folder with `previous_project` set. The practice report has `r sum(rvw$level == "review")` review findings. If there are none, the report says so and points to `review.csv`.
 5. **4. Calibration.** The structure chosen (recharge, soil store, groundwater store), the NSE on the calibration and validation windows with a verbal grade, and a pointer to the project report. The `.inp` line follows. Here the NSE is `r f2(rh4$nse$calibration)` and `r f2(rh4$nse$validation)`.
-6. **Next.** Four steps: read the project report, look at the largest floods in `calibration_app()`, run `diagnose_site()` and `input_uncertainty()`, and sign off with `sign_off_project()`. In manual mode the second step is to refine the candidate by hand, and the heading reads "4. Calibration by hand".
+6. **Next.** Four steps: read the project report, look at the largest floods in `calibration_app()`, run `diagnose_site()` and `input_uncertainty()`, and sign off with `sign_off_project()`. In manual mode with a candidate the second step is to refine it by hand. In manual mode before any candidate exists the report reads "4. Calibration by hand", with three steps: open `calibration_app()`, propose a candidate, run `calibrate_site()` again.
 
 The lines that appear on a condition are the alerts.
 
@@ -699,7 +699,7 @@ The lines that appear on a condition are the alerts.
 | "No PDM for PCs file" and the reason | the `.inp` writer fails, for example on a structure it cannot write | the model is in the project; no `.inp` is made |
 | "good", "fair" or "poor" after the NSE | validation NSE at or above 0.8, at or above 0.6, or below | a grade of the number only |
 
-**[Decision]** The grade cut-offs 0.8 and 0.6, the drop of 0.1 that raises the validation finding, the share of 25 per cent that raises the mask finding and the 1 per cent of the search range that counts as "at a bound" are set in the code by the package authors. No tuning is recorded in the repository. Raising the drop lets a larger gap pass without a review row; the grade changes the wording only.
+**[Decision]** The grade cut-offs 0.8 and 0.6, the drop of 0.1 that raises the validation finding, the share of 25 per cent that raises the mask finding and the 1 per cent of the search range that counts as "at a bound" (measured on the log scale for a parameter searched on it, and not applied to a lower bound of zero) are set in the code by the package authors. No tuning is recorded in the repository. Raising the drop lets a larger gap pass without a review row; the grade changes the wording only.
 
 Evidence: `R/calib_calibrate.R` (`calibrate_site`, `grade`); `R/review.R` (`review_calibration`); `R/calibration_checks.R` (`.bound_flags`); `R/site_settings.R` (`scoring_inputs`).
 
@@ -726,7 +726,7 @@ knitr::kable(msk, digits = 4)
 knitr::kable(rvw[, c("level", "item", "setting")], row.names = FALSE)
 ```
 
-Four of the review rows repeat one item name, "the rain comparison", because each is one warning from module 1 or module 2 copied over. The fifth is the rainfall factor, which ended at the lower end of its search range (`r formatC(cand$configuration$fc, digits = 6, format = "f")` against a search from 1). The recorded rows are the rainfall factor, the peak tolerance, the mask and the choices mode, with the reason for each.
+`r sum(rvw$item == "the rain comparison")` of the review rows repeat one item name, "the rain comparison", because each is one warning from module 1 or module 2 copied over. The other is the rainfall factor, which ended at the lower end of its search range (`r formatC(cand$configuration$fc, digits = 6, format = "f")` against a search from 1). The recorded rows are the rainfall factor, the peak tolerance, the mask and the choices mode, with the reason for each.
 
 Evidence: `R/calib_calibrate.R` (`calibrate_site`, the `fwrite` calls); `R/review.R` (`review_calibration`); `R/site_settings.R` (`scoring_inputs`); `R/rain_ranking.R` (the mask reason).
 
@@ -750,7 +750,7 @@ Evidence: `R/pdm_inp.R` (`write_pdm_inp`); `R/calib_calibrate.R` (`calibrate_sit
 
 | Item                               | What it holds                          | What to look at                    |
 |------------------------------------|----------------------------------------|------------------------------------|
-| `pdms7-project.yml` | the project marker: name, gauge, area, step, the files and windows registered | that the windows and area are those of `site.yml` |
+| `pdms7-project.yml` | the project marker: the log format, the project name and the creation time. Name, gauge and area are in `entries/0001`; files and windows are in the data entry | that the file exists; check the windows and area in the Data section of the project report |
 | `entries/` | one YAML file for each logged step, never edited: project start, data registered, structure selected, auto calibration, notes, the candidate and the validation | the entry types and their order; the candidate entry names the parameters and scores |
 | `data/` | copies of the forcing and observed series as registered, with their checksums | that the checksums match those in the report |
 | `series/` | the observed and simulated flow of the candidate and its validation, one CSV each | the raw series behind the project report's hydrographs |
@@ -763,13 +763,13 @@ The project report is rebuilt from the log, not edited. Its sections in order ar
 | Section                            | What it holds                          | What to look at                    |
 |------------------------------------|----------------------------------------|------------------------------------|
 | Integrity | the result of the checksum chain, the data files and a rerun of every logged run | the headline line, here "`r integrity`" |
-| Data | the files registered with their checksums, data quality, the scoring windows, the preparation notes, flow above the highest gauged flow, the thresholds | flow above the highest gauging, which is extrapolated; the windows |
+| Data | the files registered with their checksums, `observed.png` (the record with the windows shaded), data quality, the scoring windows, the preparation notes, flow above the highest gauged flow, the thresholds | flow above the highest gauging, which is extrapolated; the windows |
 | Model structure | one table for each structure step | the choice at each step |
 | How the structure was chosen | `decisions.png`, one row for each step with each option's validation score | ties, and options set aside at a bound |
 | Structure comparison | the structures ranked by validation NSE, `structures.png` | the change from calibration to validation; `starts_agree` false |
-| Calibration path | `path.png`, a run table, the notes | the candidate's ring; runs that ended at a bound |
+| Calibration path | `path.png`, a run table, the notes | the candidate's ring; each run's bounds, score and verdict in the run table |
 | Run totals | model runs and elapsed time for each part | the effort that was spent |
-| Candidate | the scorecard for both windows, threshold crossings, `performance.png`, hydrographs and flow-duration curves for each window, the largest events | validation close to calibration; the validation hydrograph |
+| Candidate | the scorecard for both windows, threshold crossings, `performance.png`, `hydrograph-calibration.png`, `hydrograph-validation.png`, `fdc-calibration.png` and `fdc-validation.png` (flow-duration curves and a scatter), the largest events with `top-events.png` | validation close to calibration; the validation hydrograph |
 | Parameter sensitivity | `sensitivity.png`, the NSE as each parameter varies | a flat line: the data do not fix that parameter |
 | Sign-off | who signed and when | "Not yet signed off" until `sign_off_project()` |
 | Appendix | the candidate configuration and every entry | the exact values used |
