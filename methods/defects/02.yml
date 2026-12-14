@@ -28,3 +28,12 @@
 - where: reach.hydro review_rating(report = FALSE) inside a knitr render
   observed: The candidate report is still built (rating_report) and fails with 'Duplicate chunk label setup' if the calling document has a chunk labelled setup.
   expected: report = FALSE builds no report, or the report renders in its own session.
+- where: 'R/rating_review.R, the write of tables/record_periods.csv'
+  observed: 'The start and end columns are written as seconds since 1970 (1285891200 and 1348962300 on the practice site). Every other table in the module writes times as dates or ISO strings.'
+  expected: 'Times written as timestamps, so the table can be read without conversion.'
+- where: 'R/rating_review.R, the candidate_band.png legend'
+  observed: 'The dashed line for the highest gauging crosses the legend, through the row "Gaugings", on the practice site''s plot (plots/candidate_band.png).'
+  expected: 'The legend placed where the dashed line does not cross it.'
+- where: '2_rating/report.md, the flow record table and the follow-up table'
+  observed: 'The share of flow above the top of the rating is given as 0.7% in record_checks.csv (record_above_top) and as 1% in tables/rating_follow_up.csv for the same quantity.'
+  expected: 'The same rounding in both, or the follow-up finding quoting the figure to one decimal place.'

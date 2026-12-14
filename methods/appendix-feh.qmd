@@ -20,8 +20,8 @@ esc <- function(x) vapply(strsplit(paste0(x, " "), "`", fixed = TRUE), function(
   sub(" $", "", paste(p, collapse = "`"))
 }, "")
 files <- sort(list.files("excluded", pattern = "\\.yml$", full.names = TRUE))
-chap <- c("01" = "1 Rain", "02" = "2 Rating", "03" = "3 Checks", "04a" = "4 PDM configurations",
-          "04b" = "4 Auto-calibration", "05" = "5 Diagnostics", "06" = "6 Uncertainty", "07" = "7 Postprocessing")
+chap <- c("00" = "Shared: events and response time", "01" = "1 Rain", "02" = "2 Rating", "03" = "3 Checks", "04a" = "4 PDM configurations",
+          "04b" = "4 Auto-calibration", "04c" = "4 Calibration record", "05" = "5 Diagnostics", "06" = "6 Uncertainty", "07" = "7 Postprocessing")
 for (f in files) {
   x <- yaml::read_yaml(f)
   if (!length(x)) next

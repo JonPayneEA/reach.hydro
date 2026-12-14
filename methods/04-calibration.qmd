@@ -654,6 +654,150 @@ The worked examples ran `calibrate_pdm()`, `find_events()`, `screen_events()`, `
 - `log_staged_calibration()`, `log_pareto_calibration()`, `log_auto_calibration()`, `review_calibration()` and `review_batch()`.
 - The threshold term of the objective, `tolerate()` called directly, and `nelder_mead` in the Pareto route.
 
+## Reading the report {#sec-cal-report}
+
+Module 4 writes a short report of its own and a long one inside the calibration project. A reviewer reads the short one first and opens the long one to check a point. The data below are synthetic, so every number shows what the report looks like, not how a real calibration would score. The run is the practice-site run of all seven modules, which `report-site.R` builds outside this chapter's render (see @sec-cal-ex-handoff for why the chapter does not run it).
+
+```{r}
+#| label: rep4-setup
+#| echo: false
+source("report-site.R")
+rsite <- report_site()
+rp <- function(module, ...) file.path("_reportsite", "site", module, ...)
+rh4 <- yaml::read_yaml(rp("4_calibration", "handoff.yml"))
+msk <- read.csv(rp("4_calibration", "tables", "calibration_mask.csv"), stringsAsFactors = FALSE)
+rvw <- read.csv(rp("4_calibration", "tables", "review.csv"), stringsAsFactors = FALSE)
+cand <- yaml::read_yaml(rp("4_calibration", "project", "entries", sprintf("%s-candidate.yml", rh4$candidate)))
+ents <- list.files(rp("4_calibration", "project", "entries"))
+ent_types <- table(sub("^[0-9]+-(.*)\\.yml$", "\\1", ents))
+pr <- readLines(rp("4_calibration", "project", "report", "report.md"))
+integrity <- sub("^> \\*\\*(.*)\\*\\*$", "\\1", grep("integrity checks passed", pr, value = TRUE))
+f2 <- function(x) formatC(x, digits = 2, format = "f")
+f1pc <- function(x) formatC(100 * x, digits = 1, format = "f")
+```
+
+`calibrate_site()` writes `4_calibration/` with `handoff.yml`, `report.html`, `report.md`, `summary.md`, `settings_used.yml`, `tables/`, the `.inp` file and the `project/` folder. This module's report has no plots. The plots are in the project's report, below. `summary.md` is the same text as `report.md`, apart from the closing pointer to the full report. If `stop_after_checks` is true, `calibrate_site()` prints a message and writes nothing here (@sec-cal-stops).
+
+Evidence: `R/calib_calibrate.R` (`calibrate_site`); `R/calib_common.R` (`.calib_report`, `.calib_finish`).
+
+### The order of the report
+
+1. **Title line.** Site name, settings file, effort, package version and date.
+2. **The opening line.** The forecast use, the choices mode (`auto` takes every automatic choice) and the rainfall factor. The factor is either "fixed at 1" or a range to search, with the reason. Here the range is searched, and the reason is that the rain comparison found an excess in the balance and the rain as its likely cause. The settings are in @sec-cal-settings.
+3. **What calibration left out, and how it scored the peaks.** The share of the calibration window left out of the scores, one bullet for each reason, and the peak rule. The method is in @sec-cal-mask and @sec-cal-band. The table behind it is `calibration_mask.csv`. In the practice run `r f1pc(rh4$masked_share)` per cent was left out, for `r msk$reason[1]`, `r msk$steps[1]` steps. The peak rule is "none" because the forecasts go back through the same rating.
+4. **For review.** Every finding of level `review` in `review.csv`, each with the setting that overrides it, and a closing paragraph on rerunning into a new folder with `previous_project` set. The practice report has `r sum(rvw$level == "review")` review findings. If there are none, the report says so and points to `review.csv`.
+5. **4. Calibration.** The structure chosen (recharge, soil store, groundwater store), the NSE on the calibration and validation windows with a verbal grade, and a pointer to the project report. The `.inp` line follows. Here the NSE is `r f2(rh4$nse$calibration)` and `r f2(rh4$nse$validation)`.
+6. **Next.** Four steps: read the project report, look at the largest floods in `calibration_app()`, run `diagnose_site()` and `input_uncertainty()`, and sign off with `sign_off_project()`. In manual mode the second step is to refine the candidate by hand, and the heading reads "4. Calibration by hand".
+
+The lines that appear on a condition are the alerts.
+
+| Line in the report                 | Appears when                           | What to do                         |
+|------------------------------------|----------------------------------------|------------------------------------|
+| A bullet under "For review" | `review_calibration()` returns a `review` row: a rain comparison warning, a parameter at a bound, a mask above 25 per cent, or validation well below calibration | change the named setting in `site.yml`, run again into a new folder |
+| "Validation is well below calibration" | calibration NSE exceeds validation NSE by more than 0.1 | the model may lean on the calibration years; try other windows |
+| "Nothing to review" | no `review` row | read `review.csv` for the recorded choices anyway |
+| "No PDM for PCs file" and the reason | the `.inp` writer fails, for example on a structure it cannot write | the model is in the project; no `.inp` is made |
+| "good", "fair" or "poor" after the NSE | validation NSE at or above 0.8, at or above 0.6, or below | a grade of the number only |
+
+**[Decision]** The grade cut-offs 0.8 and 0.6, the drop of 0.1 that raises the validation finding, the share of 25 per cent that raises the mask finding and the 1 per cent of the search range that counts as "at a bound" are set in the code by the package authors. No tuning is recorded in the repository. Raising the drop lets a larger gap pass without a review row; the grade changes the wording only.
+
+Evidence: `R/calib_calibrate.R` (`calibrate_site`, `grade`); `R/review.R` (`review_calibration`); `R/calibration_checks.R` (`.bound_flags`); `R/site_settings.R` (`scoring_inputs`).
+
+### The tables
+
+| Table                              | What each row or column holds          | What to look at                    |
+|------------------------------------|----------------------------------------|------------------------------------|
+| `calibration_mask.csv` | one row for each reason steps were left out of the score: `reason`, `steps`, `share` of the calibration window. Header only if nothing was left out. | a `share` above 0.25, which also raises a review finding; whether the reason is a known fault, not a high flow |
+| `review.csv` | one row for each finding: `level` (`review` or `recorded`), `item`, `finding`, `setting`. Reviews come first. | every `review` row and its `setting`; the `recorded` rows show each automatic choice and its reason |
+
+`calibration_mask.csv` of the practice run:
+
+```{r}
+#| label: rep4-mask
+#| echo: false
+knitr::kable(msk, digits = 4)
+```
+
+`review.csv` has `r nrow(rvw)` rows: `r sum(rvw$level == "review")` of level `review` and `r sum(rvw$level == "recorded")` of level `recorded`. The text of each finding is long, so the table below gives the level, the item and the setting that overrides it.
+
+```{r}
+#| label: rep4-review
+#| echo: false
+knitr::kable(rvw[, c("level", "item", "setting")], row.names = FALSE)
+```
+
+Four of the review rows repeat one item name, "the rain comparison", because each is one warning from module 1 or module 2 copied over. The fifth is the rainfall factor, which ended at the lower end of its search range (`r formatC(cand$configuration$fc, digits = 6, format = "f")` against a search from 1). The recorded rows are the rainfall factor, the peak tolerance, the mask and the choices mode, with the reason for each.
+
+Evidence: `R/calib_calibrate.R` (`calibrate_site`, the `fwrite` calls); `R/review.R` (`review_calibration`); `R/site_settings.R` (`scoring_inputs`); `R/rain_ranking.R` (the mask reason).
+
+### The PDM for PCs file
+
+`Practice_Brook.inp` is the calibrated model written as a PDM for PCs input file, so the model can be loaded there (Model, Load Previous PDM Configuration). It is written from the candidate by `write_pdm_inp()`, with the calibration window as its event period. The parameters are the candidate's: the rainfall factor `rainfac` (`r formatC(cand$configuration$fc, digits = 6, format = "f")`), the soil store `cmin`, `cmax` and `b`, the surface stores `k1` and `k2`, the baseflow store `kb`, the recharge `kg` and the delay `tdly`. Every `indx` is 0, so none is marked for optimisation in PDM for PCs. Forecast mode and error prediction are off. The structures `write_pdm_inp()` cannot write are listed in its documentation (@sec-cal-notrun gives what was not run here).
+
+```{r}
+#| label: rep4-inp
+#| echo: false
+writeLines(readLines(rp("4_calibration", "Practice_Brook.inp")))
+```
+
+Look at three things. The area equals the catchment area in `site.yml`. The event period equals the calibration window. The parameter values equal the candidate's in the project, which they do here: `rainfac` is `r formatC(cand$configuration$fc, digits = 6, format = "f")` in both. A structure the writer refuses gives the "No PDM for PCs file" line in the report instead.
+
+Evidence: `R/pdm_inp.R` (`write_pdm_inp`); `R/calib_calibrate.R` (`calibrate_site`).
+
+### The project folder
+
+`4_calibration/project/` is the calibration log. Keep it: modules 5 and 6 read it, and it is the record that the integrity check reads back.
+
+| Item                               | What it holds                          | What to look at                    |
+|------------------------------------|----------------------------------------|------------------------------------|
+| `pdms7-project.yml` | the project marker: name, gauge, area, step, the files and windows registered | that the windows and area are those of `site.yml` |
+| `entries/` | one YAML file for each logged step, never edited: project start, data registered, structure selected, auto calibration, notes, the candidate and the validation | the entry types and their order; the candidate entry names the parameters and scores |
+| `data/` | copies of the forcing and observed series as registered, with their checksums | that the checksums match those in the report |
+| `series/` | the observed and simulated flow of the candidate and its validation, one CSV each | the raw series behind the project report's hydrographs |
+| `report/` | the project report, `report.html` and `report.md`, with `figures/` | read as below |
+
+The practice project holds `r length(ents)` entries (`r paste(sprintf("%d %s", as.integer(ent_types), names(ent_types)), collapse = ", ")`). Its candidate is entry `r rh4$candidate`.
+
+The project report is rebuilt from the log, not edited. Its sections in order are:
+
+| Section                            | What it holds                          | What to look at                    |
+|------------------------------------|----------------------------------------|------------------------------------|
+| Integrity | the result of the checksum chain, the data files and a rerun of every logged run | the headline line, here "`r integrity`" |
+| Data | the files registered with their checksums, data quality, the scoring windows, the preparation notes, flow above the highest gauged flow, the thresholds | flow above the highest gauging, which is extrapolated; the windows |
+| Model structure | one table for each structure step | the choice at each step |
+| How the structure was chosen | `decisions.png`, one row for each step with each option's validation score | ties, and options set aside at a bound |
+| Structure comparison | the structures ranked by validation NSE, `structures.png` | the change from calibration to validation; `starts_agree` false |
+| Calibration path | `path.png`, a run table, the notes | the candidate's ring; runs that ended at a bound |
+| Run totals | model runs and elapsed time for each part | the effort that was spent |
+| Candidate | the scorecard for both windows, threshold crossings, `performance.png`, hydrographs and flow-duration curves for each window, the largest events | validation close to calibration; the validation hydrograph |
+| Parameter sensitivity | `sensitivity.png`, the NSE as each parameter varies | a flat line: the data do not fix that parameter |
+| Sign-off | who signed and when | "Not yet signed off" until `sign_off_project()` |
+| Appendix | the candidate configuration and every entry | the exact values used |
+
+```{r}
+#| label: fig-rep4-decisions
+#| echo: false
+#| fig-cap: "decisions.png from the project report: the structure steps and the validation score of each option."
+knitr::include_graphics(rp("4_calibration", "project", "report", "figures", "decisions.png"))
+```
+
+`decisions.png` reads from the top. Each row is one step (recharge, soil store, groundwater store) with every option's validation NSE. A filled box is the choice, a blue outline is equally good within the tie tolerance of @sec-cal-project, and a grey box was set aside with a parameter at a bound of its search. Here the soil store row is labelled "kept: no clear winner" and the groundwater row is chosen on the smallest peak error. Stop on a choice that rests on a gap smaller than the tie tolerance, because the record does not support it, and on a best option set aside at a bound.
+
+```{r}
+#| label: fig-rep4-hydro
+#| echo: false
+#| fig-cap: "hydrograph-validation.png from the project report: observed and simulated flow over the validation window, linear and log scale."
+knitr::include_graphics(rp("4_calibration", "project", "report", "figures", "hydrograph-validation.png"))
+```
+
+`hydrograph-validation.png` draws the observed and the simulated flow on the validation window, with a linear axis above and a log axis below. The validation NSE is `r f2(rh4$nse$validation)`. Good is peaks of the right size and timing and low flows that do not drift. The log panel is where drift in the low flows shows. Stop when simulated peaks are all high or all low, or the simulated flow leaves the observed in a dry spell.
+
+Evidence: `R/project_report.R` (the report builder); `R/project_data.R` (`.save_series`); `R/project_entries.R`; `R/project_read.R` (`verify_project`); `R/calib_calibrate.R` (`calibrate_site`).
+
+### The handoff fields to read first
+
+Open `handoff.yml` and read, in order: `nse` (calibration then validation, and the gap between them), `masked_share` (the share of the window left out), `for_review` (the review items, which should match the list in the report), `structure` and `candidate` (the choice and the project entry that holds it), `peak_tolerance` (the reason text) and `inp`. Here `nse` is `r f2(rh4$nse$calibration)` and `r f2(rh4$nse$validation)`, `masked_share` is `r f1pc(rh4$masked_share)` per cent, and `for_review` lists `r length(rh4$for_review)` items. The `module.read` block holds the checksum of the `3_checks` handoff, so `catchment_status()` marks this module out of date if the checks are run again. The full field list is in @sec-cal-handoff.
+
 ## The hand-off {#sec-cal-handoff}
 
 `4_calibration/handoff.yml` holds `module` (name, run, version, headline and the checksums of `3_checks` files read), `made_by`, `made_on`, `project`, `calibration_mode`, `candidate`, `structure` (`recharge`, `distribution`, `groundwater`), `nse` (`calibration`, `validation`), `effort`, `masked_share`, `peak_tolerance`, `for_review` and `inp`. The folder also holds `report.html`, `summary.md`, `settings_used.yml`, `tables/calibration_mask.csv`, `tables/review.csv` and the PDM for PCs `.inp` file. Modules 5 and 6 read this file and the project folder. They stop with an error naming `calibrate_site()` when it is missing.

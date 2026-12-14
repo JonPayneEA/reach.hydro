@@ -19,3 +19,18 @@
 - where: 'Radar and long-term average paths: h19, h19_bias, h19_season, multiquadric_h19, ked_h19, multiquadric_lta, ked_lta, lta_correction'
   observed: Not run in the chapter. The practice site has no H19 or long-term average data and the H19 archive is restricted. Described from the code and unit tests only.
   expected: A run on data that include radar and a long-term average grid.
+- where: 'R/rain_stage_report.R, the candidate-rating alert in the "Where the balance fails" block'
+  observed: 'The alert for a candidate that moves the balance the wrong way is written for a deficit only. On the practice site the archived flow gives an excess of 0.7 mm a year and the candidate rating gives an excess of 8.6 mm (tables/balance_with_candidate.csv). The report prints no alert, although the candidate has made the gap twelve times larger.'
+  expected: 'An alert for an excess too, saying that the candidate gives more flow where the balance already has too much.'
+- where: 'inst/notes/rain_comparison_plots.R, HOW TO READ flood_windows.png'
+  observed: 'The Worry if line says twice, in the same sentence, that wet hours are a small share of the window ("its wet hours are a small share of the window, or its longest dry run is long" and later "its wet hours are a small share of it (trickle is stretching it ...)"). The text is printed in report.md under the plot.'
+  expected: 'One statement of each worry, with the trickle advice (event_rain_min) joined to the first.'
+- where: 'R/rain_stage_report.R, the "Events missed" alert'
+  observed: 'The count is not pluralised. The practice report reads "1 events were missed by at least half the series scored on them".'
+  expected: '"1 event was missed" for a count of one.'
+- where: 'R/rain_stage_report.R, the "What each gauge adds" paragraph'
+  observed: 'The sentence reads "a gauge it follows the river better without harms it, one it does worse without helps it". It is hard to parse and a reader may take it the wrong way round.'
+  expected: 'A plain sentence, for example: a gauge is harmful when the average follows the river better without it, and helpful when the average does worse without it.'
+- where: 'R/rain_stage_report.R, the gap alert ("The flow is %.0f mm a year over the range")'
+  observed: 'The gap is rounded to whole millimetres. The practice gap is 0.74 mm (tables/balance_gap.csv) and the alert reads "1 mm a year over the range", which overstates it by a third.'
+  expected: 'One decimal place for a gap under 10 mm, or the unrounded value.'

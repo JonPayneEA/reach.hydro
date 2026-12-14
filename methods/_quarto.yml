@@ -11,11 +11,13 @@ book:
     - guide.qmd
     - part: "Pipeline"
       chapters:
+        - 00-events.qmd
         - 01-rain.qmd
         - 02-rating.qmd
         - 03-checks.qmd
         - 04-pdm.qmd
         - 04-calibration.qmd
+        - 04-record.qmd
         - 05-diagnostics.qmd
         - 06-uncertainty.qmd
         - 07-postprocessing.qmd
@@ -24,6 +26,7 @@ book:
         - appendix-options.qmd
         - appendix-register.qmd
         - appendix-feh.qmd
+        - appendix-notcovered.qmd
         - appendix-defects.qmd
         - appendix-glossary.qmd
         - appendix-references.qmd

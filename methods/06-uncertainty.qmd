@@ -426,6 +426,65 @@ plot(ensemble_scores(members(0.5), truth), type = "rank")
 | Fair CRPS and member averaging | They decide how ensembles of different sizes are compared. |
 | Validation-only scoring, mask not applied | It decides which flows count in coverage and the floods table. |
 
+## Reading the report {#sec-unc-report}
+
+The module writes its own report, and this section walks through it in the order the report runs. The practice site is synthetic, so what follows shows how to read the report, not how well any real model performs. The report exists as `report.html` and `report.md` (the same content) and as a short `summary.md`, which holds the text and the table pointers but no plots. At the `quick` effort of the practice run the report has one heading block, one subsection and two plots. It carries no red or green alert lines: the module never calls the report's alert function, so nothing turns colour and the reader has to judge each line.
+
+```{r}
+#| label: rep-setup
+#| include: false
+source("report-site.R")
+rep_site <- report_site()
+rep_u <- file.path(rep_site, "6_uncertainty")
+rep_scen <- read.csv(file.path(rep_u, "tables", "rain_and_evaporation_scenarios.csv"))
+rep_band <- read.csv(file.path(rep_u, "tables", "rain_error_band_floods.csv"))
+rep_hand <- yaml::read_yaml(file.path(rep_u, "handoff.yml"))
+rep_up <- rep_scen[rep_scen$scenario == "rain 10% higher", ]
+rep_out <- rep_band[!rep_band$observed_within_band, ]
+rep_side <- if (nrow(rep_out) == 0) "none" else if (all(rep_out$observed_peak > rep_out$band_high)) "above the band" else if (all(rep_out$observed_peak < rep_out$band_low)) "below the band" else "on both sides of the band"
+```
+
+### The opening block and the scenarios
+
+The report opens with a title line (site, settings file, effort, package version and date) and a heading, "Input uncertainty: how errors in the rain carry into the flow". Two bullets follow. The first reads the `rain 10% higher` row of the scenarios table: here the flow volume moves by `r sprintf("%+.1f", rep_up$flow_volume_change_pct)` per cent and the largest flood's peak by `r sprintf("%+.1f", rep_up$largest_peak_change_pct)` per cent. The second gives the range of the validation NSE over the five scenarios, `r sprintf("%.2f", min(rep_scen$validation_nse))` to `r sprintf("%.2f", max(rep_scen$validation_nse))`. The report adds the sentence that floods amplify rain errors only when the peak moves by more than 10 per cent either way, which is a test in the code. The method is in @sec-unc-scenarios.
+
+```{r}
+#| label: fig-unc-rep-peak
+#| echo: false
+#| fig-cap: "Report plot largest_flood_with_rain_10pct_out.png: the largest validation flood with the model run on the rain as measured, 10 per cent lower and 10 per cent higher (practice site, synthetic)."
+#| out-width: "100%"
+knitr::include_graphics(file.path("_reportsite", "site", "6_uncertainty", "plots", "largest_flood_with_rain_10pct_out.png"))
+```
+
+@fig-unc-rep-peak shows the observed flow (grey), the model on the rain as measured (blue) and the model with every rain value cut by 10 per cent (amber, dashed) and raised by 10 per cent (red, dashed). Nothing else changes between the lines. Read the gap between the dashed lines as the movement in the forecast peak that a common rain error causes, and compare it with the gap between the blue and grey lines, which is the model's own error. If the first gap is the wider, the rain limits the forecast more than the model does. Stop if the gap between the blue and grey lines is wider than the gap between a dashed line and the blue line, because the model, not the rain, then limits the forecast.
+
+| Table | What each row or column holds | What to look at |
+|------------------------------|----------------------------------------|------------------------------|
+| `rain_and_evaporation_scenarios.csv` | One row for each of five runs: as measured, rain 10 per cent lower and higher, evaporation 10 per cent lower and higher. Columns: the `rain` and `pet` multipliers, the change in flow volume and in the largest peak (per cent), and the validation NSE. | The `rain` rows against the `evaporation` rows. Rain moves the peak by `r sprintf("%.1f", abs(rep_up$largest_peak_change_pct))` per cent here; evaporation moves it by about `r sprintf("%.1f", max(abs(rep_scen$largest_peak_change_pct[4:5])))` per cent or less. |
+| `rain_error_band_floods.csv` | One row for each of the ten largest validation floods: the observed and model peaks, the 5, 50 and 95 per cent points of the 50 storm runs, and `observed_within_band`. | The `observed_within_band` column, and which side of the band the failures fall on. |
+
+: The tables of module 6 in the practice run {#tbl-unc-rep-tables}
+
+The scenario NSE column is a reminder that a good fit does not make a forecast certain. A model can score `r sprintf("%.2f", rep_scen$validation_nse[1])` with the rain as measured and still move the peak by `r sprintf("%.0f", abs(rep_up$largest_peak_change_pct))` per cent for a 10 per cent change in rain.
+
+### Storm-by-storm rain errors
+
+The second subsection reports the storm band described in @sec-unc-storm. It states the number of runs (`r rep_hand$storm_band$members`), the span of the random factor (90 per cent of storms between about 90 and 111 per cent of the measured rain at `rain_error` `r rep_hand$rain_error`) and two bullets. The first counts the floods whose observed peak lies inside the band: `r rep_hand$storm_band$observed_within` of `r rep_hand$storm_band$floods`. The second gives the span of the runs' peaks for the largest flood, `r sprintf("%.1f", rep_band$band_low[1])` to `r sprintf("%.1f", rep_band$band_high[1])` m3/s, against `r sprintf("%.1f", rep_band$observed_peak[1])` observed.
+
+```{r}
+#| label: fig-unc-rep-band
+#| echo: false
+#| fig-cap: "Report plot rain_error_band.png: the largest validation flood with the 90 per cent band of the storm-by-storm rain runs (practice site, synthetic)."
+#| out-width: "100%"
+knitr::include_graphics(file.path("_reportsite", "site", "6_uncertainty", "plots", "rain_error_band.png"))
+```
+
+@fig-unc-rep-band shows the observed flow (grey), the middle of the band (blue line) and the shaded band that holds 90 per cent of the runs at each step. Read it for width: here the band is narrow on the baseflow and widest at the peak, so a rain error matters most when the catchment is wet. Good looks like the grey line staying inside the shading through the peak and the recession for most of the ten floods, which the table gives. Stop when the grey line leaves the shading at the peak, and look at which side. In this run the `r nrow(rep_out)` floods outside the band have the observed peak `r rep_side`. The report's own wording is that the model, or a rain error larger than the setting assumes, is then off for those floods. The band carries rain error only (@sec-unc-storm), so a miss is not a failure of the band as such.
+
+At the `thorough` effort the report grows by one more plot, `parameter_uncertainty_band.png`, and one more table, `parameter_posterior.csv`. The practice run is at `quick`, so neither exists here; both are explained with a worked example in @sec-unc-bayes and @tbl-unc-ex-post.
+
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`: the `note()` blocks and `report$plot()` calls); `R/report_blocks.R` (`report_alert`, not called by this module); `inst/notes/calibration_plots.R` ("HOW TO READ rain_error_band.png").
+
 ## The handoff {#sec-unc-handoff}
 
 `6_uncertainty/handoff.yml` holds `module` (name, run time, reach.hydro version, headline, and the checksums of the `1_rain` and `4_calibration` hand-offs read), `made_by`, `made_on`, then:

@@ -38,3 +38,14 @@
 - where: R/site_settings.R, bayes_generations
   observed: A non-whole value such as 150.5 is cut to 150 by as.integer() and passes silently.
   expected: A check that bayes_generations is whole, as the error text implies.
+- where: R/calib_uncertainty.R, report text for rain_error_band.png and rain_error_band_floods.csv
+  observed: The report states "8 of the 10 largest validation floods" inside the band but not which side the 2 misses fall on. In the practice run both observed peaks lie above the band (the model
+    is low), yet the report's own test for worry is "most on one side". The reader has to open rain_error_band_floods.csv to see it.
+  expected: A line stating how many misses lie above and how many below the band.
+- where: R/calib_uncertainty.R, rain_error_band.png legend and report text
+  observed: The plot legend reads "storms 6% out" (sprintf %.0f of 6.5) and the report text reads "rain_error 0.07" (%.2f of 0.065) for the same setting, rain_error 0.065 in handoff.yml.
+  expected: One rounding of rain_error in the legend, the text and the handoff.
+- where: R/calib_uncertainty.R, report text under largest_flood_with_rain_10pct_out.png
+  observed: '"Typical: the peak moves by more than 10%, because once the soil is wet nearly all the extra rain runs off" is a fixed string. It is written whatever the run gives, while the sentence
+    above it in the report is conditional on the computed peak change.'
+  expected: The explanation conditional on the same test as the amplification sentence, or marked as general.

@@ -1,0 +1,797 @@
+# Shared method: events and response time (DMCA) {#sec-events}
+
+```{r}
+#| label: setup
+#| echo: false
+#| message: false
+#| warning: false
+library(reach.hydro)
+source("helpers.R")
+source("diagrams.R")
+source("diagrams-00.R")
+source("report-site.R")
+logger::log_threshold(logger::WARN, namespace = "reach.hydro")
+options(width = 90, digits = 4)
+opts <- read.csv("options/00.csv", stringsAsFactors = FALSE)
+tier1 <- function(pattern) {
+  rows <- opts[grepl(pattern, opts$option), c("option", "default", "allowed", "effect", "label")]
+  opt_table(rows)
+}
+fmt <- function(x, n = 2) formatC(x, format = "f", digits = n)
+pal <- c(blue = "#1B6F80", orange = "#B04A1E", green = "#4F7F3A", grey = "#9AA7B0",
+         dark = "#333333", gold = "#C79A2B")
+```
+
+::: {.callout-note title="At a glance"}
+- This chapter is not a module. It describes the method that modules 1, 3, 4, 5 and 7 share: the response time of a catchment and the objective finding of its rainfall-runoff events, called DMCA and DMCA-ESR after the papers the code cites.
+- It reads two records only, rain and flow. It needs no model and no baseflow separation.
+- Step one finds the response time `Tr`, in hours, from the lowest point of a correlation curve. Step two uses `Tr` to cut the record into events, each with a rain window, a flow window, a peak, a baseflow line and a runoff ratio. Step three merges fragments of one flood.
+- The entry points are `response_time_dmca()` and `find_events()`. Both run in a C core, with an R reference that the tests compare it with.
+- Settings that change what you get: `rain_min` (0.2 mm an hour at an hourly step), `independent` (true), `separation` (3 response times) and `trough` (2/3), `recession` (0.1), `max_response_h` (150 hours). In `site.yml` and `rain.yml` the pipeline exposes only some of them.
+- Look first at the response time and at whether it sits at the search limit. A response time at the limit is a warning, not an answer.
+- What stops the run: errors only. A record too short to search, a rain or flow series that does not vary, and arguments out of range stop the function. A minimum at the largest window warns. Gaps count as zero and warn of nothing.
+- Read first: the Not traced items on the response time and the event routine, then the Decision items on `independent`, `recession` and the independence limits. Two defects are listed: a gap between two peaks makes them independent, and gaps in the flow bend the response time without a warning.
+:::
+
+## Purpose {#sec-events-purpose}
+
+A flood model is judged by its floods. To judge it on them, someone must say where the floods are. Done by hand, that is slow and varies from person to person. This chapter describes how the package does it from the records alone, and where the pipeline relies on the answer.
+
+The method has two parts. The first is the response time `Tr`: the typical lag between the rain and the flow it produces. The second is event separation: using `Tr` to mark each rainfall-runoff event, with its start, peak and end. The code cites the first to Giani, Rico-Ramirez and Woods (2021) and the second to Giani, Tarasova, Woods and Rico-Ramirez (2022), and calls the pair DMCA (detrending moving-average cross-correlation analysis) and DMCA-ESR (event separation routine). The authors of this book could not open either paper. Every label below says so where it matters.
+
+The chapter is shared because five modules use the result, and each used to describe it in a paragraph of its own. Module 3 owns the call that makes the floods table the later modules read. Module 4 scores a model on the events. Module 5 compares the model's response time with the river's. This chapter owns the method; the modules own what they decide with it.
+
+Evidence: `R/events.R` (`response_time_dmca`, `find_events`); `src/dmca.cpp`; `src/pdm_core.c` (`pdm_dmca_rho`, `pdm_find_events`, `pdm_event_summary`); `vignettes/floods.Rmd`.
+
+## The idea in plain language {#sec-events-idea}
+
+Rain falls. Some time later the river rises. The delay between the two is the catchment's response. A fast, steep catchment answers in a few hours. A large, flat one takes days.
+
+The method finds that delay without a model. It adds up the rain and adds up the flow, so each record becomes a rising staircase. It then takes away each staircase's own moving average, which strips out the slow drift and leaves only the ups and downs. If the river follows the rain after a delay, the ups and downs of the two records line up best when the moving average window matches the delay. Rain makes the flow rise later, so the two sets of fluctuations are opposed in sign at the right window, and the correlation reaches its lowest value there. That window gives the response time.
+
+With `Tr` known, an event is a stretch where both rain and flow are moving. The method widens each such stretch out to where the rain starts and stops, and to where the flow starts to rise and finishes falling, and drops those that do not make sense. A long flood fed by several bursts of rain would come out as several events. The package then merges them, unless their peaks are far enough apart and the flow falls far enough between them to count as separate floods.
+
+```{r}
+#| label: fig-events-idea
+#| echo: false
+#| fig-cap: "The method in two rows. Top row: from the two records to the response time Tr. Bottom row, read right to left: from Tr to the events table. Steps 6 and 7 hold the merging rules this chapter describes. The response time is also an output in its own right."
+#| fig-width: 6.5
+#| fig-height: 3.2
+.f <- file.path("figs", "00", "events_idea.png")
+fig_events_idea(.f)
+knitr::include_graphics(.f)
+```
+
+Two things are worth keeping in mind before the detail. First, `Tr` is a timescale of the fast response, not a time to peak. On constructed records it recovers the centre of mass of a symmetric response, and falls short of one with a long tail. Use it to compare like with like: one catchment's river against its model, or catchments with each other. Second, the method sees every burst of rain that moves the flow, small ones included. A year of hourly data gives dozens of events. Screening, in module 3, decides which of them are trusted.
+
+Evidence: `R/events.R`, the help pages of `response_time_dmca()` and `find_events()`; `vignettes/floods.Rmd`, the section "Finding the events".
+
+## Settings keys {#sec-events-keys}
+
+Tier 1. The arguments of the functions of this chapter, with defaults. The label column carries each setting's provenance label. Settings that sit in other chapters' tables are named, not repeated: the keys of `site.yml` and `rain.yml` that reach the method are in the tables of modules 1 and 3, the arguments of `screen_events()` in module 3, the weights and share of the events objective in module 4, and the settings of `response_config()` in module 5.
+
+How the pipeline's settings files reach the method: `rain.yml` has `event_max_response_h` (150), `event_independent` (true), `event_rain_min` (null, meaning the default) and `event_max_rain_gap_h` (null). They pass to `find_events()` as `max_response_h`, `independent`, `rain_min` and `max_rain_gap_h` in module 1 only. Module 3 and module 4 take no event settings from a file; they call `find_events()` at its defaults, with the area. `site.yml` carries only the flagged-share limits of the screen.
+
+```{r}
+#| label: tier1-response
+#| echo: false
+tier1("^response_time_dmca")
+```
+
+```{r}
+#| label: tier1-find
+#| echo: false
+tier1("^find_events")
+```
+
+```{r}
+#| label: tier1-other
+#| echo: false
+tier1("^(event_scores|batch_events|pdm_response_time|fixed in code|options)")
+```
+
+Evidence: `R/events.R` (`response_time_dmca`, `find_events`, `event_scores`, `batch_events`); `R/response_time.R` (`pdm_response_time`); `R/rain_settings.R`; `R/site_settings.R`.
+
+## The method {#sec-events-method}
+
+Each paragraph opens with its provenance label and is followed by a line of evidence. No label here is **Published**. The two papers were not available to the authors, and the code's own comparison with the papers' reference code was not repeated. The register carries one item on this.
+
+### Step 1: the response time {#sec-events-dmca}
+
+**[Not traced to a published source]** The code cites Giani et al. (2021) for the method. The authors made no comparison with the paper. What the code does is as follows. Missing and non-finite values in rain and flow are set to zero. Each record is accumulated:
+
+$$C_R(i) = \sum_{j \le i} r_j, \qquad C_Q(i) = \sum_{j \le i} q_j .$$
+
+For each half-window $h = 1, 2, \dots, h_{max}$, a centred moving average over $2h + 1$ steps is subtracted from each cumulative series, leaving the fluctuations
+
+$$F_R^h(i) = C_R(i) - \frac{1}{2h+1} \sum_{j=i-h}^{i+h} C_R(j), \qquad F_Q^h(i) \text{ likewise.}$$
+
+The correlation is taken over the steps $i = h+1, \dots, n-h$ that have a full window:
+
+$$\rho(h) = \frac{\sum_i F_R^h(i)\, F_Q^h(i)}{\sqrt{\sum_i F_R^h(i)^2 \; \sum_i F_Q^h(i)^2}} .$$
+
+The sums carry no mean subtraction, exactly as the code has it. The response time is the half-window at which $\rho$ is lowest, in hours:
+
+$$T_r = \Delta t \cdot \arg\min_h \rho(h), \qquad \text{window} = 2\,\arg\min_h \rho(h) + 1 \text{ steps.}$$
+
+The search runs to $h_{max} = \min(\lfloor m / \Delta t \rfloor,\ \lfloor (n-2)/2 \rfloor)$, where $m$ is `max_response_h` and $n$ the number of steps. Rain and flow may be in any units, because $\rho$ does not depend on scale. The curve and the response time are returned together, so a reviewer can see how sharp the minimum is.
+
+Evidence: `R/events.R`, `response_time_dmca()`, `.dmca_h_max()`, `.dmca_response()`, `.dmca_rho_r()`; `src/pdm_core.c`, `pdm_dmca_rho()`; `tests/testthat/test-events.R`, "response_time_dmca recovers the lag of a symmetric response", "the compiled DMCA search matches the R reference".
+
+**[Decision]** The search limit `max_response_h` is 150 hours. The code says it follows the published example for hourly data. It was set by the package authors and has not been tuned on real catchments. A slower catchment than 150 hours needs it raised, and the function warns when the minimum sits at the limit. If the limit is raised, the search costs more and the response time of a flashy catchment is unchanged. A catchment whose true response is longer than the limit never shows its minimum, so the limit decides whether the answer exists.
+
+Evidence: `R/events.R`, `response_time_dmca()` roxygen (`max_response_h`); `tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
+
+**[Not traced to a published source]** The C core and the R reference compute the same curve. The core accumulates in long double and the tests compare the two to $10^{-12}$. `options(reach.hydro.engine = "r")` switches to the reference. The help page of `find_events()` reports a check against the authors' reference code, run in Octave, on three synthetic records: identical response times and identical event windows. That check is the package's own and the authors of this book did not repeat it.
+
+Evidence: `R/events.R`, `find_events()` roxygen (the check against the authors' reference code); `NEWS.md`, the entry for 0.9.1; `tests/testthat/test-events.R`, "the C core matches the R reference event for event".
+
+### Step 2: fluctuations at the response time, and the cores {#sec-events-cores}
+
+**[Not traced to a published source]** The code cites Giani et al. (2022). With $h$ taken from step 1 and $L = 2h+1$, the rain is converted to an intensity (mm an hour, rain over step length), accumulated, and its fluctuation taken as above. Rain fluctuations smaller than the largest that `rain_min` alone could cause are set to zero:
+
+$$|F_R(i)| < \frac{r_{min}}{L}\cdot\frac{L-1}{2} \;\Rightarrow\; F_R(i) = 0 ,$$
+
+where $r_{min}$ is `rain_min`.
+
+The code comment gives this as Eq. 1 of Giani et al. (2022), and the repository gives no other source for the number. Flow fluctuations are zeroed only below $10^{-15}$ of the total accumulated flow, which is rounding. An event's core is a run of steps where both fluctuations are non-zero. Two consecutive steps where either is zero end the run, since one such step can be the change of sign at the centre of mass.
+
+Evidence: `R/events.R`, `.event_fluctuations()`, `.event_cores()`; `src/pdm_core.c`, `event_cores()`.
+
+**[Not traced to a published source]** The default `rain_min` is 0.2 mm an hour at an hourly step, scaled by the step to the power minus one half: 0.04 mm an hour for daily data and 0.4 for 15-minute data. The code says this follows the guidance of Giani et al. (2022) for British catchments, who found results insensitive between about 0.1 and 1 mm an hour at the hourly scale. The authors of this book did not check that. The worked example below varies it.
+
+Evidence: `R/events.R`, `find_events()` (`rain_min`).
+
+### Step 3: moving the edges, and what is dropped {#sec-events-edges}
+
+**[Not traced to a published source]** Each core is moved outward to the real edges of the event. The R reference follows ten steps of the published description and the C core repeats them. In the common case, in plain terms:
+
+1. The rain window ends where rain last exceeds `rain_min` in or after the core, and starts where it first does, never earlier than the previous rain window's end. Rain at or below `rain_min` delimits it.
+2. The flow window starts at the first rising step of the flow fluctuation (negative, before the flow's centre of mass) at or after the rain start, and ends where the fluctuation has turned positive (the recession) and then ends. It cannot run past the next rain event's start plus $T_r$.
+3. An event is dropped if its rain window does not start by its end, has no dry step either side (rain at or below `rain_min` before the start and after the end), or runs off the record. It is dropped if its flow window does not end after it starts, does not start on a rising step and end on a falling one, or leads its rain.
+4. Events whose rain windows or flow windows overlap the next one are merged into one spanning all of them. The reference code takes the end of the last; this is the one deliberate difference the package records. None of the three reference records had overlapping events, so the difference was not exercised there.
+
+Evidence: `R/events.R`, `.dmca_esr()`, `.rain_ends()`, `.rain_starts()`, `.flow_ends()`, `.flow_starts()`, `.merge_overlaps()`; `tests/testthat/test-events.R`, "find_events finds known storms", "overlapping events merge".
+
+### Step 4: one event per flood, the independence rule {#sec-events-independent}
+
+**[Not traced to a published source]** At short steps a long flood fed by several bursts is cut into an event per burst, each a slice of one hydrograph. A list of the largest events would then count one flood many times. With `independent = TRUE`, the default, neighbouring events are joined unless their peaks are independent. The code describes the rule as the one used for UK peaks-over-threshold series. The repository names no source for it, no FEH function is called, and the rule is written out in `.independent_rows()`.
+
+Take the events in order of flow-window start. Each is joined to the flood before it unless all three of these hold:
+
+1. its flow window starts after the flood's flow window ends;
+2. its peak is at least $\max(s\,T_r,\ \Delta t)$ from the flood's peak, where $s$ is `separation`, 3 by default;
+3. the lowest flow between the two peaks is below `trough` times the smaller peak, `trough` being 2/3 by default.
+
+A joined flood spans all its parts, its largest peak stands, and its rain, peak and volumes are worked out afresh. `independent = FALSE` gives the published method's events, one for each burst.
+
+**[Decision]** The values 3 response times and 2/3 were fixed by the package authors. No tuning on real data is recorded. If `separation` rises, more events join into long floods. If `trough` falls, a deeper dip is needed before two peaks count as separate. The consequence is that the count of floods, and so the set module 4 can fit and module 3 can count against its minimum, moves with these two numbers.
+
+Evidence: `R/events.R`, `.independent_rows()`; `tests/testthat/test-events.R`, "independent events merge the fragments of one flood", "find_events merges the events of one flood by default".
+
+### Step 5: flow windows that run down the recession {#sec-events-recession}
+
+**[Not traced to a published source]** DMCA-ESR ends a flow window where the sign of the fluctuation turns. On a slow recession that can leave the flow well above where the event started. The baseflow line then climbs to the window's end, and the quick flow, the runoff ratio and any score taken over the window come out too short. The package extends a window that ends above `start + recession × (peak − start)`, with `recession` 0.1 by default. The walk continues while the flow keeps falling, to the first step at or below that level or, failing that, to the lowest flow before it rises again. A rise of more than 5 per cent over the lowest flow so far ends the walk. It never runs into the next event, nor on for more than `max_response_h`. `recession = NULL` gives the published windows. The order of the steps in `find_events()` is: the routine, the independence merge, the recession walk, optional rain trimming, then the table.
+
+**[Decision]** The 0.1 and the 5 per cent were set by the package authors. `NEWS.md` reports the effect on five years of synthetic hourly data (events ending above a quarter of their rise fell from 13 to 5 per cent). It records no tuning on real records. If `recession` is raised, windows run longer, quick flow and runoff ratios rise, and the windows of neighbouring events come closer to touching.
+
+Evidence: `R/events.R`, `.extend_recession()`; `NEWS.md`, the entry "Flow windows now run down the recession"; `tests/testthat/test-events.R`, "a flow window that ends high on the recession is extended down it".
+
+### Step 6: trimming the rain window {#sec-events-trim}
+
+**[Not traced to a published source]** A merged flood's rain window runs from its first burst to its last and can hold days of dry time. With `max_rain_gap_h` set, the window's bursts (runs of steps above `rain_min`, joined across dry gaps of that many hours or fewer) are found and only the one with most rain is kept, from its first to its last wet step. Rain in the others stops counting against the event, so `rain_mm` falls and the runoff ratio rises; `rain_trimmed_mm` says by how much. The default is `NULL`: off. Module 1 exposes it as `event_max_rain_gap_h`; modules 3 and 4 do not use it.
+
+Evidence: `R/events.R`, `.trim_rain_gaps()`; `tests/testthat/test-events.R`, "max_rain_gap_h shortens merged rain windows and reports the rain it cut".
+
+### Step 7: the table, the baseflow line and the volumes {#sec-events-table}
+
+**[Not traced to a published source]** Each event has a rain window and a flow window, as row numbers and, when times are given, as times. The baseflow line joins each flow window's start to its end by straight lines, taken in turn, and is never above the flow. Outside the span it is the flow itself. The code names the reference code's `BASEFLOW_CURVE` as its model; the authors did not compare with it. With an area in km2, volumes are in mm of depth over the catchment:
+
+$$\text{depth (mm)} = \sum \text{flow} \times \frac{3.6\,\Delta t}{A},$$
+
+with flow in m3/s, $\Delta t$ in hours and $A$ in km2. `flow_mm` sums the flow over the flow window. `quickflow_mm` sums the flow above the baseflow line over the same window, and `runoff_ratio` is quick flow over `rain_mm`, the rain in the rain window. Missing rain counts as zero. Missing flow is left out of the sums. `peak_flow` and `peak_row` are the largest flow in the flow window. `rain_wet_h` is the hours in the rain window above `rain_min` and `rain_gap_h` its longest dry run.
+
+Evidence: `R/events.R`, `.event_table()`, `.event_totals_r()`, `.baseflow_line()`, `.rain_wetness()`; `src/pdm_core.c`, `pdm_event_summary()`.
+
+### Step 8: scoring a model on each event {#sec-events-scores}
+
+**[Not traced to a published source]** `event_scores()` takes the table and a simulated and an observed flow and adds six numbers per event, over the flow window, leaving out steps where either flow is missing: the observed and simulated peaks; `peak_error`, simulated over observed peak less one; `timing_error_h`, hours from the observed to the simulated peak within the window (positive when the model is late); `volume_error`, the simulated sum over the observed less one; and `nse`, one minus the squared error over the squared deviations from the window's own mean. An event with fewer than two usable steps scores `NA`. `batch_events()` applies it to every basin of a batch.
+
+Evidence: `R/events.R`, `event_scores()`, `.event_scores_r()`, `batch_events()`; `tests/testthat/test-events.R`, "event_scores measures peaks, timing and volume".
+
+### The model's own response time {#sec-events-model-response}
+
+**[Not traced to a published source]** Two quantities share the name response time, and they are not the same. `response_time_dmca()` applied to the rain and a simulated flow gives the DMCA response of the model, to set beside the river's. `pdm_response_time()` measures the model by experiment: start in steady state at a reference flow, drop a 10 mm pulse of rain in the first step, subtract a run without the pulse, and read the time to peak (parabolic interpolation), the time to fall to $1/e$ of the peak, and the centroid lag. It is a different timescale, and it depends on how wet the catchment is. Module 5 compares the two DMCA responses. Module 7 uses `pdm_response_time()` at the median flood peak for its error-correction sets. Module 5 owns the details of `pdm_response_time()` (@sec-diag-feh).
+
+Evidence: `R/response_time.R`, `pdm_response_time()`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`.
+
+### Flood responses inside episodes {#sec-events-responses}
+
+**[Not traced to a published source]** `split_responses()` takes the events and cuts each one, which it calls an episode, into one or more flood responses, with their own rain attribution, start, peak and evaluation end. `score_responses()` scores a simulation one response at a time, pairing observed and simulated peaks one to one. The code cites Giani et al. (2022) for the episodes only. The scheme beyond that is the package's own, written to a specification the repository does not hold. **[Decision]** Every default of `response_config()` is declared provisional in the code, "selected for structured testing", and none has been validated across catchment types; the 17 settings are in the options table of module 5. The four rules that decide the output are: a peak counts if it reaches half of QMED; a peak is material if its prominence over the trough before it is at least 0.20; new rain is sought in the two response times before the peak; the primary window ends at persistent 90 per cent recovery or five response times after the peak, whichever is first. No pipeline function calls either function, so they change no decision in any module. They are for a person who wants the floods of a calibration separated more carefully than the episode.
+
+Evidence: `R/responses.R`, `response_config()`, `split_responses()`; `R/responses_score.R`, `score_responses()`; `vignettes/flood-responses.Rmd`; `tests/testthat/test-responses.R`.
+
+## Where the pipeline uses events {#sec-events-uses}
+
+```{r}
+#| label: fig-events-uses
+#| echo: false
+#| fig-cap: "Who calls the shared method. Solid arrows: called by the pipeline. Dashed: written, tested and documented, not called by any pipeline function."
+#| fig-width: 6.5
+#| fig-height: 4.4
+.f <- file.path("figs", "00", "events_uses.png")
+fig_events_uses(.f)
+knitr::include_graphics(.f)
+```
+
+Every pipeline call is `find_events()` with the catchment's own rain and flow and the area. The calls differ in which settings they leave at the default, in what they screen, and in what they do with the result.
+
+| Where | Function that calls the method | Settings used | What the result decides |
+|---|---|---|---|
+| Module 1, rain | `.rain_events()`, in `compare_rain()` | `max_response_h`, `independent`, `rain_min` and `max_rain_gap_h` from `rain.yml` | Floods found once, on the mean of all rain series, then screened for `small_rise` and `gaps` and kept where quick flow is positive. They are the yardstick for which series missed a storm, and for the event runoff ratios. |
+| Modules 1 and 3, gauges | `gauge_response()`, in `compare_rain()` and `check_record()` | defaults, with the area | The events the single gauges are judged on, flood by flood, the largest 20 by peak. |
+| Module 3, checks | `check_record()` | defaults, with the area | The floods table `3_checks/tables/events.csv` and the screen. The count of floods kept is a stop: fewer than `check_min_floods` (10) halts the run. |
+| Module 3, water balance | `water_balance()` | defaults | The baseflow line gives the baseflow index. If the call fails the index is missing. |
+| Modules 3 and 5, recessions | `recession_analysis()` | `response_time_dmca()` only | The dry spell before a recession step counts is the larger of the aggregation length and three response times. No events are cut. |
+| Module 4, calibration | the events objective, `.event_windows()`, in `calibrate_pdm()` and the events stage of `pdm_stages()` | `independent = TRUE`, area, defaults otherwise | The events scored, the largest share by observed peak after the screen, and the `Tr` that scales the timing term. |
+| Module 4, comparing | `compare_calibrations()`, `event_workbench()`, `event_states()` | `independent = TRUE` | The largest floods compared; a lead-in of `max(24, 3 × Tr)` hours before each rerun event. |
+| Module 5, diagnostics | `calibration_checks()` through `.basin_events()` | `rain_min`, `max_response_h`; `independent = TRUE` | Events scored on the candidate by window; the response time of the observed and of the simulated flow. |
+| Module 7, postprocessing | `postprocess_site()` reads `3_checks/tables/events.csv` | none | The floods the error-correction sets are fitted to and scored on. It does not call `find_events()`. |
+
+Evidence: `R/rain_checks.R`, `.rain_events()`; `R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
+
+### Event screening that feeds modules 1, 3 and 4 {#sec-events-screen}
+
+**[Not traced to a published source]** `screen_events()` flags events a hydrologist would not trust: `small_rise` (the peak rises less than `min_rise`, 0.2, times the baseflow beneath it), `quickflow_above_rain` (runoff ratio above 1), `gaps` (more than 10 per cent of the flow window missing), `flagged_peak`, `flagged_rise` and `flagged_rain` (quality codes; they fire only when codes are given) and `above_gauging` (flagged, kept). Every test works on flow above the baseflow line. Module 3 owns the rule set and its limits (@sec-checks-screen). Module 1 excludes only `small_rise` and `gaps`. Module 4's events objective screens with the defaults and no quality codes. Where a table that already has a `use` column is given, the screen is not run again.
+
+Evidence: `R/event_screen.R`, `screen_events()`; `R/rain_checks.R`, `.rain_events()`; `R/event_objective.R`, `.event_windows()`; `tests/testthat/test-event-screen.R`.
+
+### The events objective and the response time {#sec-events-objective}
+
+**[Not traced to a published source]** The events stage of module 4 scores a simulation on the events with three terms, to be minimised:
+
+$$w_{nse}\,(1 - \text{pooled event NSE}) \;+\; w_{peak}\,\overline{\left|\frac{\hat Q_p}{Q_p} - 1\right|} \;+\; w_{timing}\,\frac{\overline{|\Delta t_p|}}{T_r} ,$$
+
+with weights 1, 0.5 and 0.5 by default (not normalised). $\hat Q_p$ and $Q_p$ are the simulated and observed peaks in each event's flow window, and $\Delta t_p$ the hours between the two peaks. The pooled NSE sums squared errors over every chosen window and divides by the sum of squared deviations from each window's own mean flow. The response time scales the timing term: at equal weights a peak one response time late costs as much as a peak 100 per cent too high. The scale is $\max(T_r, \Delta t)$, with $T_r$ the response time recorded on the events, so an events table without it scales by one step. Events are found on the objective's rain and observed flow with `independent = TRUE`, screened, kept only if the flow window lies wholly after the warm-up, and the largest `event_share` (0.5, rounded up) by observed peak are scored. A share can instead name a flow floor. Module 4 owns the weights, the share and the mask (@sec-cal-events).
+
+Evidence: `R/event_objective.R`, `.event_objective()`, `.event_terms()`, `.event_windows()`; `tests/testthat/test-event-calibration.R`; `tests/testthat/test-event-screen.R`, "the events objective uses the screen".
+
+## Worked example on the practice site {#sec-events-example}
+
+The data are synthetic: `new_site(practice = TRUE)` writes six years of hourly flow, potential evaporation and catchment rain from a known true model. The example shows behaviour, not performance. Nothing here says how well the method works on a real catchment.
+
+```{r}
+#| label: ex-data
+site <- suppressMessages(new_site(file.path(tempdir(), "events_main"), practice = TRUE))
+s <- read_site_settings(site)
+d <- reach.hydro:::.calib_data(s)
+fc <- d$forcing
+flow <- d$flow
+area <- s$area_km2
+truth <- read.csv(file.path(dirname(site), "data", "truth.csv"))
+```
+
+The record has `r nrow(fc)` hourly steps, `r fmt(as.numeric(difftime(max(fc$time), min(fc$time), units = "days")) / 365.25, 1)` years, over a catchment of `r area` km2. The rain totals `r fmt(sum(fc$rain) / (nrow(fc) / 8766), 0)` mm a year.
+
+### The correlation curve and the chosen window {#sec-events-ex-curve}
+
+```{r}
+#| label: ex-dmca
+rt <- response_time_dmca(fc$rain, flow, dt = 1)
+c(response_h = rt$response_h, window_steps = rt$window,
+  lowest_rho = round(min(rt$curve$rho), 3), searched_to_h = max(rt$curve$response_h))
+```
+
+The curve falls from `r fmt(rt$curve$rho[1], 3)` at one step to its lowest value, `r fmt(min(rt$curve$rho), 3)`, at `r rt$response_h` hours, and then rises. The response time is `r rt$response_h` hours and the moving average window is `r rt$window` steps. The search ran to `r max(rt$curve$response_h)` hours, so the minimum is far from the limit.
+
+```{r}
+#| label: fig-dmca-curve
+#| echo: false
+#| fig-cap: "The DMCA correlation curve of the practice record. Left, the whole search, to the limit of `max_response_h`. Right, the first 30 hours. The point is the lowest value and the dashed line the response time. The window of the moving average is 2h + 1 steps."
+#| fig-width: 6.5
+#| fig-height: 3.2
+cv <- rt$curve
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 0.5), cex = 0.8)
+for (lim in c(max(cv$response_h), 30)) {
+  k <- cv$response_h <= lim
+  plot(cv$response_h[k], cv$rho[k], type = "l", lwd = 2, col = pal[["blue"]],
+       xlab = "Half-window h (hours)", ylab = "DMCA correlation")
+  abline(v = rt$response_h, lty = 2, col = pal[["orange"]])
+  points(rt$response_h, min(cv$rho), pch = 19, col = pal[["orange"]], cex = 1.2)
+  abline(h = 0, col = pal[["grey"]])
+}
+par(op)
+```
+
+Three numerical checks back the description above. The first recomputes the curve at three half-windows by hand from the definition. The second checks that the response time ignores the units. The third repeats the package's own test: a flow made from the rain by a symmetric triangular kernel of half-width $k$ steps has a response time of exactly $k$.
+
+```{r}
+#| label: ex-dmca-check
+hand <- function(r, q, h) {
+  cr <- cumsum(r); cq <- cumsum(q); n <- length(r)
+  ma <- function(x) stats::filter(x, rep(1 / (2 * h + 1), 2 * h + 1), sides = 2)
+  keep <- (h + 1):(n - h)
+  fr <- (cr - ma(cr))[keep]; fq <- (cq - ma(cq))[keep]
+  sum(fr * fq) / sqrt(sum(fr^2) * sum(fq^2))
+}
+sub <- 1:8000
+r8 <- fc$rain[sub]; q8 <- flow[sub]
+pk <- response_time_dmca(r8, q8, dt = 1, max_response_h = 20)$curve$rho
+checks <- data.frame(
+  half_window = c(3, 6, 12),
+  by_hand = vapply(c(3, 6, 12), function(h) hand(r8, q8, h), 0),
+  package = pk[c(3, 6, 12)])
+checks$difference <- checks$by_hand - checks$package
+checks
+c(same_response_if_flow_in_litres = response_time_dmca(fc$rain, flow * 1000, 1)$response_h)
+set.seed(1)
+rain_t <- ifelse(runif(20000) < 0.03, rexp(20000, 0.3), 0)
+tri <- function(k) { w <- c(seq(0, 1, length.out = k + 1), seq(1, 0, length.out = k + 1)[-1]); w / sum(w) }
+lagged <- function(r, kern) { pad <- length(kern) - 1L
+  as.numeric(stats::filter(c(rep(0, pad), r), kern, sides = 1))[-seq_len(pad)] }
+tri_check <- c(kernel_6 = response_time_dmca(rain_t, lagged(rain_t, tri(6)))$response_h,
+               kernel_12 = response_time_dmca(rain_t, lagged(rain_t, tri(12)))$response_h)
+tri_check
+```
+
+The hand calculation agrees with the package to `r format(max(abs(checks$difference)), digits = 2)`. Scaling the flow by a thousand leaves the response time at `r response_time_dmca(fc$rain, flow * 1000, 1)$response_h` hours. The triangles of half-width 6 and 12 steps give `r tri_check[["kernel_6"]]` and `r tri_check[["kernel_12"]]` hours.
+
+The C core and the R reference also agree on a stretch of the record:
+
+```{r}
+#| label: ex-engine
+sub <- 1:6000
+a <- find_events(fc$rain[sub], flow[sub], dt = 1, area_km2 = area)
+old <- options(reach.hydro.engine = "r")
+b <- find_events(fc$rain[sub], flow[sub], dt = 1, area_km2 = area)
+options(old)
+cols <- c("rain_start", "rain_end", "flow_start", "flow_end")
+data.frame(events_core = nrow(a), events_reference = nrow(b),
+           same_windows = identical(a[, cols], b[, cols]))
+```
+
+### From the curve to one event {#sec-events-ex-core}
+
+```{r}
+#| label: ex-events
+ev <- find_events(fc$rain, flow, fc$time, dt = 1, area_km2 = area)
+attr(ev, "response")$response_h
+nrow(ev)
+```
+
+The routine found `r nrow(ev)` floods, with a response time of `r attr(ev, "response")$response_h` hours. The next figure follows the largest flood through steps 2 and 3. It shows the rain, the two fluctuation series at the chosen window, and the stretch where both are non-zero, which is the core. The final window, drawn on the flow, is wider than the core: step 3 moved its edges.
+
+```{r}
+#| label: fig-cores
+#| echo: false
+#| fig-cap: "The largest flood of the practice record, in three panels. Top, rain. Middle, the fluctuations of the accumulated rain (blue, after the rain_min floor) and flow (orange) at the chosen window, each on its own scale; the shaded steps are those where both are non-zero, and a core is a run of them that a single zero step does not break. Bottom, the flow with the event's rain window (blue bar), flow window (shaded) and baseflow line (dashed)."
+#| fig-width: 6.5
+#| fig-height: 5.2
+big <- which.max(ev$peak_flow)
+h <- attr(ev, "response")$response_steps
+rmin <- attr(ev, "rain_min")
+fl <- reach.hydro:::.event_fluctuations(fc$rain, flow, h, rmin)
+rows <- max(1, ev$rain_start[big] - 36):min(nrow(fc), ev$flow_end[big] + 24)
+tt <- fc$time[rows]
+core <- (fl$rain * fl$flow)[rows] != 0
+shade <- function() {
+  r <- rle(core); end <- cumsum(r$lengths); start <- end - r$lengths + 1
+  for (i in which(r$values)) rect(tt[start[i]], par("usr")[3], tt[end[i]], par("usr")[4],
+                                  col = adjustcolor(pal[["gold"]], 0.25), border = NA)
+}
+layout(matrix(1:3), heights = c(1, 1.6, 1.8))
+par(mar = c(0.5, 4.2, 1, 0.5), cex = 0.8)
+plot(tt, fc$rain[rows], type = "h", lwd = 2, col = pal[["blue"]], xaxt = "n", ylab = "Rain (mm)")
+par(mar = c(0.5, 4.2, 0.5, 0.5))
+plot(tt, fl$rain[rows], type = "n", xaxt = "n", ylab = "Fluctuation",
+     ylim = range(c(fl$rain[rows] / max(abs(fl$rain[rows])),
+                    fl$flow[rows] / max(abs(fl$flow[rows])))))
+shade()
+lines(tt, fl$rain[rows] / max(abs(fl$rain[rows])), col = pal[["blue"]], lwd = 2)
+lines(tt, fl$flow[rows] / max(abs(fl$flow[rows])), col = pal[["orange"]], lwd = 2)
+abline(h = 0, col = pal[["grey"]])
+par(mar = c(3, 4.2, 0.5, 0.5))
+plot(tt, flow[rows], type = "n", ylab = "Flow (m3/s)", xlab = "")
+rect(fc$time[ev$flow_start[big]], par("usr")[3], fc$time[ev$flow_end[big]], par("usr")[4],
+     col = adjustcolor(pal[["blue"]], 0.12), border = NA)
+lines(tt, flow[rows], col = pal[["dark"]], lwd = 1.5)
+lines(tt, attr(ev, "baseflow")[rows], col = pal[["orange"]], lty = 2, lwd = 1.5)
+segments(fc$time[ev$rain_start[big]], 0, fc$time[ev$rain_end[big]], 0, col = pal[["blue"]], lwd = 6)
+layout(1)
+```
+
+### The events on a hydrograph {#sec-events-ex-overview}
+
+The table lists the events in the 45 days around the largest flood. Each row has the three marks the figure draws: start of the flow window, peak, end.
+
+```{r}
+#| label: ex-overview-table
+win <- which(fc$time >= fc$time[ev$flow_start[big]] - 10 * 86400 &
+               fc$time <= fc$time[ev$flow_start[big]] + 35 * 86400)
+shown <- ev[ev$flow_start >= min(win) & ev$flow_end <= max(win), ]
+tab <- data.frame(event = shown$event,
+                  start = format(shown$flow_start_time, "%d %b %H:%M"),
+                  peak = format(fc$time[shown$peak_row], "%d %b %H:%M"),
+                  end = format(shown$flow_end_time, "%d %b %H:%M"),
+                  rain_mm = round(shown$rain_mm, 1), peak_m3s = round(shown$peak_flow, 2),
+                  quickflow_mm = round(shown$quickflow_mm, 2),
+                  runoff_ratio = round(shown$runoff_ratio, 3))
+knitr::kable(tab, row.names = FALSE)
+```
+
+```{r}
+#| label: fig-overview
+#| echo: false
+#| fig-cap: "The events of the practice record around its largest flood. Top, rain. Bottom, flow with each event's flow window shaded, its start (green triangle), peak (blue dot) and end (red triangle), and the baseflow line (dashed). Flow above the dashed line, within a window, is the event's quick flow."
+#| fig-width: 6.5
+#| fig-height: 4.2
+tt <- fc$time[win]
+layout(matrix(1:2), heights = c(1, 3))
+par(mar = c(0.5, 4.2, 1, 0.5), cex = 0.8)
+plot(tt, fc$rain[win], type = "h", col = pal[["blue"]], xaxt = "n", ylab = "Rain (mm)")
+par(mar = c(3, 4.2, 0.5, 0.5))
+plot(tt, flow[win], type = "n", ylab = "Flow (m3/s)", xlab = "")
+for (i in seq_len(nrow(shown))) {
+  rect(shown$flow_start_time[i], par("usr")[3], shown$flow_end_time[i], par("usr")[4],
+       col = adjustcolor(pal[["blue"]], if (i %% 2) 0.10 else 0.20), border = NA)
+}
+lines(tt, flow[win], col = pal[["dark"]], lwd = 1.3)
+lines(tt, attr(ev, "baseflow")[win], col = pal[["orange"]], lty = 2, lwd = 1.5)
+points(shown$flow_start_time, flow[shown$flow_start], pch = 24, bg = pal[["green"]], col = NA, cex = 1.2)
+points(fc$time[shown$peak_row], shown$peak_flow, pch = 19, col = pal[["blue"]], cex = 1.1)
+points(shown$flow_end_time, flow[shown$flow_end], pch = 25, bg = pal[["orange"]], col = NA, cex = 1.2)
+legend("topright", c("start", "peak", "end", "baseflow line"), bty = "n", cex = 0.75,
+       pch = c(24, 19, 25, NA), pt.bg = c(pal[["green"]], NA, pal[["orange"]], NA),
+       col = c(NA, pal[["blue"]], NA, pal[["orange"]]), lty = c(NA, NA, NA, 2))
+layout(1)
+```
+
+The volume check follows from the table: the runoff ratio of each event is its quick flow over its rain, as step 7 says, and a recomputation from the flow agrees.
+
+```{r}
+#| label: ex-volume
+e1 <- ev[big, ]
+i <- e1$flow_start:e1$flow_end
+c(quickflow_mm_table = e1$quickflow_mm,
+  quickflow_mm_by_hand = sum(flow[i] - attr(ev, "baseflow")[i]) * 3.6 * 1 / area,
+  rain_mm_table = e1$rain_mm,
+  rain_mm_by_hand = sum(fc$rain[e1$rain_start:e1$rain_end]))
+```
+
+### Independent merging, before and after {#sec-events-ex-merge}
+
+The routine as published gives an event for each burst of rain. The default merges the fragments of one flood by the rule of step 4. The table counts the events under each choice and under the recession walk of step 5.
+
+```{r}
+#| label: ex-merge
+args <- list(fc$rain, flow, fc$time, dt = 1, area_km2 = area)
+variants <- list(
+  "published routine" = c(args, independent = FALSE, recession = list(NULL)),
+  "published, recession walk" = c(args, independent = FALSE),
+  "merged, published windows" = c(args, independent = TRUE, recession = list(NULL)),
+  "merged, recession walk (default)" = args)
+counts <- do.call(rbind, lapply(names(variants), function(v) {
+  e <- do.call(find_events, variants[[v]])
+  data.frame(variant = v, events = nrow(e),
+             median_flow_window_h = median(e$flow_end - e$flow_start + 1),
+             median_quickflow_mm = round(median(e$quickflow_mm), 2),
+             flow_windows_overlap = any(head(e$flow_end, -1) >= tail(e$flow_start, -1)))
+}))
+knitr::kable(counts, row.names = FALSE)
+```
+
+```{r}
+#| label: ex-merge-pick
+raw <- find_events(fc$rain, flow, fc$time, dt = 1, area_km2 = area, independent = FALSE)
+parts <- vapply(seq_len(nrow(ev)), function(i)
+  sum(raw$flow_start >= ev$flow_start[i] & raw$flow_end <= ev$flow_end[i]), 1L)
+pick <- which.max(parts)
+c(parts_in_widest_flood = parts[pick], floods_made_of_one_event = sum(parts == 1),
+  floods_made_of_several = sum(parts > 1))
+```
+
+The widest merged flood joins `r parts[pick]` events of the published routine. `r sum(parts > 1)` of the `r nrow(ev)` floods are made of more than one, and `r sum(parts == 1)` stand alone.
+
+```{r}
+#| label: fig-merge
+#| echo: false
+#| fig-cap: "Independent merging, before and after, for the widest merged flood of the record. Top, rain. Middle, the events of the published routine, shaded in alternating tones, each with its peak. Bottom, the one flood the default makes of them. The merged window spans all its parts and keeps the largest peak."
+#| fig-width: 6.5
+#| fig-height: 4.6
+a0 <- max(1, ev$flow_start[pick] - 48); b0 <- min(nrow(fc), ev$flow_end[pick] + 48)
+w <- a0:b0; tt <- fc$time[w]
+parts_in <- raw[raw$flow_start >= ev$flow_start[pick] & raw$flow_end <= ev$flow_end[pick], ]
+draw_events <- function(e, axis_x = TRUE) {
+  plot(tt, flow[w], type = "n", xaxt = if (axis_x) "s" else "n", ylab = "Flow (m3/s)", xlab = "", ylim = c(0, max(flow[w], na.rm = TRUE) * 1.05))
+  for (i in seq_len(nrow(e))) {
+    rect(e$flow_start_time[i], par("usr")[3], e$flow_end_time[i], par("usr")[4],
+         col = adjustcolor(if (i %% 2) pal[["blue"]] else pal[["gold"]], 0.18), border = NA)
+  }
+  lines(tt, flow[w], col = pal[["dark"]], lwd = 1.3)
+  points(fc$time[e$peak_row], e$peak_flow, pch = 19, col = pal[["orange"]], cex = 1.1)
+}
+layout(matrix(1:3), heights = c(1, 2, 2))
+par(mar = c(0.5, 4.2, 1, 0.5), cex = 0.8)
+plot(tt, fc$rain[w], type = "h", col = pal[["blue"]], xaxt = "n", ylab = "Rain (mm)")
+par(mar = c(0.5, 4.2, 0.5, 0.5))
+draw_events(parts_in, axis_x = FALSE); legend("topright", sprintf("published: %d events", nrow(parts_in)), bty = "n", cex = 0.8)
+par(mar = c(3, 4.2, 0.5, 0.5))
+draw_events(ev[pick, ]); legend("topright", "merged: 1 flood", bty = "n", cex = 0.8)
+layout(1)
+```
+
+For that flood the rule can be read off. The peaks of the parts and the response time give the numbers the rule compares.
+
+```{r}
+#| label: ex-merge-rule
+pk <- parts_in$peak_row
+between <- vapply(seq_len(length(pk) - 1), function(i) min(flow[pk[i]:pk[i + 1]]), 0)
+smaller <- vapply(seq_len(length(pk) - 1), function(i) min(flow[pk[i]], flow[pk[i + 1]]), 0)
+rule <- data.frame(pair = seq_along(between), hours_apart = diff(pk),
+           needed_hours = 3 * attr(ev, "response")$response_h,
+           lowest_between = round(between, 2), two_thirds_of_smaller_peak = round(2 / 3 * smaller, 2),
+           windows_overlap = parts_in$flow_start[-1] <= parts_in$flow_end[-nrow(parts_in)])
+rule$far_enough <- rule$hours_apart >= rule$needed_hours
+rule$dips_enough <- rule$lowest_between < rule$two_thirds_of_smaller_peak
+rule$independent <- !rule$windows_overlap & rule$far_enough & rule$dips_enough
+rule
+```
+
+A pair is independent only if the windows do not overlap, the peaks are far enough apart and the flow dips below two-thirds of the smaller peak. A pair that fails any one test is one flood. Here `r sum(rule$independent)` of the `r nrow(rule)` pairs pass all three, so the `r nrow(parts_in)` events are one flood. `r sum(!rule$dips_enough)` pairs fail the dip test.
+
+### How `rain_min` moves the count {#sec-events-ex-rainmin}
+
+Tier 2: `rain_min` is the one setting of the published method. The table repeats the search at a range of values. The response time does not move, because it uses no `rain_min`.
+
+```{r}
+#| label: ex-rainmin
+rm_tab <- do.call(rbind, lapply(c(0.05, 0.1, 0.2, 0.5, 1), function(rm) {
+  e <- find_events(fc$rain, flow, fc$time, dt = 1, area_km2 = area, rain_min = rm)
+  data.frame(rain_min_mm_per_h = rm, events = nrow(e),
+             response_h = attr(e, "response")$response_h,
+             median_rain_window_h = median(e$rain_end - e$rain_start + 1))
+}))
+knitr::kable(rm_tab, row.names = FALSE)
+```
+
+Across the range tested the count moves from `r max(rm_tab$events)` to `r min(rm_tab$events)` events. The routine is insensitive to `rain_min` on this record, as the code reports for British catchments. A record with a trickle of light rain would not behave so.
+
+### The river against the model {#sec-events-ex-model}
+
+Here the response time is used to compare a model with the river. Three versions of the practice site's true model are run on the same rain: the truth, one with both surface stores slowed (`k1` and `k2` of 24 hours), and one with them speeded (4 hours). The practice site's true values are in `data/truth.csv`.
+
+```{r}
+#| label: ex-models
+cfg <- pdm_presets("standard"); cfg$area_km2 <- area; cfg$dt <- 1
+setp <- function(cfg, p, v) { k <- strsplit(p, ".", fixed = TRUE)[[1]]; cfg[[k[1]]][[k[2]]] <- v; cfg }
+for (i in seq_len(nrow(truth))) cfg <- setp(cfg, truth$parameter[i], truth$value[i])
+variants <- list(truth = cfg,
+                 slower = setp(setp(cfg, "surface.k1", 24), "surface.k2", 24),
+                 faster = setp(setp(cfg, "surface.k1", 4), "surface.k2", 4))
+sims <- lapply(variants, function(cf) {
+  m <- pdm_from_config(cf)
+  st <- suppressWarnings(initial_state_from_flow(m, flow[1], 0.7))
+  run_pdm(m, fc[c("rain", "pet")], st)$output$q_m3s
+})
+ref <- median(ev$peak_flow)
+curves <- c(list(river = rt), lapply(sims, function(q) response_time_dmca(fc$rain, q, dt = 1)))
+ct <- reach.hydro:::.event_terms(NULL, fc$rain, flow, warmup = 2160, dt = 1, share = 0.5,
+                                 screen = list(), area_km2 = area)
+terms <- t(vapply(sims, function(q) ct$terms(q), numeric(3)))
+tab <- data.frame(
+  series = c("river", names(sims)),
+  dmca_response_h = vapply(curves, function(x) x$response_h, 0),
+  pulse_time_to_peak_h = c(NA, vapply(variants, function(cf)
+    round(pdm_response_time(pdm_from_config(cf), flow = ref)$time_to_peak_h, 1), 0)),
+  nse_term = c(NA, round(terms[, "nse"], 3)),
+  peak_term = c(NA, round(terms[, "peak"], 3)),
+  timing_term = c(NA, round(terms[, "timing"], 3)))
+knitr::kable(tab, row.names = FALSE)
+```
+
+The river's response time is `r tab$dmca_response_h[1]` hours. The true-parameter model gives `r tab$dmca_response_h[2]`, the slowed model `r tab$dmca_response_h[3]` and the speeded model `r tab$dmca_response_h[4]`. A model that responds too slowly shows a response time above the river's, and one too fast shows one below it. That is the reading module 5 prints for the candidate. The last three columns are the three terms of the events objective of module 4 on the `r ct$events` largest of `r ct$found` events after the warm-up (with a warm-up of 2160 hours, chosen for this example). The timing term is the mean peak shift in hours over the river's response time, `r ct$response_h` hours. The true-parameter model scores lowest on all three terms. The slowed model's timing term is `r fmt(tab$timing_term[3] / tab$timing_term[2], 1)` times the truth's, and the speeded model's `r fmt(tab$timing_term[4] / tab$timing_term[2], 1)` times.
+
+```{r}
+#| label: fig-model-response
+#| echo: false
+#| fig-cap: "The river against three versions of the model. Left, the DMCA correlation curves, each with its lowest point. Right, the largest flood after the warm-up, observed and simulated. The slow model peaks late and low, the fast one early and sharp."
+#| fig-width: 6.5
+#| fig-height: 3.2
+cols <- c(river = pal[["dark"]], truth = pal[["blue"]], slower = pal[["orange"]], faster = pal[["green"]])
+op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 0.5), cex = 0.8)
+plot(NA, xlim = c(1, 40), ylim = range(sapply(curves, function(x) x$curve$rho[1:40])),
+     xlab = "Half-window h (hours)", ylab = "DMCA correlation")
+for (nm in names(curves)) {
+  lines(curves[[nm]]$curve$response_h[1:40], curves[[nm]]$curve$rho[1:40], col = cols[[nm]], lwd = 2)
+  points(curves[[nm]]$response_h, min(curves[[nm]]$curve$rho), pch = 19, col = cols[[nm]])
+}
+legend("bottomright", names(curves), col = cols, lwd = 2, bty = "n", cex = 0.8)
+after <- ev[ev$flow_start > 2160, ]
+fl_i <- which.max(after$peak_flow)
+w <- (after$flow_start[fl_i] - 12):(after$flow_end[fl_i])
+plot(fc$time[w], flow[w], type = "n", xlab = "", ylab = "Flow (m3/s)",
+     ylim = range(c(flow[w], sapply(sims, function(q) q[w]))))
+lines(fc$time[w], flow[w], col = cols[["river"]], lwd = 2)
+for (nm in names(sims)) lines(fc$time[w], sims[[nm]][w], col = cols[[nm]], lwd = 1.5)
+par(op)
+```
+
+### Screening, and the events a calibration scores {#sec-events-ex-screen}
+
+```{r}
+#| label: ex-screen
+scr <- screen_events(ev, flow)
+flag_names <- c("small_rise", "quickflow_above_rain", "gaps")
+c(found = nrow(scr), kept = sum(scr$use), set_aside = sum(!scr$use))
+table(scr$flags[!scr$use])
+ew <- reach.hydro:::.event_windows(NULL, fc$rain, flow, warmup = 2160, dt = 1, share = 0.5,
+                                   screen = list(), area_km2 = area)
+c(after_warmup_and_screen = ew$found, scored = length(ew$windows),
+  screened_out_in_whole_record = ew$screened_out, response_h_used_to_scale_timing = ew$response_h)
+```
+
+The screen sets aside `r sum(!scr$use)` of `r nrow(scr)` floods on flow alone. The events objective of module 4 finds `r ew$found` usable floods after the warm-up and the screen, and scores the largest `r length(ew$windows)`, which is half rounded up. Module 3 counts the floods that survive against its minimum of 10: here `r sum(scr$use)`.
+
+The same events as the report of module 3 draws them, and the floods in module 1's report, come from the practice site's full run, which the book builds once. The plots below are what a reader sees in those reports.
+
+```{r}
+#| label: report-site
+#| echo: false
+site_run <- report_site()
+rep_ev <- read.csv(file.path(site_run, "3_checks", "tables", "events.csv"))
+h3 <- yaml::read_yaml(file.path(site_run, "3_checks", "handoff.yml"))
+```
+
+The practice catchment of the full run has `r nrow(rep_ev)` floods in `3_checks/tables/events.csv`, of which `r sum(rep_ev$use)` are kept. The handoff of module 3 records `r h3$events$found` found and `r h3$events$set_aside` set aside.
+
+```{r}
+#| label: fig-report-events
+#| echo: false
+#| fig-cap: "Two real report plots built on events. Left of the pair, from module 1: the flood windows with the response time and the shaded bursts of rain. Right, from module 3: each flood's quick flow against its rain, where a flood with more quick flow than rain is set aside."
+knitr::include_graphics(c("_reportsite/site/1_rain/plots/flood_windows.png",
+                          "_reportsite/site/3_checks/plots/events_balance.png"))
+```
+
+### Flood responses inside an episode {#sec-events-ex-responses}
+
+`split_responses()` takes the events as episodes. The flow's QMED, the median annual maximum, sets the magnitude filter. It is the one input beyond the events that the method will not invent.
+
+```{r}
+#| label: ex-responses
+mk <- suppressWarnings(flow_markers(flow, 1, fc$time))
+qmed <- mk$value[mk$name == "QMED"]
+rs <- split_responses(ev, fc$rain, flow, fc$time, dt = 1, qmed = qmed)
+tab <- as.data.frame(table(class = rs$response_class))
+tab$share_of_episodes <- round(tab$Freq / nrow(ev), 2)
+tab
+```
+
+QMED is `r fmt(qmed, 2)` m3/s, so a peak counts at `r fmt(0.5 * qmed, 2)` m3/s. Only `r sum(rs$response_class != "no_material_peak")` of `r nrow(ev)` episodes hold a response that reaches it, and no episode holds more than `r max(table(rs$episode_id[rs$response_class != "no_material_peak"]))`. The rest keep the episode as context, with the reason, and are not scored.
+
+```{r}
+#| label: fig-response-split
+#| echo: false
+#| fig-cap: "The largest episode of the practice record split by split_responses(). Top, rain. Bottom, flow: the grey frame is the DMCA episode, kept unchanged; the blue block is the flood-evaluation window, from the start of the response to 90 per cent recovery or five response times after the peak; the brown block is the rest of the recession, kept as the extended diagnostic window. The triangle is the principal peak and the diamond an internal subpeak that is not a response of its own."
+#| fig-width: 7
+#| fig-height: 4.2
+plot_episode(rs, episode = ev$event[big])
+```
+
+For one response, here is what the table holds:
+
+```{r}
+#| label: ex-response-row
+one <- rs[rs$episode_id == ev$event[big], ]
+t(one[1, c("response_class", "response_start", "principal_peak_time", "evaluation_end",
+           "extended_end", "peak_flow", "end_reason", "recession_truncated", "baseline_status")])
+```
+
+```{r}
+#| label: ex-response-score
+score_tab <- do.call(rbind, lapply(names(sims), function(nm) {
+  sc <- score_responses(rs, sims[[nm]])
+  data.frame(model = nm, responses_scored = sum(sc$responses$scored),
+             observed_peaks_matched = sum(sc$episodes$matched_peaks),
+             false_simulated_peaks = sum(sc$episodes$false_peaks),
+             median_abs_timing_error_h = median(abs(sc$responses$peak_timing_error_h), na.rm = TRUE))
+}))
+knitr::kable(score_tab, row.names = FALSE)
+```
+
+`score_responses()` pairs each observed principal peak with at most one simulated peak, within one response time. An observed peak with no partner is missed, and a simulated peak with no partner is false. Of `r score_tab$responses_scored[1]` scored responses, the true-parameter model matches `r score_tab$observed_peaks_matched[1]`, the slowed model `r score_tab$observed_peaks_matched[2]` and the speeded model `r score_tab$observed_peaks_matched[3]`. The matching tolerance is one response time, so a model that is late by more than that misses the peak and scores nothing on it, which a score over the whole window would hide.
+
+### When the record is bad: gaps and the search limit {#sec-events-ex-gaps}
+
+Missing values count as zero in the cumulative series, as the code says "in the published method". A long gap in the flow therefore looks like dry weather with no flow, and bends the correlation.
+
+```{r}
+#| label: ex-gaps
+make_gaps <- function(blocks, len) { x <- flow; for (b in blocks) x[b + 0:(len - 1)] <- NA; x }
+cases <- list("no gaps" = flow,
+              "one block of 3000 steps" = make_gaps(20000, 3000),
+              "ten blocks of 1000 steps" = make_gaps(seq(5000, 50000, by = 5000), 1000))
+gap_tab <- do.call(rbind, lapply(names(cases), function(nm) {
+  x <- cases[[nm]]
+  e <- find_events(fc$rain, x, fc$time, dt = 1, area_km2 = area)
+  data.frame(flow_record = nm, missing_pct = round(100 * mean(is.na(x)), 1),
+             response_h = attr(e, "response")$response_h, events = nrow(e))
+}))
+knitr::kable(gap_tab, row.names = FALSE)
+```
+
+With `r gap_tab$missing_pct[3]` per cent of the flow missing, the response time moves from `r gap_tab$response_h[1]` to `r gap_tab$response_h[3]` hours and the events found fall from `r gap_tab$events[1]` to `r gap_tab$events[3]`. Some of that fall is real, since events inside a gap cannot be found, and some is the zeros bending the fluctuations. Nothing warns. Module 3 stops a record only when more than 25 per cent of the flow is missing, so a record can pass the check and still give a distorted response time. See @sec-events-defects.
+
+The search limit warns:
+
+```{r}
+#| label: ex-limit
+res <- withCallingHandlers(
+  response_time_dmca(fc$rain, flow, dt = 1, max_response_h = 3),
+  warning = function(w) { cat("Warning:", conditionMessage(w), "\n"); invokeRestart("muffleWarning") })
+res$response_h
+```
+
+## Checks that stop the run, and warnings {#sec-events-stops}
+
+These are the checks inside the method. None is a gate on its own. Module 3 and module 4 turn some of them into their own stops.
+
+```{r}
+#| label: ex-errors
+msg <- function(expr) tryCatch({ expr; "no error" }, error = function(e) conditionMessage(e),
+                               warning = function(w) paste("warning:", conditionMessage(w)))
+tests <- list(
+  "record too short" = quote(response_time_dmca(rain = rep(1, 3), flow = rep(1, 3))),
+  "flat rain and flow" = quote(response_time_dmca(rep(0, 100), rep(1, 100))),
+  "lengths differ" = quote(response_time_dmca(1:3, 1:4)),
+  "step not positive" = quote(response_time_dmca(fc$rain, flow, dt = 0)),
+  "minimum at the limit" = quote(response_time_dmca(fc$rain, flow, max_response_h = 3)),
+  "trough out of range" = quote(find_events(fc$rain, flow, trough = 2)),
+  "area not positive" = quote(find_events(fc$rain, flow, area_km2 = -1)),
+  "events not from find_events" = quote(event_scores(data.frame(a = 1), flow, flow)))
+data.frame(case = names(tests), result = vapply(tests, function(x) msg(eval(x)), ""),
+           row.names = NULL)
+```
+
+The list in full, with the evidence in the code:
+
+- **Stops the function.** A record too short for the search (fewer than four steps, or `h_max` below 1). Rain or flow that is not numeric or differs in length. A step or search length out of range. Rain or flow that does not vary, so no correlation is finite. `find_events()` arguments out of range: `rain_min` not positive, `time` the wrong length, a non-positive area, `independent` not true or false, `separation` negative, `trough` outside 0 to 1, `max_rain_gap_h` negative, `recession` outside 0 to 1. The C core's own refusal of a flat series is re-raised in the same wording.
+- **Warns.** The minimum of the correlation curve at the largest window searched: the search was too short, so raise `max_response_h`. Inside the pipeline the warning is suppressed by `recession_analysis()` and by the model's response time in `.basin_events()`, which use `suppressWarnings()`. In the other calls it passes up.
+- **Says nothing.** Missing values and infinite values count as zero in both cumulative series. Rain windows that would run off either end of the record are discarded. A series with a long gap, a block of zeros or a stuck gauge gives a distorted curve and no message.
+- **Consequences in other modules.** Module 3 stops the run when fewer than `check_min_floods` (10) floods are kept after screening. Module 4's events objective stops when no event lies wholly after the warm-up with two observed flows, when none peaks at the floor an `event_share` names, or when the chosen events have no variation in observed flow. It returns a score of 10^30 when the simulation is not finite on the event rows. `event_scores()` gives `NA` for an event with fewer than two usable steps.
+
+Evidence: `R/events.R`, `.dmca_h_max()`, `.dmca_response()`, `find_events()`; `R/event_objective.R`, `.event_terms()`, `.event_windows()`; `R/calib_checks.R`; `tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
+
+## The handoff {#sec-events-handoff}
+
+The shared method writes nothing of its own. What it produces reaches the next module through three paths. Module 3 writes `3_checks/tables/events.csv`, the flood table with a `use` column and the flags, and counts in `3_checks/handoff.yml` under `events` (found, set aside, and the count by reason). Module 7 reads the table and keeps the rows with `use` true. Module 4's events objective keeps its events inside the calibration run, and the description of the objective in the calibration log names how many were scored. Module 5 reports the response time of the river and of the model in its checks.
+
+## Defects and doubtful behaviour {#sec-events-defects}
+
+Two items in `defects/00.yml`, neither fixed here.
+
+**A gap between two peaks makes them independent.** In `.independent_rows()`, missing flow is replaced by minus infinity before the trough test, so the lowest flow between two peaks is minus infinity whenever one step between them is missing. The pair then passes the trough test, whatever the real flow was. The chunk builds a record with a plateau of 8 between two peaks of 10, and then sets three steps of the plateau missing.
+
+```{r}
+#| label: ex-defect-gap
+q <- c(rep(1, 20), 10, rep(8, 20), 10, rep(1, 20))
+rows <- rbind(c(18, 21, 20, 30), c(31, 42, 32, 45))
+colnames(rows) <- c("rain_start", "rain_end", "flow_start", "flow_end")
+floods_before <- nrow(reach.hydro:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
+q[30:32] <- NA
+floods_after <- nrow(reach.hydro:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
+c(floods_complete = floods_before, floods_with_a_gap = floods_after)
+```
+
+The complete record gives `r floods_before` flood and the record with a gap gives `r floods_after`. A missing step should count as unknown, not as a trough.
+
+**Gaps in the flow bend the response time with no warning, and the pipeline does not guard it.** The help page of `response_time_dmca()` says so, but `check_record()` lets a record with up to 25 per cent missing flow through to `find_events()`, and the example above shows the response time and the event count moving. The expected behaviour is a warning, or a response time found on the complete steps.
+
+Evidence: `R/events.R`, `.independent_rows()`, `.zero_missing()`; `R/calib_checks.R`, `check_record()`; `R/site_settings.R` (`check_max_missing_pct`).
+
+## References {#sec-events-refs}
+
+Giani, G., Rico-Ramirez, M. A. and Woods, R. A. (2021). A practical, objective, and robust technique to directly estimate catchment response time. Water Resources Research, 57, e2020WR028201. doi:10.1029/2020WR028201.
+
+Giani, G., Tarasova, L., Woods, R. A. and Rico-Ramirez, M. A. (2022). An objective time-series-analysis method for rainfall-runoff event identification. Water Resources Research, 58, e2021WR031283. doi:10.1029/2021WR031283.
+
+The authors' reference code for DMCA-ESR, cited in the help page of `find_events()`: https://github.com/giuliagiani/DMCA-ESR.

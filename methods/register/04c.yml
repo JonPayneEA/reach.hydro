@@ -1,0 +1,65 @@
+- item: "Hash chain of entries (each entry holds the MD5 of the file before it), and the four uses of MD5: chain, data, series, output"
+  label: 3
+  where: "The method: checksums and what they prove"
+  finding: "The code and the design record cite no source for the chain. It is tested in the repository. A consistent rewrite of every later entry, and an edit to the newest entry, pass verify_project(), as the worked example shows; the function's documentation names only the newest entry."
+  author_decision: "Decide whether the record needs more than version control for a determined rewrite, for example the chain head copied into the sign-off or held outside the folder, or keep the limit as stated."
+- item: "Entry format: eleven types, a header on every entry, one YAML file per entry, no database"
+  label: 3
+  where: "The method: entries"
+  finding: "Set out in calibration-log-design.md (agreed 2026-11-01) and implemented in R/project_log.R and R/project_entries.R. No source is cited."
+  author_decision: "Confirm the eleven types are the final set."
+- item: "Lock folder: wait 30 s, poll 0.2 s, stale after 600 s"
+  label: 4
+  where: "The method: what the project folder holds"
+  finding: "Decision by the package authors. No tuning is recorded. A lock older than 600 s is cleared as stale."
+  author_decision: "Confirm that no model run under the lock can last 600 s, and that 30 s is long enough on the shared drives in use."
+- item: "Output checksum rounded to 10 significant figures"
+  label: 4
+  where: "The method: checksums and what they prove"
+  finding: "Decision in the design record. Untuned. It lets a project logged under one R version verify under another."
+  author_decision: "Confirm 10 figures. A coarser rounding hides a real change in the output; a finer one fails on last-digit differences between platforms."
+- item: "Scorecard values: log_offset 0.01, soil_fraction 0.5, baseflow_fraction 0.7, tie_tolerance 0.02, event settings 6 h, 24 h and 0 h, headline nse"
+  label: 4
+  where: "The method: the scorecard"
+  finding: "Defaults of register_data(), set by the authors, untuned on real data. calibrate_site() passes wettest_years = 0, the thresholds, the highest gauged flow, the mask, the peak tolerance and the decisions, and leaves the rest at these defaults."
+  author_decision: "Confirm each default for the warning service, or set the ones that matter in the registration."
+- item: "Roles (Custodian, Steward, Delegated Steward, Owner) and the identity as an honour system"
+  label: 4
+  where: "The method: identity and roles"
+  finding: "Declared name and role, stamped with the operating-system login. Nothing checks the declared name against an account. Where several people share one login, the login match refuses every Steward who did not use a separate login."
+  author_decision: "Confirm that an honour system with a recorded login is enough for the Steward's independence, or name the platform identity that should replace it."
+- item: "Conditions of sign-off: Steward role, checklist of four, clean verify_project() without reruns, validated latest candidate, test entry when registered, signer wrote no calibration entry (name or login), project not closed"
+  label: 4
+  where: "The method: sign-off"
+  finding: "Set in the design record. A poor test result does not block sign-off. Sign-off does not rerun the model."
+  author_decision: "Decide whether sign-off should require a passing rerun, and whether a poor test result should need a written reason in the entry."
+- item: "Candidate choice in calibrate_project(): last stage unless another fit beats it on the headline by more than the tie tolerance (0.02)"
+  label: 4
+  where: "The method: the candidate"
+  finding: "Decision by the authors. No tuning is recorded. A loss within the tolerance keeps the final events stage."
+  author_decision: "Confirm 0.02 for NSE, and whether a different tolerance suits other headline scores."
+- item: "Steward's rules of thumb: validation more than about 0.1 below calibration, volume error above about 10 per cent, more than about 10 per cent flow missing"
+  label: 4
+  where: "The method: how the Steward reviews"
+  finding: "Guidance in the steward guide, not code, except the 0.1 drop, which calibrate_site() prints as a warning. Untuned on real data."
+  author_decision: "Confirm or replace the thresholds as the team's standard."
+- item: "The Steward named in project_start is recorded and reported but never compared with the signer"
+  label: 3
+  where: "The method: sign-off"
+  finding: "site.yml steward and owner default to Not recorded. Any person in the Steward role who wrote no calibration entry can sign off."
+  author_decision: "Decide whether sign-off should require the named Steward or a recorded delegation."
+- item: "The hand-off and modules 5 to 7 ignore the sign-off status"
+  label: 3
+  where: "The method: how the log links to handoff.yml"
+  finding: "handoff.yml names the project and the candidate entry only. A sign-off is a new entry in the project, so the hand-off and catchment_status() do not change. Modules 5 to 7 run on an unsigned candidate."
+  author_decision: "Decide whether downstream modules should state, or require, a signed-off candidate."
+- item: "calibrate_site() and the later site modules replace the declared identity with the operating-system user name for the length of the call"
+  label: 3
+  where: "The method: identity and roles"
+  finding: "R/calib_common.R, .calib_quiet(), sets reach.hydro.user to the user name and the role to custodian. Entries written by the search carry that name, not the declared one."
+  author_decision: "Decide whether the declared identity should be kept when it is set."
+- item: "Published labels resting on the repository's source notes"
+  label: 3
+  where: "The method: the scorecard; the candidate"
+  finding: "This chapter claims no Published label. The code cites Gupta et al. (2009) and Yilmaz et al. (2008) for scorecard metrics and Klemes (1986) for the held-back wettest years. The authors could not open the papers and made no comparison."
+  author_decision: "Confirm the metric definitions and the split-sample design against the papers if the Published label is wanted."

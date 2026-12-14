@@ -599,6 +599,144 @@ files
 status
 ```
 
+## Reading the report {#sec-rating-report}
+
+The module writes a report as well as a hand-off, and it is short. This section walks through it in the order it is printed, with every plot, table and alert the module writes. The data are synthetic, so the figures show how the report behaves, not how any real rating performs. Every number in the prose is read from the files the practice run wrote.
+
+```{r}
+#| label: report-rating-setup
+source("report-site.R")
+qsite <- report_site()
+qdir <- "_reportsite/site/2_rating"
+qt <- function(name) {
+  utils::read.csv(file.path(qdir, "tables", paste0(name, ".csv")),
+                  stringsAsFactors = FALSE, check.names = FALSE)
+}
+qfu <- qt("rating_follow_up")
+qrc <- qt("record_checks")
+qrp <- qt("record_periods")
+qg <- qt("gaugings_vs_rating")
+qh <- yaml::read_yaml(file.path(qdir, "handoff.yml"))
+qbd <- utils::read.csv(file.path(qdir, "candidate_rating", "candidate_band.csv"))
+qun <- utils::read.csv(file.path(qdir, "candidate_rating", "candidate_uncertainty.csv"),
+                       stringsAsFactors = FALSE)
+qsrc <- utils::read.csv(file.path(qdir, "candidate_rating", "candidate_uncertainty_sources.csv"),
+                        stringsAsFactors = FALSE)
+q_plots <- length(list.files(file.path(qdir, "plots"), pattern = "[.]png$"))
+q_tables <- length(list.files(file.path(qdir, "tables"), pattern = "[.]csv$"))
+```
+
+The run wrote `r q_plots` plot and `r q_tables` tables into `2_rating/`, beside `report.html`, `report.md`, `summary.md`, `handoff.yml` (@sec-rating-handoff), `settings_used.yml`, `series/candidate_flow.csv` and the `candidate_rating/` folder. `report.html` holds everything. `report.md` holds the same text. `summary.md` holds the headline alert, the follow-up table and the candidate's band sentence. In `report.html` an alert is a coloured line, green when no action is needed and red otherwise. In the Markdown files it is a bold quotation. The plot's reading note is written once, in `inst/notes/rain_comparison_plots.R`, and has a `Good:` line and a `Worry if:` line. This section follows those lines and adds what the practice run shows.
+
+Evidence: `R/rating_review.R` (`.rating_report_blocks`, `.rating_core`, `.rating_finish`), `R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `inst/notes/rain_comparison_plots.R`.
+
+### The headline and the follow-up table
+
+The report opens with one paragraph: the period of the flow record, checked against the rating it was made with, and the rating in force tested against the gaugings. It says that the rain module reads what is found here for its water balance, and that calibration reads the rating's band and the flow to leave out from `handoff.yml`. The alert that follows is the verdict. It reads *Rating: the verdict. The reason.* On the practice site it reads *Rating: `r qh$follow_up$verdict`*. The four verdicts and the rule that sets them are in @sec-rating-follow-up. The alert is green only when no action is needed.
+
+| Table                          | What each row or column holds          | What to look at               |
+|------------------------------|----------------------------------------|------------------------------|
+| `rating_follow_up.csv`         | One row per check, in the order the rule applies them: `check` (the gaugings limb by limb, the rating in force against the candidate's band, flow above the top of the rating, the record against the known ratings), `status` (act, ask, note, fine or not assessed), `finding` with its numbers and `action`. | Rows marked act or ask first, then the `action` text. |
+
+The practice table has `r nrow(qfu)` rows, of which `r sum(qfu$status == "act")` are marked act. The two act rows say that limb 2 sits off the rating in force and that the rating in force lies outside the candidate's band for part of the flow. The rain module prints the same table with one more row first, from its own balance diagnosis (@sec-rain-report).
+
+Evidence: `R/rating_follow_up.R` (`rating_follow_up`), `R/rating_review.R` (`.rating_report_blocks`; writes `rating_follow_up.csv`).
+
+### The flow record
+
+The section is the output of `reach.rate::check_flow_record()`, one row for each check, with its status and message. It fits nothing and never edits the record. A check whose input is missing is reported as not assessed, with the reason. If the record could not be checked, the section is replaced by a red alert, *The flow record was not checked*, with the reason. The checks, their warning limits and the algorithm are in @sec-rating-record-method.
+
+```{r}
+#| label: report-rating-checks
+#| echo: false
+knitr::kable(qrc[, c("check_id", "status")], col.names = c("Check", "Status"))
+```
+
+The statuses are pass, warn and not assessed. On the practice site `r sum(qrc$status == "pass")` pass and `r sum(qrc$status == "not_assessed")` are not assessed. `record_above_bankfull` needs `bankfull_stage_m` and `record_dry_rises` needs a dry-weather rain series, and neither was given. Stop at a warn status, and read the message beside it. Stop also at a check not assessed that you expected to run. The message names the setting that was missing.
+
+| Table                          | What each row or column holds          | What to look at               |
+|------------------------------|----------------------------------------|------------------------------|
+| `record_checks.csv`            | One row per check: `check_id`, `status` and `message`, which carries the numbers (steps tested, runs off the curve and their share of flow volume, the share above the top of the rating, the flow volume a stage offset moves). | `status` first, then the numbers in `message`. The stage-error check always passes, because it reports a size and not a fault. |
+| `record_periods.csv`           | One row per period of the record read back, each made with one applied rating: `start` and `end`, `steps`, `tested`, the stage range (`stage_min_m`, `stage_max_m`), `assessed`, the `known_rating` it matched and `known_departing_share`. | More than one period, which means the applied rating changed. A `known_departing_share` above zero, or `known_rating` empty, means the period fits none of the ratings in the export. |
+| `record_revisions.csv`         | One row per revision, where the applied rating changed: `time`, `from_period`, `to_period`, `kind` (a stage shift or a change of shape), `shift_m` and `flow_change`. | Any row at all. Ask the hydrometry team to date each revision. |
+| `record_off_curve.csv`         | One row per run of steps whose flow is off the applied rating: `period`, `start`, `end`, `steps`, `volume_m3`, `volume_share` and `quality`. | Runs of steps, and a large `volume_share`. A run is flow that was not made from the stage at the time, such as infilled or edited flow. |
+
+```{r}
+#| label: report-rating-periods
+#| echo: false
+cat(sprintf("The practice record has %d period of %d steps, all %d tested, over stages %s to %s m. It matches the known rating %s, with a departing share of %s. The revisions table has %d rows and the off-curve table has %d, because the flow is the rating in force's own flow.",
+            nrow(qrp), qrp$steps[1], qrp$tested[1], qrp$stage_min_m[1], qrp$stage_max_m[1],
+            qrp$known_rating[1], qrp$known_departing_share[1],
+            nrow(qt("record_revisions")), nrow(qt("record_off_curve"))))
+```
+
+The `start` and `end` columns in `record_periods.csv` are written as seconds since 1 January 1970, not as dates (recorded in the defects file). The `quality` column in `record_off_curve.csv` is always empty, because the module passes no quality column to the check (already in the defects file).
+
+The module can draw a second plot here, `record_curves.png`, but only when the record has more than one period or any run off the curve. With one period and nothing off the curve the plot would be a single line that says no more than the table, so the module leaves it out. The practice site draws none. When it is drawn, it shows every pair of stage and archived flow, coloured by period, with each period's curve. Red points are flow off the curve. Dashed lines mark the top of the rating and bankfull, where given. Good is one tight curve, or a few, each with its date in `record_revisions.csv`, and few red points. Stop at a period nobody can date to a rating revision, at red points in runs, which suggest infilled or edited flow, and at much flow above the top of the rating.
+
+Evidence: `reach.rate/R/check_flow_record.R` (`check_flow_record`, read only), `R/rating_review.R` (`.rating_core`: writes `record_checks.csv`, `record_periods.csv`, `record_revisions.csv`, `record_off_curve.csv` and draws `record_curves.png`), `inst/notes/rain_comparison_plots.R` (`record_curves.png`).
+
+### The gaugings against the rating in force
+
+The report prints a table of the rating in force, limb by limb: `rating` (its key), `limb`, the limb's `lower_level` and `upper_level` (999 or more marks an open top), `n_gaugings`, `median_residual_pct` and `share_within_tol`. This table is in the report and in `handoff.yml`, not in `tables/`. The residual is the gauged flow less the rating's flow, as a percentage of the rating's flow, and the method is in @sec-rating-gaugings. A limb with no gaugings has no row of statistics. Gaugings beyond the rating are counted apart and left out.
+
+```{r}
+#| label: report-rating-limbs
+#| echo: false
+lm <- do.call(rbind, lapply(qh$gaugings_vs_rating, function(l)
+  data.frame(limb = l$limb, gaugings = l$n_gaugings, median_residual_pct = l$median_residual_pct,
+             share_within_tol = l$share_within_tol)))
+knitr::kable(lm, digits = 2, col.names = c("Limb", "Gaugings", "Median residual, %", "Share within 10%"))
+```
+
+| Table                          | What each row or column holds          | What to look at               |
+|------------------------------|----------------------------------------|------------------------------|
+| `gaugings_vs_rating.csv`       | One row per gauging: `observation_time`, `stage_m`, `discharge_cms`, the rating's flow at that stage (`discharge_predicted_cms`), `residual_pct` and `within_tol`. | Residuals that are all one sign, or that grow with stage or with date. One gauging far out is a point to check, and not yet a fault. |
+
+Read the median and the share together. A median near zero with a low share means the gaugings scatter widely about the rating. A large median with a low share is a rating that sits off. On the practice site limb 1 has a median of `r round(lm$median_residual_pct[1], 1)`% and `r lm$gaugings[1]` gaugings. Limb 2 has `r round(lm$median_residual_pct[2], 1)`% from `r lm$gaugings[2]` gaugings, and only `r round(100 * lm$share_within_tol[2])`% of them are within the tolerance. That is the row the follow-up table marks act. The data are made so that the true rating sits above the one in force at the top, so the report finds it.
+
+Evidence: `reach.rate/R/compare_gaugings.R` (`compare_gaugings_to_rating`, read only), `R/rain_rating.R` (`.rain_in_force`, `.rain_gaugings`), `R/rating_review.R` (writes `gaugings_vs_rating.csv`).
+
+### A candidate rating from the gaugings
+
+This section appears when a candidate was fitted. `candidate_rating: auto` fits one when the first-pass verdict is to fit a candidate (@sec-rating-candidate). The first paragraph gives the number of gaugings, the breakpoints taken from the rating in force, and where the review material is: `candidate_rating/rating_report.html` is the review page, `candidate_rating/export/` is the rating itself, and `candidate_vs_in_force.csv` sets the two side by side. It adds that a water balance alone should not change an operational rating. The candidate is evidence for the team who own it.
+
+The next sentence gives the candidate's 95% band over the record's stage, as a share of a year's flow: on the practice site `r sprintf("%+.1f", 100 * qh$candidate$band_share[[1]])`% to `r sprintf("%+.1f", 100 * qh$candidate$band_share[[2]])`%. The rain module adds this to the flow's bound in its water balance. The band covers the gaugings' sampling only, unless a shared gauging error was given, and never the stage error or the choice of limbs. The label says which: here, `r qh$candidate$band_label`. A second sentence gives the range of other reasonable structures (the other objective, a limb fewer or a breakpoint moved), as a range and not an interval.
+
+A bullet list follows, from the candidate's notes. Two are common. The first says how many stages lie beyond the gauged range, so are extrapolated and flagged `extrapolation` in the `support` column, and that the rating has no operational limits, which a person must set with `set_operational_limits()`. The second says that the gauging band or the combined band was *not assessed*, because the gaugings have no stated uncertainty. The package does not assume one. To get the combined band, give `gauging_uncertainty`, or a `discharge_uncertainty` column in the gaugings. If a candidate was called for and none was fitted, a red alert gives the reason.
+
+```{r}
+#| label: fig-rating-candidate-band
+#| echo: false
+#| fig-cap: "The candidate rating, its 95% band and the rating in force (left), and each gauging against both ratings by date (right), from the report's candidate_band plot. The band covers the gaugings' sampling only."
+knitr::include_graphics("_reportsite/site/2_rating/plots/candidate_band.png")
+```
+
+The left panel plots stage (up) against flow (across, on a log scale, so the low flows where most gaugings sit are not crushed into a corner). The dark line is the candidate, the shaded area is its 95% band, the red line is the rating in force, the points are the gaugings and the dashed line is the highest gauging. Above that line the band is extrapolated, and it widens. The right panel plots each gauging's flow against the candidate (dark dots) and against the rating in force (red open circles), in per cent, by date. The dotted lines mark ±10%, the default tolerance of @sec-rating-gaugings, and the line at zero is agreement. If the gaugings carry no dates, the right panel says so.
+
+Good is the rating in force inside the band wherever the gaugings are, and the gaugings scattered evenly about zero on the right, with no drift through the years. Stop when the red line leaves the band where most of the flow passes, because the gaugings say the rating in force is off there. Stop when the band balloons above the gaugings where the events are, since the top of the rating needs gaugings and not a refit. Stop when the gaugings drift on the right, which points to a changed channel (weed, a bed shift or a new structure), or when summer gaugings sit apart from winter ones, which is weed growth. On the practice site the red line leaves the band above about 0.8 m, which is where limb 2 begins, and `r sum(qg$residual_pct > 10)` of `r nrow(qg)` gaugings sit more than 10% above the rating in force and `r sum(abs(qg$residual_pct) > 10 & qg$stage_m < 0.8)` gaugings below 0.8 m sit that far from it. The dark dots stay close to zero. The practice data are made so, and the plot shows it. In a real case the plot is evidence to read, not proof.
+
+| Table                          | What each row or column holds          | What to look at               |
+|------------------------------|----------------------------------------|------------------------------|
+| `candidate_rating/candidate_band.csv` | One row per stage the record reaches (to the millimetre): `steps` (record steps at that stage), the candidate's `lower_cms`, `median_cms` and `upper_cms`, and the rating in force's flow `in_force_cms`. This is the data behind the left panel and the source of the hand-off band. | Stages where `in_force_cms` falls outside `lower_cms` to `upper_cms`, weighted by `steps`. |
+| `candidate_rating/candidate_uncertainty.csv` | Long format, by `source`. Sampling rows give `lower`, `median` and `upper`. Structure rows give `min` and `max` flow, with the `variant_min` and `variant_max` that set them. Every row has the candidate's `rating_cms` and a `support` flag (gauged or extrapolation). | The structure rows are a range, not an interval. Where the support is extrapolation, trust the band less. |
+| `candidate_rating/candidate_uncertainty_sources.csv` | One row per source of uncertainty (sampling, gauging, combined, structure), with `assessed` and the `reason` when it was not. | A source not assessed. The reason says what to supply. |
+| `candidate_rating/candidate_vs_in_force.csv` | The two ratings at the same stages: `stage`, the flow each gives (`discharge_old` for the rating in force, `discharge_new` for the candidate), whether each is extrapolated, and the difference in flow and in per cent. | The stages where the per cent difference is largest, and whether those stages carry the flow. |
+
+```{r}
+#| label: report-rating-candidate-nums
+#| echo: false
+cat(sprintf("On the practice site the uncertainty sources assessed are %s; those not assessed are %s. The structure rows run from %s to %s as a share of the candidate's flow, the range the report quotes.",
+            paste(qsrc$source[qsrc$assessed], collapse = " and "),
+            paste(qsrc$source[!qsrc$assessed], collapse = " and "),
+            sprintf("%+.1f%%", 100 * qh$candidate$structure_range[[1]]),
+            sprintf("%+.1f%%", 100 * qh$candidate$structure_range[[2]])))
+```
+
+The module also writes `series/candidate_flow.csv`, the flow the candidate gives from the record's stage, which the rain module reads for the balance on the candidate. The review page `candidate_rating/rating_report.html` is written by `reach.rate::rating_report()` only where rmarkdown, knitr and pandoc are available. The `export/` folder is written by `reach.rate::export_rating()`. Its own `README.txt` says what it holds: `rating.rds` and `assessment.rds` (the records, read back with `import_rating()`), the same content as CSV for reading without R (`limbs.csv`, `coefficients.csv`, `evidence.csv`, `history.csv`, `support.csv` and `assessment_checks.csv`), and `manifest.csv`, against which `import_rating()` checks every file. The lifecycle is recorded as it was. Exporting does not approve a rating, because approval is a decision for a person.
+
+Evidence: `R/rating_review.R` (`.rating_core`: the candidate block, `candidate_*.csv`, `candidate_band.png`; `.rating_report_blocks`), `R/rain_rating.R` (`.rain_candidate_band`, `.rain_band_label`, `.rain_band_summary`), `reach.rate` (`fit_rating`, `rating_uncertainty`, `compare_ratings`, `export_rating`, read only), `candidate_rating/export/README.txt` in the practice run, `inst/notes/rain_comparison_plots.R` (`candidate_band.png`).
+
 ## The handoff {#sec-rating-handoff}
 
 `2_rating/handoff.yml` is the only file later modules read. Its keys, as the code writes them:

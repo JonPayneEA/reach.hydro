@@ -504,6 +504,241 @@ table(resp$response_class)
 
 Evidence: `R/responses.R`; `R/responses_score.R`; `tests/testthat/test-responses.R`; vignette `flood-responses.Rmd`.
 
+## Reading the report {#sec-diag-report}
+
+The sections above explain the methods. This one explains the report the module writes, in the order the report prints it. The data are synthetic, so every figure here shows how to read a plot, not how well a model performs. The files come from the practice site, run at effort `quick`, so the plots that need standard or thorough effort are absent and are described at the end.
+
+```{r}
+#| label: rep-setup
+#| include: false
+source("report-site.R")
+rep_site <- report_site()
+rep_dir <- file.path("_reportsite", "site", "5_diagnostics")
+rep_png <- function(f) file.path(rep_dir, "plots", paste0(f, ".png"))
+rep_tab <- function(f) utils::read.csv(file.path(rep_dir, "tables", paste0(f, ".csv")),
+                                       stringsAsFactors = FALSE)
+rep_set <- yaml::read_yaml(file.path(rep_dir, "settings_used.yml"))
+rep_md <- readLines(file.path(rep_dir, "report.md"), warn = FALSE)
+rep_par <- rep_tab("parameters")
+rep_fl <- rep_tab("largest_floods")
+rep_th <- rep_tab("thresholds_validation")
+rep_lead <- rep_tab("warning_lead_time")
+rep_am <- rep_tab("annual_maxima")
+rep_se <- rep_tab("seasons_validation")
+rep_path <- reach.hydro::calibration_path(file.path(rep_site, "4_calibration", "project"))
+rep_win <- rep_path$windows
+rep_val <- function(w, m) rep_win$value[rep_win$window == w & rep_win$metric == m]
+rep_flag <- rep_par[!is.na(rep_par$at_bound) & nzchar(rep_par$at_bound), ]
+rep_vw <- as.Date(substr(as.character(unlist(rep_set$validation)), 1, 10))
+rep_days <- seq(rep_vw[1], rep_vw[2], by = "day")
+rep_mon <- as.integer(format(rep_days, "%m"))
+rep_season <- c("Winter", "Winter", "Spring", "Spring", "Spring", "Summer", "Summer", "Summer",
+                "Autumn", "Autumn", "Autumn", "Winter")[rep_mon]
+rep_months <- tapply(rep_mon, rep_season, function(x) length(unique(x)))
+rep_ho <- yaml::read_yaml(file.path(rep_dir, "handoff.yml"))
+```
+
+### What the module writes
+
+`diagnose_site()` writes five files and two folders to `5_diagnostics`. `report.html` and `report.md` hold the same report: plots with a note under each, and the summary lines. `summary.md` is the same words without the plots. `handoff.yml` is the record the pipeline reads (@sec-diag-handoff). `settings_used.yml` lists the settings the run took, so a reader can see the effort, the windows and the thresholds behind a report. `plots/` holds the sixteen images below and `tables/` the six tables.
+
+The report opens with one line giving the site, the settings file, the effort, the package version and the date: "`r sub("\\.$", "", rep_md[3])`". Nothing in the module's report is an alert box. The module has no gate, so the nearest thing to an alarm is the line "Parameters at a limit" and the subtitle on the bounds plot. The report prints some lines only when a condition holds. A validation NSE line, raw and with masked steps left out, appears only when the calibration masked some validation steps. A line saying the river crossed no threshold replaces the lead-time line when that is so. The sections for similar catchments and for an earlier model appear only when `regional_results`, `previous_project` or `pdm_for_pcs_inp` are set. None of them printed on the practice site.
+
+Each plot note under an image is not written by the module's code. It is read from the `HOW TO READ` comments in `inst/notes/calibration_plots.R`, so the report and the note cannot disagree. Where a note gives a number as a guide, such as a fall of 0.1 between windows, no code tests it. The settings that do set a limit (the 20 per cent band, the 24-hour gap, the 12-hour horizon, `edge`) are labelled in the sections they belong to.
+
+Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/calib_common.R` (`.calib_report`, `.calib_finish`); `R/report_blocks.R` (`read_plot_notes`, `write_report`); `inst/notes/calibration_plots.R`.
+
+### The opening list and the validation plots
+
+The first section of the report is headed "5. Diagnostics". It opens with a short list that points at the plots below it, then ends with one data-driven line: "`r sub("\\.$", "", sub("^- ", "", rep_md[grep("^- Parameters at a limit", rep_md)]))`". Read that line first. It names the parameters flagged by @sec-diag-bounds, which here is `r paste(rep_flag$path, collapse = ", ")`.
+
+The next four plots use the validation window only, which the calibration never saw. On the practice site that window runs from `r format(rep_vw[1], "%d %B %Y")` to `r format(rep_vw[2], "%d %B %Y")`. Their construction is in @sec-diag-plots.
+
+```{r}
+#| label: fig-rep-hydro
+#| echo: false
+#| fig-cap: "The report's hydrograph for the validation years of the practice site. Rain hangs from the top, the validation window is shaded and the dashed lines are the project's thresholds."
+knitr::include_graphics(rep_png("hydrograph_validation"))
+```
+
+The hydrograph shows observed and modelled flow against time, with rain summed into bars above. Read the floods first, for height and for timing, then the recessions between storms. Good looks like two lines that stay together, with peaks close in size and time. Stop when peaks are consistently too high or too low, when the model rises early or late, when low flows drift away between storms, or when a storm is missed outright (look for that storm in the rain before blaming the model). The dashed lines come from the calibration project's own thresholds, here Q1 and Q5 from the record. They are not the Half QMED and QMED lines scored later in the report, so do not read hits or misses from them.
+
+```{r}
+#| label: fig-rep-duration
+#| echo: false
+#| fig-cap: "The report's flow duration curve for the validation years, observed and modelled."
+knitr::include_graphics(rep_png("duration_validation"))
+```
+
+The flow duration curve sorts every flow from highest to lowest. Across is the share of time a flow is exceeded and up is the flow on a log axis, so the left end is floods and the right end is droughts. Good looks like the two curves on top of each other from end to end. Stop when they part. A gap on the left means floods are the wrong size. A gap on the right means low flows are wrong, which points at the slow stores or the losses. A model can match one end and miss the other.
+
+```{r}
+#| label: fig-rep-volume
+#| echo: false
+#| fig-cap: "The report's cumulative volume plot for the validation years."
+knitr::include_graphics(rep_png("volume_validation"))
+```
+
+Cumulative volume adds up all the water that has passed the gauge since the window began, observed and modelled. The subtitle gives the modelled total against the observed total as a percentage. Good looks like lines that stay together and finish close. Stop when the gap widens steadily, because the model then makes or loses water overall (rain bias, evaporation or an underground loss). A gap that opens in one storm or one season points at that storm or season.
+
+```{r}
+#| label: fig-rep-residuals
+#| echo: false
+#| fig-cap: "The report's residual plot for the validation years: modelled minus observed flow, with its 30-day mean."
+knitr::include_graphics(rep_png("residuals_validation"))
+```
+
+The residual plot shows modelled minus observed flow at each step (faint) and its 30-day running mean (bold). Above zero the model is too high. The axis spans the middle 98 per cent of the residuals, so storm peaks run off the scale on purpose. Good looks like a bold line that hugs zero all year. Stop when it sits on one side of zero for months, which is a bias, or swings with the seasons, which points at evaporation or the soil store.
+
+Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/visuals_series.R` (`project_series`, `.spec_hydrograph`, `.spec_duration`, `.spec_volume`, `.spec_residuals`); `inst/notes/calibration_plots.R` (the four `HOW TO READ` notes).
+
+### Parameters, floods and the search
+
+```{r}
+#| label: fig-rep-bounds
+#| echo: false
+#| fig-cap: "The report's bounds plot: where each calibrated parameter sits in the range the search was allowed."
+knitr::include_graphics(rep_png("checks_bounds"))
+```
+
+The bounds plot has one row per parameter. The point shows where the calibrated value sits in its search range, from 0 at the lower limit to 1 at the upper, on a log scale for parameters searched on one. A point inside `edge` of an end (@sec-diag-bounds) turns the alert colour and the subtitle says how many are at a bound. Good looks like every point away from the ends. Stop at any flagged point. Here `r rep_flag$path[1]` sits at its `r rep_flag$at_bound[1]` limit, and its range is only `r rep_flag$lower[1]` to `r rep_flag$upper[1]`. Find out why before using the model. A point near an end that is not flagged is not a clean pass either: `recharge.kg` sits at `r num(100 * log(rep_par$value[rep_par$path == "recharge.kg"] / rep_par$lower[rep_par$path == "recharge.kg"]) / log(rep_par$upper[rep_par$path == "recharge.kg"] / rep_par$lower[rep_par$path == "recharge.kg"]), 1)` per cent of its log range.
+
+```{r}
+#| label: fig-rep-peaks
+#| echo: false
+#| fig-cap: "The report's peak plot: observed against modelled peak for every event the module scored, coloured by window."
+knitr::include_graphics(rep_png("checks_peaks"))
+```
+
+The peak plot sets each event's observed peak (across) against the modelled peak (up). The diagonal is exact and the dashed lines are the 20 per cent band (@sec-diag-events). The subtitle counts the peaks inside the band: here `r sum(abs(rep_fl$peak_error) <= 0.2, na.rm = TRUE)` of `r sum(is.finite(rep_fl$peak_error))`. Good looks like points scattered on both sides of the diagonal, with validation points no worse than calibration points. Stop when the biggest events fall below the band, because underestimated floods are the costly error for warnings, or when validation fares clearly worse than calibration.
+
+```{r}
+#| label: fig-rep-timing
+#| echo: false
+#| fig-cap: "The report's timing plot: how late the modelled peak came, against the size of the observed peak."
+knitr::include_graphics(rep_png("checks_timing"))
+```
+
+The timing plot uses the same events. Up is the number of hours the modelled peak came after the observed one, so positive is late and negative is early. The subtitle gives the median. Good looks like points within an hour or two of zero on both sides. Stop when most points sit on one side, because a model that is always late gives less warning. Also stop at the outliers: the latest event here is `r max(rep_fl$timing_error_h, na.rm = TRUE)` hours late, which a median of `r median(rep_fl$timing_error_h, na.rm = TRUE)` hides.
+
+```{r}
+#| label: fig-rep-balance
+#| echo: false
+#| fig-cap: "The report's event balance plot: event rain against event quick flow, coloured by window, with runoff-ratio lines."
+knitr::include_graphics(rep_png("checks_balance"))
+```
+
+The event balance plot is the same plot module 3 draws on the data (@sec-checks), here for the events the calibration scored. It sets each event's rain (across) against its quick flow (up) on log axes. An event cannot shed more quick flow than the rain that fell, so a point above the dashed ratio-1 line means the rain, the catchment area or the flow is doubtful. Good looks like a cloud well below the line. Stop at any point above it: `r sum(rep_fl$runoff_ratio > 1, na.rm = TRUE)` of the `r nrow(rep_fl)` events here.
+
+Evidence: `R/calibration_checks.R` (`calibration_checks`, `.bound_flags`, `.event_summary`); `R/visuals_calibration.R` (`.bounds_spec`, `.spec_peaks`, `.spec_timing`, `.spec_balance`); `inst/notes/calibration_plots.R`.
+
+```{r}
+#| label: fig-rep-stages
+#| echo: false
+#| fig-cap: "The report's search-stage plot: the scores on the calibration window after each stage of the search."
+knitr::include_graphics(rep_png("search_stages"))
+```
+
+The next three plots read the calibration's own record, written by module 4 (@sec-cal-staged). The stage plot gives NSE, log NSE and one minus the absolute volume error after each automatic calibration in order, `r nrow(rep_path$stages)` here, on the calibration window. Higher is better and 1 is perfect. Good looks like scores that rise or hold from stage to stage. Stop when one stage drops the scores sharply, as the second stage drops log NSE here, because later stages then had to repair it. The axis labels only some stages, so count points rather than labels.
+
+```{r}
+#| label: fig-rep-starts
+#| echo: false
+#| fig-cap: "The report's starts plot: where each random start of each stage finished, the kept start filled."
+knitr::include_graphics(rep_png("search_starts"))
+```
+
+The starts plot shows the objective each start reached in each stage, lower being better. The kept start is filled and the others are hollow. Each stage has `r paste(unique(table(rep_path$starts$step)), collapse = " or ")` starts here, so a spread is only a hint. Good looks like starts that finish close together, so that the record pins the parameters down. Stop when they finish far apart (in this figure, the eighth stage and the last). Several parameter sets then fit almost as well, the values are not to be trusted one by one, and a rerun may give a different model.
+
+```{r}
+#| label: fig-rep-windows
+#| echo: false
+#| fig-cap: "The report's window plot: the chosen model's NSE, log NSE and KGE in the calibration and validation years."
+knitr::include_graphics(rep_png("search_windows"))
+```
+
+The window plot gives the chosen model's NSE, log NSE and KGE on the calibration years and on the validation years. Read the vertical axis before the dots, because it is cropped to the data. Here validation NSE is `r num(rep_val("validation", "nse"), 3)` against `r num(rep_val("calibration", "nse"), 3)` in calibration, and validation KGE is `r num(rep_val("validation", "kge"), 3)` against `r num(rep_val("calibration", "kge"), 3)`. Good looks like validation close to calibration. Stop when validation falls well below calibration. The report's note suggests 0.1 as a guide, and no code tests that figure. A large fall means the model learnt the years and not the catchment.
+
+Evidence: `R/visuals_calibration.R` (`calibration_path`, `.spec_stages`, `.spec_starts`, `.spec_windows`); `R/calib_diagnose.R` (`diagnose_site`); `inst/notes/calibration_plots.R`.
+
+### Floods and warnings
+
+The second section of the report, "Floods and warnings", opens with prose lines that carry the headline numbers, then adds five plots. The lines are, in order, the thresholds with their source, the hits, misses and false alarms per threshold, the lead time, the annual maxima, the seasonal volume bias and the two recession slopes. The thresholds line says "stand-ins" when `thresholds` is empty in `site.yml`, as here, and the flows are then half QMED and QMED (@sec-diag-thresholds). Stand-ins are not real warning levels, so the counts say little about real warnings. The QMED stand-in comes from only `r nrow(rep_am)` annual maxima here, so it is the mean of two flows.
+
+The QMED line in the report reads zero hits, zero misses and zero false alarms. That is not a clean pass. The river did not reach that flow in the validation years (`r rep_th$observed_events[rep_th$threshold == "QMED"]` observed events), so there was nothing to test and its scores are blank in the table.
+
+```{r}
+#| label: fig-rep-thresholds
+#| echo: false
+#| fig-cap: "The report's threshold plot: hits, misses and false alarms per warning threshold in the validation years."
+knitr::include_graphics(rep_png("thresholds_validation"))
+```
+
+The threshold plot counts, for each warning flow, the validation-year crossings that were hits, misses and false alarms. A hit is a modelled crossing within the matching tolerance of an observed one, and the counts are for the model's plain run, without updating (@sec-diag-thresholds). Good looks like mostly hits, with few misses and few false alarms. Stop when misses outnumber false alarms, because a model low in floods warns late or not at all. Stop also when false alarms dominate, because warnings issued for nothing lose the public's trust. Here the Half QMED bar has `r rep_th$hits[1]` hits and `r rep_th$misses[1]` miss.
+
+```{r}
+#| label: fig-rep-lead
+#| echo: false
+#| fig-cap: "The report's warning lead-time plot: hours of notice before each observed crossing, updated forecast and plain run."
+knitr::include_graphics(rep_png("warning_lead_time"))
+```
+
+The lead-time plot has one row per observed crossing, with the hours of notice an updated forecast gave (filled) and the plain run gave (open). Forecasts are issued hourly and the search looks back 12 hours, so the most any row can show is 12 (@sec-diag-lead). A row with no open point means the plain run never showed the crossing in time. The rain used is the rain that fell, so the notice is an upper limit. Good looks like several hours of notice on most rows, with updated points no worse than plain ones. Stop at rows with little or no notice and at rows where updating gives less. Here `r sum(rep_lead$updated_lead_h == 12, na.rm = TRUE)` of `r nrow(rep_lead)` crossings sit at the 12-hour cap, so the true lead is at least that, and the plain run gave none for `r sum(is.na(rep_lead$not_updated_lead_h))`. The report's median for the plain run leaves that crossing out.
+
+```{r}
+#| label: fig-rep-maxima
+#| echo: false
+#| fig-cap: "The report's annual maxima plot: the largest observed and modelled flow of each complete water year."
+knitr::include_graphics(rep_png("annual_maxima"))
+```
+
+The annual maxima plot has one point per complete water year, with the observed maximum across and the modelled maximum up. The diagonal is exact, the grey lines are 20 per cent either side and the dashed lines mark the highest gauged flow (`r rep_set$highest_gauged_m3s` m3/s here, as `settings_used.yml` records it). Points whose observed flow is above it are amber, because those flows come from extending the rating. Good looks like points near the diagonal across the range. Stop when the largest years fall below it, or when the amber points are the ones missed, because then the rating may be wrong and not the model. With `r nrow(rep_am)` years the plot cannot show much, and `r sum(rep_am$above_highest_gauged)` of them is amber.
+
+```{r}
+#| label: fig-rep-seasonal
+#| echo: false
+#| fig-cap: "The report's seasonal plot: mean flow in each calendar month of the validation years, observed and modelled."
+knitr::include_graphics(rep_png("seasonal_flows"))
+```
+
+The seasonal plot gives the mean flow in each calendar month of the validation years, from October to September, observed and modelled. Good looks like two lines that follow each other, high in winter and low in late summer. Stop when the model is too high in summer and too low in winter, or the reverse, which points at evaporation or the soil store, and when the summer fall is too fast or too slow, which points at the groundwater store. Check which months exist before reading it. The validation window here covers `r rep_months[["Autumn"]]` autumn month and `r rep_months[["Winter"]]` winter months, and the plot is empty for October to December, so the autumn and winter rows of the season table rest on partial seasons.
+
+```{r}
+#| label: fig-rep-recess
+#| echo: false
+#| fig-cap: "The report's recession plot: rate of fall against flow, the river (first) and the model (second), with dotted store-slope guides."
+knitr::include_graphics(rep_png("recessions_model"))
+```
+
+The recession plot sets the rate of fall against flow in recession on log axes, for the river and for the model. The legend gives each fitted slope with its 95 per cent interval, and the dotted lines mark the slopes of stores with slope 1, 5/3 and 2 (@sec-diag-recession). The report's note describes the model's line as orange. In the image the river is the first line, in black, and the model the second, in blue. Good looks like two lines together. Stop when the model's line is steeper or flatter than the river's, or when the intervals do not overlap. The model then drains at the wrong pace in dry weather. Here the river's slope is `r num(rep_ho$recession_slope$river)` and the model's `r num(rep_ho$recession_slope$model)`, and the model's slope lies inside the river's interval in the legend, so the plot shows a steeper model line but no firm difference.
+
+Evidence: `R/calib_diagnose.R` (`diagnose_site`, `lead_for`); `R/thresholds.R` (`pdm_threshold_scores`); `R/recession.R` (`plot_recession`, `.recession_spec`); `inst/notes/calibration_plots.R`.
+
+### The plots this run did not draw
+
+Three plots follow the search plots at higher effort. `sensitivity.png` (standard and thorough) shows one bar per parameter for each score, and short bars mark parameters the record cannot fix (@sec-diag-sensitivity). `forecast_skill.png` (standard and thorough) plots skill against persistence by lead time, and a line near or below zero means the model adds nothing over watching the gauge (@sec-diag-lead). `parameter_drift.png` (thorough) plots each parameter's place in its range period by period, and a line that climbs, falls or steps points at a change in the record (@sec-diag-stress). Two more appear only with their settings. `regional_parameters.png` sets the site's parameters beside the 20 nearest catchments, and a blue point far from the grey cloud needs a reason (@sec-diag-other). `comparison_largest_flood.png` draws the largest flood for each model on the same rain.
+
+### The tables
+
+```{r}
+#| label: rep-tables
+#| echo: false
+#| results: asis
+cat("| Table | What each row or column holds | What to look at |\n")
+cat("|------------------------------|----------------------------------------|------------------------------|\n")
+cat("| `parameters.csv` | One row per parameter: its value, the searched lower and upper limits, the scale (linear or log), `at_bound` (lower or upper, else blank) and a note. | `at_bound`. The value against the limits, because a value near a limit that is not flagged still deserves a look. |\n")
+cat("| `largest_floods.csv` | One row per event, not only the largest, with its window (calibration or validation), rain, quick flow, runoff ratio, flags, `use`, observed and simulated peak, peak, timing and volume errors, and window NSE. | `use` (screened-out events are `FALSE`), `peak_error` and `timing_error_h` by window, and any `runoff_ratio` above 1. |\n")
+cat("| `thresholds_validation.csv` | One row per warning flow: the flow, event scores (`pod`, `far`, `csi`, `bias`, counts, crossing, peak, duration and volume errors) and step scores (`pod_step` to `pss_step`). | `hits`, `misses` and `false_alarms`. A blank score means nothing was observed above that flow. |\n")
+cat("| `warning_lead_time.csv` | One row per observed crossing: the threshold, the time, and the hours of notice with and without updating. | Blanks, which mean no notice, and values at the 12-hour cap. |\n")
+cat("| `annual_maxima.csv` | One row per complete water year: the observed and modelled maximum, the date of the observed one and whether it is above the highest gauged flow. | The gap between observed and modelled, and `above_highest_gauged`. |\n")
+cat("| `seasons_validation.csv` | One row per season: mean observed and modelled flow, volume bias in per cent and NSE over that season's validation steps. | `volume_bias_pct` and `nse`, after checking how many months of the season the validation window holds. |\n")
+cat("\n")
+```
+
+The `largest_floods.csv` name misleads. `top = 20` limits the summary in @sec-diag-events, and the file holds all `r nrow(rep_fl)` events the module scored (`r sum(rep_fl$period == "calibration")` calibration and `r sum(rep_fl$period == "validation")` validation). The peak, timing and balance plots draw all of them. The report's text calls them the largest floods.
+
+Evidence: `R/calib_diagnose.R` (`diagnose_site`, the `data.table::fwrite` calls); `R/calibration_checks.R` (`calibration_checks`); `R/thresholds.R` (`pdm_threshold_scores`).
+
 ## The hand-off {#sec-diag-handoff}
 
 `handoff.yml` holds the module record (name, run time, version, a headline of validation NSE and hits and misses per threshold, and the checksum of the `4_calibration` hand-off read), then the parameters at a limit, each threshold's hits, misses and false alarms, whether the thresholds were stand-ins, the seasonal volume bias, the two recession slopes, and the path of the largest-floods table.

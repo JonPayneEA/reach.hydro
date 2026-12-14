@@ -687,6 +687,224 @@ c(as_supplied = pet_check(tm, pet, tm, temp, latitude = 52)$verdict,
   constant = pet_check(tm, rep(mean(pet), length(pet)), tm, temp, latitude = 52)$verdict)
 ```
 
+## Reading the report {#sec-checks-report}
+
+The module's own report is what a reviewer reads before deciding whether to calibrate. This section walks through it in the order it is written, using the practice-site run of all seven modules. The data are synthetic, so every figure and number below shows what the report looks like, not how any real record would score.
+
+```{r}
+#| label: rep3-setup
+#| echo: false
+source("report-site.R")
+rsite <- report_site()
+rp <- function(module, ...) file.path("_reportsite", "site", module, ...)
+rh3 <- yaml::read_yaml(rp("3_checks", "handoff.yml"))
+rt3 <- function(f) read.csv(rp("3_checks", "tables", f), stringsAsFactors = FALSE)
+wby <- rt3("water_balance_by_year.csv")
+evr <- rt3("events.csv")
+rst <- rt3("recession_stores.csv")
+rsc <- rt3("rain_series_compared.csv")
+f2 <- function(x) formatC(x, digits = 2, format = "f")
+f0 <- function(x) formatC(x, digits = 0, format = "f")
+flow_obs <- read.csv(file.path(rsite, "data", "flow.csv"))$value
+```
+
+`check_record()` writes everything into `3_checks/`: `handoff.yml`, `report.html`, `report.md`, `summary.md`, `settings_used.yml`, `input_checks.txt`, a `plots/` folder and a `tables/` folder. Read `summary.md` first. It is the report's text without the plots. `report.md` and `report.html` are the same report with each plot and a short note on how to read it. The four stops and the notes are in `handoff.yml` under `stops` and `notes`. The report does not print them (see the defects file), so open the handoff as well.
+
+Evidence: `R/calib_checks.R` (`check_record`); `R/calib_common.R` (`.calib_report`, `.calib_finish`); `inst/notes/calibration_plots.R`.
+
+### The order of the report
+
+1. **Title line.** The site name, the settings file, the effort, the package version and the date.
+2. **From the rain comparison.** Present only when `site.yml` names a rain comparison. It says which comparison the rain came from, which series calibrates, the rain error, and then the comparison's own warnings word for word. The practice report carries `r length(rh3$warnings)` of them. They are copied into the handoff `warnings` list and again into the review list in module 4, so read them here first.
+3. **1. The data.** Years and step, the share of flow missing, then `series.png`.
+4. **2. The water balance.** Whole-record runoff ratio, losses over potential evaporation, baseflow index, the number of flagged years and a verdict paragraph, then four plots, then (with several rain files) the rain comparison paragraph and its plot.
+5. **3. Floods and their rain.** Floods found and set aside, the reasons, the three screening rules in words, `events_balance.png`, any quality-code plots, the recession line and `recessions.png`, then (when single gauges are given) the gauge line and `gauge_response.png`.
+6. **Next.** What to do after reading. The wording depends on `stop_after_checks`.
+
+The lines that appear only on a condition are the alerts. All the thresholds in this table are set in the code; the Decision items they come from are in @sec-checks-balance and @sec-checks-screen, so they are not repeated here.
+
+| Line in the report                 | Appears when                           | What to do                         |
+|------------------------------------|----------------------------------------|------------------------------------|
+| "That is a lot: check the gauge record for long gaps" | missing flow is above 10 per cent | find the gaps; the stop is separate, at `check_max_missing_pct` |
+| "More flow than rain" | whole-record runoff ratio above 1 | also a stop; the rain is too low or water arrives from outside |
+| "More water lost than evaporation can take" | whole-record losses over PE above 1 | also a stop; the rain may be too high or water leaves unseen |
+| "A groundwater-fed catchment losing water" | runoff ratio below 0.35 and baseflow index above 0.65 | advice only; consider the abstraction term |
+| "The runoff ratio shifts after" a year | the shift rule finds one | calibrate on the later years, or find the cause |
+| "The rain series differ by" some per cent | more than one rain file | read it as the size of the rain error; no threshold is applied |
+| "The rain screen was not applied" | the first rain series has no quality codes | point `site.yml` at a coded rain file |
+| "Rain gauges: ... Check" a gauge | a gauge has a negative lag or more than one dry event | see the gauge plot below |
+| "Gauges a whole hour or more apart" | the gauges' lags differ by an hour or more | look for a clock or time-zone error |
+
+Evidence: `R/calib_checks.R` (`check_record`, the `note()` calls and the `verdict` branches); `tests/testthat/test-calibration-modules.R`, "check_record() writes 3_checks".
+
+### The plots
+
+Each plot is shown as the practice site wrote it. The report's own note under each plot gives a "good" and a "worry if" reading; where a number in that note is a typical range and not a rule in the code, this section says so.
+
+```{r}
+#| label: fig-rep3-series
+#| echo: false
+#| fig-cap: "series.png: rain and flow over the whole practice record."
+knitr::include_graphics(rp("3_checks", "plots", "series.png"))
+```
+
+`series.png` draws the first rain series (bars, mm per step) above the flow (m3/s) over `r rh3$years` years of `r rh3$step_hours`-hour data. Flow is missing for `r rh3$missing_flow_pct` per cent of steps, and the highest flow is `r f2(max(flow_obs))` m3/s. Good looks like a rise in flow within hours of each burst of rain and a smooth fall between storms. Stop on a flat line lasting weeks, a step that stays, a large storm with no rise, or a rise with no rain. The plot sets no threshold; it is the first look at the gauge.
+
+```{r}
+#| label: fig-rep3-ratio
+#| echo: false
+#| fig-cap: "runoff_ratio_by_year.png: the share of each water year's rain that left as flow."
+knitr::include_graphics(rp("3_checks", "plots", "runoff_ratio_by_year.png"))
+```
+
+`runoff_ratio_by_year.png` has one bar per water year (October to September): `r f2(wby$runoff_ratio[1])` for `r wby$period[1]` and `r f2(wby$runoff_ratio[2])` for `r wby$period[2]`. The dashed line is the whole record, `r f2(rh3$water_balance$runoff_ratio)`, and the red line at 1 is where flow would equal rain. A bar turns amber when the year flag of @sec-checks-balance fires; here `r rh3$water_balance$flagged_years` of `r nrow(wby)` do. The report's note gives 0.3 to 0.5 as typical for lowlands and 0.6 to 0.9 for wet uplands; the code applies neither. Stop on a bar at 1, a lone year far from the rest, or bars that step part way through.
+
+```{r}
+#| label: fig-rep3-budyko
+#| echo: false
+#| fig-cap: "budyko.png: each water year against the water and energy limits."
+knitr::include_graphics(rp("3_checks", "plots", "budyko.png"))
+```
+
+`budyko.png` places each water year by its aridity (potential evaporation over rain, here `r f2(wby$aridity[1])` and `r f2(wby$aridity[2])`) and its loss over rain (`r f2(1 - wby$runoff_ratio[1])` and `r f2(1 - wby$runoff_ratio[2])`). The dashed lines are the limits behind the two stops in @sec-checks-balance, and the curve is the one the code names Fu's. Good is points under both dashed lines and near the curve. Stop on any point above a dashed line: it cannot happen in a closed catchment, so the rain, the flow or the water paths are wrong.
+
+```{r}
+#| label: fig-rep3-dm
+#| echo: false
+#| fig-cap: "double_mass.png: cumulative flow against cumulative rain."
+knitr::include_graphics(rp("3_checks", "plots", "double_mass.png"))
+```
+
+`double_mass.png` is cumulative flow against cumulative rain, ending at `r f0(sum(wby$flow_mm))` mm of flow for `r f0(sum(wby$rain_mm))` mm of rain, with a dashed straight line through its ends. Good is a curve that stays near the line, with short wiggles for wet and dry spells. Stop on a bend after which the slope stays changed: something in the rain or the flow record changed at that point. The shift paragraph in the report names the year when the code finds one; none is named here (`shift_after` is `r if (is.null(rh3$water_balance$shift_after)) "empty" else rh3$water_balance$shift_after`).
+
+```{r}
+#| label: fig-rep3-years
+#| echo: false
+#| fig-cap: "years.png: the runoff ratio and the losses over potential evaporation, year by year."
+knitr::include_graphics(rp("3_checks", "plots", "years.png"))
+```
+
+`years.png` draws two lines across the water years: the runoff ratio (`r f2(wby$runoff_ratio[1])` then `r f2(wby$runoff_ratio[2])`) and the loss over potential evaporation (`r f2(wby$loss_over_pet[1])` then `r f2(wby$loss_over_pet[2])`), with the limit at 1 for both. The wetter first year (`r f0(wby$rain_mm[1])` mm against `r f0(wby$rain_mm[2])` mm) shows in the second line, not the first. Good is both lines under 1 and fairly level. Stop on a line that crosses 1 or steps and stays: a new gauge, rating or abstraction is the usual cause. Amber points are flagged years and open points are incomplete years.
+
+```{r}
+#| label: fig-rep3-rainseries
+#| echo: false
+#| fig-cap: "rain_series_compared.png: the average yearly rain each rain file gives the catchment."
+knitr::include_graphics(rp("3_checks", "plots", "rain_series_compared.png"))
+```
+
+`rain_series_compared.png` appears only when there is more than one rain file. It shows the yearly rain of each: `r paste(sprintf("%s %s mm", rsc$rain, rsc$rain_mm_per_year), collapse = ", ")`. The spread is `r f0(100 * (max(rsc$rain_mm_per_year) - min(rsc$rain_mm_per_year)) / min(rsc$rain_mm_per_year))` per cent, which the report calls the size of the error in the rain. The report's note worries at 10 per cent or more; the code computes the spread and sets no limit. The runoff ratio from each file is in `rain_series_compared.csv`, not in the report. The first file is the one that calibrates.
+
+```{r}
+#| label: fig-rep3-balance
+#| echo: false
+#| fig-cap: "events_balance.png: each flood's quick flow against its rain, on log axes."
+knitr::include_graphics(rp("3_checks", "plots", "events_balance.png"))
+```
+
+`events_balance.png` has one point per flood, with the rain it received across and its quick flow up, both in mm. The dashed line is a runoff ratio of 1 and the faint lines are 0.5 and 0.1. Of `r rh3$events$found` floods, `r sum(evr$runoff_ratio > 1)` lies above the dashed line, which is the `quickflow_above_rain` flood; the median runoff ratio of the rest is `r f2(median(evr$runoff_ratio[evr$runoff_ratio <= 1]))`. Good is a band rising to the right and below the line. Stop on points above it: a flood cannot shed more than it received, so the gauges missed the storm. The hollow points are floods flagged by a rule, coloured by reason (the report's note calls them grey, which is logged as a defect).
+
+```{r}
+#| label: fig-rep3-recess
+#| echo: false
+#| fig-cap: "recessions.png: the rate of fall against the flow in dry spells, on log axes."
+knitr::include_graphics(rp("3_checks", "plots", "recessions.png"))
+```
+
+`recessions.png` plots each dry-spell day by its flow and its rate of fall, with the binned points in bold and a fitted line. The fitted slope is `r f2(rh3$recessions$slope)`, with an interval of `r f2(rh3$recessions$ci[[1]])` to `r f2(rh3$recessions$ci[[2]])`, nearest the `r rh3$recessions$nearest` store; the reference lines are the stores of @sec-checks-recess. Good is a tight band with the interval narrow enough to prefer one store. Here the interval holds `r sum(rst$within_ci)` of the `r nrow(rst)` stores, so the record does not choose, which the chapter's benchmark of the method already warns about. Stop on a wide cloud, a bend, or a later calibration that picks a store far from this one.
+
+Three more plots are written only when their inputs exist. The practice report site has no quality codes and no single gauges, so the next two figures come from the chapter's own coded copy of the practice site (@sec-checks-example-codes) and the third from its run with two gauges (@sec-checks-example).
+
+```{r}
+#| label: fig-rep3-band
+#| echo: false
+#| fig-cap: "flow_quality_by_band.png: the share of flow flagged in each flow band, from the coded copy of the practice site."
+knitr::include_graphics("figs/03/flow_quality_by_band.png")
+```
+
+`flow_quality_by_band.png` is written when the flow has quality codes. It shows, for each flow band from low to peaks, the share of steps carrying a flagged code. In the coded copy, the 60 highest flows are coded `Estimated`, which is `r hc$flow_quality_codes$flagged_share_pct` per cent of all steps. Good is flags spread thinly or absent. Stop when the flags rise towards the peaks, because the peaks are what a flood model is fitted to.
+
+```{r}
+#| label: fig-rep3-flagged
+#| echo: false
+#| fig-cap: "flagged_flood.png: the largest flood set aside for flagged flow, from the coded copy of the practice site."
+knitr::include_graphics("figs/03/flagged_flood.png")
+```
+
+`flagged_flood.png` is written when at least one flood is set aside for `flagged_peak` or `flagged_rise`. It shows the largest such flood with its flow window shaded and the rise darker. Good is no plot at all. Where it appears, look at which steps are flagged: a flagged peak is a line drawn through a gap and the flood is set aside whole (@sec-checks-screen).
+
+```{r}
+#| label: rep3-gauge-prep
+#| echo: false
+invisible(file.copy(file.path(dirname(site), "3_checks", "plots", "gauge_response.png"),
+                    "figs/03/gauge_response.png", overwrite = TRUE))
+gr <- read.csv(file.path(dirname(site), "3_checks", "tables", "gauge_response.csv"),
+               stringsAsFactors = FALSE)
+gre <- read.csv(file.path(dirname(site), "3_checks", "tables", "gauge_response_events.csv"),
+                stringsAsFactors = FALSE)
+```
+
+```{r}
+#| label: fig-rep3-gauge
+#| echo: false
+#| fig-cap: "gauge_response.png: how closely the rise in flow follows each rain gauge, from the chapter's two-gauge practice run."
+knitr::include_graphics("figs/03/gauge_response.png")
+```
+
+`gauge_response.png` is written when `site.yml` lists single gauges. It draws one line per gauge: the correlation between its rain and the rise in flow, at each lag, and the peak of the line is the gauge's best lag. The two practice gauges peak at `r paste(sprintf("%s at %d h", gr$gauge, gr$lag_h), collapse = " and ")`. Good is every gauge at a positive lag of a few hours with the lines close together. Stop on a negative lag, a gauge whose lag differs from the others by a whole hour, no wins or several dry events. Here the lags differ by an hour, which is the code's trigger for the clock paragraph, so the report prints it. It is a prompt to look, not a finding.
+
+Evidence: `R/calib_checks.R` (`check_record`); `R/water_balance.R` (`water_balance`, `.spec_double_mass`); `R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`); `R/flow_quality.R` (`flow_quality`); `R/gauge_response.R` (`gauge_response`); `inst/notes/calibration_plots.R`.
+
+### The tables and the other files
+
+`tables/` holds one CSV for each calculation behind a plot. Each is also the exact data the plot was drawn from, so a reviewer can check a reading without opening R.
+
+| Table                              | What each row or column holds          | What to look at                    |
+|------------------------------------|----------------------------------------|------------------------------------|
+| `water_balance_by_year.csv` | one row per water year: steps, share of flow present (`complete`), rain, PE, flow and loss in mm, runoff ratio, loss over PE, aridity, `flags` | `complete` below the year-flag limit, any `flags` text, loss over PE near 1 |
+| `events.csv` | one row per flood: its rain and flow windows (rows and times), wet and gap hours of the rain, rain, peak, flow and quick flow in mm, `runoff_ratio`, `rise_ratio`, `flags` and `use` | `use` false rows and their `flags`; `runoff_ratio` above 1; `rise_ratio` under 0.2 |
+| `recession_stores.csv` | one row per store (linear, quadratic, cubic, exponential): its slope and whether it lies inside the fitted interval | `within_ci`: how many stores the record cannot rule out |
+| `rain_series_compared.csv` | one row per rain file: its rain a year and the runoff ratio it gives | the spread of rain; which ratio is nearer a sensible value |
+| `gauge_response.csv` | one row per gauge: best lag in hours, correlation `r`, `event_wins`, `event_share`, `size_r`, `dry_events` | negative `lag_h`, no wins, `dry_events` above 1 |
+| `gauge_response_events.csv` | one row per large flood (up to 20): the winning gauge, `dry`, each gauge's rain and correlation, the start time, peak flow and quick flow | which gauge wins the biggest floods; a gauge with `NA` has a gap in that storm |
+
+The last two are written only with single gauges; the others are always written, except the rain table, which needs more than one rain file. Two of the small tables are shown in full.
+
+```{r}
+#| label: rep3-tables
+#| echo: false
+knitr::kable(wby[, c("period", "complete", "rain_mm", "flow_mm", "runoff_ratio", "loss_over_pet", "aridity")],
+             digits = c(0, 3, 0, 0, 2, 2, 2), caption = "water_balance_by_year.csv of the practice report site, selected columns.")
+knitr::kable(rst, digits = 2, caption = "recession_stores.csv of the practice report site.")
+```
+
+The floods set aside are the rows of `events.csv` with `use` false. The rows below are every flood that carries a flag, with the flag. `above_gauging` marks a flood and leaves it in, so its `use` is true.
+
+```{r}
+#| label: rep3-events
+#| echo: false
+aside <- evr[!evr$use | nzchar(evr$flags), c("event", "rain_mm", "peak_flow", "quickflow_mm", "runoff_ratio", "rise_ratio", "flags", "use")]
+knitr::kable(aside, digits = 2, row.names = FALSE, caption = "Floods in events.csv of the practice report site that carry a flag.")
+```
+
+The other files:
+
+| File                               | What it holds                          | What to look at                    |
+|------------------------------------|----------------------------------------|------------------------------------|
+| `input_checks.txt` | the checks on the inputs: record length, missing, negative and mean values, how each series was read, aligned and converted | any line that is not "Nothing implausible found" |
+| `settings_used.yml` | the settings as they were resolved, with full file paths | that the windows, codes and limits are what was meant |
+| `handoff.yml` | the machine record of @sec-checks-handoff | `stops` and `notes` first, then `events.by_reason` and `warnings` |
+
+`input_checks.txt` of the practice run reads:
+
+```{r}
+#| label: rep3-inputs
+#| echo: false
+writeLines(readLines(rp("3_checks", "input_checks.txt")))
+```
+
+Evidence: `R/calib_checks.R` (`check_record`, the `fwrite` calls); `R/gauge_response.R` (`gauge_response`); `R/water_balance.R` (`water_balance`); `R/events.R` (`find_events`); `R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`).
+
 ## The handoff {#sec-checks-handoff}
 
 `3_checks/handoff.yml` holds the module's record (name, headline, the checksums of the `1_rain` and `2_rating` handoffs it read, so `catchment_status()` marks it out of date when either runs again), `made_by` and `made_on`, and then what it hands on:
