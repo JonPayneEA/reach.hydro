@@ -11,7 +11,8 @@ calibrate_pdm(
   lower,
   upper,
   warmup = 0,
-  objective = c("rmse", "nse", "log_rmse", "log_nse", "boxcox", "threshold", "events"),
+  objective = c("rmse", "nse", "log_rmse", "log_nse", "boxcox", "threshold", "events",
+    "flood_response"),
   flow = c("q_m3s", "q_end_m3s"),
   log_offset = 0.01,
   control = list(maxit = 200),
@@ -37,7 +38,9 @@ calibrate_pdm(
   boxcox_lambda = 0.5,
   weights = NULL,
   mask = NULL,
-  band = NULL
+  band = NULL,
+  flood_settings = list(),
+  constraint = NULL
 )
 }
 \arguments{
@@ -179,6 +182,27 @@ is masked is dropped from the events objective whole.}
 tolerance. A simulated flow inside the band scores as a perfect fit, and one outside it as
 out by its distance from the band (\code{\link[=tolerate]{tolerate()}}). Leave it \code{NULL} when the forecasts go
 back through the same rating, as the rating's error then cancels.}
+
+\item{flood_settings}{With \code{objective = "flood_response"}, a list of settings for the
+flood-response objective (classification, class weights, component weights, scales and the
+window rules; see \code{flood-response-design.md}). The objective scores each observed flood peak
+on a catalogue fixed before the search starts, from \code{events} (found from \code{forcing$rain} and
+\code{observed} when not given, and screened by \code{event_screen}): the peak rise above a baseline, the
+timing of the peak, the shape of the event hydrograph and its volume. It is not a replacement
+for a continuous objective: add \code{volume_weight} or use the staged route to keep the water
+balance. Peak matching and timing change in steps, so use \code{method = "dds"} or
+\code{"nelder_mead"}; a gradient search may stall and gives a warning. A \code{band} is recorded and,
+with \code{peak_band = "soft"}, blended into the peak loss; it is not applied as a dead band, as it
+is for the other objectives.}
+
+\item{constraint}{\code{NULL}, or a list of limits that rank candidates by feasibility, for the
+refinement stage after a continuous fit: \code{nse_rise} (largest rise in 1 - NSE over the
+reference, default 0.05), \code{bias} (largest absolute volume bias, default 0.05) and
+\code{reference} (a simulation as long as \code{forcing}; by default the run of \code{config}, the starting
+model). A candidate inside both limits scores as usual; one outside scores 1e6 plus how far
+outside it is, so every feasible candidate ranks above every infeasible one. This is a
+ranking rule and not a hard constraint. The result's \code{constraint} records the limits and
+where the fitted model stands.}
 }
 \value{
 A list of config, model, parameters, objective, convergence, message, optim

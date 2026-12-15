@@ -1,0 +1,66 @@
+- item: 'Effort table: 50, 100 and 200 storm runs; Bayesian band at thorough only'
+  label: 4
+  where: Settings keys
+  finding: Set by the authors in .calib_plan(). No tuning on real data found.
+  author_decision: Confirm the counts, and whether standard effort should run the Bayesian band.
+- item: 10 per cent scenarios and the peak-amplification sentence (more than 10 per cent)
+  label: 4
+  where: Method 1
+  finding: Fixed in code. No source, no tuning recorded.
+  author_decision: Confirm 10 per cent, the 48-hour peak window and the 10 per cent sentence threshold.
+- item: Storm-by-storm rain band (6 hour storm gap, lognormal factor, mean 1, seed 1, 10 floods 72 hours apart, peak within 24 hours)
+  label: 3
+  where: Method 2
+  finding: No citation in code, tests or vignettes. Monte Carlo ensemble generator written for the package. Only the first rain series is perturbed; evaporation is not.
+  author_decision: Provide a source or accept as the package's own method; confirm the 6 hour gap.
+- item: rain_error default 0.15 and its meaning (sd of log factor)
+  label: 4
+  where: Method 2
+  finding: Default set by the authors, not tuned on real data. It is the standard deviation of the log factor, described to users as a fraction of the rain.
+  author_decision: Confirm 0.15 and reword the setting text.
+- item: 'Bayesian likelihood: Box-Cox errors, lag-1 autoregression with plug-in rho and s2'
+  label: 3
+  where: Method 3, likelihood
+  finding: Cites McInerney et al. (2017) only for the Box-Cox power. Plug-in rho and s2 rather than sampled. Tests check closed-form values.
+  author_decision: Supply a source or accept; confirm the plug-in simplification.
+- item: Box-Cox transform formula
+  label: 3
+  where: Method 3, likelihood
+  finding: The code cites McInerney et al. (2017) for comparing powers, not for the formula.
+  author_decision: Cite the source of the formula.
+- item: 'Module 6 Bayesian settings: uniform priors, 3 chains, lambda 0.5, offset 0.01, no tempering, seed 1'
+  label: 4
+  where: Method 3, what module 6 passes
+  finding: Defaults, not tuned per site. The vignette says to choose lambda by checking errors across flow.
+  author_decision: Decide whether module 6 should choose lambda and use priors from descriptors.
+- item: rhat above 1.2 flag; bayes_generations default 2000, floor 100
+  label: 4
+  where: Method 3, sampler
+  finding: Fixed in code and settings. No tuning recorded. At the floor of 100 every parameter was unsettled in the worked example.
+  author_decision: Confirm the threshold and the floor; consider stopping or flagging the handoff when unsettled.
+- item: 'Posterior band: 100 draws, noise from the best set''s error model, 5/50/95 per cent'
+  label: 3
+  where: Method 3, band
+  finding: No citation. The error model is the highest-posterior set's, not each drawn set's.
+  author_decision: Confirm the choice of one error model for all draws.
+- item: ensemble_scores summary columns (crpss, spread_skill with sqrt((m+1)/m), averaging, rank histogram)
+  label: 3
+  where: Method 4
+  finding: No citation in code, tests or vignettes.
+  author_decision: Provide sources or accept as the package's own definitions.
+- item: Module 7 does not read the module 6 handoff
+  label: 3
+  where: How uncertainty feeds module 7
+  finding: postprocess_site() reads 3_checks and 4_calibration only. It repeats the 10 per cent rain scenario itself.
+  author_decision: Decide whether this duplication is intended.
+- item: DREAM(ZS) sampler
+  label: 3
+  where: Method 3, sampler
+  finding: The code cites ter Braak and Vrugt (2008) and Vrugt (2016) as it gives them and states its changes (no snooker step, crossover probability from a fixed set). The comparison with the papers was
+    not made.
+  author_decision: Compare the sampler with the papers and decide whether it is Adapted.
+- item: Published labels resting on the repository's source notes
+  label: 3
+  where: Method 4 (CRPS, fair CRPS, Brier score and Murphy decomposition)
+  finding: Equations recomputed numerically; the code names Ferro (2014) and Murphy's decomposition without full references. The papers were not available to the authors.
+  author_decision: Confirm equation numbers and the fair-CRPS form against the papers.

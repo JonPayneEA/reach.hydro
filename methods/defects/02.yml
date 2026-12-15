@@ -1,0 +1,39 @@
+- where: rating.yml stage_uncertainty_m; R/rating_settings.R and reach.rate check_flow_record()
+  observed: A value of 0 passes read_rating_settings (0 or more) but check_flow_record refuses it. The record is then skipped with a doubled full stop in record_skip.
+  expected: Validation refuses 0, or check_flow_record accepts it.
+- where: reach.rate segmented_model_guide.Rmd and rating_curves_guide.Rmd
+  observed: Hodson et al. is cited as a Water Resources Research article in segmented_model_guide.Rmd and as a USGS Python package in rating_curves_guide.Rmd.
+  expected: One correct reference.
+- where: reach.rate rate_optimise_segmented(), relative objective
+  observed: The first factor carries a 1e-6 offset inside the log; the absolute form has none, so the two objectives are not the same model.
+  expected: Same model under both objectives.
+- where: reach.rate apply_rating, segmented method
+  observed: extrapolated is FALSE below the gauged range though support is extrapolation. Only stages above the maximum gauged stage are flagged. The independent method flags both ends.
+  expected: Both ends flagged, consistent with support.
+- where: reach.rate gap tools
+  observed: 'Tolerances differ: 0.05 m3/s and 1% (check_limb_continuity), 0.5 m3/s and 2% (detect_rc_gaps, apply_rating_inverse), 1% (assess_rating).'
+  expected: One stated tolerance or an explicit reason for each.
+- where: reach.rate suggest_breakpoints
+  observed: Candidates are scored on the absolute objective from a single start, while fit_rating defaults to the relative objective.
+  expected: Scoring on the same objective as the fit it advises, or the difference stated.
+- where: reach.rate rate_optimise_constrained
+  observed: Non-anchor limbs refit on the absolute objective whatever objective was asked (documented). A stale comment mentions brk + a_new.
+  expected: Honour the objective, or state the mix in the provenance.
+- where: reach.hydro R/rating_review.R, .rain_in_force()
+  observed: Selects the rating with the latest-starting limb regardless of gauging dates. If all start dates are NA a -Inf warning is possible. rating_key shows as '1/' when the curve id is blank.
+  expected: Date-aware selection and a guard for NA.
+- where: reach.hydro R/rating_review.R, call to check_flow_record
+  observed: No quality column is passed, so quality on off-curve runs is always NA.
+  expected: Pass the quality column where the flow file has one.
+- where: reach.hydro review_rating(report = FALSE) inside a knitr render
+  observed: The candidate report is still built (rating_report) and fails with 'Duplicate chunk label setup' if the calling document has a chunk labelled setup.
+  expected: report = FALSE builds no report, or the report renders in its own session.
+- where: 'R/rating_review.R, the write of tables/record_periods.csv'
+  observed: 'The start and end columns are written as seconds since 1970 (1285891200 and 1348962300 on the practice site). Every other table in the module writes times as dates or ISO strings.'
+  expected: 'Times written as timestamps, so the table can be read without conversion.'
+- where: 'R/rating_review.R, the candidate_band.png legend'
+  observed: 'The dashed line for the highest gauging crosses the legend, through the row "Gaugings", on the practice site''s plot (plots/candidate_band.png).'
+  expected: 'The legend placed where the dashed line does not cross it.'
+- where: '2_rating/report.md, the flow record table and the follow-up table'
+  observed: 'The share of flow above the top of the rating is given as 0.7% in record_checks.csv (record_above_top) and as 1% in tables/rating_follow_up.csv for the same quantity.'
+  expected: 'The same rounding in both, or the follow-up finding quoting the figure to one decimal place.'

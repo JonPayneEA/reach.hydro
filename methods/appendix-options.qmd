@@ -1,0 +1,28 @@
+# Option tables {.unnumbered}
+
+Every setting the pipeline reads, with its default, its allowed values, its effect and its provenance label. The tables are built from the chapters' option files when the book renders. The prose chapters explain the settings that change a decision.
+
+```{r}
+#| echo: false
+#| results: asis
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+labs <- c("1" = "Published", "2" = "Adapted", "3" = "Not traced", "4" = "Decision")
+lab1 <- function(x) { x <- sub(" to a published source$", "", as.character(x)); if (x %in% names(labs)) labs[[x]] else x }
+files <- sort(list.files("options", pattern = "\\.csv$", full.names = TRUE))
+d <- do.call(rbind, lapply(files, read.csv, stringsAsFactors = FALSE, check.names = FALSE))
+d$module[d$module == "pdm"] <- "4_calibration (PDM)"
+names(d) <- c("Module", "Option", "Default", "Allowed", "Effect", "Label")
+cat(sprintf("%d options in all.\n\n", nrow(d)))
+brk <- function(x) gsub("([._])", "\\1\u200b", x)
+cl <- function(x) gsub("\\|", "/", gsub("[\r\n]+", " ", x))
+for (m in unique(d$Module)) {
+  cat("\n## ", m, "\n\n", sep = "")
+  r <- d[d$Module == m, ]
+  cat("| Option | Default and allowed | Effect |\n|", strrep("-", 30), "|", strrep("-", 26), "|", strrep("-", 44), "|\n", sep = "")
+  for (i in seq_len(nrow(r))) {
+    cat("| ", brk(cl(r$Option[i])), " | ", cl(r$Default[i]), "; ", cl(r$Allowed[i]), " | ",
+        cl(r$Effect[i]), " *(", lab1(r$Label[i]), ")* |\n", sep = "")
+  }
+  cat("\n\n")
+}
+```

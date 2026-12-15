@@ -1,0 +1,109 @@
+module,option,default,allowed,effect,label
+7_postprocessing,postproc.yml: lead_times_h,"[1, 2, 3, 4, 5, 6]","hours above 0, none repeated; each a whole number of model steps",Lead times scored; always scored whatever the horizon adds,4
+7_postprocessing,postproc.yml: horizon_days,3,"whole number 1 to 7, or null","Adds the lead-time grid 1 to 6, 9, 12, 18, 24, 36, 48, 72, 96, 120, 144, 168 h up to horizon_days x 24 h; null scores lead_times_h and extra_lead_times_h alone",4
+7_postprocessing,postproc.yml: extra_lead_times_h,null,"hours above 0 and at most 168, none repeated, or null",Further lead times scored,4
+7_postprocessing,postproc.yml: forecast_run_steps_h,null,"hours above 0, or null","Gap between the forecast runs drawn in forecast_runs.png; null gives whole hours, at most 7 runs before the peak",4
+7_postprocessing,postproc.yml: forecast_run_after_peak_h,null,"hours above 0 and at most 72, none repeated, or null",Adds forecast runs after the peak to judge a recession; at most 12 runs a flood,4
+7_postprocessing,postproc.yml: key_lead_h,2,one of the lead times scored,"Lead time the recommendation, the timing diagnostic and most diagnostics are judged at",4
+7_postprocessing,postproc.yml: lower_limit,0,"a finite flow in m3/s, or null","Flow below which an update is held; counted in lower_limit.csv only, not applied to the scores (see defects)",4
+7_postprocessing,postproc.yml: candidates,"[default, family, fitted, arma]","one or more of default, family, fitted, arma, each once","Candidate sets built; kept in this order, simplest first, which breaks near ties",4
+7_postprocessing,postproc.yml: order,3,2 or 3,"AR order of the fitted set, the AR part of the ARMA set, and the refits in the diagnostics",4
+7_postprocessing,postproc.yml: ma_order,1,1 or 2,MA order of the ARMA set,4
+7_postprocessing,postproc.yml: propwet,null,"fraction 0 to 1, or null; with dplbar and dpsbar all or none","FEH descriptor; when given, feh_time_to_peak() is called and compared with the model's time to peak (check only)",4
+7_postprocessing,postproc.yml: dplbar,null,"km above 0, or null","FEH descriptor, as propwet",4
+7_postprocessing,postproc.yml: dpsbar,null,"m/km above 0, or null","FEH descriptor, as propwet",4
+7_postprocessing,postproc.yml: urbext,null,"fraction 0 to 1, or null",FEH descriptor; 0 is used when propwet is given and urbext is not; ignored without propwet,4
+7_postprocessing,postproc.yml: boxcox_lambda,0.3,0 to 1,Power of the Box-Cox diagnostic; 0 is the natural log,4
+7_postprocessing,postproc.yml: warning_thresholds_m3s,null,"flows above 0, none repeated, or null","Flows the warnings with updating are scored at; null takes site.yml thresholds, else half QMED and QMED",4
+7_postprocessing,postproc.yml: et_ar,true,true or false,Runs the event-triggered AR proof of concept,4
+7_postprocessing,postproc.yml: et_ar_window_h,3,hours above 0,"Window of rain summed for the trigger; rounded to whole steps, at least 1",4
+7_postprocessing,postproc.yml: et_ar_trigger_mm,5,mm above 0,Summed rain at or above which the event set takes over,4
+7_postprocessing,postproc.yml: regime_sets,true,true or false,Runs the regime and season proof of concept,4
+7_postprocessing,postprocess_site(settings),required,"path to site.yml, folder, or read settings",The site and its calibration; stops if 3_checks or 4_calibration (with a candidate) is missing,4
+7_postprocessing,postprocess_site(postproc),NULL,"NULL, a path, a folder, or read_postproc_settings() output","NULL uses postproc.yml beside site.yml, else the defaults",4
+7_postprocessing,read_postproc_settings(x),required,"path, folder holding postproc.yml, or settings already read","Reads, fills defaults, checks; reports every problem at once; a key may sit in any group; an unknown key is an error",4
+7_postprocessing,fixed: recommendation tolerance,0.02,none (in .pp_recommend),A simpler set within 2% of the lowest error wins,4
+7_postprocessing,fixed: assess criteria in hours,"60 h at most, 2 h at least",none (in .pp_criteria),Converted to model steps at any step; 240 and 8 steps at 15 minutes,4
+7_postprocessing,fixed: fit weighting,variance,none (not exposed by postproc.yml),Every fit in the module uses weighting = variance,4
+7_postprocessing,fixed: normal step,15 minutes,none,Any other step is testing only; the EA 2024 default is not eligible,4
+7_postprocessing,fixed: ARMA needs reach.postproc,0.13.0 or later,none,The arma candidate is dropped with the reason otherwise,4
+7_postprocessing,fixed: forecast runs,"3 largest validation floods, 6 h back",none (.pp_runs_table),Floods and window drawn in forecast_runs.png,4
+7_postprocessing,fixed: innovation band level,0.95,none (.pp_band),Normal band from the innovations,4
+7_postprocessing,fixed: rain factors in rain_error_updates,"0.9, 1, 1.1",none (.pp_rain_errors),"Rain 10% out, as input_uncertainty() runs it",4
+7_postprocessing,fixed: calibration runs scored,latest 30,none (.pp_runs_need),"Runs holding a model, scored with the judged set held fixed",4
+7_postprocessing,fixed: initial state for the simulation,0.5,none,"initial_state(model, 0.5) for every run in the module",4
+7_postprocessing,fixed: response time pulse,"10 mm, baseflow fraction 0.7, 1440 h",none (pdm_response_time defaults),"How the model's time to peak is measured, at the median flood peak",4
+7_postprocessing,fixed: warning event matching,"tolerance 6 h, gap 24 h, minimum duration 0",none (pdm_threshold_scores defaults),Event settings for warnings_updated.csv,4
+7_postprocessing,fixed: winter,October to March,none (.pp_regimes),Season split in the regime proof of concept,4
+7_postprocessing,fixed: water year,October to September,none (.pp_water_year),Year split in yearly_sets.csv,4
+7_postprocessing,fit_ar_from_events(events),required,"list of complete numeric vectors, oldest first, each longer than order","Error series of the events, pooled without joining them",3
+7_postprocessing,fit_ar_from_events(order),3L,whole number 1 or more,AR order fitted; assess() still limits it to 2 or 3,3
+7_postprocessing,fit_ar_from_events(weighting),variance,"variance, equal_event, none","Row weight 1/(rows x variance), 1/rows, or 1 for each event",4
+7_postprocessing,fit_ar_from_events(label),Event-pooled AR fit,text,Label on the set,3
+7_postprocessing,fit_ar_from_events(strict),FALSE,TRUE or FALSE,TRUE runs assess() and stops on a fail,4
+7_postprocessing,fit_ar_from_events(minimum_rows_per_parameter),10,non-negative number,Stops when total rows are under order x this,4
+7_postprocessing,fit_ar_from_events(...),none,assess() arguments,Forwarded to assess() when strict; ignored with a warning otherwise,3
+7_postprocessing,fit_arma_from_events(events),required,as fit_ar_from_events,Error series of the events,3
+7_postprocessing,fit_arma_from_events(ar_order),3L,whole number 1 or more,AR order,3
+7_postprocessing,fit_arma_from_events(ma_order),1L,whole number 0 or more,MA order; 0 gives the AR fit,3
+7_postprocessing,fit_arma_from_events(weighting),variance,"variance, equal_event, none",As fit_ar_from_events,4
+7_postprocessing,fit_arma_from_events(label),Event-pooled ARMA fit,text,Label on the set,3
+7_postprocessing,fit_arma_from_events(minimum_rows_per_parameter),10,non-negative number,Stops when total rows are under (ar_order + ma_order) x this,4
+7_postprocessing,default_family_ar_parameters(principal_decay),required,positive number or Inf,Principal decay time that sets the set,3
+7_postprocessing,default_family_ar_parameters(units),steps,"steps, hours, days",Unit of principal_decay,3
+7_postprocessing,default_family_ar_parameters(time_step_minutes),15,positive number,Converts hours and days to steps,3
+7_postprocessing,default_family_ar_parameters(first_coefficient),1.765,number,"Fixed a_1, the sum of the three roots",4
+7_postprocessing,default_family_ar_parameters(fast_decay_steps),1/3,number,"Decay of the fast root, in steps",4
+7_postprocessing,default_family_ar_parameters(fast_period_steps),2,2 or Inf,Period of the fast root; 2 gives a negative real root,4
+7_postprocessing,default_family_ar_parameters(label),NULL,text or NULL,Label,3
+7_postprocessing,standard_family_ar_parameters(principal_decay),3 hours,"3 hours, 6 hours, 12 hours, 1 day, 2 days, 4 days, 8 days, 16 days, 32 days, 64 days, Infinite",Published points of the family,4
+7_postprocessing,standard_family_ar_table(time_step_minutes),15,positive number,Catalogue; rows with no member at the step are left out with a warning,3
+7_postprocessing,assess(maximum_decay_time),240,steps,A non-growing root with decay at or above this fails (test b),4
+7_postprocessing,assess(minimum_useful_decay_time),8,steps,Fails when every root decays faster than this (test c),4
+7_postprocessing,assess(rapid_decay_exception),1,steps,Roots decaying faster than this are exempt from the oscillation test,4
+7_postprocessing,assess(oscillation_ratio),-2 log(0.1) = 4.605,number,Oscillating root fails when its period is under this x its decay time (test d),4
+7_postprocessing,assess(decay_measure),effective,"effective, exponential",Decay used by tests b and c,4
+7_postprocessing,assess(permitted_orders),"c(2, 3)",integers,Orders that pass test a,4
+7_postprocessing,assess(time_step_minutes),15,positive number,Hours reported only,3
+7_postprocessing,roots(time_step_minutes),15,positive number,Hours reported only,3
+7_postprocessing,roots(tolerance),sqrt(.Machine$double.eps),non-negative number,"Growth, persistence and real-root classification",4
+7_postprocessing,ma_invertibility(tolerance),sqrt(.Machine$double.eps),non-negative number,How far inside the unit circle a zero must lie,4
+7_postprocessing,ar_parameters(sign_convention),Deltares,"Deltares, Standard",Convention of the coefficients supplied; stored as Deltares,3
+7_postprocessing,ar_parameters(order_tolerance),1e-8,non-negative number,Trailing coefficients at or under this are dropped,4
+7_postprocessing,fixed_lead_ar(method),recurrence,"recurrence, roots",Only labels the result; both run the recurrence (see defects),3
+7_postprocessing,fixed_lead_ar(lead_times_minutes),"c(30, 60, 90)",positive multiples of the step,Leads scored,4
+7_postprocessing,fixed_lead_ar(lower_limit),NULL,number or NULL,Lower bound on the updated flow,4
+7_postprocessing,fixed_lead_arma(ma_parameters),NULL,numeric,MA coefficients when parameters is an AR set,3
+7_postprocessing,score_lead_times(metrics),"mae, rmse, bias",character,Ignored; the same columns are always returned (see defects),3
+7_postprocessing,apply_ar_update(lower_limit),NULL,number or NULL,Lower bound; was_limited marks where it held,4
+7_postprocessing,rainfall_accumulation_trigger(window_steps),required,whole number 1 or more,Steps summed,4
+7_postprocessing,rainfall_accumulation_trigger(threshold),required,non-negative number,Summed rain that triggers,4
+7_postprocessing,rainfall_accumulation_trigger(inclusive),TRUE,TRUE or FALSE,"At or above, or strictly above",4
+7_postprocessing,rainfall_accumulation_trigger(prior_rainfall),empty,"numbers, oldest first",Rain before the origin that fills the window,3
+7_postprocessing,event_ar_parameters(response_time_steps),required,positive number,Principal decay of the event set,3
+7_postprocessing,event_ar_parameters(middle_decay_steps),5.203171,positive number,Middle root decay,4
+7_postprocessing,event_ar_parameters(fast_decay_steps),1/3,positive number,Fast root decay,4
+7_postprocessing,cwi_adjusted_rainfall_trigger(dry_threshold),required,number,Threshold at CWI 125 or below; scaled to 0 at CWI 165,4
+7_postprocessing,forecast_et_ar(lower_limit),NULL,number or NULL,Lower bound,4
+7_postprocessing,forecast_tj_ar(jump),1L,whole number 1 or more,Step gap between the errors used; 1 is ordinary AR,3
+7_postprocessing,forecast_tj_ar(steps),480L,whole number 1 or more,Steps projected,3
+7_postprocessing,assess_jump_size(noise_decorrelation_steps),NULL,number or NULL,Compared with the jump,3
+7_postprocessing,"feh_time_to_peak(propwet, dplbar, dpsbar)",required,positive numbers,FEH descriptors,3
+7_postprocessing,feh_time_to_peak(urbext),0,non-negative number,Urban extent,3
+7_postprocessing,response_time_steps_from_tp(time_to_peak_units),hours,"hours, minutes",Unit of the time to peak,3
+7_postprocessing,pdm_hindcast(window),rows after the first 10%,row numbers,Rows forecast origins may lie in,4
+7_postprocessing,pdm_hindcast(every_h),6,positive hours,Hours between origins,4
+7_postprocessing,pdm_hindcast(horizon_h),48,positive hours,Forecast horizon,4
+7_postprocessing,pdm_hindcast(ar),NULL,"named list of coefficient vectors, or list()",NULL gives the EA 2024 default and a default-family set from the response time,4
+7_postprocessing,pdm_hindcast(response_flow),90th percentile of observed,positive flow,Flow the response time is measured at,4
+7_postprocessing,pdm_hindcast(fit_window),NULL,row numbers,Adds a fitted AR(3) from these rows,3
+7_postprocessing,pdm_hindcast(state_correction),NULL,a state_updater() or NULL,Adds the state method; cites Moore (2007) Eq. 28-30,3
+7_postprocessing,pdm_hindcast(lower_limit),0,flow in m3/s,Updated AR flows below it are raised to it,4
+7_postprocessing,hindcast_scores(thresholds),NULL,named flows,"Adds step-based pod, far and csi at each lead (forecast at or above)",3
+7_postprocessing,compare_forecasts(method),best,best or a hindcast method,Method each candidate is judged with; best picks by skill at each lead,4
+7_postprocessing,compare_forecasts(rank_on),skill,"skill, threshold",Ranks by mean skill or mean threshold score,4
+7_postprocessing,compare_forecasts(threshold_score),csi,"csi, pod, far",Score ranked on with rank_on = threshold,4
+7_postprocessing,pdm_threshold_scores(tolerance_h),6,"hours, non-negative",Largest gap between crossings that counts as a hit,4
+7_postprocessing,pdm_threshold_scores(gap_h),24,"hours, non-negative",Dry spells shorter than this merge events,4
+7_postprocessing,pdm_threshold_scores(min_duration_h),0,"hours, non-negative",Shorter events are ignored,4
+7_postprocessing,pdm_threshold_scores(dt_hours),1,positive hours,Step,3

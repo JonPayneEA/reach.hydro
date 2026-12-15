@@ -49,6 +49,7 @@
 #' | `event_peak_error` | Mean absolute peak error over the chosen events |
 #' | `event_timing_error` | Mean absolute timing error of the events, over the response time |
 #' | `threshold_loss` | 1 - the threshold score (`threshold_score`), averaged over `thresholds` |
+#' | `flood_response_loss` | The composite of the flood-response objective of [calibrate_pdm()]; see `flood_settings` |
 #'
 #' The first row's losses are over the whole record after the warm-up: see [pdm_objectives()].
 #'
@@ -90,6 +91,13 @@
 #'   ([peak_band()]), as in [calibrate_pdm()]: masked flow is left out of every loss, an event
 #'   whose peak is masked is dropped, and a simulated flow inside the band scores as a perfect
 #'   fit. Both are kept in `settings`, so [pareto_validate()] scores the front the same way.
+#' @param flood_settings Settings for `flood_response_loss`, as in [calibrate_pdm()]. The loss is
+#'   scored on fixed tolerance scales (or `scale_values`), so `scale = "reference"` is refused.
+#'   It reads the rating band from its catalogue, not as a dead band. A trial whose simulation
+#'   is not finite where the catalogue reads it counts as failed. For the trade-off the flood
+#'   response is meant for, ask for `c("flood_response_loss", "nse_loss")`, with `"abs_bias"` as a
+#'   third loss when the water balance should be traded too. The catalogue is recorded in
+#'   `flood_response`.
 #' @param events,event_share,event_screen How the events of the event objectives are chosen,
 #'   as in [calibrate_pdm()].
 #' @param thresholds,threshold_score,event_settings For `threshold_loss`: flows in m3/s, the
@@ -137,7 +145,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
                                 baseflow_fraction = 0.7, soil_fraction = 0.5,
                                 start_flow = NULL, flow = c("q_m3s", "q_end_m3s"),
                                 cores = getOption("reach.hydro.cores", 1L), mask = NULL,
-                                band = NULL) {
+                                band = NULL, flood_settings = list()) {
   method <- match.arg(method)
   start <- match.arg(start)
   flow <- match.arg(flow)
@@ -150,7 +158,8 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
     event_screen = event_screen, thresholds = thresholds, threshold_score = threshold_score,
     event_settings = event_settings, start = start, baseflow_fraction = baseflow_fraction,
     soil_fraction = soil_fraction, flow = flow,
-    start_flow = start_flow %||% observed[is.finite(observed)][1L], mask = mask, band = band
+    start_flow = start_flow %||% observed[is.finite(observed)][1L], mask = mask, band = band,
+    flood_settings = flood_settings
   )
   metrics <- .multi_metrics(config, forcing, observed, objectives, settings)
   scales <- .multi_scales(scales, objectives)
@@ -198,6 +207,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
   out$objectives <- objectives
   out$method <- method
   out$events <- metrics$events
+  out$flood_response <- metrics$flood
   out$parameters <- names(lower)
   out$log_scale <- log_scale
   out$settings <- settings
@@ -210,7 +220,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
                   "peak_relative_error", "boxcox_loss")
 .multi_event <- c(event_nse_loss = "nse", event_peak_error = "peak",
                   event_timing_error = "timing")
-.multi_allowed <- c(.multi_whole, names(.multi_event), "threshold_loss")
+.multi_allowed <- c(.multi_whole, names(.multi_event), "threshold_loss", "flood_response_loss")
 
 # Objective names must be known and unique; losses that change in steps need DDS; the threshold
 # loss needs thresholds.
@@ -218,7 +228,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
   .check(is.character(objectives) && length(objectives) > 0 && !anyDuplicated(objectives) &&
            all(objectives %in% .multi_allowed),
          paste("objectives must be unique names from:", toString(.multi_allowed)))
-  steps <- intersect(objectives, c("event_timing_error", "threshold_loss"))
+  steps <- intersect(objectives, c("event_timing_error", "threshold_loss", "flood_response_loss"))
   .check(!length(steps) || method != "lbfgsb", paste0(
     toString(steps), " changes in steps, which a gradient optimiser cannot follow; ",
     "use method = \"padds\", \"dds\" or \"nelder_mead\""
@@ -265,9 +275,13 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
   if ("threshold_loss" %in% objectives) {
     .multi_check_thresholds(thresholds, threshold_score, scored_obs[scored])
   }
+  flood <- .multi_flood(objectives, settings, forcing, observed, model, mask)
   score <- function(sim) {
+    # The flood-response loss reads the band itself, from its catalogue, so it sees the raw flow.
+    flood_value <- .multi_flood_value(flood, sim)
     if (!is.null(band)) sim <- tolerate(sim, observed, band)
     out <- stats::setNames(numeric(length(objectives)), objectives)
+    out <- .multi_set(out, "flood_response_loss", flood_value, flood)
     if (length(whole)) out[whole] <- pdm_objectives(sim, scored_obs, whole, warmup, log_offset)
     if (!is.null(terms)) {
       t <- terms$terms(sim)
@@ -280,7 +294,43 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
     }
     out
   }
-  list(score = score, events = .multi_event_summary(terms))
+  list(score = score, events = .multi_event_summary(terms),
+       flood = if (!is.null(flood)) .flood_record(flood))
+}
+
+# `out` with one named loss set, when that loss is asked for (its scorer is not NULL).
+.multi_set <- function(out, name, value, scorer) {
+  if (!is.null(scorer)) out[[name]] <- value
+  out
+}
+
+# The flood-response loss of a simulation, NA when it is not finite where the catalogue reads it
+# (so the trial counts as failed), and NA when the loss is not asked for.
+.multi_flood_value <- function(flood, sim) {
+  if (is.null(flood)) {
+    return(NA_real_)
+  }
+  value <- flood$score(sim)
+  if (is.finite(value) && value < 1e30) value else NA_real_
+}
+
+# The flood-response objective for a multi-objective run, or NULL when it is not asked for. Its
+# scales are the fixed tolerance scales (or given values): a reference scale would need a
+# simulation before the search starts.
+.multi_flood <- function(objectives, settings, forcing, observed, model, mask) {
+  if (!"flood_response_loss" %in% objectives) {
+    return(NULL)
+  }
+  fs <- settings$flood_settings
+  .check(!identical(fs$scale, "reference"), paste(
+    "calibrate_pdm_multi() scores flood_response_loss on the fixed tolerance scales, or on",
+    "scale_values; scale = \"reference\" is available in calibrate_pdm()"
+  ))
+  catalogue <- .flood_prepare(settings$events, forcing$rain, observed, settings$warmup, model@dt,
+                              model@area_km2,
+                              if ("time" %in% names(forcing)) forcing$time, mask,
+                              settings$event_screen, fs, settings$band)
+  .flood_response_objective(catalogue)
 }
 
 # How many events the event losses score, of how many found, for the result.

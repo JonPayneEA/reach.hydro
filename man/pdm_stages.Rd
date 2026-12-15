@@ -15,6 +15,10 @@ pdm_stages(
   event_weights = c(nse = 1, peak = 0.5, timing = 0.5),
   event_share = 0.5,
   event_screen = list(),
+  flood = FALSE,
+  flood_settings = list(),
+  refine = FALSE,
+  refine_limits = list(nse_rise = 0.05, bias = 0.05),
   td_max = 6,
   event_budget = 300L,
   thresholds = NULL,
@@ -43,6 +47,21 @@ half-width of a narrowed search, as a fraction of each range.}
 \item{events}{Add stage 4, the events stage.}
 
 \item{event_weights, event_share, event_screen}{Passed to \code{\link[=calibrate_pdm]{calibrate_pdm()}} in stage 4.}
+
+\item{flood}{Add stage 4 as the flood-response stage instead of the events stage: the same
+parameters and search, scored by the \code{flood_response} objective of \code{\link[=calibrate_pdm]{calibrate_pdm()}}. Its
+catalogue is fixed before the search from the stage's own observed flows and events.}
+
+\item{flood_settings}{Settings for the flood-response objective; see \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
+
+\item{refine}{Add a last stage, C, after the flood-response stage: every parameter, scored by
+the flood-response objective, with candidates ranked by feasibility. A candidate whose
+continuous fit is worse than the starting model's, by more than \code{refine_limits$nse_rise} in
+1 - NSE, or whose absolute volume bias is above \code{refine_limits$bias}, ranks below every
+candidate that is inside. The starting model is the one the earlier stages left.}
+
+\item{refine_limits}{Limits for stage C; the defaults are 0.05 each. See \code{constraint} in
+\code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
 
 \item{td_max}{Largest time delay searched in stage 4, hours; \code{NULL} holds \code{td} fixed.}
 

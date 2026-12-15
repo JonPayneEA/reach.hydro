@@ -404,6 +404,27 @@ PDM_CORE_API int32_t pdm_event_scores(const double* simulated, const double* obs
                                       int64_t n_events, double* scores, char* message,
                                       int64_t message_length);
 
+/* Flood-response event losses (reach.hydro's flood_response objective). Scores one simulated
+   flow against a fixed catalogue of observed floods. The catalogue's windows are index lists
+   (0-based, into both series), stored as four compressed rows: for window kind k (0 baseline,
+   1 peak, 2 shape, 3 volume), event e owns idx_k[off_k[e] .. off_k[e+1] - 1]. The caller
+   guarantees the simulation is finite on every listed step.
+   events: n_events x 9, row-major: observed peak, observed peak index (0-based), observed
+           baseline, observed peak rise, observed total volume, observed excess volume, response
+           time (hours), rating lower and rating upper (NaN when there is no band).
+   par: 12 values: step (hours), loss form (0 squared, 1 absolute), timing cap (response times),
+        flow floor, rise floor, asymmetry under, asymmetry over, soft band (0 or 1), band blend,
+        response form (0 relative, 1 log ratio), volume basis (0 total, 1 excess), reserved.
+   losses: n_events x 5, row-major: response, peak, timing, shape, volume. A window that is
+           empty gives NaN, as the R reference does. */
+PDM_CORE_API int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_t n,
+                                      int64_t n_events, const double* events, const double* par,
+                                      const int64_t* base_off, const int64_t* base_idx,
+                                      const int64_t* peak_off, const int64_t* peak_idx,
+                                      const int64_t* shape_off, const int64_t* shape_idx,
+                                      const int64_t* vol_off, const int64_t* vol_idx,
+                                      double* losses, char* message, int64_t message_length);
+
 #ifdef __cplusplus
 }
 #endif

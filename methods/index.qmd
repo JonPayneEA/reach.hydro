@@ -1,0 +1,72 @@
+# About this book {.unnumbered}
+
+This book states how the reach.hydro calibration pipeline works, module by module, and what evidence stands behind each method. Much of the analysis is not published methodology. Each method carries one of four labels, so a reviewer can see at once which parts rest on a source and which rest on judgement.
+
+```{r}
+#| echo: false
+hash <- tryCatch(system("git rev-parse --short HEAD", intern = TRUE), error = function(e) "unknown")
+```
+
+Rendered from commit `r hash`.
+
+## How to read it
+
+| Reader | Start with |
+|---|---|
+| Reviewer | The provenance labels below, then the register in the appendices |
+| Analyst | The chapter for the module you are running |
+
+## The four labels
+
+**[Published]** The code or a vignette cites a source, and the equation has been checked against it. The citation is given.
+
+**[Adapted]** A published method changed for this use. The change and its reason are stated.
+
+**[Not traced to a published source]** No citation was found in the code, tests or vignettes. This says only what was found. It does not claim the method is new.
+
+**[Decision]** A setting or limit fixed by judgement. The value, who set it, whether it has been tuned on real data, and what changes if it moves are stated.
+
+## The pipeline
+
+A catchment is one folder. Four settings files drive seven modules, and each module writes a numbered subfolder.
+
+| Settings file | Function | Output folder |
+|---|---|---|
+| `rain.yml` | `compare_rain()` | `1_rain/` |
+| `rating.yml` | `review_rating()` | `2_rating/` |
+| `site.yml` | `check_record()` | `3_checks/` |
+| `site.yml` | `calibrate_site()` | `4_calibration/` |
+| `site.yml` | `diagnose_site()` | `5_diagnostics/` |
+| `site.yml` | `input_uncertainty()` | `6_uncertainty/` |
+| `postproc.yml` | `postprocess_site()` | `7_postprocessing/` |
+
+Each module writes `report.html`, `summary.md`, `handoff.yml`, `settings_used.yml`, `tables/` and `plots/`. A later module reads an earlier module's `handoff.yml`, never its tables, so a module's internals can change without breaking the rest. The numbers give the order the evidence flows in. They do not require it: any module can run alone, given its inputs.
+
+`run_catchment()` runs the modules in order and stops at three gates, after rain, rating and checks, so the analyst reads the output before the next module runs. Passing `proceed = TRUE` runs through them. The rain module's water balance reads `2_rating/handoff.yml` where it exists, so the rating runs first.
+
+
+```{r}
+#| label: fig-route
+#| echo: false
+#| fig-cap: "The route through the pipeline. Each settings file drives a function, each function writes a folder, and the handoff files carry the evidence forward. Reads are listed inside each function's box. Source: yaml-guide.md."
+source("diagrams.R")
+.f <- file.path("figs", "route.png")
+fig_route(.f)
+knitr::include_graphics(.f)
+```
+
+```{r}
+#| label: fig-files
+#| echo: false
+#| fig-cap: "The four settings files and the groups of keys each holds. site.yml drives modules 3 to 6. Source: yaml-guide.md, section 5."
+source("diagrams.R")
+.f <- file.path("figs", "files.png")
+fig_files(.f)
+knitr::include_graphics(.f)
+```
+
+The sources for this section are `yaml-guide.md`, `catchment-layout-design.md` and `R/run_catchment.R`. Chapter 4 is split in two: PDM configurations, then auto-calibration.
+
+## Worked examples
+
+Every example runs on the package's synthetic practice site when the book renders, so it shows how a method behaves, not how well it performs on a real catchment.
