@@ -1,0 +1,228 @@
+# ============================================================ #
+# Tool:         flood_response_objective
+# Description:  The flood_response objective: signature losses on the fixed observed-event
+#               catalogue (response, peak, timing, shape, volume, false responses), scaled,
+#               weighted by event class and combined
+# Flode Module: reach.hydro
+# Author:       reach.hydro contributors
+# Created:      2026-12-15
+# Modified:     2026-12-15 - First version (reference implementation in R)
+# Tier:         1
+# Inputs:       A catalogue from .flood_prepare(); a simulated flow (m3/s)
+# Outputs:      A scoring function of the simulated flow, its terms, and a diagnostic table
+# Dependencies: stats
+# ============================================================ #
+
+# The reference implementation. It is written for clarity, not speed: the compiled kernel, if
+# profiling shows it is needed, must agree with these functions.
+
+# The largest interior local maximum of a simulated window, as a position in the window, or NA
+# when the flow has none (flat, monotone, or highest at an edge only). A flat top counts at its
+# first step. A response that never peaks in the window is not a response to that observed peak.
+.flood_sim_peak <- function(s) {
+  r <- rle(s)
+  v <- r$values
+  m <- length(v)
+  if (m < 3L) return(NA_integer_)
+  first <- cumsum(c(1L, utils::head(r$lengths, -1L)))
+  inner <- which(v > c(-Inf, v[-m]) & v > c(v[-1L], -Inf))
+  inner <- inner[inner > 1L & inner < m]
+  if (!length(inner)) return(NA_integer_)
+  first[inner[which.max(v[inner])]]
+}
+
+# The component losses of one scored row, and (for the diagnostic table) the quantities behind
+# them. `sim` is finite on every row the catalogue reads.
+.flood_row <- function(cat, r, sim) {
+  t <- cat$table[r, ]
+  s <- cat$settings
+  w <- cat$windows[[as.character(t$event_id)]]
+  dt_s <- cat$dt * 3600
+  tr <- max(t$response_time_hours, cat$dt)
+  cap <- s$peaks$timing_cap
+  flow_floor <- cat$floors[["flow"]]
+  rise_floor <- cat$floors[["rise"]]
+  base_sim <- stats::median(sim[w$baseline])
+  pos <- .flood_sim_peak(sim[w$peak])
+  matched <- !is.na(pos)
+  peak_sim <- if (matched) sim[w$peak][pos] else base_sim
+  at_sim <- if (matched) w$peak[pos] else NA_integer_
+  rise_obs <- t$observed_peak_rise
+  rise_sim <- peak_sim - base_sim
+  # Peak magnitude
+  e_peak <- (peak_sim - t$observed_peak) / max(t$observed_peak, flow_floor)
+  weight <- if (e_peak < 0) s$asymmetry[["under"]] else s$asymmetry[["over"]]
+  e_band <- NA_real_
+  loss_peak <- weight * e_peak^2
+  if (!is.na(t$rating_lower)) {
+    d <- if (peak_sim < t$rating_lower) t$rating_lower - peak_sim else
+      if (peak_sim > t$rating_upper) peak_sim - t$rating_upper else 0
+    e_band <- d / max(t$observed_peak, flow_floor)
+    if (s$peak_band == "soft") {
+      loss_peak <- weight * (s$band_blend * e_peak^2 + (1 - s$band_blend) * e_band^2)
+    }
+  }
+  # Response (peak rise)
+  e_rise <- (rise_sim - rise_obs) / max(rise_obs, rise_floor)
+  eps <- 0.1 * rise_floor
+  loss_response <- if (s$response == "relative_squared") {
+    e_rise^2
+  } else {
+    log((max(rise_sim, 0) + eps) / (rise_obs + eps))^2
+  }
+  # Timing: capped, and a missing response is as bad as the cap, never better than a late peak
+  err_h <- if (matched) (at_sim - t$observed_peak_index) * cat$dt else NA_real_
+  e_time <- if (matched) max(min(err_h / tr, cap), -cap) else cap
+  loss_timing <- e_time^2
+  # Shape: the excess over each series' own baseline, over the observed rise
+  i <- w$shape
+  denom <- max(rise_obs, rise_floor)
+  loss_shape <- mean(((sim[i] - base_sim) - (cat$observed[i] - t$observed_baseline))^2) /
+    denom^2
+  # Volume (interval means: each step stands for dt)
+  j <- w$volume
+  obs_v <- if (s$volume_basis == "total") t$observed_total_volume else t$observed_excess_volume
+  sim_v <- if (s$volume_basis == "total") sum(sim[j]) * dt_s else
+    sum(pmax(sim[j] - base_sim, 0)) * dt_s
+  e_vol <- (sim_v - obs_v) / max(obs_v, flow_floor * dt_s * length(j))
+  loss_volume <- e_vol^2
+  detail <- data.frame(
+    event_id = t$event_id, matched = matched, simulated_peak = peak_sim,
+    simulated_peak_index = at_sim, simulated_baseline = base_sim, simulated_rise = rise_sim,
+    response_ratio = rise_sim / rise_obs, peak_error = e_peak, peak_error_band = e_band,
+    rise_error = e_rise, timing_error_h = err_h, negative_rise = rise_sim < 0,
+    simulated_total_volume = sum(sim[j]) * dt_s,
+    simulated_excess_volume = sum(pmax(sim[j] - base_sim, 0)) * dt_s, volume_error = e_vol
+  )
+  loss <- c(response = loss_response, peak = loss_peak, timing = loss_timing, shape = loss_shape,
+            volume = loss_volume)
+  list(loss = loss, detail = detail)
+}
+
+# The smooth penalty for flow above the flood marker outside every observed event: the mean of the
+# squared excess over the marker, relative to the marker.
+.flood_false_loss <- function(cat, sim) {
+  f <- cat$false
+  if (!length(f$rows)) return(0)
+  mean(pmax(sim[f$rows] - f$marker, 0)^2) / f$marker^2
+}
+
+# The scales that make the component losses comparable: the squared error at a stated tolerance
+# ("tolerance"), or the loss of a reference simulation, floored at a twentieth of that
+# ("reference"), fixed before the search.
+.flood_scales <- function(cat, reference = NULL) {
+  s <- cat$settings
+  tol <- s$tolerance[.flood_components]
+  scale <- tol^2
+  if (s$response == "log_ratio") scale[["response"]] <- log(1 + tol[["response"]])^2
+  if (!is.null(s$scale_values)) {
+    given <- s$scale_values
+    .check(is.numeric(given) && all(names(given) %in% .flood_components) &&
+             all(is.finite(given) & given > 0), "scale_values must be positive and named")
+    scale[names(given)] <- given
+  } else if (s$scale == "reference") {
+    .check(!is.null(reference), "scale = reference needs a reference simulation")
+    raw <- .flood_raw(cat, reference)
+    .check(!is.null(raw), "The reference simulation is not finite on the scored steps")
+    scale <- pmax(raw, 0.05 * scale)
+  }
+  scale
+}
+
+# The raw component values for a simulation: for each, the sum over scored events of the event
+# weight times the loss (equal to the class-weighted mean of class means), or NULL when the
+# simulation is not finite on a step the catalogue reads.
+.flood_raw <- function(cat, sim, detail = FALSE) {
+  rows <- if (detail) sort(unique(c(cat$sim_rows, cat$false$rows))) else cat$sim_rows
+  if (length(sim) != cat$n || !all(is.finite(sim[rows]))) return(NULL)
+  scored <- which(cat$table$quality_status == "ok")
+  rows <- lapply(scored, function(r) .flood_row(cat, r, sim))
+  losses <- do.call(rbind, lapply(rows, `[[`, "loss"))
+  w <- cat$table$event_weight[scored]
+  # The false component reads steps no event reads; it is evaluated only when it has weight, so a
+  # non-finite step outside the events does not invalidate a candidate that ignores it.
+  use_false <- cat$settings$component_weights[["false"]] > 0 || detail
+  raw <- c(colSums(w * losses), false = if (use_false) .flood_false_loss(cat, sim) else 0)
+  raw <- raw[.flood_components]
+  if (detail) {
+    d <- do.call(rbind, lapply(rows, `[[`, "detail"))
+    attr(raw, "events") <- cbind(d, stats::setNames(as.data.frame(losses),
+                                                    paste0("loss_", colnames(losses))))
+  }
+  raw
+}
+
+#' The flood-response objective
+#'
+#' @param catalogue From `.flood_prepare()`.
+#' @param reference A reference simulation, only for `scale = "reference"`.
+#' @return A list: `score` (a function of the simulated flow, 1e30 when it is not finite on a step
+#'   the catalogue reads), `terms` (the scaled components, or NULL), `name`, the catalogue, the
+#'   scales and the component weights.
+#' @noRd
+.flood_response_objective <- function(catalogue, reference = NULL) {
+  .check(inherits(catalogue, "flood_catalogue"), "catalogue must come from .flood_prepare()")
+  s <- catalogue$settings
+  w <- s$component_weights
+  .check(w[["false"]] == 0 || length(catalogue$false$rows) > 0,
+         "The false component has no steps outside the events to score")
+  scale <- .flood_scales(catalogue, reference)
+  terms <- function(sim) {
+    raw <- .flood_raw(catalogue, sim)
+    if (is.null(raw)) return(NULL)
+    raw / scale
+  }
+  score <- function(sim) {
+    t <- terms(sim)
+    if (is.null(t)) return(1e+30)
+    sum(w * t)
+  }
+  used <- names(w)[w > 0]
+  b <- catalogue$boundaries
+  kind <- if (b$warning_classes) " (warning thresholds)" else " (flood magnitude, not warning)"
+  name <- sprintf("flood_response: %s over %d events (%s); classes by %s%s",
+                  paste(sprintf("%g x %s", w[used], used), collapse = " + "),
+                  sum(catalogue$table$quality_status == "ok"), s$response, b$method, kind)
+  list(score = score, terms = terms, name = name, catalogue = catalogue, scales = scale,
+       weights = w, events = sum(catalogue$table$quality_status == "ok"))
+}
+
+# The diagnostic table for a simulation: one row per catalogue row, with the observed quantities,
+# the simulated ones, every error, each loss and the rising-limb crossing times at 25, 50 and 75
+# per cent of the rise (against the observed rise, and against each hydrograph's own).
+.flood_diagnose <- function(cat, sim, levels = c(0.25, 0.5, 0.75)) {
+  raw <- .flood_raw(cat, sim, detail = TRUE)
+  .check(!is.null(raw), "The simulation is not finite on the steps the catalogue reads")
+  ev <- attr(raw, "events")
+  t <- cat$table
+  out <- merge(t, ev, by = "event_id", all.x = TRUE, sort = FALSE)
+  out <- out[order(out$event_id), ]
+  for (lv in levels) {
+    tag <- sprintf("%02d", round(100 * lv))
+    cr <- t(vapply(seq_len(nrow(out)), function(k) {
+      if (!identical(out$quality_status[k], "ok")) return(rep(NA_real_, 4))
+      i <- seq.int(out$peak_window_start_index[k], out$observed_peak_index[k])
+      first <- function(x, level) {
+        h <- which(x >= level)
+        if (length(h)) i[min(h)] else NA_integer_
+      }
+      o_common <- first(cat$observed[i], out$observed_baseline[k] + lv * out$observed_peak_rise[k])
+      sw <- seq.int(out$peak_window_start_index[k], out$peak_window_end_index[k])
+      fs <- function(level) {
+        h <- which(sim[sw] >= level)
+        if (length(h)) sw[min(h)] else NA_integer_
+      }
+      s_common <- fs(out$observed_baseline[k] + lv * out$observed_peak_rise[k])
+      s_own <- if (out$simulated_rise[k] > 0) fs(out$simulated_baseline[k] +
+                                                   lv * out$simulated_rise[k]) else NA_integer_
+      o_own <- o_common
+      c(common = (s_common - o_common) * cat$dt, own = (s_own - o_own) * cat$dt,
+        missing_common = is.na(s_common), missing_own = is.na(s_own))
+    }, numeric(4)))
+    out[[paste0("cross_err_h_", tag)]] <- cr[, 1]
+    out[[paste0("cross_err_own_h_", tag)]] <- cr[, 2]
+    out[[paste0("cross_missing_", tag)]] <- cr[, 3] == 1
+  }
+  attr(out, "components") <- raw
+  out
+}
