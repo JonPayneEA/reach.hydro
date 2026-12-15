@@ -322,6 +322,9 @@
 #' @param config A configuration list.
 #' @param forcing,observed,warmup As in [calibrate_pdm()].
 #' @param flood_settings,events,event_screen,mask,band As in [calibrate_pdm()].
+#' @param freeze A `flood_response` record from a calibration (`fit$flood_response`), to score
+#'   on that calibration's class boundaries and settings, as a validation must: the boundaries
+#'   come from the calibration observations only. Overrides `flood_settings`.
 #' @param flow The flow column scored.
 #' @param start,start_flow,baseflow_fraction,soil_fraction How the run starts, as in
 #'   [calibrate_pdm()].
@@ -335,10 +338,12 @@
 #' @export
 flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_settings = list(),
                               events = NULL, event_screen = list(), mask = NULL, band = NULL,
-                              flow = c("q_m3s", "q_end_m3s"), start = c("flow", "soil"),
+                              freeze = NULL, flow = c("q_m3s", "q_end_m3s"),
+                              start = c("flow", "soil"),
                               start_flow = NULL, baseflow_fraction = 0.7, soil_fraction = 0.5) {
   flow <- match.arg(flow)
   start <- match.arg(start)
+  flood_settings <- .flood_frozen(freeze, flood_settings)
   model <- pdm_from_config(config)
   state <- .start_state(model, start, start_flow %||% observed[is.finite(observed)][1L],
                         baseflow_fraction, soil_fraction)
@@ -355,6 +360,22 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
     flags = .flood_flags(cat, table, sim, observed, keep), catalogue = .flood_record(obj),
     name = obj$name
   ), class = "pdm_flood_diagnostics")
+}
+
+# The settings of a calibration's record with its class boundaries held, so a validation or a
+# comparison scores on the calibration's classes. Thresholds stay thresholds; every other route
+# becomes fixed flows.
+.flood_frozen <- function(record, settings) {
+  if (is.null(record)) {
+    return(settings)
+  }
+  b <- record$boundaries
+  out <- record$settings
+  cl <- out$classification
+  cl$method <- if (identical(b$method, "threshold")) "threshold" else "fixed"
+  if (cl$method == "threshold") cl$thresholds <- b$breaks else cl$fixed <- b$breaks
+  out$classification <- cl
+  out
 }
 
 # What looks wrong, each with its count and a plain reason. Thresholds are prompts, not rules.

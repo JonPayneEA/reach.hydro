@@ -14,6 +14,7 @@ flood_diagnostics(
   event_screen = list(),
   mask = NULL,
   band = NULL,
+  freeze = NULL,
   flow = c("q_m3s", "q_end_m3s"),
   start = c("flow", "soil"),
   start_flow = NULL,
@@ -27,6 +28,10 @@ flood_diagnostics(
 \item{forcing, observed, warmup}{As in \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
 
 \item{flood_settings, events, event_screen, mask, band}{As in \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
+
+\item{freeze}{A \code{flood_response} record from a calibration (\code{fit$flood_response}), to score
+on that calibration's class boundaries and settings, as a validation must: the boundaries
+come from the calibration observations only. Overrides \code{flood_settings}.}
 
 \item{flow}{The flow column scored.}
 

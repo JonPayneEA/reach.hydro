@@ -325,3 +325,33 @@ test_that("flood_diagnostics scores a model and flags what looks wrong", {
   expect_true("no_simulated_peak" %in% none$flags$flag)
   expect_output(print(wrong), "Flood-response diagnostics")
 })
+
+test_that("frozen boundaries carry a calibration's classes into a validation", {
+  d <- flood_data()
+  fit <- fit_flood(d)
+  a <- flood_diagnostics(fit$config, d$forcing, d$observed, warmup = 48,
+                         freeze = fit$flood_response)
+  expect_equal(a$catalogue$boundaries$breaks, fit$flood_response$boundaries$breaks)
+  expect_equal(a$catalogue$boundaries$method, "fixed")
+  expect_false(a$catalogue$boundaries$warning_classes)
+  # On a different record the frozen boundaries still hold; a fresh classification would move.
+  set.seed(77)
+  other <- d
+  other$forcing$rain <- other$forcing$rain * stats::runif(nrow(other$forcing), 0.5, 1.5)
+  m <- pdm_from_config(d$truth)
+  other$observed <- run_pdm(m, other$forcing, initial_state_from_flow(m, 0.3, 0.7))$output$q_m3s
+  frozen <- flood_diagnostics(fit$config, other$forcing, other$observed, warmup = 48,
+                              freeze = fit$flood_response)
+  fresh <- flood_diagnostics(fit$config, other$forcing, other$observed, warmup = 48)
+  expect_equal(frozen$catalogue$boundaries$breaks, fit$flood_response$boundaries$breaks)
+  expect_false(isTRUE(all.equal(fresh$catalogue$boundaries$breaks,
+                                fit$flood_response$boundaries$breaks)))
+  thr <- flood_diagnostics(fit$config, d$forcing, d$observed, warmup = 48,
+                           flood_settings = list(classification = list(thresholds = c(1, 2, 3))))
+  back <- flood_diagnostics(fit$config, d$forcing, d$observed, warmup = 48,
+                            freeze = thr$catalogue)
+  expect_true(back$catalogue$boundaries$warning_classes)
+  expect_error(flood_diagnostics(fit$config, d$forcing, d$observed, warmup = 48,
+                                 flood_settings = list(classification = list(method = "fixed"))),
+               "needs fixed boundaries")
+})
