@@ -295,6 +295,7 @@ test_that("the project report describes a flood-response calibration", {
   path <- .rpt_path(entries, NULL)
   captions <- vapply(path, function(b) b$caption %||% "", "")
   expect_true("Components of the loss: weight and fixed scale" %in% captions)
+  expect_true(any(grepl("by class, and each class's share", captions)))
   html <- paste(readLines(build_report(p$folder, sensitivity = FALSE, rerun = FALSE)),
                 collapse = "\n")
   expect_match(html, "Flood response of")
@@ -354,4 +355,47 @@ test_that("frozen boundaries carry a calibration's classes into a validation", {
   expect_error(flood_diagnostics(fit$config, d$forcing, d$observed, warmup = 48,
                                  flood_settings = list(classification = list(method = "fixed"))),
                "needs fixed boundaries")
+})
+
+test_that("flood_diagnostics returns the series and contributions that add up to the score", {
+  d <- flood_data()
+  mod <- d$truth
+  mod$td <- 0
+  dg <- flood_diagnostics(mod, d$forcing, d$observed, warmup = 48, start_flow = 0.3)
+  expect_length(dg$observed, length(d$observed))
+  expect_length(dg$simulated, length(d$observed))
+  expect_equal(sum(dg$events$contribution), dg$score, tolerance = 1e-10)
+  expect_true(all(dg$events$contribution[dg$events$quality_status != "ok"] == 0))
+})
+
+test_that("the three plots draw, and refuse what cannot be drawn", {
+  d <- flood_data()
+  mod <- d$truth
+  mod$td <- 0
+  dg <- flood_diagnostics(mod, d$forcing, d$observed, warmup = 48, start_flow = 0.3)
+  draw <- function(...) {
+    f <- tempfile(fileext = ".png")
+    grDevices::png(f, 900, 700)
+    on.exit({ grDevices::dev.off(); unlink(f) })
+    plot(dg, ...)
+  }
+  expect_no_error(draw("events"))
+  expect_no_error(draw("classes"))
+  expect_no_error(draw("contributions", top = 10))
+  ids <- dg$events$event_id[dg$events$quality_status == "ok"][1:2]
+  expect_no_error(draw("events", events = ids))
+  expect_error(draw("events", events = 99999L), "ids of scored events")
+  expect_error(draw("events", events = rep(ids[1], 7)), "one to six")
+  expect_identical(plot(dg, "classes") -> out, dg)
+  dg$events$quality_status <- "excluded"
+  expect_error(draw("events"), "nothing to draw")
+})
+
+test_that("a perfect model has no contributions to draw", {
+  d <- flood_data()
+  dg <- flood_diagnostics(d$truth, d$forcing, d$observed, warmup = 48, start_flow = 0.3)
+  f <- tempfile(fileext = ".png")
+  grDevices::png(f)
+  on.exit({ grDevices::dev.off(); unlink(f) })
+  expect_error(plot(dg, "contributions"), "score is zero|nothing")
 })

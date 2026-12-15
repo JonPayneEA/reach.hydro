@@ -1,5 +1,12 @@
 # reach.hydro (development version)
 
+- **Plots for the flood-response objective.** `plot()` on a `flood_diagnostics()` result draws
+  three views: the events on the hydrograph with the windows the objective read (`"events"`), the
+  classes with their share of events and of weight (`"classes"`), and the events that add most to
+  the composite, stacked by component (`"contributions"`). `flood_diagnostics()` now also returns
+  the `observed` and `simulated` series, and a `contribution` column in `events` whose rows add up
+  to the score. The project report draws the class chart for a flood-response calibration.
+
 - **The time delay `td` now acts on the rain, not the outflow.** The corrected rain (rain times
   `fc`) reaches the soil store `td` hours after it falls, through the first delay queue
   (`delay_surface`, in mm). The surface and groundwater outflows are no longer delayed. PET,

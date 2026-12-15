@@ -361,6 +361,9 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       " Loss form ", r$settings$loss_form, "; component profile ", r$settings$profile, "."
     )),
     .blk_table(by_class, "Events and weight by class, requested and effective"),
+    .blk_fig(paste0("flood-classes-", a$id), function() .draw_flood_classes(tab, cw),
+             paste0("Scored events of ", a$id, " by class, and each class's share of the events ",
+                    "and of the weight."), height = 3.6),
     .blk_table(parts, "Components of the loss: weight and fixed scale")
   )
   if (nrow(shown)) out <- c(out, list(.blk_table(shown, "Events scored, with their weights")))

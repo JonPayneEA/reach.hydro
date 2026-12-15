@@ -43,8 +43,10 @@ A \code{pdm_flood_diagnostics}: \code{events} (one row per event: the observed a
 peak, baseline, rise, response ratio, peak, timing and volume errors, each loss, and the
 rising-limb crossing errors at 25, 50 and 75 per cent), \code{components} (the scaled loss of each
 component), \code{score} (the composite), \code{flags} (a table of what looks wrong, with the reason
-and a count) and \code{catalogue} (the record the calibration logs). The flags are prompts to
-look, not verdicts.
+and a count), \code{catalogue} (the record the calibration logs), and \code{observed} and \code{simulated},
+the two flow series. Each row of \code{events} also carries \code{contribution}, its share of the
+composite; the shares add up to \code{score}. The flags are prompts to look, not verdicts.
+\code{plot()} draws three views of it.
 }
 \description{
 Scores one model on the events the flood-response objective of \code{\link[=calibrate_pdm]{calibrate_pdm()}} would score,
