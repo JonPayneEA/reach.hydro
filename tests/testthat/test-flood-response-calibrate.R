@@ -100,3 +100,41 @@ test_that("the existing events objective is untouched", {
   expect_equal(unname(fit$parameters["td"]), 2, tolerance = 0.1)
   expect_null(fit$flood_response)
 })
+
+test_that("pdm_stages(flood = TRUE) swaps the events stage for the flood-response stage", {
+  config <- pdm_presets("standard")
+  st <- pdm_stages(config, flood = TRUE, flood_settings = list(profile = "full"), event_budget = 50L)
+  last <- st[[length(st)]]
+  expect_equal(last$name, "flood response")
+  expect_equal(last$objective, "flood_response")
+  expect_equal(last$method, "dds")
+  expect_equal(last$flood_settings$profile, "full")
+  expect_true("td" %in% last$parameters)
+  expect_match(last$extra_bounds$note, "flood-response")
+  expect_equal(vapply(pdm_stages(config, events = TRUE), function(s) s$name, ""),
+               c(vapply(st, function(s) s$name, "")[-length(st)], "events"))
+  expect_error(pdm_stages(config, events = TRUE, flood = TRUE), "not both")
+})
+
+test_that("calibrate_staged runs the flood-response stage and records its catalogue", {
+  d <- flood_data()
+  start <- d$truth
+  start$td <- 0
+  stages <- pdm_stages(start, polish = FALSE, flood = TRUE, td_max = 5, event_budget = 40L)
+  fit <- calibrate_staged(start, d$forcing, d$observed, stages = stages, warmup = 48,
+                          control = list(maxit = 5), seed = 1, method = "dds")
+  last <- fit$stages[[length(fit$stages)]]
+  expect_s3_class(last$flood_response$table, "data.frame")
+  # Forty runs over every fast parameter is a short search: the delay moves most of the way from 0.
+  expect_lt(abs(unname(fit$parameters["td"]) - 2), 0.6)
+})
+
+test_that("a logged project calibration records the flood-response catalogue", {
+  p <- new_project()
+  fit <- log_auto_calibration(p$folder, 3, lower = c(fc = 0.5), upper = c(fc = 1.5),
+                              objective = "flood_response", method = "dds", seed = 3,
+                              control = list(maxit = 10), reasoning = "Fit the flood response")
+  expect_equal(fit$objective, "flood_response")
+  expect_s3_class(as.data.frame(fit$flood_response$table), "data.frame")
+  expect_true(all(verify_project(p$folder, rerun = TRUE)$ok))
+})

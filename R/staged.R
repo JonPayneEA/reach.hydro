@@ -89,6 +89,10 @@
 #'   half-width of a narrowed search, as a fraction of each range.
 #' @param events Add stage 4, the events stage.
 #' @param event_weights,event_share,event_screen Passed to [calibrate_pdm()] in stage 4.
+#' @param flood Add stage 4 as the flood-response stage instead of the events stage: the same
+#'   parameters and search, scored by the `flood_response` objective of [calibrate_pdm()]. Its
+#'   catalogue is fixed before the search from the stage's own observed flows and events.
+#' @param flood_settings Settings for the flood-response objective; see [calibrate_pdm()].
 #' @param td_max Largest time delay searched in stage 4, hours; `NULL` holds `td` fixed.
 #' @param event_budget Model runs per start for the DDS searches of stage 4 and of a last stage
 #'   with thresholds.
@@ -111,7 +115,7 @@
 pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
                        volume_weight = 1, band = NULL, events = FALSE,
                        event_weights = c(nse = 1, peak = 0.5, timing = 0.5), event_share = 0.5,
-                       event_screen = list(),
+                       event_screen = list(), flood = FALSE, flood_settings = list(),
                        td_max = 6, event_budget = 300L, thresholds = NULL, threshold_weight = 1,
                        threshold_score = "csi", pareto = NULL, pareto_choose = "knee",
                        pareto_budget = 300L, method = NULL, budget = 300L, coarse_dt = NULL) {
@@ -137,10 +141,15 @@ pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
                         volume_weight = 0, band = band)
   }
   stages <- .stage_search(stages, method, budget, coarse_dt)
+  .check(!(events && flood), "Choose the events stage or the flood-response stage, not both")
   if (events) {
     stages[[length(stages) + 1L]] <- .events_stage(fast, paths, exclude, td_max, event_budget,
                                                    event_weights, event_share, event_screen,
                                                    td_path)
+  }
+  if (flood) {
+    stages[[length(stages) + 1L]] <- .flood_stage(fast, paths, exclude, td_max, event_budget,
+                                                  event_screen, flood_settings, td_path)
   }
   if (!is.null(pareto)) {
     stages[[length(stages) + 1L]] <- .pareto_stage(fast, paths, exclude, td_max, pareto_budget,
@@ -204,6 +213,22 @@ pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
                  note = "Time delay (h), searched by the events stage")
     }
   )
+}
+
+# Stage 4 as the flood-response stage: the events stage's parameters, search and time-delay bounds
+# with the flood_response objective.
+.flood_stage <- function(fast, paths, exclude, td_max, budget, screen, settings, td_path = "td") {
+  stage <- .events_stage(fast, paths, exclude, td_max, budget, .default_event_weights, 0.5, screen,
+                         td_path)
+  stage$name <- "flood response"
+  stage$objective <- "flood_response"
+  stage$event_weights <- NULL
+  stage$event_share <- NULL
+  stage$flood_settings <- settings
+  if (!is.null(stage$extra_bounds)) {
+    stage$extra_bounds$note <- sub("events stage", "flood-response stage", stage$extra_bounds$note)
+  }
+  stage
 }
 
 # A threshold term on the last stage, which then searches with DDS if it used L-BFGS-B, since
@@ -359,6 +384,7 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
       event_weights = stage$event_weights %||% .default_event_weights,
       event_share = stage$event_share %||% 0.5,
       event_screen = if ("event_screen" %in% names(stage)) stage$event_screen else list(),
+      flood_settings = stage$flood_settings %||% list(),
       cores = cores, mask = mask, band = band
     )
     fit$label <- .stage_label(i, stages)
@@ -477,6 +503,7 @@ log_staged_calibration <- function(project, parent, reasoning, stages = NULL, bo
     event_weights = stage$event_weights %||% .default_event_weights,
     event_share = stage$event_share %||% 0.5,
     event_screen = if ("event_screen" %in% names(stage)) stage$event_screen else list(),
+    flood_settings = stage$flood_settings %||% list(),
     stage = .stage_label(i, stages), coarse_dt = stage$coarse_dt,
     reasoning = paste0(reasoning, " Stage ", .stage_label(i, stages), ".")
   )
