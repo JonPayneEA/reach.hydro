@@ -64,7 +64,7 @@ Ten-year hourly synthetic record (87,600 steps), one model run about 0.06 s.
 
 | Scorer | 282 events | 2,343 events |
 |---|---|---|
-| First R reference | 31 ms after the first fix; 2.3 s before it on 2,343 events | 2.3 s |
+| First R reference | not measured | 2.3 s |
 | R after removing per-event data frames | 31 ms | 0.32 s |
 | Compiled kernel | 2.6 ms | 10.5 ms |
 
