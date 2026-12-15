@@ -24,7 +24,7 @@ high flows inside NSE is not the answer: it fits the large flows the model alrea
 | `R/flood_response_prepare.R` | The catalogue: settings, baselines, peaks, classes, weights |
 | `R/flood_response_objective.R` | The losses, scales, composite, and the diagnostic table |
 | `R/event_objective.R` | `.screened_events()` extracted so both objectives share it |
-| `tests/testthat/test-flood-response.R` | 112 expectations on hand-built hydrographs |
+| `tests/testthat/test-flood-response.R` | 124 expectations on hand-built hydrographs |
 | `DESCRIPTION` | The two new files added to `Collate` |
 
 The existing `events` objective is unchanged. Its tests give the same 425 passes, 0 failures and
@@ -89,7 +89,13 @@ catalogue and logged. None is a recommendation from the literature.
     0 by default: `mean(max(sim - marker, 0)^2) / marker^2` over steps outside every event.
     Pareto (part B): the composite against the continuous loss, with the volume loss as a
     switchable third.
-11. **Branches.** Part A on `claude/epic-edison-ty15wq`; part B and C on stacked branches,
+11. **Loss form.** `loss_form = "squared"` (the default, as the brief specifies) or `"absolute"`
+    (as Huynh et al. score a signature). It applies to every component, and the tolerance scales
+    follow it (the tolerance squared, or the tolerance itself). The response option is `relative`
+    or `log_ratio`; the brief's `relative_squared` is accepted as an alias for `relative`. The two
+    forms are compared on the synthetic catchments in part B; the default changes only if they
+    differ materially.
+12. **Branches.** Part A on `claude/epic-edison-ty15wq`; part B and C on stacked branches,
     opened only when asked. Nothing is merged until the owner says so.
 
 ## Specification
@@ -102,7 +108,7 @@ listed with weight 0 and the reason.
 
 | Component | Per-event loss | Notes |
 |---|---|---|
-| response | `((R_s - R_o) / max(R_o, R_min))^2` | `log_ratio`: `ln((max(R_s,0)+eps)/(R_o+eps))^2`, `eps = 0.1 R_min` |
+| response | `((R_s - R_o) / max(R_o, R_min))^2` | squared form shown; absolute form drops the square. `log_ratio`: `ln((max(R_s,0)+eps)/(R_o+eps))^2`, `eps = 0.1 R_min` |
 | peak | `w x ((P_s - P_o) / max(P_o, F))^2` | `w` is the under or over weight (default 1 and 1) |
 | timing | `(clamp((t_s - t_o) / Tr, -3, 3))^2` | an unmatched peak scores the cap, 9 |
 | shape | `mean(((sim - b_s) - (obs - b_o))^2) / max(R_o, R_min)^2` | over the shape window |

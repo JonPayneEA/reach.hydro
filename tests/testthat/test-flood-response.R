@@ -423,3 +423,39 @@ test_that("the time step does not change the normalised losses", {
   expect_equal(th[["response"]], tf[["response"]], tolerance = 1e-6)
   expect_equal(th[["volume"]], tf[["volume"]], tolerance = 0.02)
 })
+
+test_that("the absolute form scores errors by their size, not their square", {
+  d <- fr_two()
+  sq <- fr_cat(d$q, d$spans, list(profile = "full"))
+  ab <- fr_cat(d$q, d$spans, list(profile = "full", loss_form = "absolute"))
+  sim <- d$q * 0.8
+  big <- which.max(sq$table$observed_peak)
+  dsq <- .flood_diagnose(sq, sim)[big, ]
+  dab <- .flood_diagnose(ab, sim)[big, ]
+  expect_equal(dsq$loss_peak, dsq$peak_error^2)
+  expect_equal(dab$loss_peak, abs(dab$peak_error))
+  expect_equal(dab$loss_response, abs(dab$rise_error))
+  expect_equal(.flood_response_objective(ab)$scales[["response"]], 0.5)
+  expect_equal(.flood_response_objective(sq)$scales[["response"]], 0.25)
+  # A perfect hydrograph is still zero, and the name says which form scored.
+  expect_equal(.flood_response_objective(ab)$score(d$q), 0)
+  expect_match(.flood_response_objective(ab)$name, "absolute")
+  expect_error(.flood_settings(list(loss_form = "cubic")), "loss_form")
+})
+
+test_that("the brief's relative_squared name is accepted for the relative response", {
+  expect_equal(.flood_settings(list(response = "relative_squared"))$response, "relative")
+})
+
+test_that("squared and absolute forms differ in how one bad event weighs", {
+  # One event is missed completely, the other is close. Squared, the miss dominates more.
+  d <- fr_two()
+  sim <- d$q
+  sim[240:340] <- 20 + (sim[240:340] - 20) * 0.1
+  sq <- .flood_response_objective(fr_cat(d$q, d$spans))$terms(sim)[["response"]]
+  absolute <- fr_cat(d$q, d$spans, list(loss_form = "absolute"))
+  ab <- .flood_response_objective(absolute)$terms(sim)[["response"]]
+  expect_gt(sq, 0)
+  expect_gt(ab, 0)
+  expect_false(isTRUE(all.equal(sq, ab)))
+})

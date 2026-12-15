@@ -43,7 +43,7 @@
     peaks = list(prominence = 0.25, separation = 1, extend = 1, shape_recession = 2,
                  timing_cap = 3),
     min_rise_share = 0.02,
-    response = "relative_squared",
+    response = "relative", loss_form = "squared",
     profile = "reduced", component_weights = NULL,
     tolerance = c(response = 0.5, peak = 0.5, timing = 1, shape = 0.5, volume = 0.5, false = 0.5),
     scale = "tolerance", scale_values = NULL,
@@ -123,8 +123,8 @@
 
 # Checks the choices: the response loss, the scale rule, the tolerances and the options.
 .flood_check_choices <- function(out) {
-  .check(out$response %in% c("relative_squared", "log_ratio"),
-         "response must be relative_squared or log_ratio")
+  .check(out$response %in% c("relative", "relative_squared", "log_ratio"),
+         "response must be relative or log_ratio")
   .check(out$scale %in% c("tolerance", "reference"), "scale must be tolerance or reference")
   .check(is.numeric(out$tolerance) && all(is.finite(out$tolerance) & out$tolerance > 0),
          "tolerance values must be positive")
@@ -133,6 +133,7 @@
   .check(out$peak_band %in% c("off", "soft"), "peak_band must be off or soft")
   .check(.scalar(out$band_blend, 0, 1), "band_blend must be a share between 0 and 1")
   .check(out$volume_basis %in% c("total", "excess"), "volume_basis must be total or excess")
+  .check(out$loss_form %in% c("squared", "absolute"), "loss_form must be squared or absolute")
 }
 
 # The component weights: a named profile, or the user's own (components left out get zero).
@@ -155,6 +156,7 @@
   .flood_check_classification(out$classification)
   .flood_check_scalars(out)
   out$class_weights <- out$class_weights[c("small", "moderate", "significant", "large")]
+  if (out$response == "relative_squared") out$response <- "relative"
   out$component_weights <- .flood_component_weights(out$component_weights, out$profile)
   out
 }

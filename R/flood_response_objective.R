@@ -31,6 +31,11 @@
   first[inner[which.max(v[inner])]]
 }
 
+# The penalty of a relative error: its square (the default) or its absolute value. Huynh et al.
+# (2023) score a signature by the mean absolute relative error; the square weights a large miss
+# more, so one bad event can dominate. The choice is `loss_form` and is tested, not assumed.
+.flood_pen <- function(x, form) if (form == "squared") x^2 else abs(x)
+
 # The component losses of one scored row, and (for the diagnostic table) the quantities behind
 # them. `sim` is finite on every row the catalogue reads.
 .flood_row <- function(cat, r, sim) {
@@ -39,6 +44,7 @@
   w <- cat$windows[[as.character(t$event_id)]]
   dt_s <- cat$dt * 3600
   tr <- max(t$response_time_hours, cat$dt)
+  form <- s$loss_form
   cap <- s$peaks$timing_cap
   flow_floor <- cat$floors[["flow"]]
   rise_floor <- cat$floors[["rise"]]
@@ -53,39 +59,40 @@
   e_peak <- (peak_sim - t$observed_peak) / max(t$observed_peak, flow_floor)
   weight <- if (e_peak < 0) s$asymmetry[["under"]] else s$asymmetry[["over"]]
   e_band <- NA_real_
-  loss_peak <- weight * e_peak^2
+  loss_peak <- weight * .flood_pen(e_peak, form)
   if (!is.na(t$rating_lower)) {
     d <- if (peak_sim < t$rating_lower) t$rating_lower - peak_sim else
       if (peak_sim > t$rating_upper) peak_sim - t$rating_upper else 0
     e_band <- d / max(t$observed_peak, flow_floor)
     if (s$peak_band == "soft") {
-      loss_peak <- weight * (s$band_blend * e_peak^2 + (1 - s$band_blend) * e_band^2)
+      loss_peak <- weight * (s$band_blend * .flood_pen(e_peak, form) +
+                               (1 - s$band_blend) * .flood_pen(e_band, form))
     }
   }
   # Response (peak rise)
   e_rise <- (rise_sim - rise_obs) / max(rise_obs, rise_floor)
   eps <- 0.1 * rise_floor
-  loss_response <- if (s$response == "relative_squared") {
-    e_rise^2
+  loss_response <- if (s$response == "relative") {
+    .flood_pen(e_rise, form)
   } else {
-    log((max(rise_sim, 0) + eps) / (rise_obs + eps))^2
+    .flood_pen(log((max(rise_sim, 0) + eps) / (rise_obs + eps)), form)
   }
   # Timing: capped, and a missing response is as bad as the cap, never better than a late peak
   err_h <- if (matched) (at_sim - t$observed_peak_index) * cat$dt else NA_real_
   e_time <- if (matched) max(min(err_h / tr, cap), -cap) else cap
-  loss_timing <- e_time^2
+  loss_timing <- .flood_pen(e_time, form)
   # Shape: the excess over each series' own baseline, over the observed rise
   i <- w$shape
   denom <- max(rise_obs, rise_floor)
-  loss_shape <- mean(((sim[i] - base_sim) - (cat$observed[i] - t$observed_baseline))^2) /
-    denom^2
+  loss_shape <- mean(.flood_pen(((sim[i] - base_sim) -
+                                   (cat$observed[i] - t$observed_baseline)) / denom, form))
   # Volume (interval means: each step stands for dt)
   j <- w$volume
   obs_v <- if (s$volume_basis == "total") t$observed_total_volume else t$observed_excess_volume
   sim_v <- if (s$volume_basis == "total") sum(sim[j]) * dt_s else
     sum(pmax(sim[j] - base_sim, 0)) * dt_s
   e_vol <- (sim_v - obs_v) / max(obs_v, flow_floor * dt_s * length(j))
-  loss_volume <- e_vol^2
+  loss_volume <- .flood_pen(e_vol, form)
   detail <- data.frame(
     event_id = t$event_id, matched = matched, simulated_peak = peak_sim,
     simulated_peak_index = at_sim, simulated_baseline = base_sim, simulated_rise = rise_sim,
@@ -104,7 +111,7 @@
 .flood_false_loss <- function(cat, sim) {
   f <- cat$false
   if (!length(f$rows)) return(0)
-  mean(pmax(sim[f$rows] - f$marker, 0)^2) / f$marker^2
+  mean(.flood_pen(pmax(sim[f$rows] - f$marker, 0) / f$marker, cat$settings$loss_form))
 }
 
 # The scales that make the component losses comparable: the squared error at a stated tolerance
@@ -113,8 +120,10 @@
 .flood_scales <- function(cat, reference = NULL) {
   s <- cat$settings
   tol <- s$tolerance[.flood_components]
-  scale <- tol^2
-  if (s$response == "log_ratio") scale[["response"]] <- log(1 + tol[["response"]])^2
+  scale <- .flood_pen(tol, s$loss_form)
+  if (s$response == "log_ratio") {
+    scale[["response"]] <- .flood_pen(log(1 + tol[["response"]]), s$loss_form)
+  }
   if (!is.null(s$scale_values)) {
     given <- s$scale_values
     .check(is.numeric(given) && all(names(given) %in% .flood_components) &&
@@ -180,9 +189,10 @@
   used <- names(w)[w > 0]
   b <- catalogue$boundaries
   kind <- if (b$warning_classes) " (warning thresholds)" else " (flood magnitude, not warning)"
-  name <- sprintf("flood_response: %s over %d events (%s); classes by %s%s",
+  name <- sprintf("flood_response: %s over %d events (%s, %s); classes by %s%s",
                   paste(sprintf("%g x %s", w[used], used), collapse = " + "),
-                  sum(catalogue$table$quality_status == "ok"), s$response, b$method, kind)
+                  sum(catalogue$table$quality_status == "ok"), s$response, s$loss_form,
+                  b$method, kind)
   list(score = score, terms = terms, name = name, catalogue = catalogue, scales = scale,
        weights = w, events = sum(catalogue$table$quality_status == "ok"))
 }
