@@ -1,5 +1,16 @@
 # reach.hydro (development version)
 
+- **A flood-response objective for calibration.** `calibrate_pdm(objective = "flood_response")`
+  scores a fixed catalogue of observed floods on the rise above a baseline, the timing of the
+  peak, the shape of the hydrograph and the volume, with fixed scales, class weights and an
+  optional rating band. Off unless asked for: no existing objective changed (checked bit for bit
+  against the base commit on seven objectives). It joins the staged route
+  (`pdm_stages(flood = TRUE)`, and `refine = TRUE` for a last stage that refines every parameter
+  inside limits on the continuous fit), `calibrate_pdm_multi()` (`flood_response_loss`), the
+  project log and report, and `site.yml` (`flood_response:`). `flood_diagnostics()` scores a model
+  against the catalogue and flags what looks wrong. The design, the choices and their limits are in
+  `flood-response-design.md`; nothing has yet been run on a real catchment.
+
 - **The rain's good codes now decide the rain flags.** `screen_events()` takes `rain_good_codes`
   (default `NULL`, which uses `good_codes`, as before). The record checks pass
   `rain_good_codes` from `site.yml`; until now they passed the flow's good codes, so the setting
