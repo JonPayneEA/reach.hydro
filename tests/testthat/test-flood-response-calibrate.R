@@ -103,7 +103,8 @@ test_that("the existing events objective is untouched", {
 
 test_that("pdm_stages(flood = TRUE) swaps the events stage for the flood-response stage", {
   config <- pdm_presets("standard")
-  st <- pdm_stages(config, flood = TRUE, flood_settings = list(profile = "full"), event_budget = 50L)
+  st <- pdm_stages(config, flood = TRUE, flood_settings = list(profile = "full"),
+                   event_budget = 50L)
   last <- st[[length(st)]]
   expect_equal(last$name, "flood response")
   expect_equal(last$objective, "flood_response")
@@ -137,4 +138,65 @@ test_that("a logged project calibration records the flood-response catalogue", {
   expect_equal(fit$objective, "flood_response")
   expect_s3_class(as.data.frame(fit$flood_response$table), "data.frame")
   expect_true(all(verify_project(p$folder, rerun = TRUE)$ok))
+})
+
+test_that("feasibility ranking scores 1e6 plus the excess outside the limits", {
+  obs <- c(1, 3, 8, 4, 2, 1, 1, 2)
+  keep <- rep(TRUE, length(obs))
+  con <- .constraint_setup(list(nse_rise = 0.1, bias = 0.05, reference = obs), obs, keep,
+                           function() stop("not needed"))
+  expect_equal(con$ref_loss, 0)
+  expect_equal(.constrain(0.3, obs, con), 0.3)
+  # A 20 per cent rise in volume: bias 0.2 is 3 limits over; the loss also rises past 0.1.
+  worse <- obs * 1.2
+  m <- .constraint_measures(con, worse)
+  expect_false(m$feasible)
+  expect_equal(.constrain(0.3, worse, con), 1e6 + m$violation)
+  expect_gt(m$violation, 3)
+  # A smaller excess ranks better than a larger one.
+  expect_lt(.constrain(0.3, obs * 1.1, con), .constrain(0.3, obs * 1.3, con))
+  expect_equal(.constrain(NA_real_, obs, con), NA_real_)
+  expect_null(.constraint_setup(NULL, obs, keep, function() obs))
+  expect_error(.constraint_setup(list(bias = -1), obs, keep, function() obs), "positive")
+  expect_error(.constraint_setup(list(nse_rise = 0.1, other = 1), obs, keep, function() obs),
+               "constraint must be")
+})
+
+test_that("calibrate_pdm with a constraint records where the fit stands", {
+  d <- flood_data()
+  start <- d$truth
+  start$td <- 0
+  fit <- calibrate_pdm(start, d$forcing, d$observed, lower = c(td = 0), upper = c(td = 5),
+                       warmup = 48, objective = "flood_response", method = "dds", seed = 1,
+                       control = list(maxit = 40), constraint = list(nse_rise = 0.05, bias = 0.05))
+  rec <- fit$constraint
+  expect_named(rec, c("nse_rise", "bias", "reference_loss", "reference_bias", "loss_rise",
+                      "volume_bias", "violation", "feasible"))
+  expect_true(rec$feasible)
+  expect_lt(fit$objective, 1e5)
+  # A perfect reference and a vanishing limit leave every inexact candidate infeasible, ranked high.
+  far <- calibrate_pdm(start, d$forcing, d$observed, lower = c(td = 0), upper = c(td = 5),
+                       warmup = 48, objective = "flood_response", method = "dds", seed = 1,
+                       control = list(maxit = 3),
+                       constraint = list(nse_rise = 1e-9, bias = 1e-9, reference = d$observed))
+  expect_gte(far$objective, 1e6)
+  expect_false(far$constraint$feasible)
+})
+
+test_that("stage C refines inside the limits set by stage A", {
+  d <- flood_data()
+  start <- d$truth
+  start$td <- 0
+  stages <- pdm_stages(start, polish = FALSE, flood = TRUE, refine = TRUE, td_max = 5,
+                       event_budget = 25L)
+  expect_equal(vapply(stages, function(s) s$name, "")[length(stages)], "constrained refinement")
+  n_par <- vapply(stages, function(s) length(s$parameters), 1L)
+  expect_gt(n_par[length(n_par)], n_par[length(n_par) - 1L])
+  expect_error(pdm_stages(start, refine = TRUE), "flood-response stage")
+  fit <- calibrate_staged(start, d$forcing, d$observed, stages = stages, warmup = 48,
+                          control = list(maxit = 5), seed = 1, method = "dds")
+  last <- fit$stages[[length(fit$stages)]]
+  expect_true(is.list(last$constraint))
+  expect_true(is.logical(last$constraint$feasible))
+  expect_true(is.finite(last$constraint$loss_rise))
 })

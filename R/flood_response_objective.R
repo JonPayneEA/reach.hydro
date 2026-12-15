@@ -246,3 +246,63 @@
        component_weights = obj$weights, scales = obj$scales, floors = cat$floors,
        settings = cat$settings, response_h = cat$response_h)
 }
+
+# Stage C: a feasibility ranking. A candidate that keeps the continuous fit inside its limits is
+# ranked by its objective; one that does not is ranked below every feasible candidate, by how far
+# it is outside (1e6 + the violation). This is a ranking rule, not a hard constraint: the search
+# can still pass through infeasible points, and a start that is already infeasible is pulled back.
+# The limits: the rise in (1 - NSE) over the reference simulation, and the absolute volume bias.
+.constraint_setup <- function(constraint, observed, keep, reference) {
+  if (is.null(constraint)) {
+    return(NULL)
+  }
+  .check(is.list(constraint) && all(names(constraint) %in% c("nse_rise", "bias", "reference")),
+         "constraint must be a list of nse_rise, bias and reference")
+  limits <- c(nse_rise = constraint$nse_rise %||% 0.05, bias = constraint$bias %||% 0.05)
+  .check(is.numeric(limits) && all(is.finite(limits) & limits > 0),
+         "the constraint limits must be positive numbers")
+  ref <- constraint$reference %||% reference()
+  .check(is.numeric(ref) && length(ref) == length(observed),
+         "the constraint needs a reference simulation as long as the record")
+  obs <- observed[keep]
+  list(limits = limits, obs = obs, keep = keep, ref_loss = .nse_loss(ref[keep], obs),
+       ref_bias = sum(ref[keep]) / sum(obs) - 1)
+}
+
+# 1 - NSE on the kept rows.
+.nse_loss <- function(sim, obs) {
+  sum((sim - obs)^2) / sum((obs - mean(obs))^2)
+}
+
+# The two excesses over the limits, each as a share of its limit, and the measures themselves.
+.constraint_measures <- function(con, all_sim) {
+  sim <- all_sim[con$keep]
+  rise <- .nse_loss(sim, con$obs) - con$ref_loss
+  bias <- sum(sim) / sum(con$obs) - 1
+  excess <- c(max(0, rise - con$limits[["nse_rise"]]) / con$limits[["nse_rise"]],
+              max(0, abs(bias) - con$limits[["bias"]]) / con$limits[["bias"]])
+  list(rise = rise, bias = bias, violation = sum(excess), feasible = all(excess == 0))
+}
+
+# The score a trial gets: its own when feasible, 1e6 + the violation when not.
+.constrain <- function(val, all_sim, con) {
+  if (is.null(con) || !is.finite(val)) {
+    return(val)
+  }
+  m <- .constraint_measures(con, all_sim)
+  if (m$feasible) val else 1e6 + m$violation
+}
+
+# The constraint's record for the result: limits, the reference's own loss and bias, and where
+# the fitted model stands.
+.constraint_record <- function(con, model, forcing, flow, begin) {
+  if (is.null(con)) {
+    return(NULL)
+  }
+  sim <- .quietly(.run_flow(model, forcing, suppressWarnings(begin(model)), flow))
+  m <- .constraint_measures(con, sim)
+  list(constraint = c(as.list(con$limits), list(
+    reference_loss = con$ref_loss, reference_bias = con$ref_bias, loss_rise = m$rise,
+    volume_bias = m$bias, violation = m$violation, feasible = m$feasible
+  )))
+}

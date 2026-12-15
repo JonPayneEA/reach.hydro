@@ -123,6 +123,14 @@
 #'   `"nelder_mead"`; a gradient search may stall and gives a warning. A `band` is recorded and,
 #'   with `peak_band = "soft"`, blended into the peak loss; it is not applied as a dead band, as it
 #'   is for the other objectives.
+#' @param constraint `NULL`, or a list of limits that rank candidates by feasibility, for the
+#'   refinement stage after a continuous fit: `nse_rise` (largest rise in 1 - NSE over the
+#'   reference, default 0.05), `bias` (largest absolute volume bias, default 0.05) and
+#'   `reference` (a simulation as long as `forcing`; by default the run of `config`, the starting
+#'   model). A candidate inside both limits scores as usual; one outside scores 1e6 plus how far
+#'   outside it is, so every feasible candidate ranks above every infeasible one. This is a
+#'   ranking rule and not a hard constraint. The result's `constraint` records the limits and
+#'   where the fitted model stands.
 #' @param cores Number of R processes to run the starts in, side by side: the starts are
 #' independent, so the result is the same as running them one after another. Each process is a
 #' fresh R session (a socket cluster, which works on Windows) and takes a few seconds to start,
@@ -174,7 +182,7 @@ calibrate_pdm <- function(
   baseflow_fraction = 0.7, start_flow = NULL, archive = NULL, events = NULL,
   event_weights = c(nse = 1, peak = 0.5, timing = 0.5), event_share = 0.5,
   event_screen = list(), cores = getOption("reach.hydro.cores", 1L), boxcox_lambda = 0.5,
-  weights = NULL, mask = NULL, band = NULL, flood_settings = list()
+  weights = NULL, mask = NULL, band = NULL, flood_settings = list(), constraint = NULL
 ) {
   # Outline: check the arguments; map the parameters onto a unit box (log-scaled where asked);
   # build a loss function that runs the model and scores it; minimise that loss from each start;
@@ -215,6 +223,9 @@ calibrate_pdm <- function(
   # A reference simulation, for the flood_response scales when they are set from one: the model as
   # configured, started like every trial.
   reference <- .flood_reference(objective, flood_settings, config, forcing, flow, begin)
+  con <- .constraint_setup(constraint, observed, keep, function() {
+    .flood_reference("flood_response", list(scale = "reference"), config, forcing, flow, begin)
+  })
   scoring <- .objective_scorer(objective, observed, keep, warmup, log_offset, events,
                                forcing$rain, pdm_from_config(config), event_weights,
                                event_share, event_screen, forcing$time, boxcox_lambda,
@@ -262,6 +273,7 @@ calibrate_pdm <- function(
             mod@dt
           )
         }
+        val <- .constrain(val, all_sim, con)
         if (!is.null(archive) && is.finite(val)) {
           counter$trials[[length(counter$trials) + 1L]] <- c(score = archive(all_sim), z)
         }
@@ -307,7 +319,7 @@ calibrate_pdm <- function(
     objective_name = .objective_name(objective, thresholds, threshold_weight, threshold_score,
                                      volume_weight, scoring$name),
     method = method
-  ), .flood_extra(scoring),
+  ), .flood_extra(scoring), .constraint_record(con, out$model, forcing, flow, begin),
   out[c("convergence", "message", "optim", "start_results")],
   if (!is.null(archive)) list(trials = .trial_table(counter$trials, box, names(lower))),
   if (!is.null(mask) || !is.null(band)) {

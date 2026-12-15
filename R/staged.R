@@ -93,6 +93,13 @@
 #'   parameters and search, scored by the `flood_response` objective of [calibrate_pdm()]. Its
 #'   catalogue is fixed before the search from the stage's own observed flows and events.
 #' @param flood_settings Settings for the flood-response objective; see [calibrate_pdm()].
+#' @param refine Add a last stage, C, after the flood-response stage: every parameter, scored by
+#'   the flood-response objective, with candidates ranked by feasibility. A candidate whose
+#'   continuous fit is worse than the starting model's, by more than `refine_limits$nse_rise` in
+#'   1 - NSE, or whose absolute volume bias is above `refine_limits$bias`, ranks below every
+#'   candidate that is inside. The starting model is the one the earlier stages left.
+#' @param refine_limits Limits for stage C; the defaults are 0.05 each. See `constraint` in
+#'   [calibrate_pdm()].
 #' @param td_max Largest time delay searched in stage 4, hours; `NULL` holds `td` fixed.
 #' @param event_budget Model runs per start for the DDS searches of stage 4 and of a last stage
 #'   with thresholds.
@@ -116,6 +123,8 @@ pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
                        volume_weight = 1, band = NULL, events = FALSE,
                        event_weights = c(nse = 1, peak = 0.5, timing = 0.5), event_share = 0.5,
                        event_screen = list(), flood = FALSE, flood_settings = list(),
+                       refine = FALSE,
+                       refine_limits = list(nse_rise = 0.05, bias = 0.05),
                        td_max = 6, event_budget = 300L, thresholds = NULL, threshold_weight = 1,
                        threshold_score = "csi", pareto = NULL, pareto_choose = "knee",
                        pareto_budget = 300L, method = NULL, budget = 300L, coarse_dt = NULL) {
@@ -150,6 +159,11 @@ pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
   if (flood) {
     stages[[length(stages) + 1L]] <- .flood_stage(fast, paths, exclude, td_max, event_budget,
                                                   event_screen, flood_settings, td_path)
+  }
+  if (refine) {
+    .check(flood, "refine = TRUE needs the flood-response stage (flood = TRUE)")
+    stages[[length(stages) + 1L]] <- .refine_stage(paths, td_path, exclude, td_max, event_budget,
+                                                   event_screen, flood_settings, refine_limits)
   }
   if (!is.null(pareto)) {
     stages[[length(stages) + 1L]] <- .pareto_stage(fast, paths, exclude, td_max, pareto_budget,
@@ -228,6 +242,15 @@ pdm_stages <- function(config, overrides = NULL, exclude = NULL, polish = TRUE,
   if (!is.null(stage$extra_bounds)) {
     stage$extra_bounds$note <- sub("events stage", "flood-response stage", stage$extra_bounds$note)
   }
+  stage
+}
+
+# Stage C: all the parameters (and the time delay) refined on the flood-response objective, inside
+# limits on the continuous fit that rank candidates by feasibility.
+.refine_stage <- function(paths, td_path, exclude, td_max, budget, screen, settings, limits) {
+  stage <- .flood_stage(paths, paths, exclude, td_max, budget, screen, settings, td_path)
+  stage$name <- "constrained refinement"
+  stage$constraint <- limits
   stage
 }
 
@@ -346,9 +369,12 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
   .check(is.list(stages) && length(stages) > 0, "stages must be a non-empty list")
   results <- vector("list", length(stages))
   current <- config
+  anchor <- NULL
   # Each stage starts from the configuration the previous stage left.
   for (i in seq_along(stages)) {
     stage <- stages[[i]]
+    # The model before the first flood-response stage is the reference for stage C's limits.
+    if (is.null(anchor) && identical(stage$objective, "flood_response")) anchor <- current
     b <- .stage_bounds(stage, bounds, current)
     .check(is.null(stage$thresholds) || is.numeric(stage$thresholds), paste(
       "Threshold names refer to a project's registered thresholds; calibrate_staged() needs",
@@ -385,6 +411,8 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
       event_share = stage$event_share %||% 0.5,
       event_screen = if ("event_screen" %in% names(stage)) stage$event_screen else list(),
       flood_settings = stage$flood_settings %||% list(),
+      constraint = .stage_constraint(stage, anchor %||% current, forcing, observed, start,
+                                     baseflow_fraction, soil_fraction),
       cores = cores, mask = mask, band = band
     )
     fit$label <- .stage_label(i, stages)
@@ -397,6 +425,19 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
     parameters = vapply(paths, function(p) .path_get(current, p), numeric(1)),
     stages = results
   )
+}
+
+# The constraint a stage carries, with the reference simulation of the model that came before the
+# flood-response stages (stage A's fit), started like every trial. NULL for a stage with none.
+.stage_constraint <- function(stage, anchor, forcing, observed, start, baseflow_fraction,
+                              soil_fraction) {
+  if (is.null(stage$constraint)) {
+    return(NULL)
+  }
+  model <- pdm_from_config(anchor)
+  first <- observed[is.finite(observed)][1L]
+  state <- suppressWarnings(.start_state(model, start, first, baseflow_fraction, soil_fraction))
+  c(stage$constraint, list(reference = .quietly(.run_flow(model, forcing, state, "q_m3s"))))
 }
 
 # A stage fitted on the coarse step: the record collapsed to `stage$coarse_dt`, the stage's
@@ -476,6 +517,10 @@ log_staged_calibration <- function(project, parent, reasoning, stages = NULL, bo
   old <- options(reach.hydro.progress_label = label)
   on.exit(options(old), add = TRUE)
   .progress_say(sprintf("begun, searching %d parameters", length(b$lower)))
+  .check(is.null(stage$constraint), paste(
+    "The constrained refinement stage is not yet available in a project log; use",
+    "calibrate_staged()"
+  ))
   .check(is.null(stage$thresholds) || is.character(stage$thresholds), paste(
     "In a project, thresholds are named by the thresholds registered with the data"
   ))
