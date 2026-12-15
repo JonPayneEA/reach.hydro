@@ -300,3 +300,28 @@ test_that("the project report describes a flood-response calibration", {
   expect_match(html, "Flood response of")
   expect_match(html, "Events left out, and why|Events scored, with their weights")
 })
+
+test_that("flood_diagnostics scores a model and flags what looks wrong", {
+  d <- flood_data()
+  right <- flood_diagnostics(d$truth, d$forcing, d$observed, warmup = 48)
+  expect_s3_class(right, "pdm_flood_diagnostics")
+  expect_lt(right$score, 1e-9)
+  expect_equal(nrow(right$flags[right$flags$flag %in% c("response_under", "response_over",
+                                                         "timing_at_cap", "volume_bias"), ]), 0L)
+  late <- d$truth
+  late$td <- 0
+  wrong <- flood_diagnostics(late, d$forcing, d$observed, warmup = 48)
+  expect_gt(wrong$score, right$score)
+  expect_true(all(c("timing_error_h", "response_ratio", "loss_timing", "cross_err_h_50") %in%
+                    names(wrong$events)))
+  # Late by two hours on hourly data: the simulated peak comes two hours early.
+  ok <- wrong$events$quality_status == "ok"
+  expect_true(all(wrong$events$timing_error_h[ok] <= 0))
+  # A model with no rain responds to nothing: the events come from the real rain, found first.
+  found <- find_events(d$forcing$rain, d$observed, dt = 1, area_km2 = 20, independent = TRUE)
+  dry <- d$forcing
+  dry$rain[] <- 0
+  none <- flood_diagnostics(d$truth, dry, d$observed, warmup = 48, events = found)
+  expect_true("no_simulated_peak" %in% none$flags$flag)
+  expect_output(print(wrong), "Flood-response diagnostics")
+})

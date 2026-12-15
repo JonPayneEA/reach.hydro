@@ -306,3 +306,103 @@
     volume_bias = m$bias, violation = m$violation, feasible = m$feasible
   )))
 }
+
+#' Diagnose a model against the flood-response catalogue
+#'
+#' Scores one model on the events the flood-response objective of [calibrate_pdm()] would score,
+#' and says where it is weak. Use it to see why a flood-response calibration did badly, or to
+#' compare a model on a validation record with the catalogue's classes frozen from calibration
+#' (give the validation record's `forcing` and `observed`, and `flood_settings` carrying the
+#' calibration's `classification` boundaries).
+#'
+#' @param config A configuration list.
+#' @param forcing,observed,warmup As in [calibrate_pdm()].
+#' @param flood_settings,events,event_screen,mask,band As in [calibrate_pdm()].
+#' @param flow The flow column scored.
+#' @param start,start_flow,baseflow_fraction,soil_fraction How the run starts, as in
+#'   [calibrate_pdm()].
+#' @return A `pdm_flood_diagnostics`: `events` (one row per event: the observed and simulated
+#'   peak, baseline, rise, response ratio, peak, timing and volume errors, each loss, and the
+#'   rising-limb crossing errors at 25, 50 and 75 per cent), `components` (the scaled loss of each
+#'   component), `score` (the composite), `flags` (a table of what looks wrong, with the reason
+#'   and a count) and `catalogue` (the record the calibration logs). The flags are prompts to
+#'   look, not verdicts.
+#' @seealso [calibrate_pdm()]
+#' @export
+flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_settings = list(),
+                              events = NULL, event_screen = list(), mask = NULL, band = NULL,
+                              flow = c("q_m3s", "q_end_m3s"), start = c("flow", "soil"),
+                              start_flow = NULL, baseflow_fraction = 0.7, soil_fraction = 0.5) {
+  flow <- match.arg(flow)
+  start <- match.arg(start)
+  model <- pdm_from_config(config)
+  state <- .start_state(model, start, start_flow %||% observed[is.finite(observed)][1L],
+                        baseflow_fraction, soil_fraction)
+  sim <- .quietly(.run_flow(model, forcing, state, flow))
+  cat <- .flood_prepare(events, forcing$rain, observed, warmup, model@dt, model@area_km2,
+                        if ("time" %in% names(forcing)) forcing$time, mask, event_screen,
+                        flood_settings, band)
+  reference <- if (identical(cat$settings$scale, "reference")) sim
+  obj <- .flood_response_objective(cat, reference)
+  table <- .flood_diagnose(cat, sim)
+  keep <- seq_along(observed) > warmup & is.finite(observed)
+  structure(list(
+    events = table, components = obj$terms(sim), score = obj$score(sim),
+    flags = .flood_flags(cat, table, sim, observed, keep), catalogue = .flood_record(obj),
+    name = obj$name
+  ), class = "pdm_flood_diagnostics")
+}
+
+# What looks wrong, each with its count and a plain reason. Thresholds are prompts, not rules.
+.flood_flags <- function(cat, table, sim, observed, keep) {
+  ok <- table$quality_status == "ok"
+  n <- sum(ok)
+  cap <- cat$settings$peaks$timing_cap
+  bias <- sum(sim[keep]) / sum(observed[keep]) - 1
+  count <- function(x) sum(ok & x, na.rm = TRUE)
+  capped <- abs(table$timing_error_h / cat$response_h) >= cap - 1e-9
+  under <- table$response_ratio < 0.5
+  over <- table$response_ratio > 2
+  flag <- function(name, hit, count, reason) {
+    if (isTRUE(hit)) data.frame(flag = name, count = as.integer(count), reason = reason)
+  }
+  out <- rbind(
+    flag("no_events", n == 0L, 1L, "No event could be scored: the objective has nothing to fit."),
+    flag("few_events", n > 0L && n < 5L, n,
+         "Fewer than five events are scored: the weights rest on very little."),
+    flag("empty_classes", length(cat$weights$absent) > 0L, length(cat$weights$absent),
+         "Some classes have no events; their weight was renormalised or pooled."),
+    flag("influential_event", isTRUE(cat$weights$influence_warn), 1L,
+         "One event carries more than the warning share of the objective."),
+    flag("no_simulated_peak", count(!table$matched) > 0L, count(!table$matched),
+         "Events with no simulated peak in their window: the model does not respond."),
+    flag("timing_at_cap", count(capped) > 0L, count(capped),
+         "Events whose timing error reached the cap: the loss no longer says how far."),
+    flag("response_under", count(under) > 0L, count(under),
+         "Events where the simulated rise is under half the observed rise."),
+    flag("response_over", count(over) > 0L, count(over),
+         "Events where the simulated rise is over twice the observed rise."),
+    flag("negative_rise", count(table$negative_rise) > 0L, count(table$negative_rise),
+         "Events where the simulated peak is below its own baseline."),
+    flag("volume_bias", abs(bias) > 0.1, 1L,
+         sprintf("The water balance is off by %.0f%% over the record.", 100 * bias))
+  )
+  if (is.null(out)) data.frame(flag = character(0), count = integer(0), reason = character(0))
+  else out
+}
+
+#' @export
+print.pdm_flood_diagnostics <- function(x, ...) {
+  cat("Flood-response diagnostics\n", x$name, "\n", sep = "")
+  cat(sprintf("Composite %.4g over %d events scored of %d in the catalogue\n", x$score,
+              sum(x$events$quality_status == "ok"), nrow(x$events)))
+  cat("Components (scaled): ", paste(sprintf("%s %.3g", names(x$components), x$components),
+                                     collapse = ", "), "\n", sep = "")
+  if (nrow(x$flags)) {
+    cat("Flags:\n")
+    cat(paste0("  ", x$flags$flag, " (", x$flags$count, "): ", x$flags$reason), sep = "\n")
+  } else {
+    cat("No flags raised.\n")
+  }
+  invisible(x)
+}
