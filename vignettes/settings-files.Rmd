@@ -304,6 +304,7 @@ folder; data files from `data: folder`.
 | snow | `snow`, `temperature` | PACK before the PDM, with a temperature file |
 | floods | `thresholds`, `highest_gauged_m3s` | thresholds to score, and the top of the gaugings |
 | scoring | `forecast_use`, `peak_tolerance`, `peak_tolerance_cap`, `mask_quality`, `mask_periods` | as in the table above |
+| flood response | `flood_response` | `false` (the default), `true`, or a list: `refine: true` adds a last stage that refines every parameter inside limits on the continuous fit, and any flood-response setting of `calibrate_pdm()` (`profile`, `loss_form`, `class_weights` and the rest) is read and checked. It replaces the events stage; see `flood-response-design.md` |
 | comparison | `pdm_for_pcs_inp`, `previous_project`, `regional_results` | an existing model, an earlier project, the CAMELS-GB bulk run |
 | record | `owner`, `steward` | who is responsible, in the calibration log |
 
