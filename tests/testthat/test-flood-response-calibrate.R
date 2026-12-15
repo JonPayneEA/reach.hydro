@@ -231,3 +231,45 @@ test_that("calibrate_pdm_multi trades the flood response against the continuous 
     "changes in steps"
   )
 })
+
+test_that("site.yml's flood_response block is off by default and checked when given", {
+  problems <- character(0)
+  fail <- function(...) problems <<- c(problems, paste0(...))
+  expect_false(.site_flood_response(NULL, fail)$enabled)
+  expect_false(.site_flood_response(FALSE, fail)$enabled)
+  on <- .site_flood_response(TRUE, fail)
+  expect_true(on$enabled)
+  expect_false(on$refine)
+  expect_equal(on$settings, list())
+  full <- .site_flood_response(list(refine = TRUE, profile = "full", loss_form = "absolute",
+                                    class_weights = list(small = 0.1, moderate = 0.2,
+                                                         significant = 0.3, large = 0.4)), fail)
+  expect_true(full$refine)
+  expect_equal(full$settings$class_weights[["large"]], 0.4)
+  expect_equal(full$settings$profile, "full")
+  expect_length(problems, 0L)
+  expect_false(.site_flood_response(list(enabled = FALSE, refine = TRUE), fail)$refine)
+  expect_false(.site_flood_response(list(nonsense = 1), fail)$enabled)
+  expect_match(problems, "Unknown flood_response setting")
+})
+
+test_that("a staged project log runs stage C against stage A's fit", {
+  p <- new_project()
+  start <- p$data$truth
+  start$td <- 0
+  stages <- pdm_stages(start, polish = FALSE, flood = TRUE, refine = TRUE, td_max = 5,
+                       event_budget = 12L)
+  written <- log_staged_calibration(p$folder, 3, "Flood response, then refine", stages = stages,
+                                    control = list(maxit = 4), method = "dds", seed = 2)
+  last <- written[[length(written)]]
+  expect_true(is.list(last$constraint))
+  expect_true(is.finite(last$constraint$loss_rise))
+  expect_equal(last$objective, "flood_response")
+  expect_true(all(verify_project(p$folder, rerun = TRUE)$ok))
+})
+
+test_that("flood_response settings survive being read twice", {
+  fail <- function(...) stop(paste0(...))
+  once <- .site_flood_response(list(refine = TRUE, profile = "full"), fail)
+  expect_equal(.site_flood_response(once, fail), once)
+})

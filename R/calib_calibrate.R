@@ -89,7 +89,9 @@ calibrate_site <- function(settings) {
   start$dt <- dt
   start$area_km2 <- area
   stages <- function(config) {
-    st <- pdm_stages(config, overrides = overrides, events = TRUE, td_max = 6,
+    fr <- s$flood_response
+    st <- pdm_stages(config, overrides = overrides, events = !fr$enabled, flood = fr$enabled,
+                     flood_settings = fr$settings, refine = fr$refine, td_max = 6,
                      event_budget = plan$budget, method = "dds", budget = plan$budget,
                      coarse_dt = if (dt < 1) 1 else NULL)
     polish <- which(vapply(st, function(x) identical(x$name, "polish"), logical(1)))

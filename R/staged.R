@@ -431,13 +431,29 @@ calibrate_staged <- function(config, forcing, observed, stages = pdm_stages(conf
 # flood-response stages (stage A's fit), started like every trial. NULL for a stage with none.
 .stage_constraint <- function(stage, anchor, forcing, observed, start, baseflow_fraction,
                               soil_fraction) {
-  if (is.null(stage$constraint)) {
+  .constraint_reference(stage$constraint, anchor, forcing, observed, start, baseflow_fraction,
+                        soil_fraction, first = observed[is.finite(observed)][1L])
+}
+
+# `constraint` with the simulation of `anchor` added as its reference, started as every trial is.
+.constraint_reference <- function(constraint, anchor, forcing, observed, start, baseflow_fraction,
+                                  soil_fraction, first) {
+  if (is.null(constraint)) {
     return(NULL)
   }
   model <- pdm_from_config(anchor)
-  first <- observed[is.finite(observed)][1L]
   state <- suppressWarnings(.start_state(model, start, first, baseflow_fraction, soil_fraction))
-  c(stage$constraint, list(reference = .quietly(.run_flow(model, forcing, state, "q_m3s"))))
+  c(constraint[setdiff(names(constraint), "reference")],
+    list(reference = .quietly(.run_flow(model, forcing, state, "q_m3s"))))
+}
+
+# The configuration a stage C's limits are set against: from the entry it starts from, back
+# through the flood-response entries to the fit that came before them.
+.flood_anchor <- function(entries, node) {
+  while (identical(node$objective, "flood_response") && !is.null(node$parent)) {
+    node <- .find_entry(entries, node$parent)
+  }
+  node$configuration
 }
 
 # A stage fitted on the coarse step: the record collapsed to `stage$coarse_dt`, the stage's
@@ -517,10 +533,6 @@ log_staged_calibration <- function(project, parent, reasoning, stages = NULL, bo
   old <- options(reach.hydro.progress_label = label)
   on.exit(options(old), add = TRUE)
   .progress_say(sprintf("begun, searching %d parameters", length(b$lower)))
-  .check(is.null(stage$constraint), paste(
-    "The constrained refinement stage is not yet available in a project log; use",
-    "calibrate_staged()"
-  ))
   .check(is.null(stage$thresholds) || is.character(stage$thresholds), paste(
     "In a project, thresholds are named by the thresholds registered with the data"
   ))
@@ -549,6 +561,9 @@ log_staged_calibration <- function(project, parent, reasoning, stages = NULL, bo
     event_share = stage$event_share %||% 0.5,
     event_screen = if ("event_screen" %in% names(stage)) stage$event_screen else list(),
     flood_settings = stage$flood_settings %||% list(),
+    constraint = if (!is.null(stage$constraint)) {
+      c(stage$constraint, list(anchor = .flood_anchor(.read_entries(.project_path(project)), node)))
+    },
     stage = .stage_label(i, stages), coarse_dt = stage$coarse_dt,
     reasoning = paste0(reasoning, " Stage ", .stage_label(i, stages), ".")
   )
