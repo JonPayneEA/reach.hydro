@@ -273,3 +273,30 @@ test_that("flood_response settings survive being read twice", {
   once <- .site_flood_response(list(refine = TRUE, profile = "full"), fail)
   expect_equal(.site_flood_response(once, fail), once)
 })
+
+test_that("the project report describes a flood-response calibration", {
+  p <- new_project()
+  start <- p$data$truth
+  start$td <- 0
+  stages <- pdm_stages(start, polish = FALSE, flood = TRUE, refine = TRUE, td_max = 5,
+                       event_budget = 8L)
+  log_staged_calibration(p$folder, 3, "Flood response, then refine", stages = stages,
+                         control = list(maxit = 3), method = "dds", seed = 2)
+  entries <- .read_entries(.project_path(p$folder))
+  autos <- Filter(function(e) e$type == "auto_calibration", entries)
+  blocks <- .rpt_flood(autos[[length(autos)]])
+  kinds <- vapply(blocks, function(b) b$kind, "")
+  expect_true("table" %in% kinds)
+  text <- paste(unlist(lapply(blocks, function(b) c(b$text, b$caption))), collapse = " ")
+  expect_match(text, "Events and weight by class")
+  expect_match(text, "Constrained refinement")
+  expect_match(text, "flood magnitude")
+  expect_false(any(vapply(blocks, function(b) is.null(b$kind), TRUE)))
+  path <- .rpt_path(entries, NULL)
+  captions <- vapply(path, function(b) b$caption %||% "", "")
+  expect_true("Components of the loss: weight and fixed scale" %in% captions)
+  html <- paste(readLines(build_report(p$folder, sensitivity = FALSE, rerun = FALSE)),
+                collapse = "\n")
+  expect_match(html, "Flood response of")
+  expect_match(html, "Events left out, and why|Events scored, with their weights")
+})

@@ -316,6 +316,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                                                  a$objective_name %||% a$objective, " with ",
                                                  a$starts, " start(s)"))))
     if (!is.null(a$pareto)) out <- c(out, .rpt_pareto(a))
+    if (!is.null(a$flood_response)) out <- c(out, .rpt_flood(a))
   }
   if (length(notes)) {
     out <- c(out, list(.blk_h("Notes", 3L), .blk_list(vapply(notes, function(n) {
@@ -324,6 +325,68 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     }, character(1)))))
   }
   out
+}
+
+# A logged flood-response calibration: how the events were classified and weighted, what the
+# loss is made of, the events scored and left out, and the continuous fit's limits for stage C.
+.rpt_flood <- function(a) {
+  r <- a$flood_response
+  b <- r$boundaries
+  tab <- as.data.frame(lapply(r$table, unlist), stringsAsFactors = FALSE)
+  classes <- c("small", "moderate", "significant", "large")
+  cw <- r$class_weights
+  by_class <- data.frame(
+    class = classes, events = unlist(cw$counts), requested = unlist(cw$requested),
+    effective = unlist(cw$effective)
+  )
+  parts <- data.frame(
+    component = names(r$component_weights), weight = unlist(r$component_weights),
+    scale = unlist(r$scales)[names(r$component_weights)]
+  )
+  scored <- tab[tab$quality_status != "excluded", , drop = FALSE]
+  shown <- scored[, intersect(c("event_id", "event_class", "event_weight", "observed_peak",
+                                "observed_peak_rise", "quality_status", "note"), names(scored)),
+                  drop = FALSE]
+  left <- tab[tab$quality_status == "excluded", c("event_id", "exclusion_reason"), drop = FALSE]
+  out <- list(
+    .blk_h(paste0("Flood response of ", a$id), 3L),
+    .blk_p(paste0(
+      "Events are classed by ", gsub("_", " ", b$method), " (", b$source, "). ",
+      if (isTRUE(b$warning_classes)) {
+        "The classes are warning thresholds."
+      } else {
+        "The classes describe flood magnitude; they are not warning performance."
+      },
+      if (!is.null(b$note) && nzchar(b$note)) paste0(" ", b$note, ".") else "",
+      " Loss form ", r$settings$loss_form, "; component profile ", r$settings$profile, "."
+    )),
+    .blk_table(by_class, "Events and weight by class, requested and effective"),
+    .blk_table(parts, "Components of the loss: weight and fixed scale")
+  )
+  if (nrow(shown)) out <- c(out, list(.blk_table(shown, "Events scored, with their weights")))
+  if (nrow(left)) out <- c(out, list(.blk_table(left, "Events left out, and why")))
+  if (isTRUE(cw$influence_warn)) {
+    out <- c(out, list(.blk_alert(sprintf(paste("One event carries %.0f%% of the objective, above",
+                                                "the %.0f%% warning level."),
+                                          100 * cw$max_weight, 100 * r$settings$influence_warn),
+                                  FALSE)))
+  }
+  c(out, .rpt_constraint(a$constraint))
+}
+
+# Stage C's limits and where the fit stands against them.
+.rpt_constraint <- function(k) {
+  if (is.null(k)) {
+    return(NULL)
+  }
+  list(.blk_p(sprintf(paste(
+    "Constrained refinement. Limits against the fit before the flood stages: a rise in 1 - NSE",
+    "of at most %.3g and an absolute volume bias of at most %.1f%%. The fit has a rise of %.3g",
+    "(reference loss %.3g) and a volume bias of %.2f%% (reference %.2f%%): %s."),
+    k$nse_rise, 100 * k$bias, k$loss_rise, k$reference_loss, 100 * k$volume_bias,
+    100 * k$reference_bias,
+    if (isTRUE(k$feasible)) "inside both limits" else
+      sprintf("outside a limit, violation %.3g", k$violation))))
 }
 
 # A logged Pareto front: its pairs plot and its table, the chosen set marked.
