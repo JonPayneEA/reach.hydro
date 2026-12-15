@@ -38,8 +38,8 @@
 
 # The component losses of one scored row, and (for the diagnostic table) the quantities behind
 # them. `sim` is finite on every row the catalogue reads.
-.flood_row <- function(cat, r, sim) {
-  t <- cat$table[r, ]
+.flood_row <- function(cat, r, sim, cols = as.list(cat$table), detail = FALSE) {
+  t <- lapply(cols, `[[`, r)
   s <- cat$settings
   w <- cat$windows[[as.character(t$event_id)]]
   dt_s <- cat$dt * 3600
@@ -93,6 +93,11 @@
     sum(pmax(sim[j] - base_sim, 0)) * dt_s
   e_vol <- (sim_v - obs_v) / max(obs_v, flow_floor * dt_s * length(j))
   loss_volume <- .flood_pen(e_vol, form)
+  loss <- c(response = loss_response, peak = loss_peak, timing = loss_timing, shape = loss_shape,
+            volume = loss_volume)
+  if (!detail) {
+    return(list(loss = loss))
+  }
   detail <- data.frame(
     event_id = t$event_id, matched = matched, simulated_peak = peak_sim,
     simulated_peak_index = at_sim, simulated_baseline = base_sim, simulated_rise = rise_sim,
@@ -101,8 +106,6 @@
     simulated_total_volume = sum(sim[j]) * dt_s,
     simulated_excess_volume = sum(pmax(sim[j] - base_sim, 0)) * dt_s, volume_error = e_vol
   )
-  loss <- c(response = loss_response, peak = loss_peak, timing = loss_timing, shape = loss_shape,
-            volume = loss_volume)
   list(loss = loss, detail = detail)
 }
 
@@ -145,7 +148,8 @@
   rows <- if (detail) sort(unique(c(cat$sim_rows, cat$false$rows))) else cat$sim_rows
   if (length(sim) != cat$n || !all(is.finite(sim[rows]))) return(NULL)
   scored <- which(cat$table$quality_status == "ok")
-  rows <- lapply(scored, function(r) .flood_row(cat, r, sim))
+  cols <- as.list(cat$table)
+  rows <- lapply(scored, function(r) .flood_row(cat, r, sim, cols, detail))
   losses <- do.call(rbind, lapply(rows, `[[`, "loss"))
   w <- cat$table$event_weight[scored]
   # The false component reads steps no event reads; it is evaluated only when it has weight, so a
