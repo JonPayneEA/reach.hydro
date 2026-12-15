@@ -236,3 +236,13 @@
   attr(out, "components") <- raw
   out
 }
+
+# What a flood_response calibration records of its catalogue: the table of events (with the
+# reason for each exclusion), how the classes were set, the requested and effective class and
+# component weights, the scales and the settings. It is what the log and the report read.
+.flood_record <- function(obj) {
+  cat <- obj$catalogue
+  list(table = cat$table, boundaries = cat$boundaries, class_weights = cat$weights,
+       component_weights = obj$weights, scales = obj$scales, floors = cat$floors,
+       settings = cat$settings, response_h = cat$response_h)
+}
