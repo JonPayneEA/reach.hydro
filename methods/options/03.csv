@@ -1,0 +1,93 @@
+module,option,default,allowed,effect,label
+3_checks,site.yml: site: name,My site,any text,Title of the report and of the handoff headline; no effect on a check.,Not traced to a published source
+3_checks,site.yml: site: area_km2,none (required),number above 0,"Converts flow to depth, 3.6 x step in hours / area in mm per step, for the runoff ratio, the water balance and each flood's quick flow.",Not traced to a published source
+3_checks,site.yml: data: step_hours,0.25,number above 0 and at most 24,"Step of every file; the common grid step. Sets the step used by the events (rain_min scales with its inverse square root), the water balance and the recession analysis.",Not traced to a published source
+3_checks,site.yml: data: folder,. (the folder holding site.yml),"path, absolute or relative to site.yml",Base folder of the data files named below.,Not traced to a published source
+3_checks,site.yml: data: flow,none (required),"path of a CSV with a time column and a value column; an optional column named quality, quality_code, qualitycode or flag","Observed flow. Units are guessed (mean above 100 is read as litres a second, else m3/s). The quality column feeds the flow quality flags.",Not traced to a published source
+3_checks,site.yml: data: pet,none (required),path of a CSV,"Potential evaporation, mm per step. Gaps of any length are interpolated.",Not traced to a published source
+3_checks,site.yml: data: rain,none (required unless rain_comparison is given or 1_rain holds a handoff),"one CSV path, or a named list of paths","Catchment rain, mm per step. The first named series is the one checked and calibrated on; its quality column feeds the rain quality flag. A gap in any rain series stops the checks.",Not traced to a published source
+3_checks,site.yml: data: rain_gauges,none,named list of CSV paths,"Single gauges, mm per step, checked against the river by gauge_response(). Gaps are allowed.",Not traced to a published source
+3_checks,site.yml: snow,false,true or false,"true runs the PACK snow model on the rain and the temperature before the checks, so the rain checked is rain plus melt.",Not traced to a published source
+3_checks,site.yml: temperature,null,path of a CSV; required when snow is true,Air temperature for the snow model.,Not traced to a published source
+3_checks,site.yml: rain_comparison,null; the 1_rain folder beside site.yml when it holds a handoff and no rain is given,path of the output folder of compare_rain(),"Takes the rain series, the rain error and the comparison's warnings from its handoff. 3_checks repeats the warnings at the head of its report and in its handoff.",Not traced to a published source
+3_checks,site.yml: rain_error,"0.15, or the rain comparison's",number above 0 and below 1,Used in module 3 only to name the rain error in the report when it comes from the rain comparison. The checks do not use its value.,Decision
+3_checks,site.yml: output,. (the folder holding site.yml),path,Folder in which 3_checks is written.,Not traced to a published source
+3_checks,site.yml: stop_after_checks,true,true or false,"true: calibrate_site() stops after 3_checks, and run_catchment() stops at the checks gate to be read. false: a record with no stop goes straight on, its notes still printed.",Decision
+3_checks,site.yml: check_max_missing_pct,25,number from 0 to 100,The run stops before calibration when more than this share of the flow steps is missing. Untuned.,Decision
+3_checks,site.yml: check_min_floods,10,"whole number, 0 or more",The run stops before calibration when fewer floods than this are kept after screening. Untuned.,Decision
+3_checks,site.yml: check_max_set_aside_pct,25,number from 0 to 100,"A note, never a stop, when more than this share of the floods is set aside. Untuned.",Decision
+3_checks,site.yml: flow_good_codes,"[Good, ""1""]",list of text,Flow quality codes that mean the step is good. Any other non-empty code is flagged.,Decision
+3_checks,site.yml: flow_missing_codes,[Missing],list of text,Flow quality codes that mean a gap. Used by the code check and by flow_quality(); not passed to the screen.,Decision
+3_checks,site.yml: flow_flagged_codes,"[Estimated, Suspect, Rejected, ""2"", ""3"", ""4""]",list of text,Codes named as flagged. They decide only whether a code is known: a code in none of the three flow lists stops the checks. Flagging itself is by absence from flow_good_codes.,Decision
+3_checks,site.yml: event_max_flagged_rise_pct,25,number from 0 to 100,A flood is set aside when more than this share of the steps from the start of its rise to its peak is flagged or missing. Untuned.,Decision
+3_checks,site.yml: rain_good_codes,"[Good, ""1""]",list of text,Rain quality codes that mean good. Used by the code check, the flagged-share figures and the flagged_rain screen.,Decision
+3_checks,site.yml: rain_missing_codes,[Missing],list of text,Rain quality codes that mean a gap.,Decision
+3_checks,site.yml: rain_flagged_codes,"[Estimated, Suspect, Rejected, ""2"", ""3"", ""4""]",list of text,Rain codes named as flagged; a code in none of the three rain lists stops the checks.,Decision
+3_checks,site.yml: event_max_flagged_rain_pct,0,number from 0 to 100,A flood is set aside when more than this share of the steps of its rain window is flagged. 0 sets aside a flood with any flagged rain step. Untuned.,Decision
+3_checks,site.yml: highest_gauged_m3s,null; else the highest gauged flow in 2_rating/handoff.yml,"number above 0, or null",A flood whose peak exceeds it is flagged above_gauging. The flag does not set the flood aside.,Decision
+3_checks,site.yml: effort,standard,"quick, standard or thorough",Validated and printed in the report subtitle. No effect on any check.,Not traced to a published source
+3_checks,"site.yml: calibration, validation",none (required),"two date-times each, start then end",Validated by the settings reader (validation must start after calibration ends). Not used by check_record(). Recorded in settings_used.yml.,Not traced to a published source
+3_checks,site.yml: mask_quality,[],list of flow quality codes,Not read by the checks. A set-aside note names it as the lever that leaves flagged flow out of scoring.,Not traced to a published source
+3_checks,site.yml: (all other keys),as in site.yml,as in the settings reader,"Every key is validated whenever check_record() reads the settings, so a bad value in any key stops module 3. None of the others is used by a check.",Not traced to a published source
+3_checks,check_record(settings),none (required),"path of site.yml, a folder holding one, or settings from read_site_settings()",The only argument. Everything else is read from the settings or fixed in the code (see the fixed values below).,Not traced to a published source
+3_checks,"check_record: fixed, flow and rain codes",none,none,Flow codes come from the flow file; rain codes from the first rain file only. A series with no quality column raises no quality flag and its shares are recorded as null.,Not traced to a published source
+3_checks,"check_record: fixed, stop on whole-record runoff ratio",above 1,none,Stops when the whole-record flow depth exceeds the rain depth. No margin.,Not traced to a published source
+3_checks,"check_record: fixed, stop on whole-record losses over PE",above 1,none,Stops when rain minus flow exceeds potential evaporation over the record. No margin (water_balance() allows 10 per cent in its year flags).,Not traced to a published source
+3_checks,"check_record: fixed, missing flow words",10 per cent,none,Report wording and handoff warning only: above 10 per cent missing flow the report says it is a lot. The stop is check_max_missing_pct.,Decision
+3_checks,"check_record: fixed, groundwater verdict",runoff ratio below 0.35 and baseflow index above 0.65,none,Report wording only: names a groundwater-fed catchment losing water.,Decision
+3_checks,"check_record: fixed, gauge to check","negative lag, or more than 1 dry event",none,"A gauge is listed in gauges_to_check, and in the warnings, on either condition.",Decision
+3_checks,"check_record: fixed, gauge clock hint",lags 1 hour or more apart,none,Adds a clock or time-zone hint to the report text.,Decision
+3_checks,check_record: screen settings passed,"min_rise, max_ratio and max_gap at the screen_events() defaults; good_codes = flow_good_codes, rain_good_codes = rain_good_codes",none,The three screen limits are not site.yml keys. The flow codes and the rain codes each have their own good set.,Decision
+3_checks,screen_events(events),none (required),"table from find_events(), with its baseflow attribute",Events to screen.,Not traced to a published source
+3_checks,screen_events(observed),none (required),"numeric flow, m3/s, as passed to find_events()",The flow series the events index into.,Not traced to a published source
+3_checks,screen_events(min_rise),0.2,"number, 0 or more","small_rise: raised when the peak's rise above the baseflow beneath it, over that baseflow, is below this. Untuned.",Decision
+3_checks,screen_events(max_ratio),1,number above 0,quickflow_above_rain: raised when the runoff ratio (quick flow over rain) is above this. 1 is the physical bound.,Decision
+3_checks,screen_events(max_gap),0.1,number from 0 to 1,gaps: raised when more than this share of the flow window is missing. Untuned.,Decision
+3_checks,screen_events(highest_gauged_m3s),NULL,"positive flow, or NULL",above_gauging: raised when the peak is above it. Without it the flag is never raised.,Decision
+3_checks,screen_events(quality),NULL,"NULL, or one code per step of observed, as text",Switches on flagged_peak and flagged_rise. A step with no code (NA or empty) is not flagged.,Not traced to a published source
+3_checks,screen_events(good_codes),"c(""Good"", ""1"")",text,"Codes that mean good for the flow quality. Any other non-empty code is flagged, including a code the settings call missing. rain_good_codes does the same for the rain quality and defaults to this.",Decision
+3_checks,screen_events(max_flagged_rise),0.25,number from 0 to 1,flagged_rise: raised when the share of flagged or missing steps from the flow window's start to the peak is above this. Untuned.,Decision
+3_checks,screen_events(rain_quality),NULL,"NULL, or one code per step on the same steps as observed",Switches on flagged_rain.,Not traced to a published source
+3_checks,screen_events(max_flagged_rain),0,number from 0 to 1,flagged_rain: raised when the share of flagged steps in the event's rain window is above this. 0 means any. Untuned.,Decision
+3_checks,screen_events(exclude),"small_rise, quickflow_above_rain, gaps, flagged_peak, flagged_rise, flagged_rain",any of the seven flags,Flags that set an event aside (use = FALSE). above_gauging is outside the default.,Decision
+3_checks,find_events: rain_min,"0.2 x step in hours to the power -0.5, mm per hour",positive number,Smallest rain intensity that counts. Follows the guidance of Giani et al. (2022) as quoted in the code. The code cites Giani et al. (2022); the comparison was not made.,Not traced to a published source
+3_checks,find_events: max_response_h,150,at least one step,"Longest response time searched, hours. Follows the published hourly example. The code cites Giani et al. (2022); the comparison was not made.",Not traced to a published source
+3_checks,find_events: independent,TRUE,TRUE or FALSE,Merges the events of one flood by a peak independence rule.,Not traced to a published source
+3_checks,find_events: separation,3,"number, 0 or more","Least gap between independent peaks, in response times.",Not traced to a published source
+3_checks,find_events: trough,2/3,number from 0 to 1,The flow between two peaks must fall below this share of the smaller peak for them to be independent.,Not traced to a published source
+3_checks,find_events: recession,0.1,"number from 0 to 1, or NULL",Extends a flow window down its recession to this share of the rise.,Not traced to a published source
+3_checks,find_events: max_rain_gap_h,NULL,"hours, or NULL",Off in the checks: the rain window is not cut to its main burst.,Not traced to a published source
+3_checks,flow_quality(good),Good (the checks pass flow_good_codes),text,"Codes that mean good. The module 1 call uses this default, not the site's codes.",Decision
+3_checks,flow_quality(missing),Missing (the checks pass flow_missing_codes),text,"Steps with these codes, or with missing flow, are gaps and are not counted.",Decision
+3_checks,flow_quality(water_year_start),10,"month, 1 to 12",First month of the water year in the by-year counts.,Not traced to a published source
+3_checks,flow_quality(peak_share),0.1,number,Verdict: flags gather at the peaks when the share flagged above Q1 is at least this and at least twice the record's. Untuned.,Decision
+3_checks,flow_quality(year_share),0.2,number,Verdict: flags gather in some years when a water year's share is at least this and at least twice the record's. Untuned.,Decision
+3_checks,flow_quality(few),0.01,number,Verdict: flags are few when under this share of the steps. Untuned.,Decision
+3_checks,flow_markers(observed),none (required),numeric flow with at least two finite values,The flow whose markers are wanted.,Not traced to a published source
+3_checks,flow_markers(dt),none (required),positive hours,"Time step, for the number of steps in a year.",Not traced to a published source
+3_checks,flow_markers(time),NULL,"POSIXct, or NULL","Gives water years from 1 October; without it, years are blocks of 365.25 days from the start.",Not traced to a published source
+3_checks,flow_markers(markers),"QMED, Q1, Q5","QMED, a multiple such as 0.5QMED, or Q<p> with p a percentage between 0 and 100",QMED is the median of the annual maxima of complete water years. Q<p> is the flow exceeded p per cent of the time (type 7 quantile).,Not traced to a published source
+3_checks,flow_markers(complete),0.9,number above 0 and up to 1,Share of a water year's steps that must be observed for its maximum to count towards QMED. Untuned.,Decision
+3_checks,flow_markers: warning below 10 complete years,10,none,"A warning, not a stop. Fewer than 2 complete years stops.",Decision
+3_checks,clock_check(time),none (required),"POSIXct step starts, evenly spaced",Times of the series.,Not traced to a published source
+3_checks,"clock_check(series, reference)",none (required),"numeric, mm per step",The rain series to check and a reference over the same place.,Not traced to a published source
+3_checks,clock_check(max_lag_h),3,"at least one step, hours",Largest lag tried either way.,Decision
+3_checks,clock_check(margin),0.05,number from 0 to 1,A lag counts only if its correlation beats the correlation at lag 0 by this much.,Decision
+3_checks,clock_check(min_wet),30,at least 1,"Fewest steps with rain, in each series, for a period to be judged.",Decision
+3_checks,"oudin_pet(date, temperature, latitude)",none,Date; deg C; degrees from -90 to 90,"Oudin et al. (2005) potential evaporation, mm a day, from FAO-56 extraterrestrial radiation. Label qualifier: equation checked numerically and against the repository's source notes; the paper was not available to the authors.",Published
+3_checks,pet_check(low),0.8,number below 1,PET reads low when the supplied total is under this multiple of Oudin's.,Decision
+3_checks,pet_check(high),1.25,number above 1,PET reads high when the supplied total is over this multiple of Oudin's.,Decision
+3_checks,pet_check(season_r),0.9,number,The seasons look wrong when the monthly means correlate below this with Oudin's.,Decision
+3_checks,pet_check(min_days),365,number,Fewest whole days shared for a verdict.,Decision
+3_checks,pet_check(latitude),none (required),degrees from -90 to 90,Latitude for the radiation term.,Not traced to a published source
+3_checks,water_balance(water_year_start),10,"month, 1 to 12",First month of the water year.,Not traced to a published source
+3_checks,water_balance(min_complete),0.9,number,Least share of a year's flow present for the year to be judged.,Decision
+3_checks,water_balance(tolerance),0.4,number,A year is flagged when its runoff ratio is further than this share from the median of the years.,Decision
+3_checks,water_balance(shift),0.25,number,The record is flagged as changing at a year boundary when the mean runoff ratio differs across it by more than this share.,Decision
+3_checks,water_balance(energy_margin),0.1,number,A year is flagged when its loss exceeds potential evaporation by more than this share.,Decision
+3_checks,recession_analysis: as called,"aggregate_h 24, dry_h three response times, rain_tol 0.1, min_steps 3, skip_steps 1, months all, bins 20, boot 200, seed 1",as in the function,Fixed at the function defaults by check_record(). Slope of the recession plot and the groundwater stores consistent with it.,Decision
+3_checks,gauge_response: as called,"max_lag_h 48, lead_h 6, floods 20, dry_mm 5",as in the function,Fixed at the function defaults by check_record().,Not traced to a published source
+3_checks,check_inputs(ranges),"rain 400 to 4000 mm a year, pet 250 to 1200 mm a year, runoff ratio 0.1 to 0.9",list of ranges,Flags totals outside the British Isles ranges. Written to input_checks.txt only; no stop.,Decision
+3_checks,convert_units(from),auto for flow; mm_per_step for rain and PET,as in the function,Flow with a mean above 100 is read as litres a second. Rain and PET are taken as already in mm per step.,Decision
+3_checks,fill_gaps(rule),interpolate for PET; stop for rain; none for flow,"stop, zero, interpolate or none",PET gaps of any length are joined linearly; any rain gap stops the checks; flow gaps stay missing.,Decision
+3_checks,screen_events(rain_good_codes),NULL (uses good_codes),text,"Codes that mean good for the rain quality. Any other non-empty code is flagged. check_record() passes the site's rain_good_codes.",Decision

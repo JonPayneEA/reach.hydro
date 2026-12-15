@@ -1,0 +1,6 @@
+- where: "R/events.R .independent_rows(): q[!is.finite(q)] <- -Inf, then min(between) < trough * smaller"
+  observed: "A missing flow step between two peaks makes the lowest flow between them minus infinity, so the pair passes the trough test and, if the windows do not overlap and the peaks are far enough apart, is called two independent floods. A constructed record with a plateau of 8 between two peaks of 10 gives one flood; the same record with three plateau steps missing gives two."
+  expected: "A missing step counts as unknown. The trough should be taken over the finite steps between the peaks, or the pair should be left merged when the dip cannot be judged."
+- where: "R/events.R response_time_dmca() and find_events(); R/calib_checks.R check_record()"
+  observed: "Missing flow counts as zero in the cumulative series, with no warning. check_record() stops a record only above check_max_missing_pct (25), so a record with up to a quarter of its flow missing reaches find_events(). On the practice record a block of 3000 missing steps moved the response time from 6 to 7 hours, and ten blocks of 1000 missing steps took the events found from 299 to 243."
+  expected: "A warning when missing flow or rain is zero-filled in the DMCA series, or a response time found on the complete steps, or a stop at a lower share than 25 per cent for this use."

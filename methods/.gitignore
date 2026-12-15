@@ -1,0 +1,17 @@
+_book/
+_freeze/
+.quarto/
+*.html
+*.docx
+*.pdf
+
+/.quarto/
+*_cache/
+*_files/
+*.rmarkdown
+*.knit.md
+/.Rhistory
+figs/
+figure/
+_reportsite/
+site_libs/
