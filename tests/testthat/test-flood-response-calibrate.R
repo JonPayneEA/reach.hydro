@@ -200,3 +200,34 @@ test_that("stage C refines inside the limits set by stage A", {
   expect_true(is.logical(last$constraint$feasible))
   expect_true(is.finite(last$constraint$loss_rise))
 })
+
+test_that("calibrate_pdm_multi trades the flood response against the continuous fit", {
+  d <- flood_data()
+  start <- d$truth
+  start$td <- 0
+  front <- calibrate_pdm_multi(
+    start, d$forcing, d$observed, lower = c(td = 0, surface.k1 = 1),
+    upper = c(td = 5, surface.k1 = 8),
+    objectives = c("flood_response_loss", "nse_loss", "abs_bias"), n_samples = 6, starts = 1,
+    control = list(maxit = 25), method = "dds", warmup = 48, seed = 2
+  )
+  expect_true(all(c("loss_flood_response_loss", "loss_nse_loss", "loss_abs_bias") %in%
+                    names(front$archive)))
+  expect_gt(nrow(front$pareto), 0L)
+  expect_s3_class(front$flood_response$table, "data.frame")
+  # A short search: the archive's best flood loss is small and no trial is lost to a bad score.
+  expect_lt(min(front$archive$loss_flood_response_loss), 0.2)
+  expect_equal(front$failed_evaluations, 0L)
+  expect_error(
+    calibrate_pdm_multi(start, d$forcing, d$observed, lower = c(td = 0), upper = c(td = 5),
+                        objectives = c("flood_response_loss", "nse_loss"), method = "dds",
+                        warmup = 48, flood_settings = list(scale = "reference")),
+    "tolerance scales"
+  )
+  expect_error(
+    calibrate_pdm_multi(start, d$forcing, d$observed, lower = c(td = 0), upper = c(td = 5),
+                        objectives = c("flood_response_loss", "nse_loss"), method = "lbfgsb",
+                        warmup = 48),
+    "changes in steps"
+  )
+})
