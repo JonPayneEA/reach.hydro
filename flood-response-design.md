@@ -127,10 +127,11 @@ hydrograph's own, with missing crossings flagged.
 
 ## Literature status
 
-**Read this first.** Two of the three principal papers were read in full-text form on the
-publisher's page on 2026-12-15 (Thirel et al., 2024; Wagener et al., 2026). The third (Huynh et al.,
-2023), and every older reference, was not available to this session. No equation in this note is
-taken from a paper. Each row says how far a claim has been checked.
+**Read this first.** The three principal papers were read on 2026-12-15: Thirel et al. (2024) and
+Wagener et al. (2026) in full text on the publisher's page, and Huynh et al. (2023) from the
+accepted manuscript (arXiv 2305.19307v2) supplied by the owner. The older references were not
+available to this session. Each row says how far a claim has been checked. Where this design
+differs from a paper, the difference is stated below.
 
 | Item | Status | Basis |
 |---|---|---|
@@ -140,10 +141,11 @@ taken from a paper. Each row says how far a claim has been checked.
 | Prominence, plateau and peak-matching rules | Decision | New to this work |
 | Baseline window, 25% prominence, one-Tr separation | Decision | New to this work |
 | Tolerance scales, class weights 0.1/0.2/0.3/0.4, profile weights | Decision | New to this work |
-| Squared relative errors for peak, rise, volume and timing | Adapted | Conventional relative-error losses; no paper traced |
+| Squared relative errors for peak, rise, volume and timing | Adapted | Huynh et al. use the mean absolute relative error of a signature; the brief specifies squares |
+| Event rise above a baseline, response ratio, shape and volume losses | Decision | Not in Huynh et al., whose flood signatures use no baseline |
 | Streamflow transformations (Thirel et al., 2024) | Read | See below |
 | Objective choice and signature representation (Wagener et al., 2026) | Read | See below |
-| Signature-based multi-criteria calibration (Huynh et al., 2023) | Not read | The brief describes it; transfer to a lumped PDM is untested |
+| Signature-based multi-criteria calibration (Huynh et al., 2023) | Read | See below; transfer to a lumped PDM is untested |
 | Multi-objective calibration (Gupta et al., 1998; Madsen, 2000) | Not read | Cited in the brief |
 | Diagnostic evaluation (Gupta et al., 2008); KGE (Gupta et al., 2009) | Not read | Cited in the brief |
 | Signatures (Yilmaz et al., 2008); DDS (Tolson and Shoemaker, 2007) | Not read | Cited in the brief |
@@ -173,11 +175,51 @@ error) are less often used. It supports the case for a
 dedicated timing term and for not choosing a structure by NSE alone. It is not evidence that
 event-response objectives work, because it did not test one.
 
+**Huynh, Garambois, Colleoni and Javelle (2023), J. Hydrol. 625, 129992.** They calibrated a
+distributed hourly model (SMASH, structure S6, six parameters per cell) on 141 French Mediterranean
+catchments (23 outlets and 118 upstream gauges, 2006 to 2019), calibrating on 2006 to 2013. A cost
+is `J = d_d j_d + d_c j_c + d_f j_f`: a classical term `j_d = 1 - NSE` or `1 - KGE`, a continuous
+signature term and a flood-event signature term. Each signature loss is the absolute relative error
+of the simulated signature against the observed one (`|S_sim / S_obs - 1|`), averaged over events
+for event signatures. Events come from their own segmentation: peaks above the 0.995 quantile of
+flow, a start set by a rainfall-gradient and a rainfall-energy criterion, an end set by baseflow
+separation within 10 days, and events within 10 days merged. Their flood-event signatures are
+quickflow, baseflow, four event runoff coefficients, lag time (peak rain to peak flow) and peak
+flow. Global sensitivity (first and total order Sobol indices) found the transfer, routing and water-exchange
+parameters dominant for the event signatures and the interception and production parameters
+negligible. In the experiments reported, only peak flow was used as a flood signature (others are
+said to be reachable). Adding it to the classical term cut the mean peak-flow relative error in
+calibration by roughly 15 to 18 times but in temporal validation by only about 1.4 to 1.7 times,
+at the cost of NSE or KGE values about 1.4 to 1.6 times worse in calibration and 1.4 to 1.5 times
+worse in temporal validation. A multi-objective version kept
+NSE and KGE acceptable while improving peak flow, and a solution was chosen from the Pareto front
+by simple additive weighting constrained on the classical metric.
+
+What follows for this design, and what does not:
+
+- It supports an event-based signature term beside a continuous one, on events fixed from the
+  observations, with the simulated signature taken in the same event windows. Our catalogue does
+  the same.
+- It does not support the response ratio, the event rise above a baseline, the shape loss or the
+  volume loss; none is in the paper. Those are decisions here.
+- It uses an absolute relative error. This design uses squares, as the brief specifies. A square
+  weights a large miss more, which suits a flood but makes one bad event dominate; the choice is
+  open and worth testing against the absolute form.
+- The large gap between calibration and validation gain is a warning of over-fitting to the
+  calibration floods, which the held-out evaluation must test.
+- Their lag time is the gap between peak rain and peak flow within each series. Our timing is the
+  gap between the observed and simulated peak times. They answer different questions.
+- Their selection rule for a Pareto solution is a candidate for part B, not adopted.
+- The event segmentation differs from DMCA-ESR; this design keeps `find_events()` as the brief
+  directs.
+
 Assumptions that need independent testing: that the baseline rule is stable across catchments;
 that class weights stratify usefully with few floods; that the response loss and the peak loss
 carry different information; that the timing cap does not flatten the landscape the optimiser
 needs; that a feasibility ranking behaves under DDS; that the objective transfers from the
-distributed models of the main reference to a lumped PDM. Techniques deferred for lack of
+distributed model of the main reference to a lumped PDM; that squared and absolute relative errors
+rank parameter sets differently; that the calibration-to-validation gap seen by Huynh et al. is
+smaller with the class weighting here. Techniques deferred for lack of
 evidence: a sensitivity-based choice of signatures (Morris or Sobol), asymmetric peak weights as
 a default, Huber losses, and any fused simulate-and-score kernel.
 
