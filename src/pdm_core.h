@@ -151,7 +151,7 @@ typedef struct pdm_params {
   pdm_route groundwater; /* slow route */
   double be;             /* evaporation exponent; > 0 */
   double fc;             /* rainfall correction factor; >= 0 */
-  double td;             /* outlet delay, h; >= 0 */
+  double td;             /* time delay on the rain, h; >= 0 */
   double qc;             /* constant flow added at the outlet, m3/s; any finite value */
   double area_km2;       /* catchment area, km2; > 0 */
   double dt;             /* time step, h; > 0. 0.25 for 15-minute data */
@@ -184,8 +184,8 @@ PDM_CORE_API int32_t pdm_initial_state(const pdm_params* params, double soil_fra
    natural flow (observed_m3s - qc) is divided into baseflow (baseflow_fraction) and surface
    flow; each routing store is set to deliver its share in equilibrium; the soil store is set so
    that recharge equals baseflow (standard and demand recharge), or to soil_fraction of
-   capacity with split recharge, and capped at capacity; the delay queues hold the water in
-   transit. observed_m3s must be at least qc, both fractions must lie in [0, 1], and an
+   capacity with split recharge, and capped at capacity; the delay queues start empty, because
+   the delay acts on the rain, whose past is not known. observed_m3s must be at least qc, both fractions must lie in [0, 1], and an
    exponential store's share of the flow must be positive. Not available with the groundwater
    extension. */
 PDM_CORE_API int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
@@ -321,7 +321,7 @@ typedef struct pdm_correction {
 } pdm_correction;
 
 /* Corrects the state towards observed_m3s, the flow observed at the end of the last interval.
-   Requires td = 0: with an outlet delay, the observation reflects earlier states. Not
+   Requires td = 0 (a restriction kept from when the delay acted on the outflow). Not
    available with the groundwater extension. On success
    state is updated in place and out receives the details. */
 PDM_CORE_API int32_t pdm_correct_state(const pdm_params* params,

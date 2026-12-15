@@ -21,7 +21,7 @@ fit_flood <- function(d, ..., start_td = 0) {
   start$td <- start_td
   calibrate_pdm(start, d$forcing, d$observed, lower = c(td = 0), upper = c(td = 5), warmup = 48,
                 objective = "flood_response", method = "dds", seed = 1,
-                control = list(maxit = 40), ...)
+                control = list(maxit = 40), start_flow = 0.3, ...)
 }
 
 test_that("flood_response finds the time delay and records its catalogue", {
@@ -303,7 +303,7 @@ test_that("the project report describes a flood-response calibration", {
 
 test_that("flood_diagnostics scores a model and flags what looks wrong", {
   d <- flood_data()
-  right <- flood_diagnostics(d$truth, d$forcing, d$observed, warmup = 48)
+  right <- flood_diagnostics(d$truth, d$forcing, d$observed, warmup = 48, start_flow = 0.3)
   expect_s3_class(right, "pdm_flood_diagnostics")
   expect_lt(right$score, 1e-9)
   expect_equal(nrow(right$flags[right$flags$flag %in% c("response_under", "response_over",

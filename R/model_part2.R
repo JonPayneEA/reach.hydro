@@ -34,8 +34,9 @@
 # One time step of the PDM in R, the reference implementation that the compiled core mirrors.
 # Order within the step: correct the rain by fc; request evaporation (Eq. 8) and recharge from the
 # soil storage at the start of the step; limit both to the water available; update the soil store,
-# which yields direct runoff; send runoff and recharge to the surface and groundwater stores; delay
-# both outflows by td; convert to m3/s; and check the water balance.
+# which yields direct runoff; send runoff and recharge to the surface and groundwater stores;
+# convert to m3/s; and check the water balance. The delay td acts on the corrected rain, before the
+# soil store: the rain queue is delay_surface, in mm. The other three queues are not used.
 pdm_step <- function(model, state, rain, pet, abstraction = 0) {
   .validate_state(model, state)
   .check(
@@ -48,7 +49,9 @@ pdm_step <- function(model, state, rain, pet, abstraction = 0) {
   dt <- model@dt
   old <- .total_storage(state)
   smax <- capacity_mean(model@distribution)
-  p <- rain * model@fc
+  p_in <- rain * model@fc
+  d_rain <- .delay(state@delay_surface, p_in, model@td / dt)
+  p <- d_rain$out
   # Evaporation falls as the soil dries: E = PET [1 - (1 - S / Smax)^be].
   # Eq. 8 and 10-14 are evaluated at the start of the interval. Negative PET is condensation:
   # its whole depth joins the soil store, however dry the soil, since dew forms on surfaces
@@ -84,37 +87,32 @@ pdm_step <- function(model, state, rain, pet, abstraction = 0) {
     route_step(model@groundwater, state@groundwater, slow / dt, dt)
   }
   losses <- if (extended) ground$spring + ground$underflow + ground$abstraction else 0
-  d1 <- .delay(state@delay_surface, surf$outflow, model@td / dt)
-  d2 <- .delay(state@delay_groundwater, ground$outflow, model@td / dt)
-  e1 <- .delay(state@delay_surface_end, surf$q_end, model@td / dt)
-  e2 <- .delay(state@delay_groundwater_end, ground$q_end, model@td / dt)
   next_state <- FlodePdmState(
     soil = soil$storage,
     surface = surf$storage,
     groundwater = ground$storage,
-    delay_surface = d1$pending,
-
-    delay_groundwater = d2$pending,
-    delay_surface_end = e1$pending,
-    delay_groundwater_end = e2$pending,
+    delay_surface = d_rain$pending,
+    delay_groundwater = state@delay_groundwater,
+    delay_surface_end = state@delay_surface_end,
+    delay_groundwater_end = state@delay_groundwater_end,
 
     step = state@step + 1
   )
   # 1 mm/hour over 1 km2 = 1/3.6 m3/s.
   factor <- model@area_km2 / 3.6
-  natural <- d1$out + d2$out
+  natural <- surf$outflow + ground$outflow
   # Water balance for the step, mm: storage before, plus corrected rain, minus evaporation and
   # outflow, minus storage after. Zero to rounding; reported in every output row. The
   # unrestricted split gains (or loses) runoff x (alpha + beta - 1) on purpose; it counts as an
   # input, so the residual stays a rounding error.
   gain <- fast + slow - soil$runoff - dr
-  residual <- old + p + gain - et - natural - losses - .total_storage(next_state)
+  residual <- old + p_in + gain - et - natural - losses - .total_storage(next_state)
   flux_dt <- data.table::data.table(
-    step = next_state@step, rain_mm = rain, rain_corrected_mm = p, pet_mm = pet, aet_mm = et,
+    step = next_state@step, rain_mm = rain, rain_corrected_mm = p_in, pet_mm = pet, aet_mm = et,
     aet_requested_mm = et_requested, recharge_mm = dr, recharge_requested_mm = dr_requested,
     direct_runoff_mm = soil$runoff, surface_input_mm = fast, groundwater_input_mm = slow,
-    surface_out_mm = d1$out, baseflow_out_mm = d2$out, q_natural_m3s = natural / dt * factor,
-    q_m3s = natural / dt * factor + model@qc, q_end_m3s = (e1$out + e2$out) * factor + model@qc,
+    surface_out_mm = surf$outflow, baseflow_out_mm = ground$outflow, q_natural_m3s = natural / dt * factor,
+    q_m3s = natural / dt * factor + model@qc, q_end_m3s = (surf$q_end + ground$q_end) * factor + model@qc,
     qs_end_unlagged_mmh = surf$q_end, qb_end_unlagged_mmh = ground$q_end, soil_mm = next_state@soil,
     surface_mm = sum(next_state@surface),
     groundwater_mm = sum(next_state@groundwater),

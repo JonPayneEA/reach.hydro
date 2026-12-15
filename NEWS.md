@@ -1,5 +1,16 @@
 # reach.hydro (development version)
 
+- **The time delay `td` now acts on the rain, not the outflow.** The corrected rain (rain times
+  `fc`) reaches the soil store `td` hours after it falls, through the first delay queue
+  (`delay_surface`, in mm). The surface and groundwater outflows are no longer delayed. PET,
+  abstraction and `qc` are not delayed. Moore (2007), Table 1, does not say where `td` acts.
+  Results are unchanged for `td = 0`. For `td > 0`, the flow differs and the rain in transit is
+  reported as `delay_mm`. A start from an observed flow now leaves the delay queues empty, so no
+  rain reaches the soil for the first `td` hours, which a warm-up discards. The other three queue
+  slots are unused and kept for the state layout. State correction is still refused for `td > 0`.
+  The golden files of the four cases with `td > 0` (`quarter_hour_delay`, `custom_state`,
+  `snow_quarter_hour`, `flow_delay`) are regenerated; all others are unchanged. Saved
+  calibrations with `td > 0` simulate differently and need refitting.
 - **A flood-response objective for calibration.** `calibrate_pdm(objective = "flood_response")`
   scores a fixed catalogue of observed floods on the rise above a baseline, the timing of the
   peak, the shape of the hydrograph and the volume, with fixed scales, class weights and an

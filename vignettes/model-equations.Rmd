@@ -165,8 +165,9 @@ water table per mm of deficit, $1/(1000\,S_y)$ for a specific yield $S_y$.
 
 ## Delay and discharge
 
-After an outlet delay $t_d$ (fractional delays split water between neighbouring intervals),
-the mean flow is
+The time delay $t_d$ acts on the corrected rain, before the soil store: rain reaches the soil
+$t_d$ hours after it falls (fractional delays split it between neighbouring intervals). The
+mean flow at the outlet is
 
 $$Q_{\mathrm{mean}}=\frac{A}{3.6}\,\frac{V_{\mathrm{fast}}+V_{\mathrm{slow}}}{\Delta t}+q_c,$$
 

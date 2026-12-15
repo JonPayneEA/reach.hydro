@@ -1,6 +1,6 @@
 # ============================================================ #
 # Tool:         model
-# Description:  Model and state classes, constructors, state checks and the outlet delay
+# Description:  Model and state classes, constructors, state checks and the rain delay
 # Flode Module: reach.hydro
 # Author:       Codex (AI-generated); human maintainer attribution not supplied
 # Created:      2026-10-04
@@ -23,7 +23,8 @@
 #' functions.
 #' @param be Positive exponent in the actual evaporation function.
 #' @param fc Nonnegative dimensionless rainfall correction factor.
-#' @param td Nonnegative common outlet delay in hours.
+#' @param td Nonnegative time delay in hours, applied to the corrected rain before it reaches the
+#'   soil store.
 #' @param qc Finite signed external constant flow in cubic metres per second.
 #' @param area_km2 Positive catchment area in square kilometres.
 #' @param dt Positive model interval in hours. Internal paper equations use hours.
@@ -39,7 +40,7 @@
 # groundwater store, and catchment-wide settings:
 #   be       exponent of the evaporation function (Eq. 8);
 #   fc       rainfall factor applied before anything else;
-#   td       outlet time delay, hours, applied to both pathways;
+#   td       time delay, hours, applied to the corrected rain before the soil store;
 #   qc       constant flow added at the outlet, m3/s (an effluent or a compensation flow);
 #   area_km2 catchment area, which converts mm per hour to m3/s;
 #   dt       model time step, hours.
@@ -120,8 +121,9 @@ FlodePdmModel <- S7::new_class(
 #' @references Moore (2007), doi:10.5194/hess-11-483-2007.
 #' @export
 # The model's state between steps: soil, surface and groundwater storages (mm), and four queues
-# that implement the outlet delay. delay_surface and delay_groundwater hold volumes (mm) still to
-# leave; the *_end queues hold endpoint flows (mm/h) for the q_end_m3s output. step counts steps.
+# that implement the time delay on the rain. delay_surface holds the rain volumes (mm) still to
+# reach the soil store; the other three queues are not used and stay as they were given. step counts
+# steps.
 FlodePdmState <- S7::new_class(
   "FlodePdmState",
   package = "reach.hydro", properties = list(
@@ -171,7 +173,8 @@ FlodePdmState <- S7::new_class(
 #' functions.
 #' @param be Positive exponent in the actual evaporation function.
 #' @param fc Nonnegative dimensionless rainfall correction factor.
-#' @param td Nonnegative common outlet delay in hours.
+#' @param td Nonnegative time delay in hours, applied to the corrected rain before it reaches the
+#'   soil store.
 #' @param qc Finite signed external constant flow in cubic metres per second.
 #' @param area_km2 Positive catchment area in square kilometres.
 #' @param dt Positive model interval in hours. Internal paper equations use hours.

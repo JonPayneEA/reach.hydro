@@ -155,3 +155,44 @@ test_that("negative PE adds its whole depth to the soil store, in both engines",
   expect_error(run_pdm(model, transform(forcing, pet = NA)), "finite")
   expect_error(pdm_step(model, start, rain = -1, pet = 0.1), "rain")
 })
+
+# Guards: the time delay acts on the rain, before the soil store
+test_that("td delays the rain: a whole-step delay is the same run on shifted rain", {
+  n <- 60L
+  rain <- c(rep(0, 5), 12, 8, rep(0, n - 7))
+  pet <- rep(0.1, n)
+  base <- pdm_model(dt = 1, area_km2 = 20)
+  delayed <- pdm_model(dt = 1, td = 3, area_km2 = 20)
+  a <- run_pdm(base, data.frame(rain = c(rep(0, 3), rain[seq_len(n - 3)]), pet = pet),
+               initial_state(base, 0.5))$output
+  b <- run_pdm(delayed, data.frame(rain = rain, pet = pet), initial_state(delayed, 0.5))$output
+  expect_equal(b$q_m3s, a$q_m3s, tolerance = 1e-12)
+  expect_equal(b$rain_corrected_mm, rain)
+  expect_equal(b$balance_error_mm, rep(0, n), tolerance = 1e-9)
+  # Rain in transit is counted: right after the rain falls it sits in the delay queue.
+  expect_equal(b$delay_mm[6], 12, tolerance = 1e-12)
+})
+
+test_that("a fractional td splits each step's rain between two steps and conserves volume", {
+  n <- 40L
+  rain <- c(0, 10, rep(0, n - 2))
+  m <- pdm_model(dt = 1, td = 1.5, area_km2 = 10)
+  r <- run_pdm(m, data.frame(rain = rain, pet = rep(0, n)), initial_state(m, 0.2))$output
+  expect_equal(r$delay_mm[2], 10, tolerance = 1e-12)
+  expect_equal(r$delay_mm[3], 5, tolerance = 1e-12)
+  expect_equal(r$delay_mm[4], 0, tolerance = 1e-12)
+  expect_true(all(abs(r$balance_error_mm) < 1e-9))
+})
+
+test_that("both engines agree with the delay on the rain", {
+  n <- 80L
+  set.seed(3)
+  forcing <- data.frame(rain = ifelse(runif(n) < 0.3, rgamma(n, 0.8, scale = 5), 0), pet = 0.1)
+  m <- pdm_model(dt = 0.25, td = 1.1, area_km2 = 44, qc = 0.3)
+  out <- lapply(c("auto", "r"), function(e) {
+    old <- options(reach.hydro.engine = e)
+    on.exit(options(old))
+    run_pdm(m, forcing, initial_state(m, 0.3))$output$q_m3s
+  })
+  expect_equal(out[[1]], out[[2]], tolerance = 1e-10)
+})
