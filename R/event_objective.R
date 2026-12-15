@@ -92,13 +92,10 @@
        response_h = scale_h, floor_m3s = chosen$floor)
 }
 
-# The rows of the events the objective scores: found (unless given) and screened (unless the
-# screen is NULL or the events carry a use column), wholly after the warm-up, with at least two
-# observed flows, and of those the largest share by observed peak, or those whose peak reaches
-# the flow floor that share names.
-.event_windows <- function(events, rain, observed, warmup, dt, share, screen, area_km2,
-                           time = NULL, mask = NULL) {
-  floor <- .event_floor(share, observed, dt, time)
+# The events an event-based objective starts from: found by find_events() on the observed rain and
+# flow unless given, then screened with screen_events() unless `screen` is NULL or the events
+# already carry a `use` column. Shared by the events and flood_response objectives.
+.screened_events <- function(events, rain, observed, dt, screen, area_km2) {
   if (is.null(events)) {
     .check(!is.null(rain), "The events objective needs rain in forcing, or events")
     # One event per flood: fragments of a long flood would otherwise each count as an event,
@@ -111,6 +108,17 @@
   if (!is.null(screen) && !"use" %in% names(events)) {
     events <- do.call(screen_events, c(list(events, observed), screen))
   }
+  events
+}
+
+# The rows of the events the objective scores: found (unless given) and screened (unless the
+# screen is NULL or the events carry a use column), wholly after the warm-up, with at least two
+# observed flows, and of those the largest share by observed peak, or those whose peak reaches
+# the flow floor that share names.
+.event_windows <- function(events, rain, observed, warmup, dt, share, screen, area_km2,
+                           time = NULL, mask = NULL) {
+  floor <- .event_floor(share, observed, dt, time)
+  events <- .screened_events(events, rain, observed, dt, screen, area_km2)
   use <- if ("use" %in% names(events)) events$use else rep(TRUE, nrow(events))
   usable <- use & events$flow_start > warmup & events$flow_end <= length(observed)
   # With a mask, the events are still found on the whole record; an event whose peak is masked
