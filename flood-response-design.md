@@ -229,6 +229,24 @@ smaller with the class weighting here. Techniques deferred for lack of
 evidence: a sensitivity-based choice of signatures (Morris or Sobol), asymmetric peak weights as
 a default, Huber losses, and any fused simulate-and-score kernel.
 
+## Loss form: squared against absolute (tested, synthetic only)
+
+`inst/scripts/flood_response_loss_form.R` calibrates three synthetic catchments (flashy,
+moderate, slow; 5% noise) with each form and scores both fits on a second record from the same
+truth, on both forms. On that common footing the forms differ by at most about 20% of a small
+loss (flashy: 0.0148 squared against 0.0123 absolute on the squared loss; moderate 0.0312 against
+0.0309; slow 0.0126 against 0.0124), the median timing error is the same, and the median response
+ratio is within 2% of one for both. The parameters moved by more than that, because the lumped
+stores trade against one another, but the flood response did not. The difference is not material,
+so the default stays squared. Three catchments, one noise level and one seed is a thin test; it
+rules out a large effect in this setting and no more.
+
+## Existing objectives are unchanged
+
+`calibrate_pdm()` was run with `rmse`, `nse`, `log_rmse`, `log_nse`, `boxcox`, `threshold` and
+`events` on a fixed synthetic record at the base commit (22724d4b) and on the integration branch.
+The returned objective values and parameters are bit-identical for all seven.
+
 ## Known limits
 
 - Event identification: the catalogue is only as good as `find_events()`. A merged flood with

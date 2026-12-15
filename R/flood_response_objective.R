@@ -38,8 +38,8 @@
 
 # The component losses of one scored row, and (for the diagnostic table) the quantities behind
 # them. `sim` is finite on every row the catalogue reads.
-.flood_row <- function(cat, r, sim) {
-  t <- cat$table[r, ]
+.flood_row <- function(cat, r, sim, cols = as.list(cat$table), detail = FALSE) {
+  t <- lapply(cols, `[[`, r)
   s <- cat$settings
   w <- cat$windows[[as.character(t$event_id)]]
   dt_s <- cat$dt * 3600
@@ -93,6 +93,11 @@
     sum(pmax(sim[j] - base_sim, 0)) * dt_s
   e_vol <- (sim_v - obs_v) / max(obs_v, flow_floor * dt_s * length(j))
   loss_volume <- .flood_pen(e_vol, form)
+  loss <- c(response = loss_response, peak = loss_peak, timing = loss_timing, shape = loss_shape,
+            volume = loss_volume)
+  if (!detail) {
+    return(list(loss = loss))
+  }
   detail <- data.frame(
     event_id = t$event_id, matched = matched, simulated_peak = peak_sim,
     simulated_peak_index = at_sim, simulated_baseline = base_sim, simulated_rise = rise_sim,
@@ -101,8 +106,6 @@
     simulated_total_volume = sum(sim[j]) * dt_s,
     simulated_excess_volume = sum(pmax(sim[j] - base_sim, 0)) * dt_s, volume_error = e_vol
   )
-  loss <- c(response = loss_response, peak = loss_peak, timing = loss_timing, shape = loss_shape,
-            volume = loss_volume)
   list(loss = loss, detail = detail)
 }
 
@@ -145,7 +148,8 @@
   rows <- if (detail) sort(unique(c(cat$sim_rows, cat$false$rows))) else cat$sim_rows
   if (length(sim) != cat$n || !all(is.finite(sim[rows]))) return(NULL)
   scored <- which(cat$table$quality_status == "ok")
-  rows <- lapply(scored, function(r) .flood_row(cat, r, sim))
+  cols <- as.list(cat$table)
+  rows <- lapply(scored, function(r) .flood_row(cat, r, sim, cols, detail))
   losses <- do.call(rbind, lapply(rows, `[[`, "loss"))
   w <- cat$table$event_weight[scored]
   # The false component reads steps no event reads; it is evaluated only when it has weight, so a
@@ -235,4 +239,195 @@
   }
   attr(out, "components") <- raw
   out
+}
+
+# What a flood_response calibration records of its catalogue: the table of events (with the
+# reason for each exclusion), how the classes were set, the requested and effective class and
+# component weights, the scales and the settings. It is what the log and the report read.
+.flood_record <- function(obj) {
+  cat <- obj$catalogue
+  list(table = cat$table, boundaries = cat$boundaries, class_weights = cat$weights,
+       component_weights = obj$weights, scales = obj$scales, floors = cat$floors,
+       settings = cat$settings, response_h = cat$response_h)
+}
+
+# Stage C: a feasibility ranking. A candidate that keeps the continuous fit inside its limits is
+# ranked by its objective; one that does not is ranked below every feasible candidate, by how far
+# it is outside (1e6 + the violation). This is a ranking rule, not a hard constraint: the search
+# can still pass through infeasible points, and a start that is already infeasible is pulled back.
+# The limits: the rise in (1 - NSE) over the reference simulation, and the absolute volume bias.
+.constraint_setup <- function(constraint, observed, keep, reference) {
+  if (is.null(constraint)) {
+    return(NULL)
+  }
+  .check(is.list(constraint) && all(names(constraint) %in% c("nse_rise", "bias", "reference")),
+         "constraint must be a list of nse_rise, bias and reference")
+  limits <- c(nse_rise = constraint$nse_rise %||% 0.05, bias = constraint$bias %||% 0.05)
+  .check(is.numeric(limits) && all(is.finite(limits) & limits > 0),
+         "the constraint limits must be positive numbers")
+  ref <- constraint$reference %||% reference()
+  .check(is.numeric(ref) && length(ref) == length(observed),
+         "the constraint needs a reference simulation as long as the record")
+  obs <- observed[keep]
+  list(limits = limits, obs = obs, keep = keep, ref_loss = .nse_loss(ref[keep], obs),
+       ref_bias = sum(ref[keep]) / sum(obs) - 1)
+}
+
+# 1 - NSE on the kept rows.
+.nse_loss <- function(sim, obs) {
+  sum((sim - obs)^2) / sum((obs - mean(obs))^2)
+}
+
+# The two excesses over the limits, each as a share of its limit, and the measures themselves.
+.constraint_measures <- function(con, all_sim) {
+  sim <- all_sim[con$keep]
+  rise <- .nse_loss(sim, con$obs) - con$ref_loss
+  bias <- sum(sim) / sum(con$obs) - 1
+  excess <- c(max(0, rise - con$limits[["nse_rise"]]) / con$limits[["nse_rise"]],
+              max(0, abs(bias) - con$limits[["bias"]]) / con$limits[["bias"]])
+  list(rise = rise, bias = bias, violation = sum(excess), feasible = all(excess == 0))
+}
+
+# The score a trial gets: its own when feasible, 1e6 + the violation when not.
+.constrain <- function(val, all_sim, con) {
+  if (is.null(con) || !is.finite(val)) {
+    return(val)
+  }
+  m <- .constraint_measures(con, all_sim)
+  if (m$feasible) val else 1e6 + m$violation
+}
+
+# The constraint's record for the result: limits, the reference's own loss and bias, and where
+# the fitted model stands.
+.constraint_record <- function(con, model, forcing, flow, begin) {
+  if (is.null(con)) {
+    return(NULL)
+  }
+  sim <- .quietly(.run_flow(model, forcing, suppressWarnings(begin(model)), flow))
+  m <- .constraint_measures(con, sim)
+  list(constraint = c(as.list(con$limits), list(
+    reference_loss = con$ref_loss, reference_bias = con$ref_bias, loss_rise = m$rise,
+    volume_bias = m$bias, violation = m$violation, feasible = m$feasible
+  )))
+}
+
+#' Diagnose a model against the flood-response catalogue
+#'
+#' Scores one model on the events the flood-response objective of [calibrate_pdm()] would score,
+#' and says where it is weak. Use it to see why a flood-response calibration did badly, or to
+#' compare a model on a validation record with the catalogue's classes frozen from calibration
+#' (give the validation record's `forcing` and `observed`, and `flood_settings` carrying the
+#' calibration's `classification` boundaries).
+#'
+#' @param config A configuration list.
+#' @param forcing,observed,warmup As in [calibrate_pdm()].
+#' @param flood_settings,events,event_screen,mask,band As in [calibrate_pdm()].
+#' @param freeze A `flood_response` record from a calibration (`fit$flood_response`), to score
+#'   on that calibration's class boundaries and settings, as a validation must: the boundaries
+#'   come from the calibration observations only. Overrides `flood_settings`.
+#' @param flow The flow column scored.
+#' @param start,start_flow,baseflow_fraction,soil_fraction How the run starts, as in
+#'   [calibrate_pdm()].
+#' @return A `pdm_flood_diagnostics`: `events` (one row per event: the observed and simulated
+#'   peak, baseline, rise, response ratio, peak, timing and volume errors, each loss, and the
+#'   rising-limb crossing errors at 25, 50 and 75 per cent), `components` (the scaled loss of each
+#'   component), `score` (the composite), `flags` (a table of what looks wrong, with the reason
+#'   and a count) and `catalogue` (the record the calibration logs). The flags are prompts to
+#'   look, not verdicts.
+#' @seealso [calibrate_pdm()]
+#' @export
+flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_settings = list(),
+                              events = NULL, event_screen = list(), mask = NULL, band = NULL,
+                              freeze = NULL, flow = c("q_m3s", "q_end_m3s"),
+                              start = c("flow", "soil"),
+                              start_flow = NULL, baseflow_fraction = 0.7, soil_fraction = 0.5) {
+  flow <- match.arg(flow)
+  start <- match.arg(start)
+  flood_settings <- .flood_frozen(freeze, flood_settings)
+  model <- pdm_from_config(config)
+  state <- .start_state(model, start, start_flow %||% observed[is.finite(observed)][1L],
+                        baseflow_fraction, soil_fraction)
+  sim <- .quietly(.run_flow(model, forcing, state, flow))
+  cat <- .flood_prepare(events, forcing$rain, observed, warmup, model@dt, model@area_km2,
+                        if ("time" %in% names(forcing)) forcing$time, mask, event_screen,
+                        flood_settings, band)
+  reference <- if (identical(cat$settings$scale, "reference")) sim
+  obj <- .flood_response_objective(cat, reference)
+  table <- .flood_diagnose(cat, sim)
+  keep <- seq_along(observed) > warmup & is.finite(observed)
+  structure(list(
+    events = table, components = obj$terms(sim), score = obj$score(sim),
+    flags = .flood_flags(cat, table, sim, observed, keep), catalogue = .flood_record(obj),
+    name = obj$name
+  ), class = "pdm_flood_diagnostics")
+}
+
+# The settings of a calibration's record with its class boundaries held, so a validation or a
+# comparison scores on the calibration's classes. Thresholds stay thresholds; every other route
+# becomes fixed flows.
+.flood_frozen <- function(record, settings) {
+  if (is.null(record)) {
+    return(settings)
+  }
+  b <- record$boundaries
+  out <- record$settings
+  cl <- out$classification
+  cl$method <- if (identical(b$method, "threshold")) "threshold" else "fixed"
+  if (cl$method == "threshold") cl$thresholds <- b$breaks else cl$fixed <- b$breaks
+  out$classification <- cl
+  out
+}
+
+# What looks wrong, each with its count and a plain reason. Thresholds are prompts, not rules.
+.flood_flags <- function(cat, table, sim, observed, keep) {
+  ok <- table$quality_status == "ok"
+  n <- sum(ok)
+  cap <- cat$settings$peaks$timing_cap
+  bias <- sum(sim[keep]) / sum(observed[keep]) - 1
+  count <- function(x) sum(ok & x, na.rm = TRUE)
+  capped <- abs(table$timing_error_h / cat$response_h) >= cap - 1e-9
+  under <- table$response_ratio < 0.5
+  over <- table$response_ratio > 2
+  flag <- function(name, hit, count, reason) {
+    if (isTRUE(hit)) data.frame(flag = name, count = as.integer(count), reason = reason)
+  }
+  out <- rbind(
+    flag("no_events", n == 0L, 1L, "No event could be scored: the objective has nothing to fit."),
+    flag("few_events", n > 0L && n < 5L, n,
+         "Fewer than five events are scored: the weights rest on very little."),
+    flag("empty_classes", length(cat$weights$absent) > 0L, length(cat$weights$absent),
+         "Some classes have no events; their weight was renormalised or pooled."),
+    flag("influential_event", isTRUE(cat$weights$influence_warn), 1L,
+         "One event carries more than the warning share of the objective."),
+    flag("no_simulated_peak", count(!table$matched) > 0L, count(!table$matched),
+         "Events with no simulated peak in their window: the model does not respond."),
+    flag("timing_at_cap", count(capped) > 0L, count(capped),
+         "Events whose timing error reached the cap: the loss no longer says how far."),
+    flag("response_under", count(under) > 0L, count(under),
+         "Events where the simulated rise is under half the observed rise."),
+    flag("response_over", count(over) > 0L, count(over),
+         "Events where the simulated rise is over twice the observed rise."),
+    flag("negative_rise", count(table$negative_rise) > 0L, count(table$negative_rise),
+         "Events where the simulated peak is below its own baseline."),
+    flag("volume_bias", abs(bias) > 0.1, 1L,
+         sprintf("The water balance is off by %.0f%% over the record.", 100 * bias))
+  )
+  if (is.null(out)) data.frame(flag = character(0), count = integer(0), reason = character(0))
+  else out
+}
+
+#' @export
+print.pdm_flood_diagnostics <- function(x, ...) {
+  cat("Flood-response diagnostics\n", x$name, "\n", sep = "")
+  cat(sprintf("Composite %.4g over %d events scored of %d in the catalogue\n", x$score,
+              sum(x$events$quality_status == "ok"), nrow(x$events)))
+  cat("Components (scaled): ", paste(sprintf("%s %.3g", names(x$components), x$components),
+                                     collapse = ", "), "\n", sep = "")
+  if (nrow(x$flags)) {
+    cat("Flags:\n")
+    cat(paste0("  ", x$flags$flag, " (", x$flags$count, "): ", x$flags$reason), sep = "\n")
+  } else {
+    cat("No flags raised.\n")
+  }
+  invisible(x)
 }

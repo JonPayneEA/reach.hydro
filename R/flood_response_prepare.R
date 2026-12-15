@@ -33,7 +33,7 @@
 .flood_defaults <- function() {
   list(
     classification = list(
-      method = "auto", thresholds = NULL, qmed = NULL, breaks = c(0.5, 1, 2),
+      method = "auto", thresholds = NULL, qmed = NULL, fixed = NULL, breaks = c(0.5, 1, 2),
       probabilities = c(0.5, 0.8, 0.95)
     ),
     class_weights = c(small = 0.10, moderate = 0.20, significant = 0.30, large = 0.40),
@@ -80,8 +80,10 @@
   increasing <- function(x, n) {
     is.numeric(x) && length(x) == n && all(is.finite(x)) && !is.unsorted(x, strictly = TRUE)
   }
-  .check(cl$method %in% c("auto", "threshold", "qmed", "event_quantile"),
-         "classification method must be auto, threshold, qmed or event_quantile")
+  .check(cl$method %in% c("auto", "threshold", "qmed", "event_quantile", "fixed"),
+         "classification method must be auto, threshold, qmed, event_quantile or fixed")
+  .check(is.null(cl$fixed) || (increasing(cl$fixed, 3) && all(cl$fixed > 0)),
+         "classification fixed boundaries must be three increasing positive flows, m3/s")
   .check(increasing(cl$breaks, 3) && all(cl$breaks > 0),
          "classification breaks must be three increasing positive multiples of QMED")
   .check(increasing(cl$probabilities, 3) && all(cl$probabilities > 0 & cl$probabilities < 1),
@@ -263,6 +265,12 @@
     return(list(method = "threshold", breaks = unname(cl$thresholds), qmed = NA_real_,
                 years = NA_integer_, warning_classes = TRUE, source = "supplied thresholds",
                 note = NULL))
+  }
+  if (route$method == "fixed") {
+    .check(!is.null(cl$fixed), "classification method fixed needs fixed boundaries")
+    return(list(method = "fixed", breaks = unname(cl$fixed), qmed = NA_real_,
+                years = NA_integer_, warning_classes = FALSE,
+                source = "boundaries fixed from the calibration", note = NULL))
   }
   if (route$method == "qmed") {
     return(.flood_qmed_boundaries(cl, qmed, route$est, observed, dt, time))

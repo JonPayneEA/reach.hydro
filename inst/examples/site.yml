@@ -95,6 +95,14 @@ calibration_mode: auto           # auto, manual or both (see above)
 # standard: an hour or two, with the checks most people want. thorough: several hours, adds
 # the stress tests.
 effort: standard                # quick, standard or thorough: how long the search runs
+# The flood-response objective replaces the events stage of the search (off unless asked for).
+# true uses the defaults; a list also takes any setting of calibrate_pdm()'s flood_settings, and
+# refine: true adds a last stage that refines every parameter inside limits on the continuous fit.
+flood_response: false
+#flood_response:
+#  refine: false
+#  profile: reduced              # reduced or full component weights
+#  loss_form: squared            # squared or absolute relative error
 # With effort thorough, a Bayesian calibration runs this many generations (three chains):
 # 2000 takes about half an hour on ten years of 15-minute data.
 bayes_generations: 2000         # only used with effort: thorough; more generations take longer

@@ -43,6 +43,7 @@
   rain_flagged_codes = "rain_flagged_codes",
   event_max_flagged_rain_pct = "event_max_flagged_rain_pct",
   effort = "effort",
+  flood_response = "flood_response",
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
   thresholds = "thresholds",
@@ -62,6 +63,45 @@
   mask_quality = "mask_quality",
   mask_periods = "mask_periods",
   choices = "choices")
+
+# The flood-response block of site.yml: absent or false is off (the default, so no existing run
+# changes); true is on with the defaults; a map is on, with `refine` (stage C, default false),
+# `enabled` (default true) and any flood-response setting, checked here. Returns a list of
+# enabled, refine and settings (what calibrate_pdm() takes as flood_settings).
+.site_flood_response <- function(x, fail) {
+  off <- list(enabled = FALSE, refine = FALSE, settings = list())
+  if (is.null(x) || identical(x, FALSE)) {
+    return(off)
+  }
+  if (identical(x, TRUE)) {
+    x <- list()
+  }
+  if (!is.list(x) || (length(x) && is.null(names(x)))) {
+    fail("flood_response must be true, false or a list of settings.")
+    return(off)
+  }
+  # Settings already read are checked again when they are used: unwrap what this returns.
+  if (is.list(x$settings) && all(names(x) %in% c("enabled", "refine", "settings"))) {
+    x <- c(x$settings, x[c("enabled", "refine")])
+  }
+  enabled <- !identical(x$enabled, FALSE)
+  refine <- identical(x$refine, TRUE)
+  x$enabled <- NULL
+  x$refine <- NULL
+  settings <- lapply(x, function(v) {
+    if (is.list(v) && length(v) && all(vapply(v, function(e) is.numeric(e) && length(e) == 1L,
+                                              logical(1)))) unlist(v) else v
+  })
+  problem <- tryCatch({
+    .flood_settings(settings)
+    NULL
+  }, error = function(e) conditionMessage(e))
+  if (!is.null(problem)) {
+    fail("flood_response: ", problem)
+    return(off)
+  }
+  list(enabled = enabled, refine = refine && enabled, settings = settings)
+}
 
 #' Read the settings for calibrating one site
 #'
@@ -96,7 +136,8 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `calibration_mode`,
+#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `flood_response`,
+#'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
 #'   `rain_gauges` (a named list of single-gauge files, or `NULL`), `rain_error` (the typical
@@ -368,6 +409,7 @@ read_site_settings <- function(x) {
   if (!s$effort %in% c("quick", "standard", "thorough")) {
     fail("effort must be quick, standard or thorough, not '", s$effort, "'.")
   }
+  s$flood_response <- .site_flood_response(s$flood_response, fail)
   th <- s$thresholds
   if (is.list(th) && length(th) && !is.data.frame(th)) {
     ok <- vapply(th, function(t) !is.null(t$name) && is.numeric(t$value), logical(1))
