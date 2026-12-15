@@ -109,6 +109,41 @@
   list(loss = loss, detail = detail)
 }
 
+# The catalogue's scored events as the compiled kernel takes them: the windows, the observed
+# quantities and the settings. NULL, so the R reference scores, when the option
+# reach.hydro.flood_native is FALSE.
+.flood_native_args <- function(cat) {
+  if (!isTRUE(getOption("reach.hydro.flood_native", TRUE))) {
+    return(NULL)
+  }
+  scored <- which(cat$table$quality_status == "ok")
+  t <- cat$table[scored, ]
+  s <- cat$settings
+  win <- cat$windows[as.character(t$event_id)]
+  as_int <- function(kind) lapply(win, function(w) as.integer(w[[kind]]))
+  list(
+    events = cbind(t$observed_peak, t$observed_peak_index - 1, t$observed_baseline,
+                   t$observed_peak_rise, t$observed_total_volume, t$observed_excess_volume,
+                   t$response_time_hours, t$rating_lower, t$rating_upper),
+    par = c(cat$dt, as.numeric(s$loss_form == "absolute"), s$peaks$timing_cap, cat$floors[["flow"]],
+            cat$floors[["rise"]], s$asymmetry[["under"]], s$asymmetry[["over"]],
+            as.numeric(s$peak_band == "soft"), s$band_blend,
+            as.numeric(s$response == "log_ratio"), as.numeric(s$volume_basis != "total"), 0),
+    base = as_int("baseline"), peak = as_int("peak"), shape = as_int("shape"),
+    volume = as_int("volume")
+  )
+}
+
+# The component losses of every scored event from the compiled kernel: the same quantities as
+# .flood_row(), in the same order, as a matrix of events by components.
+.flood_native_losses <- function(cat, sim) {
+  a <- cat$native
+  out <- flood_losses(as.double(sim), as.double(cat$observed), a$events, a$par, a$base, a$peak,
+                      a$shape, a$volume)
+  colnames(out) <- c("response", "peak", "timing", "shape", "volume")
+  out
+}
+
 # The smooth penalty for flow above the flood marker outside every observed event: the mean of the
 # squared excess over the marker, relative to the marker.
 .flood_false_loss <- function(cat, sim) {
@@ -148,9 +183,13 @@
   rows <- if (detail) sort(unique(c(cat$sim_rows, cat$false$rows))) else cat$sim_rows
   if (length(sim) != cat$n || !all(is.finite(sim[rows]))) return(NULL)
   scored <- which(cat$table$quality_status == "ok")
-  cols <- as.list(cat$table)
-  rows <- lapply(scored, function(r) .flood_row(cat, r, sim, cols, detail))
-  losses <- do.call(rbind, lapply(rows, `[[`, "loss"))
+  if (!detail && !is.null(cat$native)) {
+    losses <- .flood_native_losses(cat, sim)
+  } else {
+    cols <- as.list(cat$table)
+    rows <- lapply(scored, function(r) .flood_row(cat, r, sim, cols, detail))
+    losses <- do.call(rbind, lapply(rows, `[[`, "loss"))
+  }
   w <- cat$table$event_weight[scored]
   # The false component reads steps no event reads; it is evaluated only when it has weight, so a
   # non-finite step outside the events does not invalidate a candidate that ignores it.
@@ -175,6 +214,7 @@
 #' @noRd
 .flood_response_objective <- function(catalogue, reference = NULL) {
   .check(inherits(catalogue, "flood_catalogue"), "catalogue must come from .flood_prepare()")
+  catalogue$native <- .flood_native_args(catalogue)
   s <- catalogue$settings
   w <- s$component_weights
   .check(w[["false"]] == 0 || length(catalogue$false$rows) > 0,

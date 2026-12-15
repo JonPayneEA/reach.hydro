@@ -33,6 +33,13 @@ extern "C" SEXP _reach_hydro_event_scores_engine(SEXP simulated, SEXP observed, 
     return cpp11::as_sexp(event_scores_engine(cpp11::as_cpp<cpp11::decay_t<doubles>>(simulated), cpp11::as_cpp<cpp11::decay_t<doubles>>(observed), cpp11::as_cpp<cpp11::decay_t<double>>(dt), cpp11::as_cpp<cpp11::decay_t<doubles>>(events)));
   END_CPP11
 }
+// flood.cpp
+cpp11::writable::doubles_matrix<> flood_losses(doubles sim, doubles observed, doubles events, doubles par, cpp11::list base, cpp11::list peak, cpp11::list shape, cpp11::list vol);
+extern "C" SEXP _reach_hydro_flood_losses(SEXP sim, SEXP observed, SEXP events, SEXP par, SEXP base, SEXP peak, SEXP shape, SEXP vol) {
+  BEGIN_CPP11
+    return cpp11::as_sexp(flood_losses(cpp11::as_cpp<cpp11::decay_t<doubles>>(sim), cpp11::as_cpp<cpp11::decay_t<doubles>>(observed), cpp11::as_cpp<cpp11::decay_t<doubles>>(events), cpp11::as_cpp<cpp11::decay_t<doubles>>(par), cpp11::as_cpp<cpp11::decay_t<cpp11::list>>(base), cpp11::as_cpp<cpp11::decay_t<cpp11::list>>(peak), cpp11::as_cpp<cpp11::decay_t<cpp11::list>>(shape), cpp11::as_cpp<cpp11::decay_t<cpp11::list>>(vol)));
+  END_CPP11
+}
 // pdm_engine.cpp
 cpp11::list pdm_engine_run(doubles rain, doubles pet, doubles abstraction, doubles par, doubles state, bool full);
 extern "C" SEXP _reach_hydro_pdm_engine_run(SEXP rain, SEXP pet, SEXP abstraction, SEXP par, SEXP state, SEXP full) {
@@ -76,6 +83,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_reach_hydro_event_scores_engine",  (DL_FUNC) &_reach_hydro_event_scores_engine,  4},
     {"_reach_hydro_event_summary_engine", (DL_FUNC) &_reach_hydro_event_summary_engine, 5},
     {"_reach_hydro_find_events_engine",   (DL_FUNC) &_reach_hydro_find_events_engine,   5},
+    {"_reach_hydro_flood_losses",         (DL_FUNC) &_reach_hydro_flood_losses,         8},
     {"_reach_hydro_forecast_engine_run",  (DL_FUNC) &_reach_hydro_forecast_engine_run,  7},
     {"_reach_hydro_from_flow_engine_run", (DL_FUNC) &_reach_hydro_from_flow_engine_run, 4},
     {"_reach_hydro_pack_engine_run",      (DL_FUNC) &_reach_hydro_pack_engine_run,      5},

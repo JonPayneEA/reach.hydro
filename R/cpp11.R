@@ -16,6 +16,10 @@ event_scores_engine <- function(simulated, observed, dt, events) {
   .Call(`_reach_hydro_event_scores_engine`, simulated, observed, dt, events)
 }
 
+flood_losses <- function(sim, observed, events, par, base, peak, shape, vol) {
+  .Call(`_reach_hydro_flood_losses`, sim, observed, events, par, base, peak, shape, vol)
+}
+
 pdm_engine_run <- function(rain, pet, abstraction, par, state, full) {
   .Call(`_reach_hydro_pdm_engine_run`, rain, pet, abstraction, par, state, full)
 }
