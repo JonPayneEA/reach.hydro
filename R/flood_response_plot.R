@@ -146,7 +146,8 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
                            col[["flag"]], col[["reference"]], "#C9DCEE", "#E7EFF7"),
                    lwd = c(1.6, 1.6, NA, NA, 3, NA, NA), pch = c(NA, NA, 19, 19, NA, 15, 15),
                    pt.cex = c(1, 1, 1, 1, 1, 1.8, 1.8), bty = "n", cex = 0.6, horiz = TRUE,
-                   x.intersp = 0.5, text.width = c(0.07, 0.08, 0.1, 0.11, 0.08, 0.09, 0.09), text.col = col[["text"]])
+                   x.intersp = 0.5, text.width = c(0.07, 0.08, 0.1, 0.11, 0.08, 0.09, 0.09),
+                   text.col = col[["text"]])
   invisible(NULL)
 }
 
