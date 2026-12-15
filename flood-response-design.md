@@ -247,6 +247,19 @@ rules out a large effect in this setting and no more.
 `events` on a fixed synthetic record at the base commit (22724d4b) and on the integration branch.
 The returned objective values and parameters are bit-identical for all seven.
 
+## Profiling and the compiled kernel (part C)
+
+Profiled on a ten-year hourly synthetic record (87,600 steps), one model run takes about 0.06 s.
+The first R scorer took 2.3 s on 2,343 events, nearly all of a trial; removing the per-event data
+frames cut that to 0.32 s. On a more realistic 282 events it still took 31 ms, 39% of a trial.
+That is material, so `pdm_flood_losses()` in `pdm_core.c` scores the component losses of every
+event in C (R/C equivalence is tested to 1e-12 on default settings, each setting that changes the
+arithmetic, masked windows and flat-topped flows). Scoring then takes 2.6 ms on 282 events (4% of
+a trial) and 10.5 ms on 2,343 (15%), measured on a debug build. The R functions stay the
+specification, are used for the diagnostic table, and are the fallback when
+`options(reach.hydro.flood_native = FALSE)`. The kernel returns losses only; the diagnostic path
+is unchanged. These timings are one machine and one synthetic record.
+
 ## Known limits
 
 - Event identification: the catalogue is only as good as `find_events()`. A merged flood with
