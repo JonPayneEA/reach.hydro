@@ -1,5 +1,7 @@
 # reach.hydro (development version)
 
+- **A blank-catchment script**, `inst/examples/new_catchment_flood.R`: from your flow, PET and boundary through the nearby-gauge search, the rain comparison and every check to a flood-response calibration. The gauge search also no longer repeats reach.io's warning about measure notations that do not split into parameter, type and period (flow and level measures); the rain measures are unaffected and other warnings still show.
+
 - **The settings-files tour shows the events report.** `inst/examples/settings_files.R`, section 12, now lists `3_checks/events/`, says how to read the report, and shows `events_report: false` and the standalone `events_report()` call.
 
 - **A short guide to the flood-response objective**, the vignette `flood-response-objective`: what it scores (ten diagrams drawn by `inst/scripts/flood_response_figures.R`), when to use it, the events report first, calibrating with DDS, reading `flood_diagnostics()` and its plots, the settings that matter, and what to check before trusting a fit.

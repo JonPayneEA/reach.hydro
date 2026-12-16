@@ -113,9 +113,9 @@
                                                                crs = 27700),
                                                     4326))
       say("Searching for 15-minute rain gauges within %g km of the centroid", radius)
-      rain <- rain_measures(reach.io::find_stations(lat = lonlat[1, "Y"],
-                                                    long = lonlat[1, "X"],
-                                                    dist = radius))
+      rain <- rain_measures(.quiet_notation(reach.io::find_stations(lat = lonlat[1, "Y"],
+                                                                    long = lonlat[1, "X"],
+                                                                    dist = radius)))
       # Gauges are chosen and downloaded by WISKI ID, so a station without one is left out. Each
       # gauge's place: inside or how far outside the boundary, and how far from the centroid. The
       # list is sorted nearest the catchment first.
@@ -204,7 +204,7 @@
     # Not in the list (chosen without a search, or from further away): one request to find it.
     chosen_gauges <- .rain_gauge_info(ids, listed, function(id) {
       pause()
-      rain_measures(reach.io::find_stations(wiski_ids = id))
+      rain_measures(.quiet_notation(reach.io::find_stations(wiski_ids = id)))
     })
     info <- chosen_gauges$info
     # The same table as for gauge files of your own, so the rest of the script treats both alike.
@@ -798,4 +798,15 @@
   }
 
   mget(intersect(.rain_stage_outputs$data, ls()), envir = environment())
+}
+
+# reach.io warns when a measure's notation does not split into parameter, type and period, as
+# the flow and level measures at a station may not. Only the rain measures are kept, so that
+# warning is muffled here; any other warning passes.
+.quiet_notation <- function(expr) {
+  withCallingHandlers(expr, warning = function(w) {
+    if (grepl("did not match the expected", conditionMessage(w), fixed = TRUE)) {
+      invokeRestart("muffleWarning")
+    }
+  })
 }
