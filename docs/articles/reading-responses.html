@@ -5,135 +5,149 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Reading the response: what each model option does to the flow • pdmS7</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="icon" sizes="any" href="../favicon.ico">
-<link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="description" content="reach.hydro">
+<title>Reading the response: what each model option does to the flow • reach.hydro</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" type="image/png" sizes="120x120" href="../apple-touch-icon-120x120.png">
+<link rel="apple-touch-icon" type="image/png" sizes="76x76" href="../apple-touch-icon-76x76.png">
+<link rel="apple-touch-icon" type="image/png" sizes="60x60" href="../apple-touch-icon-60x60.png">
+<script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.4.2/css/all.min.css" rel="stylesheet">
-<link href="../deps/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Reading the response: what each model option does to the flow">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
+<!-- bootstrap-toc --><script src="https://cdn.jsdelivr.net/gh/afeld/bootstrap-toc@v1.0.1/dist/bootstrap-toc.min.js" integrity="sha256-4veVQbu7//Lk5TSmc7YV48MxtMy98e26cf5MrgZYnwo=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Reading the response: what each model option does to the flow">
+<meta property="og:description" content="reach.hydro">
+<meta property="og:image" content="https://jonpayneea.github.io/reach.hydro/logo.svg">
+<!-- mathjax --><script src="file:///usr/share/javascript/mathjax/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+<![endif]-->
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    
 
+    <nav class="navbar fixed-top navbar-light navbar-expand-lg bg-light"><div class="container">
+    
+    <a class="navbar-brand me-2" href="../index.html">reach.hydro</a>
 
-    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.77.0</small>
 
-    <a class="navbar-brand me-2" href="../index.html">pdmS7</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.34.0</small>
-
-
+    
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/reading-paths.html">Get started</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../articles/reading-paths.html">Get started</a>
+</li>
 <li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
-    <li><a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a></li>
-    <li><a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a></li>
-    <li><a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a></li>
-    <li><a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>How the model works</h6></li>
-    <li><a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a></li>
-    <li><a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a></li>
-    <li><a class="dropdown-item" href="../articles/model-equations.html">Model equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model options</h6></li>
-    <li><a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a></li>
-    <li><a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a></li>
-    <li><a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a></li>
-    <li><a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Calibration</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a></li>
-    <li><a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a></li>
-    <li><a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a></li>
-    <li><a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a></li>
-    <li><a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
-    <li><a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a></li>
-    <li><a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a></li>
-    <li><a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a></li>
-    <li><a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a></li>
-    <li><a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a></li>
-    <li><a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6></li>
-    <li><a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a></li>
-    <li><a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a></li>
-    <li><a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a></li>
-    <li><a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a></li>
-    <li><a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a></li>
-    <li><a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Records and review</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a></li>
-    <li><a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Forecasting</h6></li>
-    <li><a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a></li>
-    <li><a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a></li>
-    <li><a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6></li>
-    <li><a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Help</h6></li>
-    <li><a class="dropdown-item" href="../articles/glossary.html">Glossary</a></li>
-    <li><a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a></li>
-    <li><a class="dropdown-item" href="../articles/further-reading.html">Further reading</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-articles">
+    <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
+    <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
+    <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
+    <a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a>
+    <a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>How the model works</h6>
+    <a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a>
+    <a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a>
+    <a class="dropdown-item" href="../articles/model-equations.html">Model equations</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Model options</h6>
+    <a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a>
+    <a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a>
+    <a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a>
+    <a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a>
+    <a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Calibration</h6>
+    <a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a>
+    <a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a>
+    <a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a>
+    <a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a>
+    <a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a>
+    <a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a>
+    <a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a>
+    <a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a>
+    <a class="dropdown-item" href="../articles/rain-comparison.html">Comparing catchment rain</a>
+    <a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a>
+    <a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>
+    <a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a>
+    <a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a>
+    <a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>
+    <a class="dropdown-item" href="../articles/flood-responses.html">Flood responses inside DMCA episodes</a>
+    <a class="dropdown-item" href="../articles/flood-response-objective.html">Calibrating to flood responses: a short guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6>
+    <a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a>
+    <a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a>
+    <a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a>
+    <a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a>
+    <a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a>
+    <a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a>
+    <a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Records and review</h6>
+    <a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a>
+    <a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Forecasting</h6>
+    <a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a>
+    <a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a>
+    <a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6>
+    <a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Help</h6>
+    <a class="dropdown-item" href="../articles/glossary.html">Glossary</a>
+    <a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a>
+    <a class="dropdown-item" href="../articles/further-reading.html">Further reading</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../reference/index.html">Reference</a>
+</li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
-<li><a class="dropdown-item" href="../performance.html">Performance and the compiled core</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md">Solver timing</a></li>
-    <li><a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a></li>
-    <li><a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a></li>
-    <li><a class="dropdown-item" href="../validation.html">Validation</a></li>
-    <li><a class="dropdown-item" href="../code-review.html">Code review</a></li>
-    <li><a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a></li>
-    <li><a class="dropdown-item" href="../snow-model.html">Snow model notes</a></li>
-    <li><a class="dropdown-item" href="../source-notes.html">Source notes</a></li>
-    <li><a class="dropdown-item" href="../roadmap.html">Roadmap</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-guides">Guides</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-guides">
+    <a class="dropdown-item" href="../performance.html">Performance and the compiled core</a>
+    <a class="external-link dropdown-item" href="https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md">Solver timing</a>
+    <a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a>
+    <a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a>
+    <a class="dropdown-item" href="../validation.html">Validation</a>
+    <a class="dropdown-item" href="../code-review.html">Code review</a>
+    <a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a>
+    <a class="dropdown-item" href="../snow-model.html">Snow model notes</a>
+    <a class="dropdown-item" href="../source-notes.html">Source notes</a>
+    <a class="dropdown-item" href="../roadmap.html">Roadmap</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../news/index.html">Changelog</a>
+</li>
       </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JonPayneEA/PDMS7" aria-label="GitHub"><span class="fa fa-github"></span></a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
-<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
-  </ul>
+<form class="form-inline my-2 my-lg-0" role="search">
+        <input type="search" class="form-control me-sm-2" aria-label="Toggle navigation" name="search-input" data-search-index="../search.json" id="search-input" placeholder="Search for" autocomplete="off">
+</form>
+
+      <ul class="navbar-nav">
+<li class="nav-item">
+  <a class="external-link nav-link" href="https://github.com/JonPayneEA/reach.hydro" aria-label="GitHub">
+    <span class="fa fa-github"></span>
+     
+  </a>
 </li>
       </ul>
 </div>
 
-
+    
   </div>
 </nav><div class="container template-article">
 
@@ -142,12 +156,12 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Reading the response: what each model option does to the flow</h1>
-                        <h4 data-toc-skip class="author">pdmS7
+      <img src="../logo.svg" class="logo" alt=""><h1>Reading the response: what each model option does to the flow</h1>
+                        <h4 data-toc-skip class="author">reach.hydro
 documentation</h4>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/PDMS7/blob/HEAD/vignettes/reading-responses.Rmd" class="external-link"><code>vignettes/reading-responses.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/reach.hydro/blob/HEAD/vignettes/reading-responses.Rmd" class="external-link"><code>vignettes/reading-responses.Rmd</code></a></small>
       <div class="d-none name"><code>reading-responses.Rmd</code></div>
     </div>
 
@@ -166,7 +180,7 @@ section gathers these into a single table. The equations are in <a href="model-e
 options in <a href="model-options.html">Choosing model
 components</a>.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/diagram-1.png" class="r-plt" alt="The three choices this article compares, in the order water meets them." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/diagram-1.png" alt="The three choices this article compares, in the order water meets them." width="880"><p class="caption">
 The three choices this article compares, in the order water meets them.
 </p>
 </div>
@@ -189,7 +203,7 @@ it grows as the catchment wets up. The <strong>capacity
 distribution</strong> says how capacities are spread across the
 catchment, and so how fast that contributing area grows.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/buckets-1.png" class="r-plt" alt="Twenty stores drawn from each distribution, all with a mean capacity of 150 mm, filled to the same critical depth of 120 mm (dotted). Blue: water in stores not yet full. Orange: full stores, which shed any further rain as runoff. Tall outlines are cut off at the top of the panel." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/buckets-1.png" alt="Twenty stores drawn from each distribution, all with a mean capacity of 150 mm, filled to the same critical depth of 120 mm (dotted). Blue: water in stores not yet full. Orange: full stores, which shed any further rain as runoff. Tall outlines are cut off at the top of the panel." width="880"><p class="caption">
 Twenty stores drawn from each distribution, all with a mean capacity of
 150 mm, filled to the same critical depth of 120 mm (dotted). Blue:
 water in stores not yet full. Orange: full stores, which shed any
@@ -221,7 +235,7 @@ off from the first rain.</li>
 <h3 id="what-it-does-to-quick-flow">What it does to quick flow<a class="anchor" aria-label="anchor" href="#what-it-does-to-quick-flow"></a>
 </h3>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-storms-1.png" class="r-plt" alt="Quick flow from one storm on the dry catchment (left, 10 mm on day 2) and one in the wet spell (right, 30 mm on day 15), each model starting with its soil 30 per cent full. Note the different scales." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-storms-1.png" alt="Quick flow from one storm on the dry catchment (left, 10 mm on day 2) and one in the wet spell (right, 30 mm on day 15), each model starting with its soil 30 per cent full. Note the different scales." width="880"><p class="caption">
 Quick flow from one storm on the dry catchment (left, 10 mm on day 2)
 and one in the wet spell (right, 30 mm on day 15), each model starting
 with its soil 30 per cent full. Note the different scales.
@@ -232,13 +246,13 @@ exponential and lognormal stores give a clear response and the
 triangular almost none. By the wet spell every model responds strongly,
 and the gap between them has narrowed.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-cumulative-1.png" class="r-plt" alt="Left: quick flow added up over the 40 days. Right: the share of the catchment producing runoff." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-cumulative-1.png" alt="Left: quick flow added up over the 40 days. Right: the share of the catchment producing runoff." width="880"><p class="caption">
 Left: quick flow added up over the 40 days. Right: the share of the
 catchment producing runoff.
 </p>
 </div>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-ratios-1.png" class="r-plt" alt="The share of each storm's rain that became direct runoff." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-ratios-1.png" alt="The share of each storm's rain that became direct runoff." width="880"><p class="caption">
 The share of each storm’s rain that became direct runoff.
 </p>
 </div>
@@ -264,7 +278,7 @@ families shed little until the store is well filled, then rise steeply
 towards shedding everything as it nears full: a threshold-like response.
 The Pareto’s <code>b</code> sets how sharp that threshold is.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-fill-1.png" class="r-plt" alt="The share of 10 mm of rain that runs off at once, against how full the soil store is." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-fill-1.png" alt="The share of 10 mm of rain that runs off at once, against how full the soil store is." width="880"><p class="caption">
 The share of 10 mm of rain that runs off at once, against how full the
 soil store is.
 </p>
@@ -279,7 +293,7 @@ would see it in a real record. Each point below is one event found by
 wet the soil was when its rain began and how much of the rain came back
 as quick flow.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-scatter-1.png" class="r-plt" alt="Every event of at least 5 mm in a year: its runoff ratio against the soil store's fill when its rain began. Lines: the median in bands of soil fill." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-scatter-1.png" alt="Every event of at least 5 mm in a year: its runoff ratio against the soil store's fill when its rain began. Lines: the median in bands of soil fill." width="880"><p class="caption">
 Every event of at least 5 mm in a year: its runoff ratio against the
 soil store’s fill when its rain began. Lines: the median in bands of
 soil fill.
@@ -301,7 +315,7 @@ wrong. Below, each distribution’s capacities are scaled so that all five
 give exactly the same quick flow over the year as the Pareto store.
 Their floods still differ.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/soil-equal-plot-1.png" class="r-plt" alt="The six largest floods of the year, with every distribution scaled to give the same total quick flow. Each line is one distribution; the storms are in date order." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/soil-equal-plot-1.png" alt="The six largest floods of the year, with every distribution scaled to give the same total quick flow. Each line is one distribution; the storms are in date order." width="880"><p class="caption">
 The six largest floods of the year, with every distribution scaled to
 give the same total quick flow. Each line is one distribution; the
 storms are in date order.
@@ -351,12 +365,12 @@ much room the groundwater store has: fast when groundwater is low,
 slowing as it fills.</li>
 </ul>
 <div class="figure">
-<img src="reading-responses_files/figure-html/recharge-diagram-1.png" class="r-plt" alt="Where each rule takes groundwater recharge from." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/recharge-diagram-1.png" alt="Where each rule takes groundwater recharge from." width="880"><p class="caption">
 Where each rule takes groundwater recharge from.
 </p>
 </div>
 <div class="figure">
-<img src="reading-responses_files/figure-html/recharge-plots-1.png" class="r-plt" alt="Left: recharge to groundwater added up over the 40 days; grey bands mark the storms. Right: the baseflow it produces. Every model starts in steady state at the same flow." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/recharge-plots-1.png" alt="Left: recharge to groundwater added up over the 40 days; grey bands mark the storms. Right: the baseflow it produces. Every model starts in steady state at the same flow." width="880"><p class="caption">
 Left: recharge to groundwater added up over the 40 days; grey bands mark
 the storms. Right: the baseflow it produces. Every model starts in
 steady state at the same flow.
@@ -427,7 +441,7 @@ are what each rule gives.</p>
 <p>Forty days of storms cannot show how each rule carries the river
 through summer. A year can.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/recharge-fdc-1.png" class="r-plt" alt="Left: flow duration curves over the year, every flow ranked from highest to lowest, on a log scale; dotted lines mark Q70 and Q95. Right: the baseflow index by month, the slow route's share of each month's flow." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/recharge-fdc-1.png" alt="Left: flow duration curves over the year, every flow ranked from highest to lowest, on a log scale; dotted lines mark Q70 and Q95. Right: the baseflow index by month, the slow route's share of each month's flow." width="880"><p class="caption">
 Left: flow duration curves over the year, every flow ranked from highest
 to lowest, on a log scale; dotted lines mark Q70 and Q95. Right: the
 baseflow index by month, the slow route’s share of each month’s flow.
@@ -476,7 +490,7 @@ rate, 0.01 mm/h, takes the same steady input, 0.1 mm/h, and holds the
 same 60 mm more water at its equilibrium than at the start. They differ
 only in how outflow depends on storage in between.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/stores-fill-1.png" class="r-plt" alt="The same input to every store: 0.1 mm/h for 60 days, starting from an outflow of 0.01 mm/h, then nothing for 60 days. Left: outflow. Right: each store's outflow as a share of the linear store's, which shows where they differ." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/stores-fill-1.png" alt="The same input to every store: 0.1 mm/h for 60 days, starting from an outflow of 0.01 mm/h, then nothing for 60 days. Left: outflow. Right: each store's outflow as a share of the linear store's, which shows where they differ." width="880"><p class="caption">
 The same input to every store: 0.1 mm/h for 60 days, starting from an
 outflow of 0.01 mm/h, then nothing for 60 days. Left: outflow. Right:
 each store’s outflow as a share of the linear store’s, which shows where
@@ -514,7 +528,7 @@ recession curve measures it: for every point on a recession, the
 <code>-dQ/dt</code>) against the <strong>flow</strong> at that moment
 (<code>Q</code>).</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/recession-explainer-1.png" class="r-plt" alt="From hydrograph to recession curve. Left: a recession, with the slope of the hydrograph (the rate of fall) marked at three points. Right: the same three points as rate of fall against flow, on log scales. Every point of every recession goes on the right-hand plot." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/recession-explainer-1.png" alt="From hydrograph to recession curve. Left: a recession, with the slope of the hydrograph (the rate of fall) marked at three points. Right: the same three points as rate of fall against flow, on log scales. Every point of every recession goes on the right-hand plot." width="880"><p class="caption">
 From hydrograph to recession curve. Left: a recession, with the slope of
 the hydrograph (the rate of fall) marked at three points. Right: the
 same three points as rate of fall against flow, on log scales. Every
@@ -548,7 +562,7 @@ nonlinear store it grows as the flow falls.</li>
 Below, all four start at the same flow, 0.1 mm/h, falling at the same
 rate (a response time of 500 hours), and drain with no more input.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/recession-compare-1.png" class="r-plt" alt="Four stores starting at the same flow and the same rate of fall, draining for 120 days. Left: the recessions on a log scale. Right: their recession curves, with the slopes the store forms predict (dashed)." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/recession-compare-1.png" alt="Four stores starting at the same flow and the same rate of fall, draining for 120 days. Left: the recessions on a log scale. Right: their recession curves, with the slopes the store forms predict (dashed)." width="880"><p class="caption">
 Four stores starting at the same flow and the same rate of fall,
 draining for 120 days. Left: the recessions on a log scale. Right: their
 recession curves, with the slopes the store forms predict (dashed).
@@ -568,7 +582,7 @@ picture: <strong>how long the flow takes to halve</strong>, at each
 flow. A linear store takes the same time whatever the flow. A nonlinear
 store takes longer and longer as the flow falls.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/halving-1.png" class="r-plt" alt="How many days each store's flow takes to halve, at each flow, from the recessions above. Flow on a log scale." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/halving-1.png" alt="How many days each store's flow takes to halve, at each flow, from the recessions above. Flow on a log scale." width="880"><p class="caption">
 How many days each store’s flow takes to halve, at each flow, from the
 recessions above. Flow on a log scale.
 </p>
@@ -587,7 +601,7 @@ of different sizes over each other, each scaled by its starting flow. A
 linear store gives the same curve every time. A nonlinear store falls
 faster, at first, after a large flood than after a small one.</p>
 <div class="figure">
-<img src="reading-responses_files/figure-html/small-large-1.png" class="r-plt" alt="Recessions from three starting flows, each divided by its starting flow. Left: the linear store, whose recessions coincide. Right: the cubic store, whose recession after the largest flood falls fastest." width="880"><p class="caption">
+<img src="reading-responses_files/figure-html/small-large-1.png" alt="Recessions from three starting flows, each divided by its starting flow. Left: the linear store, whose recessions coincide. Right: the cubic store, whose recession after the largest flood falls fastest." width="880"><p class="caption">
 Recessions from three starting flows, each divided by its starting flow.
 Left: the linear store, whose recessions coincide. Right: the cubic
 store, whose recession after the largest flood falls fastest.
@@ -912,7 +926,7 @@ structure is chosen</a>.</li>
 component. The options are not named. Use the clues in this article to
 work out which, then open the answer.</p>
 <p><strong>Mystery A</strong></p>
-<p><img src="reading-responses_files/figure-html/mystery-a-1.png" class="r-plt" alt="" width="880"></p>
+<p><img src="reading-responses_files/figure-html/mystery-a-1.png" width="880"></p>
 <ol style="list-style-type: decimal">
 <li>Do small storms on a dry catchment give a response?</li>
 <li>After a storm, does baseflow keep rising, or fall at once?</li>
@@ -928,7 +942,7 @@ The flow drops back after each storm with no slow rise between them:
 recharge only from runoff. The recessions are straight on the log scale,
 halving in the same time at any level: a linear store.</p>
 </details><p><strong>Mystery B</strong></p>
-<p><img src="reading-responses_files/figure-html/mystery-b-1.png" class="r-plt" alt="" width="880"></p>
+<p><img src="reading-responses_files/figure-html/mystery-b-1.png" width="880"></p>
 <ol style="list-style-type: decimal">
 <li>How much of each storm’s rain comes back as quick flow?</li>
 <li>Yet how large is the flow, and what shape does it take through the
@@ -945,7 +959,7 @@ river is never low. The water reaches it by the slow route, so the flow
 swells and shrinks in smooth arcs over weeks: soil drainage into a
 nonlinear store. A chalk or sandstone river looks like this.</p>
 </details><p><strong>Mystery C</strong></p>
-<p><img src="reading-responses_files/figure-html/mystery-c-1.png" class="r-plt" alt="" width="880"></p>
+<p><img src="reading-responses_files/figure-html/mystery-c-1.png" width="880"></p>
 <ol style="list-style-type: decimal">
 <li>Does each storm give a sharp spike, or lift the whole flow?</li>
 <li>Compare how fast the flow falls after a rise with how fast it falls
@@ -964,26 +978,28 @@ flow, takes about twice as long: an exponential store, quicker when full
 and slower when low.</p>
 </details>
 </div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+  </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>
     </nav></aside>
 </div>
 
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by PDM Contributors.</p>
+  <p></p>
+<p>Developed by Forecasting and Warning Team.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
+  <p></p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.0.7.</p>
 </div>
 
     </footer>
 </div>
 
+  
 
-
-
+  
 
   </body>
 </html>
