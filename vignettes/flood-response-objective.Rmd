@@ -165,6 +165,10 @@ any fit.
 events_report(forcing$rain, observed, dt = 1, area_km2 = 20, output = "events-report")
 ```
 
+In a site project you do not need to call it: `check_record()` writes it to `3_checks/events/`
+with the same screens as the checks' own flood step, and the calibration report cites the
+checksum of its `catalogue.csv`. Set `events_report: false` in `site.yml` to skip it.
+
 ## 2. Calibrate
 
 Use a derivative-free search. Peak matching and timing change in steps, and a gradient search
