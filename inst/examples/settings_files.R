@@ -341,6 +341,41 @@ file.edit(file.path(settings$output, "4_calibration", "summary.md"))
 # changes it, and what a person should look at first.
 review_calibration(calibration$project)
 
+# ---- 13b. Calibrate on the floods themselves ---------------------------------------------------
+
+# The staged calibration above ends with a stage on the largest events. flood_response: true
+# replaces that stage with the flood-response objective: each observed flood peak is scored on
+# its rise, its timing, its shape and its volume, in a catalogue fixed before the search. The
+# events report in 3_checks/events/ is that catalogue; read it first, then try the objective on
+# a copy of the catchment, so the calibration above stays as it is. It takes a few minutes more.
+# vignette("flood-response-objective", package = "reach.hydro") says what it scores, with
+# diagrams.
+flood_dir <- file.path(tempdir(), "settings_practice_flood")
+dir.create(flood_dir)
+file.copy(list.files(practice_dir, full.names = TRUE), flood_dir, recursive = TRUE)
+unlink(file.path(flood_dir, c("4_calibration", "5_diagnostics", "6_uncertainty",
+                              "7_postprocessing")), recursive = TRUE)
+flood_settings <- read_site_settings(file.path(flood_dir, "site.yml"))
+flood_settings$stop_after_checks <- FALSE
+flood_settings$flood_response <- TRUE   # or a list: profile, class_weights, loss_form and more
+flood_settings <- read_site_settings(flood_settings)
+flood_calibration <- calibrate_site(flood_settings)
+
+# Both calibrations scored on the validation years (NSE). The flood-response one is fitted to
+# the floods, not to the whole record, so its NSE may be a little lower or higher: read the
+# two together with the flood section of each report, not the NSE alone.
+c(staged = calibration$result$validation_score,
+  flood_response = flood_calibration$result$validation_score)
+
+# Its report has a flood section: the flags, the events heaviest first, what each component
+# contributed to the score, and the events drawn on the model's hydrograph. The flags are
+# prompts to look, not verdicts. Nothing here shows the objective helps on a real catchment: that
+# needs validation years the fit never saw, on your own records (see
+# inst/scripts/flood_response_benchmark.R).
+if (interactive()) {
+  utils::browseURL(file.path(flood_dir, "4_calibration", "project", "report", "report.html"))
+}
+
 # calibration_mode: says who calibrates. auto (the default) searches; manual registers the data
 # and stops, for calibration by hand; both searches, then says to refine by hand. Either way
 # the app opens the same project, 4_calibration/project, and each trial goes in the one log
