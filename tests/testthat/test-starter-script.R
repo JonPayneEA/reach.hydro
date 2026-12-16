@@ -245,7 +245,10 @@ test_that("the rain comparison parses, stops until the area is set, and names it
 test_that("the rain comparison's summary is the report's marked blocks, never written apart", {
   code <- rain_code()
   # One product: summary.md comes from the report's own blocks, so it cannot drift from them.
-  expect_true(any(grepl('summary = "summary.md")', code, fixed = TRUE)))
+  # The module writer does it, from the report's blocks, and the rain code goes through it.
+  expect_true(any(grepl("blocks = if (report) blocks", code, fixed = TRUE)))
+  expect_true(any(grepl('summary = "summary.md")', deparse(reach.hydro:::.module_finish),
+                        fixed = TRUE)))
   expect_false(any(grepl("writeLines(lines", code, fixed = TRUE)))
   # Every alert is a verdict, so every alert is in the summary too.
   expect_true(any(grepl("alert <- function(text, ok) in_summary(report_alert(text, ok))", code,
