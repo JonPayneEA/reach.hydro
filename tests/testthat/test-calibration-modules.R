@@ -68,6 +68,8 @@ test_that("check_record() writes 3_checks; calibrate_site() stops after the chec
   # YAML keeps 15 significant figures.
   expect_equal(h$water_balance$runoff_ratio, checks$wb$record$runoff_ratio, tolerance = 1e-12)
   expect_identical(h$events$found, nrow(checks$events))
+  # The events report is written by default, beside the checks, with its catalogue.
+  expect_true(all(file.exists(file.path(m, "events", c("report.html", "catalogue.csv")))))
   # The settings as site.yml names them.
   used <- yaml::read_yaml(file.path(m, "settings_used.yml"))
   expect_equal(used$area_km2, 60)
@@ -181,4 +183,16 @@ test_that("the app refuses a folder with no project, saying what to run", {
   on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)
   expect_error(.app_project(folder), "No calibration project .*calibrate_site")
   expect_error(.app_project(file.path(folder, "data")), "Not a calibration project")
+})
+
+test_that("events_report: false skips the events report", {
+  folder <- practice_site()
+  on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)
+  dir.create(file.path(folder, "2_rating"))
+  writeLines("module: {name: 2_rating}", file.path(folder, "2_rating", "handoff.yml"))
+  site <- file.path(folder, "site.yml")
+  writeLines(sub("^events_report:.*$", "events_report: false", readLines(site)), site)
+  utils::capture.output(check_record(folder))
+  expect_true(file.exists(file.path(folder, "3_checks", "report.html")))
+  expect_false(dir.exists(file.path(folder, "3_checks", "events")))
 })
