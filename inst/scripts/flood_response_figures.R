@@ -7,7 +7,7 @@
 # Created:      2026-12-16
 # Tier:         2
 # Inputs:       None
-# Outputs:      Eight PNG files in `out`
+# Outputs:      Ten PNG files in `out` (two are schematics, not results)
 # Dependencies: reach.hydro, grDevices (cairo)
 # ============================================================ #
 #
@@ -177,3 +177,47 @@ par(mar = c(4.2, 6.2, 2.2, 1))
 m <- terms; bp <- barplot(m, beside = TRUE, horiz = TRUE, col = c("#c9dffa", "#f9c9ad", "#a4c8f2", "#e7e7e7"), border = NA, names.arg = c("late", "low rise", "slow recession"), xlab = "Scaled loss (1 = a miss of the stated tolerance)", main = "Which component sees which failure", cex.names = 0.75, xlim = c(0, max(m) * 1.1))
 legend("topright", legend = rownames(m), fill = c("#c9dffa", "#f9c9ad", "#a4c8f2", "#e7e7e7"), border = NA, bty = "n", cex = 0.75)
 dev.off()
+
+## 0. How the objective is built: fixed once, scored many times
+png_("f0_flow.png", 1600, 760)
+par(mar = c(0.5, 0.5, 2.4, 0.5), family = "sans", col.main = ink, cex.main = 1.05, font.main = 1)
+plot(NULL, xlim = c(0, 100), ylim = c(0, 52), axes = FALSE, xlab = "", ylab = "",
+     main = "Schematic: what is fixed before the search, and what the search changes")
+box_ <- function(x, y, w, h, txt, col, border = mute, cex = 0.78) {
+  rect(x, y, x + w, y + h, col = col, border = border, lwd = 1.4)
+  text(x + w / 2, y + h / 2, txt, col = ink, cex = cex)
+}
+arr <- function(x0, y0, x1, y1) arrows(x0, y0, x1, y1, length = 0.08, col = mute, lwd = 1.4)
+rect(1, 20, 62, 49, col = adjustcolor(blue, 0.06), border = NA)
+text(2, 47, "Fixed before the search, from the observations alone", adj = c(0, 0.5), col = blue, cex = 0.8, font = 2)
+box_(3, 34, 16, 9, "Observed flow,\nevents and rain", "#ffffff")
+box_(25, 34, 17, 9, "Catalogue: one row per\nobserved flood peak,\nwith its windows", "#ffffff")
+box_(47, 34, 14, 9, "Classes and\nclass weights", "#ffffff")
+box_(25, 22, 17, 8, "Fixed scales\n(tolerances)", "#ffffff")
+box_(47, 22, 14, 8, "Event weights:\nclass share / events", "#ffffff")
+arr(19, 38.5, 25, 38.5); arr(42, 38.5, 47, 38.5); arr(54, 34, 54, 30); arr(42, 26, 47, 26)
+rect(1, 3, 99, 17, col = adjustcolor(orange, 0.07), border = NA)
+text(2, 15, "Changed by every trial of the search", adj = c(0, 0.5), col = orange, cex = 0.8, font = 2)
+box_(3, 5, 16, 8, "Parameters", "#ffffff", orange)
+box_(25, 5, 16, 8, "PDM run:\nsimulated flow", "#ffffff", orange)
+box_(44, 5, 27, 8, "Per event: response, peak, timing,\nshape, volume (and false)", "#ffffff", orange, cex = 0.7)
+box_(75, 5, 22, 8, "Scaled, weighted\nsum: one score", "#ffffff", orange)
+arr(19, 9, 25, 9); arr(41, 9, 44, 9); arr(71, 9, 75, 9)
+arr(34, 34, 34, 30)
+arr(54, 22, 56, 13.2)
+arr(87, 13, 87, 33); text(88, 28, "feeds the optimiser:\nDDS or Nelder-Mead\n(not L-BFGS-B)", adj = c(0, 0.5), col = ink, cex = 0.74)
+text(68, 44, "The catalogue, the scales and the weights\nnever see a simulation.", adj = c(0, 0.5), col = mute, cex = 0.74)
+dev.off()
+
+## 9. Stage C feasibility illustration (schematic)
+set.seed(5)
+x <- c(runif(60, -0.02, 0.12)); y <- 0.2 + 0.5 * exp(-8 * pmax(x, 0)) * runif(60, 0.4, 1.3) + 0.1 * pmax(x, 0)
+png_("f9_stagec.png", 1400, 800); par_()
+plot(x, y, type = "n", bty = "n", xlim = c(-0.04, 0.125), ylim = c(0.2, 0.9), xlab = "Rise in (1 - NSE) over the continuous fit", ylab = "Flood-response loss", main = "Stage C: feasible candidates always rank above infeasible ones")
+abline(h = pretty(y), col = grid); rect(-0.03, par("usr")[3], 0.05, par("usr")[4], col = adjustcolor(blue, 0.07), border = NA)
+abline(v = 0.05, lty = 2, col = mute); points(x, y, pch = 19, cex = 1.1, col = ifelse(x <= 0.05, blue, "#b0b0b0"))
+lab(0.052, par("usr")[4] - 0.015, "limit: 0.05", col = mute); lab(-0.027, par("usr")[4] - 0.015, "feasible", col = blue)
+lab(0.065, par("usr")[3] + 0.06, "ranked below every feasible point,\nby how far outside (1e6 + excess)", col = mute, cex = 0.72)
+lab(-0.027, par("usr")[3] + 0.02, "illustration, not a result", col = mute, cex = 0.7)
+dev.off()
+

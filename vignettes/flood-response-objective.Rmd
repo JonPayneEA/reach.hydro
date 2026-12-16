@@ -27,6 +27,14 @@ This page is the short version. The decisions behind it, and the review of the m
 
 ## What it scores
 
+The objective has two halves. Everything that defines what is scored is fixed before the search
+starts, from the observations alone. Each trial of the search then changes only the simulated
+flow.
+
+```{r f0, echo = FALSE}
+fig("f0_flow.png")
+```
+
 Each observed flood peak is one row of a fixed catalogue. The objective reads three windows
 around it: a baseline window before the event, a shape window from the start of the event to two
 response times after the peak, and a volume window over the whole event. The response time is
@@ -106,6 +114,16 @@ decomposition is for.
 
 ```{r f8, echo = FALSE}
 fig("f8_components.png")
+```
+
+**Refinement keeps the water balance.** After a continuous fit, the staged route can refine every
+parameter on the flood score under a feasibility ranking. A candidate that costs more than the
+limits allow, by default a rise of 0.05 in 1 - NSE over the continuous fit or a volume bias above
+5 per cent, ranks below every feasible candidate, by how far outside it is. The figure is an
+illustration of the ranking, not a result.
+
+```{r f9, echo = FALSE}
+fig("f9_stagec.png")
 ```
 
 The diagrams are drawn by `inst/scripts/flood_response_figures.R` from hand-built hydrographs and
