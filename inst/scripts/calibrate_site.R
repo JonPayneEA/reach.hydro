@@ -7,6 +7,8 @@
 # Flode Module: reach.hydro
 # Author:       reach.hydro contributors
 # Created:      2026-11-24
+# Modified:     2026-12-16 - the checks also write the events report (3_checks/events), unless
+#               events_report: false; the calibration report cites its catalogue checksum
 # Modified:     2026-12-05 - with calibration_mode: manual it stops after registering the
 #               data, for calibration_app(); run again once a candidate is proposed
 #               2026-12-05 - the four steps are the functions check_record(),

@@ -12,6 +12,11 @@
   and DDS on synthetic twins. See `flood-response-design.md`. Parameter sets calibrated earlier
   change only as that document states.
 
+- **The events report runs with the checks.** `check_record()` now writes the events report to
+  `3_checks/events/`, using the same screens as the checks' own flood step, and the calibration
+  report cites the checksum of its catalogue. A new site setting, `events_report` (default
+  `true`), turns it off. A failure in the report is noted and never stops the checks.
+
 - **An events report.** `events_report(rain, observed, time, dt, area_km2, output = )` reports
   on the floods of an observed record before any model is fitted: the record's fitness (gaps,
   flat runs, quality codes, complete water years), the catalogue the flood-response objective

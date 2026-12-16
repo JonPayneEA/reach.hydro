@@ -13,6 +13,22 @@
 # Dependencies: data.table, yaml
 # ============================================================ #
 
+# The events report of the checks module, with the same screen the checks use and the flood
+# settings of the site. A failure here is noted and does not stop the checks.
+.calib_events_report <- function(s, forcing, flow, flow_codes, rain_codes, dt, area, folder) {
+  screen <- list(highest_gauged_m3s = s$highest_gauged_m3s, good_codes = s$flow_good_codes,
+                 max_flagged_rise = s$event_max_flagged_rise_pct / 100,
+                 rain_good_codes = s$rain_good_codes,
+                 max_flagged_rain = s$event_max_flagged_rain_pct / 100)
+  tryCatch(events_report(forcing$rain, flow, time = forcing$time, dt = dt, area_km2 = area,
+                         output = folder, name = s$name, screen = screen, quality = flow_codes,
+                         rain_quality = rain_codes, flood_settings = s$flood_response$settings),
+           error = function(e) {
+             .calib_say("   The events report could not be written: %s", conditionMessage(e))
+             NULL
+           })
+}
+
 #' Check a site's record before calibrating
 #'
 #' The first of the four calibration modules, `3_checks`, and the first step of
@@ -228,6 +244,10 @@ check_record <- function(settings) {
                           rain_quality = rain_codes, rain_good_codes = s$rain_good_codes,
                           max_flagged_rain = s$event_max_flagged_rain_pct / 100)
   data.table::fwrite(events, out("events.csv"))
+  if (isTRUE(s$events_report)) {
+    say("   The events report: the floods the calibration will fit")
+    .calib_events_report(s, forcing, flow, flow_codes, rain_codes, dt, area, out("events"))
+  }
   pdm_save(events, out("events_balance.png"), type = "balance")
   flagged <- unlist(strsplit(events$flags[nzchar(events$flags)], "; ", fixed = TRUE))
   reasons <- if (length(flagged)) {
@@ -247,7 +267,11 @@ check_record <- function(settings) {
        "  aside too: a flagged peak is a line drawn through a gap, not an observation.",
        sprintf("- So is a flood whose rain window has more than %g%% of its steps flagged: that rain may",
                s$event_max_flagged_rain_pct),
-       "  have missed the burst that drove the peak.", "",
+       "  have missed the burst that drove the peak.",
+       if (isTRUE(s$events_report))
+         c("- events/report.html is the events report: the catalogue of floods, a gallery of the largest,",
+           "  and a sweep of the settings."),
+       "",
        if (is.null(rain_codes)) c(
          "- **The rain screen was not applied.** The first rain series has no quality codes in this",
          "  run, so no flood was set aside for flagged rain. A catchment run's rain series, in",

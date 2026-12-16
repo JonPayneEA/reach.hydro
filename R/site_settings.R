@@ -44,6 +44,7 @@
   event_max_flagged_rain_pct = "event_max_flagged_rain_pct",
   effort = "effort",
   flood_response = "flood_response",
+  events_report = "events_report",
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
   thresholds = "thresholds",
@@ -136,7 +137,7 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `flood_response`,
+#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
@@ -352,6 +353,7 @@ read_site_settings <- function(x) {
   s$output <- as.character(or(s$output, "."))
   s$output <- if (s$output %in% c(".", "./")) home else from(s$output, home)
   s$stop_after_checks <- !identical(s$stop_after_checks, FALSE)
+  s$events_report <- !identical(s$events_report, FALSE)
   # The limits run_catchment() stops at after the checks (the first two) and notes (the third).
   limit <- function(key, default, lo, hi, what, whole = FALSE) {
     v <- suppressWarnings(as.numeric(or(s[[key]], default)))
@@ -766,6 +768,7 @@ print.pdm_site_settings <- function(x, ...) {
     cat("  Regional:     ", x$regional_results, "\n", sep = "")
   }
   cat("  Output:       ", x$output, "\n", sep = "")
+  cat("  Events report: ", if (x$events_report) "written with the checks" else "off", "\n", sep = "")
   cat(if (x$stop_after_checks) {
     "  Stops after checking the data (stop_after_checks is TRUE).\n"
   } else {
