@@ -1,0 +1,246 @@
+---
+title: "Calibrating to flood responses: a short guide"
+author: "reach.hydro documentation"
+vignette: >
+  %\VignetteIndexEntry{Calibrating to flood responses: a short guide}
+  %\VignetteEngine{knitr::knitr}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+library(reach.hydro)
+knitr::opts_chunk$set(
+  error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
+  fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
+)
+fig <- function(file) knitr::include_graphics(file.path("flood-response-objective", file))
+```
+
+NSE scores time steps. A flood lasts a few of them. A model can post a good NSE and still peak
+late, low or not at all. `objective = "flood_response"` scores the floods themselves: for each
+observed peak, how much the simulation rose, how high it peaked, when, what shape it took and
+how much water it carried. The floods are fixed before the search starts, from the observations
+alone, so the optimiser cannot change what it is scored on.
+
+This page is the short version. The decisions behind it, and the review of the maths, are in
+`flood-response-design.md`.
+
+## What it scores
+
+The objective has two halves. Everything that defines what is scored is fixed before the search
+starts, from the observations alone. Each trial of the search then changes only the simulated
+flow.
+
+```{r f0, echo = FALSE}
+fig("f0_flow.png")
+```
+
+Each observed flood peak is one row of a fixed catalogue. The objective reads three windows
+around it: a baseline window before the event, a shape window from the start of the event to two
+response times after the peak, and a volume window over the whole event. The response time is
+the catchment's own, so a few hours means more on a flashy catchment than a slow one.
+
+```{r f1, echo = FALSE}
+fig("f1_anatomy.png")
+```
+
+Five components carry weight, and a sixth is a diagnostic. Each is scored per event, squared by
+default, then combined.
+
+| Component | The question | The error |
+|---|---|---|
+| Response | How big was the rise? | Simulated rise less observed rise, over the observed rise |
+| Peak | How high was the peak? | Simulated peak less observed peak, over the observed peak |
+| Timing | When did it peak? | Shift of the peak in response times, capped at three |
+| Shape | What did the event look like? | Excess over baseline, step by step, over the observed rise |
+| Volume | How much water passed? | Window volume, over the observed volume |
+| False | Did the model invent a flood? | Simulated flow above a flood marker where no event was observed |
+
+**Response is not peak.** A model can sit near the observed peak all the time and barely move.
+Its peak error is zero and its rise is a fraction of the observed one. That is why response, not
+the absolute peak, carries the weight in the default profile.
+
+```{r f2, echo = FALSE}
+fig("f2_response.png")
+```
+
+**Timing is the shift of the peak, in response times.** The loss grows with the square of the
+error and stops at the cap, so one badly timed flood cannot swamp the rest. A simulation with no
+peak in the window scores as the cap, never better than a late peak. The flat part is the price:
+a search that starts more than three response times out feels no pull towards the right time
+(see `peaks$timing_loss` below).
+
+```{r f3, echo = FALSE}
+fig("f3_timing.png")
+```
+
+**Shape and volume catch the recession.** The same peak with a recession that is too slow or too
+fast has a peak error of zero and a volume error that is not. The shape window stops two response
+times after the peak, so a long baseflow tail changes the volume and not the shape.
+
+```{r f4, echo = FALSE}
+fig("f4_shape_volume.png")
+```
+
+**An event with two peaks is split.** A peak is kept if it stands clear of its neighbours by a
+quarter of the event's rise and by at least one response time. The event is cut at the lowest
+flow between kept peaks and each peak is scored in its own window. By default each peak counts
+as an event of its own class; `event_unit = "episode"` counts the whole flood once.
+
+```{r f5, echo = FALSE}
+fig("f5_multipeak.png")
+```
+
+**False floods are floods the model invents.** Flow above a flood marker in the steps no observed
+event reads. It is always reported, and has weight in the objective only if you give it one.
+
+```{r f6, echo = FALSE}
+fig("f6_false.png")
+```
+
+**Classes set the weights.** Events fall into four classes, by multiples of QMED, by quantiles of
+the event peaks, or by thresholds you supply. Each class counts for a fixed share of the score
+(10, 20, 30 and 40 per cent by default), whatever its number of events, so a handful of large
+floods is not drowned by many small ones. A class with no events is handled by
+`missing_class_policy` and reported.
+
+```{r f7, echo = FALSE}
+fig("f7_classes.png")
+```
+
+**Different components see different failures.** A model that is late, one that barely rises and
+one that recedes too slowly each trip a different set of components, which is what the
+decomposition is for.
+
+```{r f8, echo = FALSE}
+fig("f8_components.png")
+```
+
+**Refinement keeps the water balance.** After a continuous fit, the staged route can refine every
+parameter on the flood score under a feasibility ranking. A candidate that costs more than the
+limits allow, by default a rise of 0.05 in 1 - NSE over the continuous fit or a volume bias above
+5 per cent, ranks below every feasible candidate, by how far outside it is. The figure is an
+illustration of the ranking, not a result.
+
+```{r f9, echo = FALSE}
+fig("f9_stagec.png")
+```
+
+The diagrams are drawn by `inst/scripts/flood_response_figures.R` from hand-built hydrographs and
+the package's own scoring code.
+
+## Use it for flood skill, with care
+
+It is not a replacement for a continuous fit. It reads only the steps around observed floods, so
+it says nothing about low flows or the water balance. Keep a continuous stage beside it, or add
+`volume_weight`, and keep validation records apart. Nothing here has been shown to improve a
+forecast on a real catchment. The tests use hand-built and synthetic hydrographs, and the
+class names (small, moderate, significant, large) are flood magnitudes, not warning thresholds,
+unless you supply thresholds.
+
+## 1. Look at the floods before you fit
+
+```{r data}
+set.seed(11)
+n <- 24 * 120
+forcing <- data.frame(
+  rain = ifelse(stats::runif(n) < 0.06, stats::rgamma(n, 0.7, scale = 5), 0),
+  pet = 0.05
+)
+truth <- pdm_presets("standard")
+truth$area_km2 <- 20
+truth$surface$k1 <- 3
+truth$surface$k2 <- 5
+truth$td <- 2
+model <- pdm_from_config(truth)
+observed <- run_pdm(model, forcing, initial_state_from_flow(model, 0.3, 0.7))$output$q_m3s
+```
+
+`events_report()` writes the catalogue the objective would score, with each event's class and
+weight, why events were set aside and how the catalogue moves when its settings change. Read it
+first. If one class holds nearly every event, or most events are set aside, change that before
+any fit.
+
+```{r events, eval = FALSE}
+events_report(forcing$rain, observed, dt = 1, area_km2 = 20, output = "events-report")
+```
+
+## 2. Calibrate
+
+Use a derivative-free search. Peak matching and timing change in steps, and a gradient search
+(L-BFGS-B) can stall on them; `calibrate_pdm()` warns if you ask for one.
+
+```{r fit}
+start <- truth
+start$td <- 0
+fit <- calibrate_pdm(
+  start, forcing, observed,
+  lower = c(td = 0), upper = c(td = 5), warmup = 48,
+  objective = "flood_response", method = "dds", seed = 1,
+  control = list(maxit = 40), start_flow = 0.3,
+  flood_settings = list(profile = "reduced",
+                        classification = list(method = "qmed", qmed = 3))
+)
+round(fit$parameters, 2)
+```
+
+In a site project, `flood_response: true` in `site.yml` replaces the events stage with this
+objective, and a list sets any of the settings below.
+
+## 3. Read what it scored
+
+`flood_diagnostics()` scores a model on the same catalogue and says where it is weak. To score a
+validation record, pass `freeze = fit$flood_response` so its class boundaries come from the
+calibration record only.
+
+```{r diag}
+dg <- flood_diagnostics(fit$config, forcing, observed, warmup = 48,
+                        flood_settings = list(classification = list(method = "qmed", qmed = 3)),
+                        start_flow = 0.3)
+dg
+```
+
+`plot()` draws three views: the events on the hydrograph, the classes with their weights (`which = "classes"`, not shown), and
+what each event and component contributed to the score (the contributions add up to the score).
+
+```{r plots, fig.height = 4.5}
+plot(dg, which = "events", top = 4)
+plot(dg, which = "contributions", top = 8)
+```
+
+Two columns repay a look. `match_status` says why an event has no simulated peak: `late` (the
+flow is still rising at the end of the window), `early`, or `flat`. A late response and an absent
+one score alike, so this column is the way to tell them apart. For a flood the segmentation
+split into several peaks, `local_rise_observed` and `local_rise_simulated` measure a later peak
+from the trough before it, beside the rise from the whole event's baseline.
+
+## 4. The settings that matter
+
+All are optional; the defaults are experimental choices, not published values.
+
+| Setting | Default | What it does |
+|---|---|---|
+| `profile` | `"reduced"` | Component weights. `"reduced"`: response, timing, shape, volume. `"full"` adds the absolute peak. `component_weights` sets your own |
+| `classification` | `method = "auto"` | Classes by QMED multiples, by quantiles of the event peaks, or by your own thresholds. Give a QMED from outside the calibration where you can |
+| `class_weights` | 0.1, 0.2, 0.3, 0.4 | Share of the score for each class, small to large. An empty class is handled by `missing_class_policy` |
+| `loss_form` | `"squared"` | Squared or absolute relative errors |
+| `response` | `"relative"` | Rise error as a relative difference, or `"log_ratio"` |
+| `scale` | `"tolerance"` | Fixed scale of each component: the loss at a stated tolerance, or that of a reference run |
+| `peaks$timing_cap` | 3 | Timing error, in response times, beyond which the timing loss stops growing |
+| `false_basis` | `"mean"` | The false-flood term as a mean over the record. `"reference"` and `"episode"` do not shrink as the record lengthens |
+| `peaks$timing_loss` | `"capped"` | `"huber"` keeps a gradient beyond the cap |
+| `event_unit` | `"peak"` | `"episode"` counts a flood split into several peaks once |
+
+The false-flood term is off in both profiles. Give `component_weights` a `false` entry to use it.
+
+## 5. What to check before you trust a fit
+
+1. The events report: classes populated, few events set aside, no one event carrying a quarter
+   of the score (the objective warns when one does).
+2. The flags in `dg$flags`: they prompt a look, they are not verdicts.
+3. The validation record, scored with `freeze`. A fit that wins on the calibration window and
+   loses on validation is over-fitted.
+4. A real-catchment comparison against your continuous fit.
+   `inst/scripts/flood_response_benchmark.R` does it; `inst/scripts/flood_response_twin.R` shows
+   how smooth and peak-based objectives behave on synthetic twins, which a real record cannot
+   replace.

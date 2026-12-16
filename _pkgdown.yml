@@ -98,6 +98,7 @@ articles:
   - many-catchments
   - large-sample
   - flood-responses
+  - flood-response-objective
 - title: Robustness and uncertainty
   navbar: Robustness and uncertainty
   contents:
