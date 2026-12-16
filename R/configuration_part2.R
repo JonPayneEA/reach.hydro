@@ -123,6 +123,10 @@
 #'   `"nelder_mead"`; a gradient search may stall and gives a warning. A `band` is recorded and,
 #'   with `peak_band = "soft"`, blended into the peak loss; it is not applied as a dead band, as it
 #'   is for the other objectives.
+#'   Options that leave the default arithmetic alone: `false_basis` (`"mean"`, `"reference"` or
+#'   `"episode"`, with `false_reference_hours`) for the false component, `peaks$timing_loss`
+#'   (`"capped"` or `"huber"`, with `peaks$timing_cap_outer`) for the timing loss, and `event_unit`
+#'   (`"peak"` or `"episode"`) for how a flood split into several peaks is weighted.
 #' @param constraint `NULL`, or a list of limits that rank candidates by feasibility, for the
 #'   refinement stage after a continuous fit: `nse_rise` (largest rise in 1 - NSE over the
 #'   reference, default 0.05), `bias` (largest absolute volume bias, default 0.05) and

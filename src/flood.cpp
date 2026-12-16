@@ -43,6 +43,10 @@ cpp11::writable::doubles_matrix<> flood_losses(doubles sim, doubles observed, do
                                               doubles par, cpp11::list base, cpp11::list peak,
                                               cpp11::list shape, cpp11::list vol) {
   const R_xlen_t k = base.size();
+  // The parameter vector: 12 values were the original layout (the timing option and its outer cap
+  // came later), so an older caller's par is padded with "capped".
+  std::vector<double> par_in(par.begin(), par.end());
+  if (par_in.size() < 13) par_in.resize(13, 0.0);
   std::vector<int64_t> bo, bi, po, pi, so, si, vo, vi;
   windows_in(base, bo, bi);
   windows_in(peak, po, pi);
@@ -54,7 +58,7 @@ cpp11::writable::doubles_matrix<> flood_losses(doubles sim, doubles observed, do
     for (R_xlen_t j = 0; j < 9; ++j) ev[9 * i + j] = events[i + j * k];
   std::vector<double> out(5 * k);
   std::vector<char> msg(512, '\0');
-  int32_t code = pdm_flood_losses(REAL(sim), REAL(observed), sim.size(), k, ev.data(), REAL(par),
+  int32_t code = pdm_flood_losses(REAL(sim), REAL(observed), sim.size(), k, ev.data(), par_in.data(),
                                   bo.data(), bi.data(), po.data(), pi.data(), so.data(), si.data(),
                                   vo.data(), vi.data(), out.data(), msg.data(),
                                   static_cast<int64_t>(msg.size()));

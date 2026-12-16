@@ -193,7 +193,11 @@ for a continuous objective: add \code{volume_weight} or use the staged route to 
 balance. Peak matching and timing change in steps, so use \code{method = "dds"} or
 \code{"nelder_mead"}; a gradient search may stall and gives a warning. A \code{band} is recorded and,
 with \code{peak_band = "soft"}, blended into the peak loss; it is not applied as a dead band, as it
-is for the other objectives.}
+is for the other objectives.
+Options that leave the default arithmetic alone: \code{false_basis} (\code{"mean"}, \code{"reference"} or
+\code{"episode"}, with \code{false_reference_hours}) for the false component, \code{peaks$timing_loss}
+(\code{"capped"} or \code{"huber"}, with \code{peaks$timing_cap_outer}) for the timing loss, and \code{event_unit}
+(\code{"peak"} or \code{"episode"}) for how a flood split into several peaks is weighted.}
 
 \item{constraint}{\code{NULL}, or a list of limits that rank candidates by feasibility, for the
 refinement stage after a continuous fit: \code{nse_rise} (largest rise in 1 - NSE over the
