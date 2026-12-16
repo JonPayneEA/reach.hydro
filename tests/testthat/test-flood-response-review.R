@@ -77,7 +77,7 @@ test_that("a perfect simulation scores zero when the observed peak is on the win
   }
 })
 
-test_that("a perfect simulation scores zero on random hydrographs, with edge peaks, plateaus and gaps", {
+test_that("a perfect simulation scores zero on random hydrographs with edges, plateaus, gaps", {
   set.seed(5)
   checked <- 0L
   for (k in 1:60) {
@@ -300,8 +300,10 @@ test_that("the capped and Huber timing penalties are the same inside the cap", {
   expect_true(all(diff(v) >= 0))
   expect_equal(max(v), 63)
   h <- 1e-6
-  slope <- function(at) (.flood_timing_pen(at + h, 3, "squared", "huber", 12) -
-                           .flood_timing_pen(at, 3, "squared", "huber", 12)) / h
+  slope <- function(at) {
+    (.flood_timing_pen(at + h, 3, "squared", "huber", 12) -
+       .flood_timing_pen(at, 3, "squared", "huber", 12)) / h
+  }
   expect_equal(slope(3 - 1e-3), slope(3 + 1e-3), tolerance = 1e-2)
 })
 
@@ -386,7 +388,7 @@ test_that("a parent event counts once under the episode unit, and per peak by de
 
 # ---- what stays fixed during a search ----------------------------------------------------------
 
-test_that("the catalogue, scales, classes and weights do not move while a search scores simulations", {
+test_that("the catalogue, scales, classes and weights do not move during a search", {
   d <- fr_two()
   band <- data.frame(lower = rep(-0.1, 400), upper = rep(0.1, 400))
   mask <- rep(TRUE, 400)
