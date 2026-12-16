@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         postproc_settings
 # Description:  Reads and checks the settings for the error correction, the YAML file
-#               postprocess_site() runs from (postprocessing-plan.md, 7_postprocessing)
+#               postprocess_site() runs from (dev/postprocessing-plan.md, 7_postprocessing)
 # Flode Module: reach.hydro
 # Author:       reach.hydro contributors
 # Created:      2026-12-06

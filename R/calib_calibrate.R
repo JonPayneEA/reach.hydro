@@ -103,7 +103,7 @@ calibrate_site <- function(settings) {
         project)
     say("   'output' in the settings, for a fresh calibration.")
   }
-  # What calibration leaves out, and how it scores the peaks (calibration-mask-design.md): the
+  # What calibration leaves out, and how it scores the peaks (dev/calibration-mask-design.md): the
   # flows known to be wrong, never the high ones; and, where the forecasts need true flow, the
   # rating's band. Both are registered with the data, so every search in the project scores
   # alike and the calibration log records them; with the choices this run made for itself,

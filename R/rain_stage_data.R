@@ -3,7 +3,7 @@
 # Description:  The rain comparison's first stage: the catchment boundary, the gauges found
 #               or given, the files onto one time step, the long-term average, the catchment
 #               averages and the H19 radar. Moved from inst/scripts/compare_rain.R unchanged
-#               (compare-rain-entry-design.md)
+#               (dev/compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

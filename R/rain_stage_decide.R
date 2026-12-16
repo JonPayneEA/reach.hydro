@@ -3,7 +3,7 @@
 # Description:  The rain comparison's third stage: the ranking, the series recommended, what
 #               each gauge adds, the radar by season, where the balance fails and the
 #               hand-off to calibration. Moved from inst/scripts/compare_rain.R unchanged
-#               (compare-rain-entry-design.md)
+#               (dev/compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30
@@ -303,7 +303,7 @@
   # rain error; and what a calibration on it should know. A site's site.yml names this folder
   # (rain_comparison:) and calibrate_site.R reads it, repeating the warnings at its start.
   # The rainfall factor: whether calibration should search it, and over what range, from the
-  # balance and the rain evidence (fc-bounds-design.md). The site's settings take it with
+  # balance and the rain evidence (dev/fc-bounds-design.md). The site's settings take it with
   # rainfall_factor: auto, or choices: auto.
   fc_choice <- fc_range(diagnosis)
   handoff_warnings <- c(

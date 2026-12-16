@@ -11,5 +11,5 @@
 ^tools$
 ^pkgdown$
 ^reach\.hydro\.Rproj$
-^UPCOMING_FEATURES\.md$
+^dev$
 ^data-raw$

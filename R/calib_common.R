@@ -75,7 +75,7 @@
        years = as.numeric(difftime(max(grid$time), min(grid$time), units = "days")) / 365.25)
 }
 
-# What calibration leaves out and how it scores the peaks (calibration-mask-design.md), from
+# What calibration leaves out and how it scores the peaks (dev/calibration-mask-design.md), from
 # the settings and the flow's quality codes, as calibrate_batch() builds them for each basin.
 .calib_scoring <- function(s, d) {
   flow_quality <- attr(d$raw$flow, "quality")

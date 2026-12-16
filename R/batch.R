@@ -273,7 +273,7 @@ calibrate_batch <- function(basins, output, structure = NULL, overrides = NULL, 
 }
 
 # The basin.yml keys for how a basin is scored and what it may choose for itself, as in a
-# site's settings (mask-routes-design.md).
+# site's settings (dev/mask-routes-design.md).
 .basin_scoring_keys <- c("forecast_use", "peak_tolerance", "peak_tolerance_cap", "rating_band",
                          "rain_comparison", "rainfall_factor", "mask_periods", "mask_quality",
                          "choices")

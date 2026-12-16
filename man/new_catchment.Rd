@@ -4,12 +4,16 @@
 \alias{new_catchment}
 \title{Set up a catchment's folder}
 \usage{
-new_catchment(folder, practice = FALSE)
+new_catchment(folder, practice = FALSE, ...)
 }
 \arguments{
 \item{folder}{The catchment's folder; made if it does not exist.}
 
 \item{practice}{\code{TRUE} for made-up data and settings, ready to run.}
+
+\item{...}{Settings to write into the new files by name, as \code{\link[=set_catchment]{set_catchment()}} takes them:
+\code{area_km2}, \code{step_hours}, \code{period}, \code{calibration}, \code{validation}, \code{effort},
+\code{flood_response} and any other setting. Saves editing the files for the usual ones.}
 }
 \value{
 The folder, invisibly.

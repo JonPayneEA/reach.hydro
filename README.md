@@ -220,7 +220,7 @@ Propose the best run as the candidate, then run `calibrate_site()` again to vali
 ### Which rain series to use
 
 How the rain comparison, its hand-off and the site calibration fit together, with the review
-loop and what is planned, is drawn in [rain-to-calibration-flow.md](rain-to-calibration-flow.md).
+loop and what is planned, is drawn in [dev/rain-to-calibration-flow.md](dev/rain-to-calibration-flow.md).
 
 `inst/scripts/compare_rain.R` builds catchment rainfall from the rain gauges several ways
 (Thiessen weights, equal weights, multiquadric), sets every series against one flow record,
@@ -390,7 +390,7 @@ snowpack, runs on a compiled engine hundreds of times faster than the R loop, wi
 agrees to rounding. The engine is plain C with an interface
 that other languages can call; see `tools/core/README.md`. The
 Smith groundwater solver is inaccurate above a 1-hour step and now warns. See the
-[performance guide](docs/performance.md) for how these work, parallel runs across basins,
+[performance guide](dev/performance.md) for how these work, parallel runs across basins,
 and budgeting a large calibration.
 
 ## Snow and multi-objective calibration
@@ -399,16 +399,16 @@ and budgeting a large calibration.
 thresholds and areal depletion. `sim_snow_pdm()` couples its effective rainfall
 to PDM and returns both restart states. Defaults transcribe the supplied image's
 parameter file, with **hourly rate units assumed**; the report's daily typical
-set is separately available. See the [snow guide](docs/snow-model.md) for equations,
+set is separately available. See the [snow guide](dev/snow-model.md) for equations,
 parameter mapping, the unit uncertainty and numerical interpretations.
 
 `calibrate_pdm_multi()` can vary snow and PDM parameters jointly, returning
 an approximate Pareto front and a weighted compromise. Metrics include NSE/KGE
 loss, RMSE, log-RMSE, volume bias and peak-magnitude error. Explicit scales and
-weights control trade-offs. See the [calibration guide](docs/multi-objective.md).
+weights control trade-offs. See the [calibration guide](dev/multi-objective.md).
 
 River-network routing and additional state assimilation are deferred in the
-[roadmap](docs/roadmap.md). Existing updating APIs remain available.
+[roadmap](dev/roadmap.md). Existing updating APIs remain available.
 
 ## Limitations that matter in pseudo-operations
 
@@ -424,7 +424,7 @@ River-network routing and additional state assimilation are deferred in the
 - Evaporation is capped before recharge when available water is insufficient.
   Requested and actual losses are both reported.
 
-See [source notes](docs/source-notes.md) for equations, apparent Appendix A
+See [source notes](dev/source-notes.md) for equations, apparent Appendix A
 corrections, numerical methods and exact scope.
 
 ## Development and verification
@@ -443,7 +443,7 @@ rcmdcheck::rcmdcheck(args = c("--no-manual"), error_on = "warning")
 ```
 
 The shared Flode CI workflow is pinned to the style repository commit recorded
-in [the review](docs/tier3-review.md), now with `tier: 1`, in `full-checks.yaml`. CI configuration is provided;
+in [the review](dev/tier3-review.md), now with `tier: 1`, in `full-checks.yaml`. CI configuration is provided;
 remote CI has not been run in a hosted repository. The review distinguishes
 completed local checks from outstanding human governance requirements.
 

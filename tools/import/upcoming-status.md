@@ -1,7 +1,7 @@
 ## Status at the pdmS7 import
 
 The PDM work planned below has been delivered by the pdmS7 implementation, which replaced the
-original reach.hydro PDM. Its own [roadmap](roadmap.md) now leads the forecasting work. This table
+original reach.hydro PDM. Its own [roadmap](dev/roadmap.md) now leads the forecasting work. This table
 records what became of each planned item.
 
 | Item | Status |

@@ -477,7 +477,7 @@ read_site_settings <- function(x) {
       !s$forecast_use %in% c("stage", "hydrodynamic_rated", "hydrodynamic_own")) {
     fail("forecast_use must be stage, hydrodynamic_rated or hydrodynamic_own.")
   }
-  # The peak tolerance (calibration-mask-design.md), with the reason for it recorded, as every
+  # The peak tolerance (dev/calibration-mask-design.md), with the reason for it recorded, as every
   # run catalogues how it scored the peaks.
   pt <- or(s$peak_tolerance, "auto")
   own <- identical(s$forecast_use, "hydrodynamic_own")

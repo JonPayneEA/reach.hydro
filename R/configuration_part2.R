@@ -114,7 +114,7 @@
 #' in the baseflow, more quick flow than rain, or gaps; `NULL` scores every event.
 #' @param flood_settings With `objective = "flood_response"`, a list of settings for the
 #'   flood-response objective (classification, class weights, component weights, scales and the
-#'   window rules; see `flood-response-design.md`). The objective scores each observed flood peak
+#'   window rules; see `dev/flood-response-design.md`). The objective scores each observed flood peak
 #'   on a catalogue fixed before the search starts, from `events` (found from `forcing$rain` and
 #'   `observed` when not given, and screened by `event_screen`): the peak rise above a baseline, the
 #'   timing of the peak, the shape of the event hydrograph and its volume. It is not a replacement

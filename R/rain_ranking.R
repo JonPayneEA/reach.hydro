@@ -4,7 +4,7 @@
 #               how sure its order is, each series' warnings, the series recommended for
 #               calibration, and the hand-off's warnings, mask and rating band. Moved from
 #               inst/scripts/compare_rain.R unchanged in what they compute
-#               (compare-rain-refactor-plan.md)
+#               (dev/compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

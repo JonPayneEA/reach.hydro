@@ -1,5 +1,9 @@
 # reach.hydro (development version)
 
+- **Simpler to set up.** `set_catchment(folder, ...)` changes settings in a catchment's `rain.yml` and `site.yml` by name (`gauge_ids`, `effort`, `flood_response`, `period` and the rest), each into the right file, so the files need no hand editing. `new_catchment()` takes the same arguments, so a catchment is set up in one call. The `site.yml` that `new_catchment()` writes is now the short form, `inst/examples/site_short.yml`: the dozen settings most people set, with the other thirty-five left to their defaults (all listed with comments in `inst/examples/site.yml`). Nothing is removed: a setting left out takes the default it always had, and `set_catchment()` adds any of them. `inst/examples/new_catchment_flood.R` now runs on `run_catchment()`.
+
+- **Design notes moved to `dev/`.** The 25 notes that sat in the package's top folder (and shipped in the built package) are in `dev/`, with an index in `dev/README.md`, and excluded from the build. References in the code, the README and the vignettes point there. Some of the README's links pointed at `docs/`, which is the website, and were already broken.
+
 - **A blank-catchment script**, `inst/examples/new_catchment_flood.R`: from your flow, PET and boundary through the nearby-gauge search, the rain comparison and every check to a flood-response calibration. The gauge search also no longer repeats reach.io's warning about measure notations that do not split into parameter, type and period (flow and level measures); the rain measures are unaffected and other warnings still show.
 
 - **The settings-files tour shows the events report.** `inst/examples/settings_files.R`, section 12, now lists `3_checks/events/`, says how to read the report, and shows `events_report: false` and the standalone `events_report()` call.
@@ -15,7 +19,7 @@
   New opt-in settings, each defaulting to the old arithmetic: `false_basis` (`"reference"`,
   `"episode"`), `peaks$timing_loss = "huber"` and `event_unit = "episode"`.
   `inst/scripts/flood_response_twin.R` compares smooth and peak-based objectives under L-BFGS-B
-  and DDS on synthetic twins. See `flood-response-design.md`. Parameter sets calibrated earlier
+  and DDS on synthetic twins. See `dev/flood-response-design.md`. Parameter sets calibrated earlier
   change only as that document states.
 
 - **The events report runs with the checks.** `check_record()` now writes the events report to
@@ -72,7 +76,7 @@
   inside limits on the continuous fit), `calibrate_pdm_multi()` (`flood_response_loss`), the
   project log and report, and `site.yml` (`flood_response:`). `flood_diagnostics()` scores a model
   against the catalogue and flags what looks wrong. The design, the choices and their limits are in
-  `flood-response-design.md`; nothing has yet been run on a real catchment.
+  `dev/flood-response-design.md`; nothing has yet been run on a real catchment.
 
 - **The rain's good codes now decide the rain flags.** `screen_events()` takes `rain_good_codes`
   (default `NULL`, which uses `good_codes`, as before). The record checks pass
@@ -406,7 +410,7 @@
 # pdmS7 0.77.0
 
 - **An ARMA set among the candidates in `7_postprocessing`.** Item 1 of
-  `postprocessing-plan.md`: an ARMA set fitted to the calibration floods with reach.postproc
+  `dev/postprocessing-plan.md`: an ARMA set fitted to the calibration floods with reach.postproc
   0.13.0's `fit_arma_from_events()`, AR order `order` and MA order `ma_order` (1 by default).
   It is checked on its AR part's roots and for an invertible MA part, and scored at each lead
   time as the AR sets are, from the errors and the innovations. The rule is unchanged: within
@@ -437,8 +441,8 @@
 
 # pdmS7 0.76.0
 
-- **The error correction as a module.** The last step of `catchment-layout-design.md`, as
-  `postprocessing-plan.md` set out. `postprocess_site("My_River")` writes `7_postprocessing`
+- **The error correction as a module.** The last step of `dev/catchment-layout-design.md`, as
+  `dev/postprocessing-plan.md` set out. `postprocess_site("My_River")` writes `7_postprocessing`
   from the model in `4_calibration` and the floods `3_checks` kept. Its settings are in
   `postproc.yml`, which `new_catchment()` now writes and `read_postproc_settings()` reads; with
   none, it takes the defaults.
@@ -471,8 +475,8 @@
 
 # pdmS7 0.75.0
 
-- **The batch in the catchment layout.** The fourth step of `catchment-layout-design.md`, as
-  `batch-layout-plan.md` set out.
+- **The batch in the catchment layout.** The fourth step of `dev/catchment-layout-design.md`, as
+  `dev/batch-layout-plan.md` set out.
   - Each basin in a `calibrate_batch()` output folder is a catchment folder holding only
     `4_calibration`, as a site's. The project is at `<output>/<basin>/4_calibration/project`,
     not `<output>/<basin>`.
@@ -502,7 +506,7 @@
 # pdmS7 0.74.1
 
 - **Manual and automatic calibration in one log.** The rest of the third step of
-  `catchment-layout-design.md`.
+  `dev/catchment-layout-design.md`.
   - `site.yml` takes `calibration_mode: auto`, `manual` or `both` (default `auto`). The key is
     not `calibration:`, which is the calibration window.
   - `manual`: `calibrate_site()` starts the project in `4_calibration`, registers the data
@@ -525,8 +529,8 @@
 
 # pdmS7 0.74.0
 
-- **Calibration as functions, one a module.** The third step of `catchment-layout-design.md`,
-  built as `calibration-functions-plan.md` set out. `calibrate_site.R`'s 1,425 lines are four
+- **Calibration as functions, one a module.** The third step of `dev/catchment-layout-design.md`,
+  built as `dev/calibration-functions-plan.md` set out. `calibrate_site.R`'s 1,425 lines are four
   exported functions, each writing its module in the shape every module shares (`report.html`,
   `summary.md`, `handoff.yml`, `settings_used.yml`, `tables/`, `plots/`):
   - `check_record()`, `3_checks`: the data lined up and checked, the water balance year by
@@ -567,7 +571,7 @@
 
 # pdmS7 0.73.0
 
-- **The rating module, `2_rating`.** The second step of `catchment-layout-design.md`.
+- **The rating module, `2_rating`.** The second step of `dev/catchment-layout-design.md`.
   - `review_rating("My_River")` reads `rating.yml` (`read_rating_settings()`) and reviews the
     flow station's rating: the flow record checked with reach.rate, the gaugings against the
     rating in force, whether the rating needs more work, and a candidate rating with its band
@@ -598,7 +602,7 @@
 # pdmS7 0.72.0
 
 - **One folder a catchment, one folder a module.** The first step of the agreed design in
-  `catchment-layout-design.md`.
+  `dev/catchment-layout-design.md`.
   - `new_catchment("My_River")` sets up the folder: `data/`, `rain.yml` and `site.yml`.
     `practice = TRUE` fills it with the practice catchment, ready to run.
   - `compare_rain()` takes the catchment's folder as well as a `rain.yml`, and writes the rain
@@ -686,7 +690,7 @@
 # pdmS7 0.69.0
 
 - **`compare_rain(settings)`**, new and exported, runs the rain comparison in one call, the
-  last of three steps in `compare-rain-refactor-plan.md` (`compare-rain-entry-design.md`). It
+  last of three steps in `dev/compare-rain-refactor-plan.md` (`dev/compare-rain-entry-design.md`). It
   writes the output folder as the script did and returns a `pdm_rain_comparison` holding every
   table: the series, the averages built and those skipped, the ranking, the recommendation,
   each check, the diagnosis, the hand-off and the warnings. It has a print method.
@@ -707,7 +711,7 @@
 # pdmS7 0.68.0
 
 - **The rain comparison's data in moved into the package**, the second of three steps in
-  `compare-rain-refactor-plan.md`. `compare_rain.R` now calls internal functions to:
+  `dev/compare-rain-refactor-plan.md`. `compare_rain.R` now calls internal functions to:
   - find, look up and download the gauges, and download the stage (`R/rain_inputs.R`,
     `R/rain_rating.R`);
   - check the series' names and read the files onto one time step;
@@ -729,7 +733,7 @@
 # pdmS7 0.67.0
 
 - **The rain comparison's analysis moved into the package**, the first of three steps in
-  `compare-rain-refactor-plan.md`. `compare_rain.R` now calls internal functions for its
+  `dev/compare-rain-refactor-plan.md`. `compare_rain.R` now calls internal functions for its
   analysis, each in its own file:
   - `R/rain_ranking.R`: the ranking and how sure its order is, each series' warnings, the
     series recommended for calibration, and the hand-off's mask and rating band;
@@ -748,7 +752,7 @@
 
 # pdmS7 0.66.0
 
-- **The batch scored as a site is** (`mask-routes-design.md`, the last of its three steps).
+- **The batch scored as a site is** (`dev/mask-routes-design.md`, the last of its three steps).
   `basin.yml` takes the keys a site's settings take for how a calibration is scored and what
   it may choose for itself:
   - `forecast_use`, `peak_tolerance` and `peak_tolerance_cap`;
@@ -783,12 +787,12 @@
 
 # pdmS7 0.65.0
 
-- **The mask in the Bayesian calibration** (`mask-routes-design.md`). `calibrate_bayes()`
+- **The mask in the Bayesian calibration** (`dev/mask-routes-design.md`). `calibrate_bayes()`
   takes `mask`: masked flow leaves the likelihood, and `masked_steps` says how many steps it
   left out. It refuses a peak band. Inside the band the error would read as zero, the
   likelihood as a perfect fit, and the posterior would narrow at the flows the rating knows
   least. The parameter band is then for the rated flow. Carrying the band as observation error
-  is set out in `future-directions.md`.
+  is set out in `dev/future-directions.md`.
 - **Fixed: the autoregression ran across gaps.** The likelihood dropped missing errors and then
   treated the rest as one series, so it paired the last error before a gap with the first after
   it. It now restarts after every gap, missing or masked. Each run of scored steps adds only its
@@ -801,7 +805,7 @@
 # pdmS7 0.64.0
 
 - **The mask and the peak tolerance in the Pareto search and the stress tests**
-  (`mask-routes-design.md`). These routes now score what `calibrate_pdm()` scores: masked flow
+  (`dev/mask-routes-design.md`). These routes now score what `calibrate_pdm()` scores: masked flow
   is left out, an event whose peak is masked is dropped, and a simulated flow inside the
   rating's band scores as a perfect fit.
   - `calibrate_pdm_multi()` takes `mask` and `band`. `log_pareto_calibration()` and a Pareto
@@ -880,7 +884,7 @@
 
 # pdmS7 0.59.0
 
-- **The rainfall factor's range from the balance diagnosis** (fc-bounds-design.md).
+- **The rainfall factor's range from the balance diagnosis** (dev/fc-bounds-design.md).
   `balance_diagnosis()` now gives the factors the water balance allows (those that put the flow
   inside Fu's range, a closed-form root at each end) and those the rain evidence allows.
   `fc_range()` decides between them:
@@ -908,7 +912,7 @@
 
 # pdmS7 0.58.0
 
-- **The calibration mask and the peak tolerance** (calibration-mask-design.md). Calibration now
+- **The calibration mask and the peak tolerance** (dev/calibration-mask-design.md). Calibration now
   leaves out flow known to be wrong, keeps the uncertain peaks, and allows for the rating's error
   at the peaks only where the forecast's use needs true flow.
   - `calibration_mask()` leaves out periods given or found by the checks (an event the
@@ -2396,7 +2400,7 @@ Standard visuals, part 1 of 4: the house style and the run diagnostics.
   rewritten.
 - The benchmark protocol is at version 0.2, with its decisions closed.
 - Every source file is commented: the R package, the compiled core, the golden checker and the
-  tests (each test states what it guards). A code review accompanies it, in `code-review.md`
+  tests (each test states what it guards). A code review accompanies it, in `dev/code-review.md`
   and under Guides on the website: no errors in the hydrology; two medium and seventeen low
   findings, ranked, with remedies for decision.
 - `pdm_hindcast()` reports "No forecast origins fit in the window" for a window too narrow for
@@ -2515,7 +2519,7 @@ Standard visuals, part 1 of 4: the house style and the run diagnostics.
   MD5, data are copied and checksummed, and every run records a checksum of its output.
   `verify_project()` detects edits, gaps, changed data and runs that no longer reproduce.
   A Steward cannot sign off their own calibration. `read_project()`, `project_trials()` and
-  `read_projects()` read the record. Design: `calibration-log-design.md`.
+  `read_projects()` read the record. Design: `dev/calibration-log-design.md`.
 - New `build_report()` writes a calibration report generated from the log: a
   self-contained HTML file with embedded figures, and a Markdown copy. It shows integrity
   status first, then data and scoring windows, model structure, the calibration path as a

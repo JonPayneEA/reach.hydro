@@ -1,0 +1,110 @@
+# ============================================================ #
+# Test of:      set_catchment(), new_catchment(...) and the short site.yml
+# ============================================================ #
+
+short_file <- function() system.file("examples", "site_short.yml", package = "reach.hydro")
+full_file <- function() system.file("examples", "site.yml", package = "reach.hydro")
+
+test_that("every setting in the short site.yml is one of the full file's, with the same value", {
+  short <- yaml::read_yaml(short_file())
+  full <- yaml::read_yaml(full_file())
+  flat <- function(x) {
+    out <- list()
+    for (k in names(x)) {
+      if (k %in% c("site", "data")) out <- c(out, x[[k]]) else out[[k]] <- x[[k]]
+    }
+    out
+  }
+  s <- flat(short)
+  f <- flat(full)
+  expect_true(all(names(s) %in% names(f)))
+  expect_lt(length(s), length(f) / 2)
+  for (k in setdiff(names(s), c("rain", "name", "gauge", "area_km2", "step_hours",
+                                "calibration", "validation", "effort", "flood_response",
+                                "choices"))) {
+    expect_identical(s[[k]], f[[k]], info = k)
+  }
+  # And it is read as settings: unknown keys would be refused.
+  keys <- c(vapply(reach.hydro:::.site_keys, `[`, "", 1L))
+  expect_true(all(names(short) %in% keys))
+})
+
+test_that("new_catchment() writes the short site.yml, which keeps the full defaults for the rest", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  lines <- readLines(file.path(folder, "site.yml"))
+  expect_lt(length(lines), 60)
+  expect_true(any(grepl("examples", lines)))
+  # The settings it leaves out take their defaults when it is read (rain given as a file here).
+  set_catchment(folder, rain = "rain.csv")
+  dir.create(file.path(folder, "data"), showWarnings = FALSE)
+  for (f in c("flow.csv", "pet.csv", "rain.csv")) {
+    writeLines(c("time,value", "2020-01-01 00:00:00,1"), file.path(folder, "data", f))
+  }
+  s <- read_site_settings(file.path(folder, "site.yml"))
+  expect_equal(s$check_min_floods, 10)
+  expect_equal(s$check_max_missing_pct, 25)
+  expect_false(is.null(s$rain))
+})
+
+test_that("set_catchment() writes each setting into the right file, in place", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  written <- set_catchment(folder, area_km2 = 52.3, step_hours = 1,
+                           period = c("2015-10-01", "2024-10-01"),
+                           gauge_ids = c("254336TP", "SS92F014"),
+                           effort = "quick", flood_response = TRUE,
+                           calibration = c("2016-10-01", "2021-09-30 23:00"),
+                           check_min_floods = 5, name = "Test River", gauge = "999")
+  expect_equal(unname(written[names(written) == "area_km2"]), c("rain.yml", "site.yml"))
+  rain <- yaml::read_yaml(file.path(folder, "rain.yml"))
+  site <- yaml::read_yaml(file.path(folder, "site.yml"))
+  expect_equal(rain$catchment$area_km2, 52.3)
+  expect_equal(site$site$area_km2, 52.3)
+  expect_equal(site$data$step_hours, 1)
+  expect_equal(rain$period$period_from, "2015-10-01")
+  expect_equal(rain$period$period_to, "2024-10-01")
+  expect_equal(unlist(rain$rain_gauges$gauge_ids), c("254336TP", "SS92F014"))
+  expect_equal(site$effort, "quick")
+  expect_true(site$flood_response)
+  expect_equal(unlist(site$calibration), c("2016-10-01", "2021-09-30 23:00"))
+  expect_equal(site$check_min_floods, 5)        # added: the short file leaves it out
+  expect_identical(site$site$gauge, "999")      # stays text
+  expect_equal(site$site$name, "Test River")
+  # Nothing else moved: the validation window and the stop are as they were.
+  expect_equal(unlist(site$validation), c("2019-10-01", "2024-09-30 23:45"))
+  expect_true(site$stop_after_checks)
+  # Both files still read as settings (area, step and the rest are valid keys).
+  expect_no_error(reach.hydro:::.read_flat_yaml(
+    file.path(folder, "rain.yml"), names(reach.hydro:::.rain_defaults()), "rain.yml"))
+})
+
+test_that("set_catchment() replaces a block value and refuses a misspelt setting", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  # The template's gauges: block is three lines; one value replaces all of them.
+  set_catchment(folder, search_radius_km = 15, gauge_ids = character(0))
+  rain <- yaml::read_yaml(file.path(folder, "rain.yml"))
+  expect_equal(rain$rain_gauges$search_radius_km, 15)
+  expect_length(rain$rain_gauges$gauge_ids, 0)
+  expect_error(set_catchment(folder, efort = "quick"), "Not a setting")
+  expect_error(set_catchment(folder, period = "2015-10-01"), "period must be")
+  expect_error(set_catchment(file.path(folder, "nowhere"), effort = "quick"), "folder")
+  # Setting a key twice leaves one line.
+  set_catchment(folder, effort = "quick")
+  set_catchment(folder, effort = "thorough")
+  site <- readLines(file.path(folder, "site.yml"))
+  expect_equal(sum(grepl("^effort:", site)), 1)
+  expect_equal(yaml::read_yaml(file.path(folder, "site.yml"))$effort, "thorough")
+})
+
+test_that("new_catchment() takes settings in the one call, and a file left readable", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder, area_km2 = 40, step_hours = 0.25,
+                                 period = c("2016-10-01", "2023-10-01"), effort = "quick"))
+  expect_equal(yaml::read_yaml(file.path(folder, "site.yml"))$data$step_hours, 0.25)
+  expect_equal(yaml::read_yaml(file.path(folder, "rain.yml"))$period$period_to, "2023-10-01")
+  # An existing file is never overwritten, but the settings given still go into it.
+  suppressMessages(new_catchment(folder, effort = "thorough"))
+  expect_equal(yaml::read_yaml(file.path(folder, "site.yml"))$effort, "thorough")
+})

@@ -356,6 +356,7 @@ reference:
   - read_site_settings
   - scoring_inputs
   - new_catchment
+  - set_catchment
   - catchment_status
   - run_catchment
   - review_rating

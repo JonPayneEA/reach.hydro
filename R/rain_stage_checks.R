@@ -2,7 +2,7 @@
 # Tool:         rain_stage_checks
 # Description:  The rain comparison's second stage: every series on the stretch they share,
 #               the flow's quality codes and the PET, then checks 1 to 7b. Moved from
-#               inst/scripts/compare_rain.R unchanged (compare-rain-entry-design.md)
+#               inst/scripts/compare_rain.R unchanged (dev/compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

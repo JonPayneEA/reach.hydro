@@ -190,9 +190,7 @@ test_that("a catchment's site.yml takes the highest gauging, band and mask from 
   expect_identical(s$rating_band_source, "by hand")
   expect_identical(nrow(s$rating_mask), 1L)
   # A highest gauging given in site.yml stands.
-  lines <- readLines(file.path(folder, "site.yml"))
-  lines[startsWith(lines, "highest_gauged_m3s:")] <- "highest_gauged_m3s: 25"
-  writeLines(lines, file.path(folder, "site.yml"))
+  set_catchment(folder, highest_gauged_m3s = 25)   # the short site.yml leaves it out
   s <- read_site_settings(file.path(folder, "site.yml"))
   expect_equal(s$highest_gauged_m3s, 25)
   expect_false(s$highest_gauged_from_rating)

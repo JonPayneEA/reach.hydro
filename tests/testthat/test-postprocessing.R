@@ -147,7 +147,7 @@ test_that("the scores leave out rows with anything missing", {
   expect_equal(.pp_mae(observed, simulated, correction, 2L)[["steps"]], 0)
 })
 
-# Guards: the recommendation rule (postprocessing-plan.md, decision 5)
+# Guards: the recommendation rule (dev/postprocessing-plan.md, decision 5)
 test_that("the lowest error wins, unless a simpler set is within 2%", {
   scores <- function(passed, mae, eligible = c(TRUE, TRUE, TRUE), none = 0.5) {
     data.frame(set = c("default", "family", "fitted"), eligible = eligible, passed = passed,
@@ -190,7 +190,7 @@ test_that("within 2%, an AR set wins over the ARMA set", {
   expect_identical(.pp_recommend(scores(c(0.101, 0.097)))$set, "arma")
 })
 
-# Guards: the ARMA corrections (postprocessing-plan.md, item 1)
+# Guards: the ARMA corrections (dev/postprocessing-plan.md, item 1)
 test_that("an ARMA set's lead weights fall on the last errors and innovations", {
   # a = 0.5, b = 0.4. One step ahead: 0.5 e_t + 0.4 r_t. Two steps ahead the next innovation is
   # zero, so 0.5 (0.5 e_t + 0.4 r_t) = 0.25 e_t + 0.2 r_t.

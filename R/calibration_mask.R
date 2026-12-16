@@ -166,7 +166,7 @@ peak_band <- function(observed, band, factor = 0.5, cap = 0.5) {
 
 #' Score a simulated flow inside the rating's band as a perfect fit
 #'
-#' The dead band of the peak tolerance (calibration-mask-design.md): a simulated flow `s` inside
+#' The dead band of the peak tolerance (dev/calibration-mask-design.md): a simulated flow `s` inside
 #' `[q (1 + lower), q (1 + upper)]` becomes the observed `q`; one outside it is moved by the
 #' band's nearer edge, so it counts as out by its distance from the band:
 #'

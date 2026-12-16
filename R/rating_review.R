@@ -3,7 +3,7 @@
 # Description:  The rating module, 2_rating: the flow record checked with reach.rate, the
 #               gaugings against the rating in force, whether the rating needs more work, and
 #               a candidate rating with its band; the hand-off the rain module and calibration
-#               read (catchment-layout-design.md). Moved from the rain comparison's decide stage
+#               read (dev/catchment-layout-design.md). Moved from the rain comparison's decide stage
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-12-05

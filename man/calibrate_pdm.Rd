@@ -185,7 +185,7 @@ back through the same rating, as the rating's error then cancels.}
 
 \item{flood_settings}{With \code{objective = "flood_response"}, a list of settings for the
 flood-response objective (classification, class weights, component weights, scales and the
-window rules; see \code{flood-response-design.md}). The objective scores each observed flood peak
+window rules; see \code{dev/flood-response-design.md}). The objective scores each observed flood peak
 on a catalogue fixed before the search starts, from \code{events} (found from \code{forcing$rain} and
 \code{observed} when not given, and screened by \code{event_screen}): the peak rise above a baseline, the
 timing of the peak, the shape of the event hydrograph and its volume. It is not a replacement

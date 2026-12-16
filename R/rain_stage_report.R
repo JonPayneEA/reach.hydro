@@ -2,7 +2,7 @@
 # Tool:         rain_stage_report
 # Description:  The rain comparison's last stages: report.html and summary.md from the
 #               results, and the settings as used. Moved from inst/scripts/compare_rain.R
-#               unchanged (compare-rain-entry-design.md)
+#               unchanged (dev/compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

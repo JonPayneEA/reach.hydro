@@ -1,7 +1,7 @@
 # ============================================================ #
 # Tool:         rating_settings
 # Description:  Reads and checks the settings for reviewing a flow station's rating, the
-#               YAML file review_rating() runs from (catchment-layout-design.md, 2_rating)
+#               YAML file review_rating() runs from (dev/catchment-layout-design.md, 2_rating)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-12-05

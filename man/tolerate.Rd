@@ -17,7 +17,7 @@ tolerate(sim, observed, band)
 The simulated flow, moved by the band.
 }
 \description{
-The dead band of the peak tolerance (calibration-mask-design.md): a simulated flow \code{s} inside
+The dead band of the peak tolerance (dev/calibration-mask-design.md): a simulated flow \code{s} inside
 \verb{[q (1 + lower), q (1 + upper)]} becomes the observed \code{q}; one outside it is moved by the
 band's nearer edge, so it counts as out by its distance from the band:
 }
