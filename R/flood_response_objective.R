@@ -406,6 +406,17 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
   ), class = "pdm_flood_diagnostics")
 }
 
+# What a report needs of each event's result: the simulated peak and its timing, the response
+# ratio, each loss and the event's share of the composite.
+.flood_event_results <- function(cat, sim, record) {
+  table <- .flood_diagnose(cat, sim)
+  table$contribution <- .flood_contribution(table, record$component_weights, record$scales)
+  keep <- c("event_id", "matched", "simulated_peak", "simulated_peak_index", "simulated_baseline",
+            "response_ratio", "timing_error_h", "negative_rise", "contribution",
+            grep("^loss_", names(table), value = TRUE))
+  table[table$quality_status == "ok", intersect(keep, names(table)), drop = FALSE]
+}
+
 # The settings of a calibration's record with its class boundaries held, so a validation or a
 # comparison scores on the calibration's classes. Thresholds stay thresholds; every other route
 # becomes fixed flows.
@@ -424,12 +435,18 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
 
 # What looks wrong, each with its count and a plain reason. Thresholds are prompts, not rules.
 .flood_flags <- function(cat, table, sim, observed, keep) {
+  bias <- sum(sim[keep]) / sum(observed[keep]) - 1
+  .flood_flags_table(table, cat$settings$peaks$timing_cap, cat$response_h,
+                     length(cat$weights$absent), isTRUE(cat$weights$influence_warn), bias)
+}
+
+# The flags from an event table alone, so a report can raise them from a logged calibration. A
+# missing `bias` leaves the water-balance flag out.
+.flood_flags_table <- function(table, cap, response_h, n_absent, influence_warn, bias = NA_real_) {
   ok <- table$quality_status == "ok"
   n <- sum(ok)
-  cap <- cat$settings$peaks$timing_cap
-  bias <- sum(sim[keep]) / sum(observed[keep]) - 1
   count <- function(x) sum(ok & x, na.rm = TRUE)
-  capped <- abs(table$timing_error_h / cat$response_h) >= cap - 1e-9
+  capped <- abs(table$timing_error_h / response_h) >= cap - 1e-9
   under <- table$response_ratio < 0.5
   over <- table$response_ratio > 2
   flag <- function(name, hit, count, reason) {
@@ -439,9 +456,9 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
     flag("no_events", n == 0L, 1L, "No event could be scored: the objective has nothing to fit."),
     flag("few_events", n > 0L && n < 5L, n,
          "Fewer than five events are scored: the weights rest on very little."),
-    flag("empty_classes", length(cat$weights$absent) > 0L, length(cat$weights$absent),
+    flag("empty_classes", n_absent > 0L, n_absent,
          "Some classes have no events; their weight was renormalised or pooled."),
-    flag("influential_event", isTRUE(cat$weights$influence_warn), 1L,
+    flag("influential_event", influence_warn, 1L,
          "One event carries more than the warning share of the objective."),
     flag("no_simulated_peak", count(!table$matched) > 0L, count(!table$matched),
          "Events with no simulated peak in their window: the model does not respond."),
@@ -453,7 +470,7 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
          "Events where the simulated rise is over twice the observed rise."),
     flag("negative_rise", count(table$negative_rise) > 0L, count(table$negative_rise),
          "Events where the simulated peak is below its own baseline."),
-    flag("volume_bias", abs(bias) > 0.1, 1L,
+    flag("volume_bias", is.finite(bias) && abs(bias) > 0.1, 1L,
          sprintf("The water balance is off by %.0f%% over the record.", 100 * bias))
   )
   if (is.null(out)) data.frame(flag = character(0), count = integer(0), reason = character(0))

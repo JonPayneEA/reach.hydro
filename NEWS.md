@@ -1,5 +1,17 @@
 # reach.hydro (development version)
 
+- **Calibration report: eight changes.** The report opens with a summary (status, integrity,
+  the candidate's headline score in each window, sign-off, flood-response flags) and a contents
+  list that links to every section. The scorecard adds the change from the calibration window to
+  validation and test. A flood-response calibration now logs how the calibrated model did on each
+  event, so the report shows the flags, the events heaviest first (the first 20, the rest in
+  `tables/*.csv`), the contributions chart, and the events drawn on the candidate's hydrograph.
+  Long tables are cut with a note and written in full beside the report. Short notes under key
+  tables and figures say how to read them. The appendix gains a provenance table (package, R,
+  platform, checksum chain). Figures are drawn at 150 dpi. `build_report(svg = TRUE)` also writes
+  SVG figures and `build_report(pdf = TRUE)` a PDF where pagedown and Chrome are present.
+  Reports of calibrations logged before this change say that per-event results were not kept.
+
 - **Plots for the flood-response objective.** `plot()` on a `flood_diagnostics()` result draws
   three views: the events on the hydrograph with the windows the objective read (`"events"`), the
   classes with their share of events and of weight (`"classes"`), and the events that add most to

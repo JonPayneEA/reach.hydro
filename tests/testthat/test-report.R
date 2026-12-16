@@ -75,7 +75,7 @@ test_that("failed integrity is flagged at the top", {
   writeLines(sub("Standard structure", "Edited", readLines(file)), file)
   html <- paste(readLines(build_report(p$folder, rerun = FALSE)), collapse = "\n")
   expect_match(html, "integrity checks FAILED")
-  expect_lt(regexpr("FAILED", html), regexpr(">Data<", html))
+  expect_lt(regexpr("FAILED", html), regexpr("<h2 id=\"data\">Data<", html, fixed = TRUE))
 })
 
 # Guards: invalid report settings are refused
@@ -122,4 +122,59 @@ test_that("the report's window, event and wettest-year figures", {
   expect_match(md, "### Held-back wettest years")
   expect_match(md, "### Largest events")
   expect_true(file.exists(file.path(folder, "report", "figures", "top-events.png")))
+})
+
+# Guards: the summary comes first, the contents list links every section, and headings carry ids
+test_that("the report opens with a summary and a contents list that link to the sections", {
+  p <- new_project()
+  log_trial(p$folder, 3, c(fc = 1), "better", "Volume too low")
+  propose_candidate(p$folder, 4, "Best so far")
+  validate_candidate(p$folder, "Holds up")
+  html <- paste(readLines(build_report(p$folder, sensitivity = FALSE), warn = FALSE),
+                collapse = "\n")
+  expect_lt(regexpr(">Summary<", html), regexpr("<nav>", html))
+  expect_lt(regexpr("<nav>", html), regexpr("<h2 id=\"integrity\">", html, fixed = TRUE))
+  expect_match(html, "href=\"#candidate\"", fixed = TRUE)
+  expect_match(html, "<h2 id=\"candidate\">Candidate</h2>", fixed = TRUE)
+  expect_match(html, "Headline:", fixed = TRUE)
+  md <- paste(readLines(file.path(p$folder, "report", "report.md"), warn = FALSE), collapse = "\n")
+  expect_match(md, "**Contents**", fixed = TRUE)
+  expect_match(md, "(#candidate)", fixed = TRUE)
+})
+
+# Guards: the scorecard shows how each later window differs from the calibration window
+test_that("the scorecard carries the change from the calibration window", {
+  s <- .score_changes(data.frame(score = c("a", "b"), calibration = c(0.8, 10),
+                                 validation = c(0.7, 12)))
+  expect_equal(s$validation_change, c(-0.1, 2))
+  expect_false("test_change" %in% names(s))
+  s <- .score_changes(data.frame(score = "a", calibration = 1, validation = 2, test = 4))
+  expect_equal(s$test_change, 3)
+})
+
+# Guards: a long table is cut, says so, and the whole of it is written beside the report
+test_that("a long table is cut with a note and written in full as a CSV", {
+  out <- file.path(tempfile("rep"))
+  dir.create(out)
+  big <- data.frame(id = 1:30, value = seq(0.123456, 3, length.out = 30))
+  blocks <- list(.blk_h("Big", 1L), .blk_h("One", 2L), .blk_h("Two", 2L),
+                 .blk_table(big, "Rows", max_rows = 5L, csv = "rows", digits = 2L),
+                 .blk_note("Read it so."))
+  file <- .render_report(blocks, out, "Big", svg = TRUE)
+  html <- paste(readLines(file, warn = FALSE), collapse = "\n")
+  expect_match(html, "The first 5 of 30 rows are shown; the whole table is in tables/rows.csv",
+               fixed = TRUE)
+  expect_match(html, "<p class=\"note\">Read it so.</p>", fixed = TRUE)
+  expect_equal(nrow(utils::read.csv(file.path(out, "tables", "rows.csv"))), 30L)
+  expect_match(html, "<td class=\"num\">0.12</td>", fixed = TRUE)
+  expect_false(grepl("<td class=\"num\">6</td>", html, fixed = TRUE))
+})
+
+# Guards: heading anchors are unique, and no PDF engine is a warning, not an error
+test_that("heading anchors are unique and a missing PDF engine only warns", {
+  expect_equal(.slugs(c("Data", "Data", "A & B!", "")), c("data", "data-2", "a-b", "section"))
+  skip_if(requireNamespace("pagedown", quietly = TRUE))
+  f <- tempfile(fileext = ".html")
+  writeLines("<html></html>", f)
+  expect_false(suppressMessages(.report_pdf(f)))
 })
