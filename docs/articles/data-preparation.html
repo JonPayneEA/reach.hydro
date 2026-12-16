@@ -5,135 +5,149 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Preparing your data • pdmS7</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="icon" sizes="any" href="../favicon.ico">
-<link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="description" content="reach.hydro">
+<title>Preparing your data • reach.hydro</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" type="image/png" sizes="120x120" href="../apple-touch-icon-120x120.png">
+<link rel="apple-touch-icon" type="image/png" sizes="76x76" href="../apple-touch-icon-76x76.png">
+<link rel="apple-touch-icon" type="image/png" sizes="60x60" href="../apple-touch-icon-60x60.png">
+<script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.4.2/css/all.min.css" rel="stylesheet">
-<link href="../deps/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Preparing your data">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
+<!-- bootstrap-toc --><script src="https://cdn.jsdelivr.net/gh/afeld/bootstrap-toc@v1.0.1/dist/bootstrap-toc.min.js" integrity="sha256-4veVQbu7//Lk5TSmc7YV48MxtMy98e26cf5MrgZYnwo=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Preparing your data">
+<meta property="og:description" content="reach.hydro">
+<meta property="og:image" content="https://jonpayneea.github.io/reach.hydro/logo.svg">
+<!-- mathjax --><script src="file:///usr/share/javascript/mathjax/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+<![endif]-->
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    
 
+    <nav class="navbar fixed-top navbar-light navbar-expand-lg bg-light"><div class="container">
+    
+    <a class="navbar-brand me-2" href="../index.html">reach.hydro</a>
 
-    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.77.0</small>
 
-    <a class="navbar-brand me-2" href="../index.html">pdmS7</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.34.0</small>
-
-
+    
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/reading-paths.html">Get started</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../articles/reading-paths.html">Get started</a>
+</li>
 <li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
-    <li><a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a></li>
-    <li><a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a></li>
-    <li><a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a></li>
-    <li><a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>How the model works</h6></li>
-    <li><a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a></li>
-    <li><a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a></li>
-    <li><a class="dropdown-item" href="../articles/model-equations.html">Model equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model options</h6></li>
-    <li><a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a></li>
-    <li><a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a></li>
-    <li><a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a></li>
-    <li><a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Calibration</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a></li>
-    <li><a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a></li>
-    <li><a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a></li>
-    <li><a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a></li>
-    <li><a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
-    <li><a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a></li>
-    <li><a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a></li>
-    <li><a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a></li>
-    <li><a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a></li>
-    <li><a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a></li>
-    <li><a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6></li>
-    <li><a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a></li>
-    <li><a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a></li>
-    <li><a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a></li>
-    <li><a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a></li>
-    <li><a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a></li>
-    <li><a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Records and review</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a></li>
-    <li><a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Forecasting</h6></li>
-    <li><a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a></li>
-    <li><a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a></li>
-    <li><a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6></li>
-    <li><a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Help</h6></li>
-    <li><a class="dropdown-item" href="../articles/glossary.html">Glossary</a></li>
-    <li><a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a></li>
-    <li><a class="dropdown-item" href="../articles/further-reading.html">Further reading</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-articles">
+    <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
+    <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
+    <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
+    <a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a>
+    <a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>How the model works</h6>
+    <a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a>
+    <a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a>
+    <a class="dropdown-item" href="../articles/model-equations.html">Model equations</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Model options</h6>
+    <a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a>
+    <a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a>
+    <a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a>
+    <a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a>
+    <a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Calibration</h6>
+    <a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a>
+    <a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a>
+    <a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a>
+    <a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a>
+    <a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a>
+    <a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a>
+    <a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a>
+    <a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a>
+    <a class="dropdown-item" href="../articles/rain-comparison.html">Comparing catchment rain</a>
+    <a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a>
+    <a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>
+    <a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a>
+    <a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a>
+    <a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>
+    <a class="dropdown-item" href="../articles/flood-responses.html">Flood responses inside DMCA episodes</a>
+    <a class="dropdown-item" href="../articles/flood-response-objective.html">Calibrating to flood responses: a short guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6>
+    <a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a>
+    <a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a>
+    <a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a>
+    <a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a>
+    <a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a>
+    <a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a>
+    <a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Records and review</h6>
+    <a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a>
+    <a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Forecasting</h6>
+    <a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a>
+    <a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a>
+    <a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6>
+    <a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Help</h6>
+    <a class="dropdown-item" href="../articles/glossary.html">Glossary</a>
+    <a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a>
+    <a class="dropdown-item" href="../articles/further-reading.html">Further reading</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../reference/index.html">Reference</a>
+</li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
-<li><a class="dropdown-item" href="../performance.html">Performance and the compiled core</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md">Solver timing</a></li>
-    <li><a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a></li>
-    <li><a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a></li>
-    <li><a class="dropdown-item" href="../validation.html">Validation</a></li>
-    <li><a class="dropdown-item" href="../code-review.html">Code review</a></li>
-    <li><a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a></li>
-    <li><a class="dropdown-item" href="../snow-model.html">Snow model notes</a></li>
-    <li><a class="dropdown-item" href="../source-notes.html">Source notes</a></li>
-    <li><a class="dropdown-item" href="../roadmap.html">Roadmap</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-guides">Guides</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-guides">
+    <a class="dropdown-item" href="../performance.html">Performance and the compiled core</a>
+    <a class="external-link dropdown-item" href="https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md">Solver timing</a>
+    <a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a>
+    <a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a>
+    <a class="dropdown-item" href="../validation.html">Validation</a>
+    <a class="dropdown-item" href="../code-review.html">Code review</a>
+    <a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a>
+    <a class="dropdown-item" href="../snow-model.html">Snow model notes</a>
+    <a class="dropdown-item" href="../source-notes.html">Source notes</a>
+    <a class="dropdown-item" href="../roadmap.html">Roadmap</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../news/index.html">Changelog</a>
+</li>
       </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JonPayneEA/PDMS7" aria-label="GitHub"><span class="fa fa-github"></span></a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
-<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
-  </ul>
+<form class="form-inline my-2 my-lg-0" role="search">
+        <input type="search" class="form-control me-sm-2" aria-label="Toggle navigation" name="search-input" data-search-index="../search.json" id="search-input" placeholder="Search for" autocomplete="off">
+</form>
+
+      <ul class="navbar-nav">
+<li class="nav-item">
+  <a class="external-link nav-link" href="https://github.com/JonPayneEA/reach.hydro" aria-label="GitHub">
+    <span class="fa fa-github"></span>
+     
+  </a>
 </li>
       </ul>
 </div>
 
-
+    
   </div>
 </nav><div class="container template-article">
 
@@ -142,12 +156,12 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Preparing your data</h1>
-                        <h4 data-toc-skip class="author">pdmS7
+      <img src="../logo.svg" class="logo" alt=""><h1>Preparing your data</h1>
+                        <h4 data-toc-skip class="author">reach.hydro
 documentation</h4>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/PDMS7/blob/HEAD/vignettes/data-preparation.Rmd" class="external-link"><code>vignettes/data-preparation.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/reach.hydro/blob/HEAD/vignettes/data-preparation.Rmd" class="external-link"><code>vignettes/data-preparation.Rmd</code></a></small>
       <div class="d-none name"><code>data-preparation.Rmd</code></div>
     </div>
 
@@ -157,10 +171,10 @@ documentation</h4>
 shifted by one time step, a flow record in the wrong units or a gap
 filled with zeros will spoil a calibration, and no amount of searching
 will put it right. This guide takes you from Environment Agency sources
-to the three files pdmS7 reads, and ends with a checklist to run before
-every calibration.</p>
+to the three files reach.hydro reads, and ends with a checklist to run
+before every calibration.</p>
 <div class="section level2">
-<h2 id="what-pdms7-expects">What pdmS7 expects<a class="anchor" aria-label="anchor" href="#what-pdms7-expects"></a>
+<h2 id="what-reach-hydro-expects">What reach.hydro expects<a class="anchor" aria-label="anchor" href="#what-reach-hydro-expects"></a>
 </h2>
 <table class="table">
 <colgroup>
@@ -237,7 +251,7 @@ to.</p>
 <span><span class="va">flow</span> <span class="op">&lt;-</span> <span class="fu">read_silver</span><span class="op">(</span><span class="st">"data/hydrometric"</span>, <span class="st">"39001"</span>, <span class="st">"Q"</span><span class="op">)</span></span></code></pre></div>
 <p>reach.io’s <code>format_for_pdm()</code> writes the layout of the
 older PDM for PCs program, with separate year, month and day columns.
-pdmS7 reads plain CSV files with one <code>time</code> column, as
+reach.hydro reads plain CSV files with one <code>time</code> column, as
 below.</p>
 </div>
 <div class="section level2">
@@ -275,8 +289,8 @@ calibrations:</p>
 </tr>
 </tbody>
 </table>
-<p>Missing flow is harmless: pdmS7 leaves it out of every score. Missing
-rain is not, because the model cannot run through a gap in its
+<p>Missing flow is harmless: reach.hydro leaves it out of every score.
+Missing rain is not, because the model cannot run through a gap in its
 inputs.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">flow</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>value <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">2.1</span>, <span class="fl">2.3</span>, <span class="fl">2.2</span>, <span class="fl">0</span>, <span class="fl">2.6</span><span class="op">)</span>, qc_flag <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span>, <span class="fl">4</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
@@ -357,14 +371,14 @@ fixed step. Fill them with explicit rows:</p>
 step, add depths: four 15-minute totals make one hourly total.</li>
 <li>
 <strong>Flow</strong> is a rate. To change the step, average: four
-15-minute flows make one hourly mean. pdmS7’s <code>q_m3s</code> is a
-mean over the step, so compare it with the mean observed flow over the
-same step, not with an instantaneous reading at its end.</li>
+15-minute flows make one hourly mean. reach.hydro’s <code>q_m3s</code>
+is a mean over the step, so compare it with the mean observed flow over
+the same step, not with an instantaneous reading at its end.</li>
 <li>
 <strong>Levels</strong> need a rating before they can be compared
 with modelled flow. Use reach.io’s <code>apply_rating()</code> and keep
 the rating with the data. Treat flows above the highest gauged flow with
-caution; for warning thresholds set as levels, pdmS7’s
+caution; for warning thresholds set as levels, reach.hydro’s
 <code><a href="../reference/calibration_log.html">register_data()</a></code> converts them through the rating and
 refuses levels outside it.</li>
 </ul>
@@ -464,11 +478,11 @@ minutes), unless you have a diurnal pattern you trust.</li>
 <span><span class="co">#&gt; 2024-01-01T00:30:00Z,1.4,0.025</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="the-same-steps-with-pdms7s-functions">The same steps with pdmS7’s functions<a class="anchor" aria-label="anchor" href="#the-same-steps-with-pdms7s-functions"></a>
+<h2 id="the-same-steps-with-reach-hydros-functions">The same steps with reach.hydro’s functions<a class="anchor" aria-label="anchor" href="#the-same-steps-with-reach-hydros-functions"></a>
 </h2>
 <p>Steps 3 to 7 recur for every catchment, and each script that rewrites
-them is a new chance to misread a time column or a unit. pdmS7 has a
-function for each, and each one notes what it did on the series it
+them is a new chance to misread a time column or a unit. reach.hydro has
+a function for each, and each one notes what it did on the series it
 returns. When the data are registered, <code><a href="../reference/calibration_log.html">register_data()</a></code>
 writes those notes into the calibration log, so a reviewer sees, for
 example, that 412 steps of evaporation were interpolated.</p>
@@ -638,26 +652,28 @@ north and west</td>
 <p>Then follow <a href="example-workflow.html">Your first model run</a>,
 or, for many catchments at once, <a href="many-catchments.html">Calibrating many catchments</a>.</p>
 </div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+  </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>
     </nav></aside>
 </div>
 
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by PDM Contributors.</p>
+  <p></p>
+<p>Developed by Forecasting and Warning Team.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
+  <p></p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.0.7.</p>
 </div>
 
     </footer>
 </div>
 
+  
 
-
-
+  
 
   </body>
 </html>
