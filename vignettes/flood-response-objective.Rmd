@@ -13,6 +13,7 @@ knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
+fig <- function(file) knitr::include_graphics(file.path("flood-response-objective", file))
 ```
 
 NSE scores time steps. A flood lasts a few of them. A model can post a good NSE and still peak
@@ -23,6 +24,92 @@ alone, so the optimiser cannot change what it is scored on.
 
 This page is the short version. The decisions behind it, and the review of the maths, are in
 `flood-response-design.md`.
+
+## What it scores
+
+Each observed flood peak is one row of a fixed catalogue. The objective reads three windows
+around it: a baseline window before the event, a shape window from the start of the event to two
+response times after the peak, and a volume window over the whole event. The response time is
+the catchment's own, so a few hours means more on a flashy catchment than a slow one.
+
+```{r f1, echo = FALSE}
+fig("f1_anatomy.png")
+```
+
+Five components carry weight, and a sixth is a diagnostic. Each is scored per event, squared by
+default, then combined.
+
+| Component | The question | The error |
+|---|---|---|
+| Response | How big was the rise? | Simulated rise less observed rise, over the observed rise |
+| Peak | How high was the peak? | Simulated peak less observed peak, over the observed peak |
+| Timing | When did it peak? | Shift of the peak in response times, capped at three |
+| Shape | What did the event look like? | Excess over baseline, step by step, over the observed rise |
+| Volume | How much water passed? | Window volume, over the observed volume |
+| False | Did the model invent a flood? | Simulated flow above a flood marker where no event was observed |
+
+**Response is not peak.** A model can sit near the observed peak all the time and barely move.
+Its peak error is zero and its rise is a fraction of the observed one. That is why response, not
+the absolute peak, carries the weight in the default profile.
+
+```{r f2, echo = FALSE}
+fig("f2_response.png")
+```
+
+**Timing is the shift of the peak, in response times.** The loss grows with the square of the
+error and stops at the cap, so one badly timed flood cannot swamp the rest. A simulation with no
+peak in the window scores as the cap, never better than a late peak. The flat part is the price:
+a search that starts more than three response times out feels no pull towards the right time
+(see `peaks$timing_loss` below).
+
+```{r f3, echo = FALSE}
+fig("f3_timing.png")
+```
+
+**Shape and volume catch the recession.** The same peak with a recession that is too slow or too
+fast has a peak error of zero and a volume error that is not. The shape window stops two response
+times after the peak, so a long baseflow tail changes the volume and not the shape.
+
+```{r f4, echo = FALSE}
+fig("f4_shape_volume.png")
+```
+
+**An event with two peaks is split.** A peak is kept if it stands clear of its neighbours by a
+quarter of the event's rise and by at least one response time. The event is cut at the lowest
+flow between kept peaks and each peak is scored in its own window. By default each peak counts
+as an event of its own class; `event_unit = "episode"` counts the whole flood once.
+
+```{r f5, echo = FALSE}
+fig("f5_multipeak.png")
+```
+
+**False floods are floods the model invents.** Flow above a flood marker in the steps no observed
+event reads. It is always reported, and has weight in the objective only if you give it one.
+
+```{r f6, echo = FALSE}
+fig("f6_false.png")
+```
+
+**Classes set the weights.** Events fall into four classes, by multiples of QMED, by quantiles of
+the event peaks, or by thresholds you supply. Each class counts for a fixed share of the score
+(10, 20, 30 and 40 per cent by default), whatever its number of events, so a handful of large
+floods is not drowned by many small ones. A class with no events is handled by
+`missing_class_policy` and reported.
+
+```{r f7, echo = FALSE}
+fig("f7_classes.png")
+```
+
+**Different components see different failures.** A model that is late, one that barely rises and
+one that recedes too slowly each trip a different set of components, which is what the
+decomposition is for.
+
+```{r f8, echo = FALSE}
+fig("f8_components.png")
+```
+
+The diagrams are drawn by `inst/scripts/flood_response_figures.R` from hand-built hydrographs and
+the package's own scoring code.
 
 ## Use it for flood skill, with care
 
