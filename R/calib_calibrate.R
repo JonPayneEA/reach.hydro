@@ -148,7 +148,7 @@ calibrate_site <- function(settings) {
     list(project, forcing, flow, area, s$calibration, s$validation,
          structure = start, stages = stages,
          recommend = plan$recommend, overrides = overrides, starts = plan$starts,
-         seed = 1L, control = list(maxit = plan$budget), method = "dds",
+         seed = 1L, control = list(maxit = plan$budget), method = "dds", cores = s$cores,
          catchment = s$name, gauge = as.character(s$gauge %||% ""),
          owner = s$owner, steward = s$steward, report = TRUE),
     registration))

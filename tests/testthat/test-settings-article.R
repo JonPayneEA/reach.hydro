@@ -38,10 +38,10 @@ test_that("the article names every key postproc.yml takes", {
 test_that("the article names every key site.yml takes, by its name in the file", {
   text <- settings_article()
   keys <- unique(vapply(reach.hydro:::.site_keys, function(w) w[length(w)], ""))
-  # 47 settings, each named once in .site_keys (the three check_ limits the 35th to 37th, the
+  # 48 settings, each named once in .site_keys (cores the 48th; the three check_ limits the 35th to 37th, the
   # flow quality codes and the flagged-rise limit the 38th to 41st, the rain's the 42nd to 45th,
   # flood_response the 46th, listed after effort, and events_report the 47th).
-  expect_length(keys, 47L)
+  expect_length(keys, 48L)
   expect_identical(unnamed(keys, text), character(0))
 })
 

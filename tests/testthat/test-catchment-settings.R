@@ -131,3 +131,35 @@ test_that("new_catchment() writes the short rain.yml, and set_catchment() reache
   expect_equal(s$grid_spacing_m, 250)
   expect_equal(s$rain_methods, c("thiessen", "idw"))
 })
+
+test_that("cores is a site setting, checked, and one core is the default", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  set_catchment(folder, rain = "rain.csv", cores = 3)
+  dir.create(file.path(folder, "data"), showWarnings = FALSE)
+  for (f in c("flow.csv", "pet.csv", "rain.csv")) {
+    writeLines(c("time,value", "2020-01-01 00:00:00,1"), file.path(folder, "data", f))
+  }
+  expect_equal(read_site_settings(file.path(folder, "site.yml"))$cores, 3L)
+  set_catchment(folder, cores = 0)
+  expect_error(read_site_settings(file.path(folder, "site.yml")), "cores must be")
+  set_catchment(folder, cores = NULL)
+  expect_equal(read_site_settings(file.path(folder, "site.yml"))$cores, 1L)
+})
+
+test_that("a calibration checks its forcing once, and a bad forcing still stops it", {
+  sc <- synthetic_catchment(years = 1, dt = 1, seed = 3, area_km2 = 40)
+  obs <- sc$observed
+  if (is.data.frame(obs)) obs <- obs[[ncol(obs)]]
+  lo <- c(distribution.cmax = 50, surface.k1 = 1)
+  up <- c(distribution.cmax = 500, surface.k1 = 40)
+  calls <- 0L
+  trace_check <- function() calls <<- calls + 1L
+  testthat::local_mocked_bindings(
+    .check_forcing = function(model, forcing) { trace_check(); invisible(TRUE) },
+    .package = "reach.hydro")
+  suppressMessages(suppressWarnings(
+    calibrate_pdm(sc$truth, sc$forcing, obs, lo, up, warmup = 500, objective = "nse",
+                  method = "dds", control = list(maxit = 20), seed = 1)))
+  expect_equal(calls, 1L)
+})

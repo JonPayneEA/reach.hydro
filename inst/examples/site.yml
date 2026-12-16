@@ -98,6 +98,10 @@ calibration_mode: auto           # auto, manual or both (see above)
 # standard: an hour or two, with the checks most people want. thorough: several hours, adds
 # the stress tests.
 effort: standard                # quick, standard or thorough: how long the search runs
+# Worker processes for the searches that can run side by side (the structures compared, and each
+# search's starts). 1 runs in this session. The results are the same on any number of cores: the
+# seeds are fixed. More than the machine has gains nothing, and each worker holds a copy of the data.
+cores: 1
 # The flood-response objective replaces the events stage of the search (off unless asked for).
 # true uses the defaults; a list also takes any setting of calibrate_pdm()'s flood_settings, and
 # refine: true adds a last stage that refines every parameter inside limits on the continuous fit.

@@ -43,6 +43,7 @@
   rain_flagged_codes = "rain_flagged_codes",
   event_max_flagged_rain_pct = "event_max_flagged_rain_pct",
   effort = "effort",
+  cores = "cores",
   flood_response = "flood_response",
   events_report = "events_report",
   calibration_mode = "calibration_mode",
@@ -137,7 +138,7 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `flood_response`, `events_report`,
+#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
@@ -431,6 +432,10 @@ read_site_settings <- function(x) {
     if (!dir.exists(s$previous_project)) {
       fail("No project folder at ", s$previous_project, " (previous_project).")
     }
+  }
+  s$cores <- suppressWarnings(as.integer(or(s$cores, 1L)))
+  if (length(s$cores) != 1 || is.na(s$cores) || s$cores < 1L) {
+    fail("cores must be a whole number of 1 or more, such as 4.")
   }
   s$bayes_generations <- suppressWarnings(as.integer(or(s$bayes_generations, 2000L)))
   if (length(s$bayes_generations) != 1 || is.na(s$bayes_generations) ||

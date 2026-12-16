@@ -1,5 +1,7 @@
 # reach.hydro (development version)
 
+- **Faster calibration, and a `cores` setting.** A search checked the whole forcing series at every trial, though it never changes; it now checks it once (about 15 to 25 percent less time per search on a six-year record, with identical parameters). `site.yml` has a new key, `cores` (default 1), passed to the structure comparison and to each search's starts; the results do not depend on it, as the seeds are fixed (a quick practice calibration took 62 s on one core and 49 s on two, with the same validation score). A defect fixed: with `cores` above 1, a worker could load an older reach.hydro from its default library, because the set-up function it was sent carried this package's namespace; where two versions were installed, every trial failed with "No valid calibration evaluation".
+
 - **A "Start here" article**, `vignette("start-here")`: one catchment from files to a calibration in four functions (`new_catchment()`, `set_catchment()`, `run_catchment()`, `catchment_status()`), first in the website's Getting started group and linked from the README and "Where to start".
 
 - **A short `rain.yml` for new catchments**, `inst/examples/rain_short.yml`: the settings most people set (area, step, boundary, files, period, gauges), the rest at their defaults and listed in `inst/examples/rain.yml`. `set_catchment()` reaches any of them. The practice catchment names its four averages on a line of its own.

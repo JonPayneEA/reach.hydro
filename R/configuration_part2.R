@@ -248,6 +248,7 @@ calibrate_pdm <- function(
   counter <- new.env(parent = emptyenv())
   counter$calls <- 0L
   counter$trials <- list()
+  counter$forcing_checked <- FALSE
   .check(is.null(archive) || is.function(archive), "archive must be a function or NULL")
   scored <- seq_along(observed) > warmup
   # The objective for a point z in the unit box. Every trial starts by the same rule, so trials
@@ -263,7 +264,13 @@ calibrate_pdm <- function(
       {
         mod <- pdm_from_config(build(box$to_value(z)))
         # A trial whose start caps the soil is still scored; the fitted model is checked at the end.
-        all_sim <- .quietly(.run_flow(mod, forcing, suppressWarnings(begin(mod)), flow))
+        # The forcing is the same in every trial: check it with the first model, not each time.
+        if (!counter$forcing_checked) {
+          .check_forcing(mod, forcing)
+          counter$forcing_checked <- TRUE
+        }
+        all_sim <- .quietly(.run_flow(mod, forcing, suppressWarnings(begin(mod)), flow,
+                                      checked = TRUE))
         # The peak tolerance: a simulated flow inside the rating's band scores as a perfect fit.
         all_sim <- .tolerate_unless_flood(all_sim, observed, band, objective)
         sim <- all_sim[keep]

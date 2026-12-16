@@ -189,12 +189,17 @@ NULL
 
 # Simulated flow only, for calibration. Applies the same checks as run_pdm() and returns the
 # same values as run_pdm(...)$output[[flow]] without building the full flux table.
-.run_flow <- function(model, forcing, state, flow) {
+#
+# `checked = TRUE` skips the check of the forcing, for a loop that runs one forcing through many
+# parameter sets (a calibration): it checks the forcing once, with the first trial's model, as
+# the check depends on the model only through its time step and groundwater, which a search does
+# not change.
+.run_flow <- function(model, forcing, state, flow, checked = FALSE) {
   if (.is_multizone(model)) return(.multizone_flow(model, forcing, state, flow))
   if (!.engine_supported(model, extended = TRUE)) {
     return(run_pdm(model, forcing, state)$output[[flow]])
   }
-  .check_forcing(model, forcing)
+  if (!checked) .check_forcing(model, forcing)
   .engine_run(model, forcing$rain, forcing$pet, state, full = FALSE,
               abstraction = forcing$abstraction)$output[[flow]]
 }
