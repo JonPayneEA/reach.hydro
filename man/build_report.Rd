@@ -10,7 +10,9 @@ build_report(
   rerun = TRUE,
   sensitivity = NULL,
   sensitivity_range = 0.5,
-  sensitivity_steps = 9L
+  sensitivity_steps = 9L,
+  svg = FALSE,
+  pdf = FALSE
 )
 }
 \arguments{
@@ -25,6 +27,13 @@ validated, which is when a Steward reviews the project.}
 
 \item{sensitivity_range, sensitivity_steps}{Range of the multiplicative variation and the
 number of points per parameter.}
+
+\item{svg}{If \code{TRUE}, also write each figure as an SVG file in \verb{figures/}, for the Markdown
+report. Needs the cairo graphics device.}
+
+\item{pdf}{If \code{TRUE}, also write \code{report.pdf}, through headless Chrome. It needs the
+pagedown package and Chrome; without them the report says so and carries on. Printing
+\code{report.html} from a browser gives the same result.}
 }
 \value{
 The path of \code{report.html}, invisibly.

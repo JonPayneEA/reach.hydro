@@ -33,7 +33,7 @@ test_that("write_report() writes every block, escaped, with figures and images e
   file <- write_report(blocks, folder, "A report")
   html <- paste(readLines(file), collapse = "\n")
   # The heading's markup is escaped, so it shows as text and cannot break the page.
-  expect_match(html, "<h1>A &lt;title&gt;</h1>", fixed = TRUE)
+  expect_match(html, "<h1 id=\"a-title\">A &lt;title&gt;</h1>", fixed = TRUE)
   expect_match(html, "<p>Two words.</p>", fixed = TRUE)
   expect_match(html, "<li>first</li><li>second</li>", fixed = TRUE)
   expect_match(html, "<caption>Ratios</caption>", fixed = TRUE)

@@ -399,3 +399,34 @@ test_that("a perfect model has no contributions to draw", {
   on.exit({ grDevices::dev.off(); unlink(f) })
   expect_error(plot(dg, "contributions"), "score is zero|nothing")
 })
+
+test_that("the report shows how the model did on each flood, and draws them on the candidate", {
+  p <- new_project()
+  start <- p$data$truth
+  start$td <- 0
+  stages <- pdm_stages(start, polish = FALSE, flood = TRUE, refine = FALSE, td_max = 5,
+                       event_budget = 8L)
+  written <- log_staged_calibration(p$folder, 3, "Flood response", stages = stages,
+                                    control = list(maxit = 3), method = "dds", seed = 2)
+  entries <- .read_entries(.project_path(p$folder))
+  a <- Filter(function(e) e$type == "auto_calibration", entries)
+  a <- a[[length(a)]]
+  expect_false(is.null(a$flood_response$events))
+  expect_equal(sum(unlist(a$flood_response$events$contribution)), sum(unlist(
+    .flood_contribution(.flood_merged(a), a$flood_response$component_weights,
+                        a$flood_response$scales))), tolerance = 1e-8)
+  blocks <- .rpt_flood(a)
+  names <- vapply(blocks, function(b) b$name %||% "", "")
+  expect_true(any(grepl("^flood-contributions-", names)))
+  tab <- Filter(function(b) identical(b$kind, "table") && !is.null(b$max_rows), blocks)
+  expect_length(tab, 1L)
+  expect_match(tab[[1L]]$csv, "^flood-events-")
+  propose_candidate(p$folder, a$id, "The flood fit")
+  validate_candidate(p$folder, "Holds")
+  file <- build_report(p$folder, sensitivity = FALSE, rerun = FALSE)
+  html <- paste(readLines(file, warn = FALSE), collapse = "\n")
+  expect_match(html, "Flood events on the calibration window", fixed = TRUE)
+  expect_match(html, "Flood response</td><td>scored", fixed = TRUE)
+  expect_true(file.exists(file.path(dirname(file), "figures", "flood-events.png")))
+  expect_false(grepl("does not line up", html, fixed = TRUE))
+})

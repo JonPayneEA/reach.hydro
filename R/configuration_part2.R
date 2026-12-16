@@ -319,7 +319,7 @@ calibrate_pdm <- function(
     objective_name = .objective_name(objective, thresholds, threshold_weight, threshold_score,
                                      volume_weight, scoring$name),
     method = method
-  ), .flood_extra(scoring), .constraint_record(con, out$model, forcing, flow, begin),
+  ), .flood_extra(scoring, out$model, forcing, flow, begin), .constraint_record(con, out$model, forcing, flow, begin),
   out[c("convergence", "message", "optim", "start_results")],
   if (!is.null(archive)) list(trials = .trial_table(counter$trials, box, names(lower))),
   if (!is.null(mask) || !is.null(band)) {
@@ -726,9 +726,15 @@ flow_weights <- function(observed, uncertainty = NULL, highest_gauged = NULL,
 }
 
 # The flood-response record (catalogue, boundaries, weights, scales) for the result, if scored so.
-.flood_extra <- function(scoring) {
+# The record also carries how the calibrated model did on each event, so a report can show it
+# without rerunning the model.
+.flood_extra <- function(scoring, model, forcing, flow, begin) {
   if (is.null(scoring$flood)) {
     return(NULL)
   }
-  list(flood_response = .flood_record(scoring$flood))
+  record <- .flood_record(scoring$flood)
+  sim <- .quietly(.run_flow(model, forcing, suppressWarnings(begin(model)), flow))
+  record$events <- tryCatch(.flood_event_results(scoring$flood$catalogue, sim, record),
+                            error = function(e) NULL)
+  list(flood_response = record)
 }
