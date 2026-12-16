@@ -1,0 +1,48 @@
+# The settings for compare_rain(), short form: the ones most people set. Every other setting
+# (the averaging grid, the radar, the long-term average correction, the event screens, which
+# averages to build) has a default and is left out. They are all in
+# system.file("examples", "rain.yml", package = "reach.hydro"), each with its comment: copy a
+# line from there to change it, or use set_catchment("My_River", key = value).
+#
+# Fill in section 1 and run run_catchment("My_River"). Folders are relative to this file; file
+# names are in data_folder.
+
+# ---- 1. Fill these in --------------------------------------------------------------------
+
+catchment:
+  area_km2: null            # catchment area, km2: fill in, such as 52.3
+  step_hours: 0.25          # time step: 0.25 for 15-minute data, 1 for hourly
+  # The catchment boundary: a shapefile (.shp, with its .dbf, .shx and .prj beside it), a
+  # GeoPackage, or a CSV with columns x and y, in data_folder. Its centroid is the centre of the
+  # gauge search, and it bounds the averages.
+  catchment_boundary: catchment.shp
+
+files:
+  data_folder: data         # where the files are
+  output_folder: 1_rain     # the catchment's rain module: tables/, plots/, series/, report
+  flow_file: flow.csv       # river flow, m3/s
+  pet_file: pet.csv         # potential evaporation, mm per step
+
+# The period compared: from (inclusive) to (exclusive), in UTC. Every series is cut to it, and
+# gauges are downloaded for it.
+period:
+  period_from: "2015-10-01"
+  period_to: "2024-10-01"
+
+# The rain gauges, from the EA Hydrology API with reach.io (gauge_source hydrology_api).
+#   1. Leave gauge_ids empty and run: every 15-minute rain gauge within search_radius_km of
+#      the catchment's centroid is listed in nearby_gauges.csv, nearest the catchment first,
+#      with a map, and the run stops.
+#   2. Put the WISKI IDs you choose in gauge_ids (set_catchment("My_River", gauge_ids = ...))
+#      and run again: each gauge's rain is downloaded to data_folder.
+# search_radius_km null searches from the centroid to the boundary's farthest point, plus 10 km.
+rain_gauges:
+  gauge_source: hydrology_api
+  search_radius_km: null
+  gauge_ids: []             # such as ["254336TP", "SS92F014"]
+  # Gauge files of your own instead (gauge_source files): one file each, rain in mm per step,
+  # in data_folder. x and y are each gauge's position in metres on British National Grid.
+  gauges:
+    - {name: gauge_A, file: gauge_a.csv, x: null, y: null}
+    - {name: gauge_B, file: gauge_b.csv, x: null, y: null}
+    - {name: gauge_C, file: gauge_c.csv, x: null, y: null}

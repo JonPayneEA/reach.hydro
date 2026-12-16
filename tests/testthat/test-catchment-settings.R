@@ -108,3 +108,26 @@ test_that("new_catchment() takes settings in the one call, and a file left reada
   suppressMessages(new_catchment(folder, effort = "thorough"))
   expect_equal(yaml::read_yaml(file.path(folder, "site.yml"))$effort, "thorough")
 })
+
+test_that("the short rain.yml holds only known settings, with the defaults of the full file", {
+  short <- reach.hydro:::.read_flat_yaml(
+    system.file("examples", "rain_short.yml", package = "reach.hydro"),
+    names(reach.hydro:::.rain_defaults()), "rain.yml")
+  full <- reach.hydro:::.read_flat_yaml(
+    system.file("examples", "rain.yml", package = "reach.hydro"),
+    names(reach.hydro:::.rain_defaults()), "rain.yml")
+  expect_true(all(names(short) %in% names(full)))
+  expect_lt(length(short), length(full) / 2)
+  for (k in setdiff(names(short), "gauge_ids")) expect_identical(short[[k]], full[[k]], info = k)
+})
+
+test_that("new_catchment() writes the short rain.yml, and set_catchment() reaches the rest", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  lines <- readLines(file.path(folder, "rain.yml"))
+  expect_lt(length(lines), 60)
+  set_catchment(folder, grid_spacing_m = 250, rain_methods = c("thiessen", "idw"))
+  s <- reach.hydro::read_rain_settings(file.path(folder, "rain.yml"))
+  expect_equal(s$grid_spacing_m, 250)
+  expect_equal(s$rain_methods, c("thiessen", "idw"))
+})

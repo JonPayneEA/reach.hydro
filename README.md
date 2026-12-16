@@ -55,6 +55,8 @@ each built from a vignette in `vignettes/` with live examples and plots.
 
 Getting started:
 
+- [Start here](https://jonpayneea.github.io/reach.hydro/articles/start-here.html): one catchment,
+  from your files to a calibration, in four functions
 - [Where to start](https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html): a reading
   order for each role
 - [Preparing your data](https://jonpayneea.github.io/reach.hydro/articles/data-preparation.html):

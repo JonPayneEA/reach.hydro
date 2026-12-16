@@ -13,6 +13,9 @@ the result with machine-learning models on equal terms. Different readers need d
 Pick the role closest to yours and read the articles in order. The [Glossary](glossary.html)
 explains any term along the way.
 
+With a catchment's flow and PET files to hand, [Start here](start-here.html) is the shortest
+route to a checked, calibrated catchment.
+
 # I calibrate models (Custodian)
 
 1. [How the PDM works](pdm-explained.html): what the model does, in plain English.

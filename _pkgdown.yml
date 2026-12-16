@@ -61,6 +61,7 @@ articles:
 - title: Getting started
   navbar: Getting started
   contents:
+  - start-here
   - reading-paths
   - data-preparation
   - settings-files
