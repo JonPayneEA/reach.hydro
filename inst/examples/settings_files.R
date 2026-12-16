@@ -8,7 +8,9 @@
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30
-# Modified:     2026-12-06 - postproc.yml and postprocess_site(), 7_postprocessing; the ARMA
+# Modified:     2026-12-16 - section 12 shows the events report that check_record() writes, and
+#               how to turn it off or run it alone
+#               2026-12-06 - postproc.yml and postprocess_site(), 7_postprocessing; the ARMA
 #               set and the diagnostics of 0.77.0
 #               2026-12-05 - rewritten for the catchment layout: new_catchment(), one call a
 #               module, and a batch whose basins are catchment folders holding 4_calibration
@@ -288,6 +290,22 @@ settings <- read_site_settings(settings)
 # first look at the record before any calibration. Read its report before going on.
 checks <- check_record(settings)
 file.edit(file.path(settings$output, "3_checks", "summary.md"))
+
+# check_record() also writes the events report, in 3_checks/events/. It is the catalogue of
+# floods the flood-response objective would score: each event's class and weight, why any were
+# set aside, the largest drawn on the record, and how the catalogue moves when its settings
+# change. It scores no model, so it is worth reading before any calibration. Read it with the
+# checks, and check that the classes are populated and few events are set aside.
+list.files(file.path(settings$output, "3_checks", "events"))   # report.html, catalogue.csv, ...
+if (interactive()) utils::browseURL(file.path(settings$output, "3_checks", "events", "report.html"))
+
+# The calibration report in 4_calibration cites the checksum of catalogue.csv, so a fit can be
+# traced to the events it was checked against. Set events_report: false in site.yml to skip it:
+#   settings$events_report <- FALSE
+# The same report can be made for any record on its own, without a site:
+#   events_report(rain, flow, dt = 1, area_km2 = 60, output = "events-report")
+# To calibrate on the floods themselves, set flood_response: true in site.yml, and read
+# vignette("flood-response-objective", package = "reach.hydro") first.
 
 # calibrate_site() runs the checks itself when 3_checks is missing or out of date. While
 # stop_after_checks is TRUE, as in a new site.yml, it stops there, so a first run never
