@@ -385,6 +385,7 @@ reference:
   - read_project
   - verify_project
   - build_report
+  - events_report
   - calibration_app
   - event_workbench
 - title: Run log
