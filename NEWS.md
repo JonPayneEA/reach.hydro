@@ -1,5 +1,17 @@
 # reach.hydro (development version)
 
+- **Flood-response review.** A defect fixed: a perfect simulation now scores zero when the
+  observed peak is the first or last step of its window (an edge maximum is matched where the
+  observed peak is there). With `response = "log_ratio"` a simulated rise below zero now scores
+  worse the deeper it is, rather than as no response; values for rises of zero or more are
+  unchanged. `flood_diagnostics()` adds `match_status`, `simulated_window_max`,
+  `simulated_matched_peak` and a local rise against the trough for later peaks of a split flood.
+  New opt-in settings, each defaulting to the old arithmetic: `false_basis` (`"reference"`,
+  `"episode"`), `peaks$timing_loss = "huber"` and `event_unit = "episode"`.
+  `inst/scripts/flood_response_twin.R` compares smooth and peak-based objectives under L-BFGS-B
+  and DDS on synthetic twins. See `flood-response-design.md`. Parameter sets calibrated earlier
+  change only as that document states.
+
 - **The events report runs with the checks.** `check_record()` now writes the events report to
   `3_checks/events/`, using the same screens as the checks' own flood step, and the calibration
   report cites the checksum of its catalogue. A new site setting, `events_report` (default

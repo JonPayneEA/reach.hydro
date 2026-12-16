@@ -2230,27 +2230,78 @@ static double flood_median(const double* sim, const int64_t* idx, int64_t m, dou
   return (m % 2 == 1) ? work[m / 2] : 0.5 * (work[m / 2 - 1] + work[m / 2]);
 }
 
-/* Position (in the window) of the largest interior local maximum of the flow over the window,
-   or -1. Equal neighbours form one run; a run is interior when it is not the first or last, and
-   a maximum when higher than the runs either side; a flat top counts at its first step. */
-static int64_t flood_sim_peak(const double* sim, const int64_t* idx, int64_t m) {
+/* Position (in the window) of the largest local maximum of the flow over the window, or -1.
+   Equal neighbours form one run; a maximum is a run higher than the runs either side; a flat top
+   counts at its first step. The first and last runs count only where the matching edge flag
+   allows it (the observed peak lies in that end run), and a window of one run has no maximum. */
+static int64_t flood_sim_peak(const double* sim, const int64_t* idx, int64_t m, int edge_first,
+                              int edge_last) {
   int64_t pos = 0, best = -1;
-  double prev = NAN, best_v = -INFINITY;
-  int have_prev = 0;
+  double prev = -INFINITY, best_v = -INFINITY;
   while (pos < m) {
     int64_t end = pos;
     double v = sim[idx[pos]], next;
+    int first_run, last_run;
     while (end + 1 < m && sim[idx[end + 1]] == v) end++;
-    next = (end + 1 < m) ? sim[idx[end + 1]] : NAN;
-    if (have_prev && end + 1 < m && v > prev && v > next && v > best_v) {
+    first_run = pos == 0;
+    last_run = end + 1 >= m;
+    next = last_run ? -INFINITY : sim[idx[end + 1]];
+    if (!(first_run && last_run) && (!first_run || edge_first) && (!last_run || edge_last) &&
+        v > prev && v > next && v > best_v) {
       best_v = v;
       best = pos;
     }
     prev = v;
-    have_prev = 1;
     pos = end + 1;
   }
   return best;
+}
+
+/* Whether the observed peak (at window position `at`) lies in the first (last) run of equal
+   observed values of the window; a missing observation breaks the run. */
+static void flood_edges(const double* obs, const int64_t* idx, int64_t m, int64_t at,
+                        int* edge_first, int* edge_last) {
+  int64_t k;
+  double v;
+  *edge_first = 0;
+  *edge_last = 0;
+  if (at < 0 || at >= m) return;
+  v = obs[idx[at]];
+  *edge_first = 1;
+  for (k = 0; k <= at; k++) if (!(obs[idx[k]] == v)) { *edge_first = 0; break; }
+  *edge_last = 1;
+  for (k = at; k < m; k++) if (!(obs[idx[k]] == v)) { *edge_last = 0; break; }
+}
+
+/* The log-ratio response error: the odd extension of log1p carries a negative rise below zero. */
+static double flood_log_rise(double rise_sim, double rise_obs, double eps) {
+  double lead = log(eps / (rise_obs + eps));
+  return lead + (rise_sim >= 0.0 ? log1p(rise_sim / eps) : -log1p(-rise_sim / eps));
+}
+
+/* The timing penalty of an error of `e` response times: capped (flat beyond the cap), or Huber
+   (linear beyond the cap in the squared form, flat beyond `outer`). */
+static double flood_timing_pen(double e, double cap, int form, int huber, double outer) {
+  double a = fabs(e);
+  if (!huber || form != 0) {
+    double lim = huber ? outer : cap;
+    return flood_pen(a < lim ? a : lim, form);
+  }
+  if (a > outer) a = outer;
+  return a <= cap ? a * a : cap * cap + 2.0 * cap * (a - cap);
+}
+
+/* The simulated peak of a window for the observed peak at step `obs_step`: the position in the
+   window, or -1. */
+static int64_t flood_match_peak(const double* sim, const double* obs, const int64_t* idx,
+                                int64_t m, int64_t obs_step) {
+  int64_t at = -1, k;
+  int edge_first, edge_last;
+  for (k = 0; k < m; k++) {
+    if (idx[k] == obs_step) { at = k; break; }
+  }
+  flood_edges(obs, idx, m, at, &edge_first, &edge_last);
+  return flood_sim_peak(sim, idx, m, edge_first, edge_last);
 }
 
 int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_t n,
@@ -2303,7 +2354,8 @@ int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_
     const double obs_peak = ev[0], obs_base = ev[2], rise_obs = ev[3];
     const double tr = nmax(ev[6], dt);
     const int form = (int)par[1], soft = par[7] != 0.0, log_resp = par[9] != 0.0,
-              excess = par[10] != 0.0;
+              excess = par[10] != 0.0, huber = par[11] != 0.0;
+    const double outer = par[12];
     const double cap = par[2], flow_floor = par[3], rise_floor = par[4];
     const double dt_s = dt * 3600.0;
     const int64_t mb = base_off[v + 1] - base_off[v], mp = peak_off[v + 1] - peak_off[v],
@@ -2313,7 +2365,7 @@ int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_
     const int64_t* si = shape_idx + shape_off[v];
     const int64_t* vi = vol_idx + vol_off[v];
     double base_sim = flood_median(simulated, bi, mb, work);
-    int64_t pos = flood_sim_peak(simulated, pi, mp);
+    int64_t pos = flood_match_peak(simulated, observed, pi, mp, (int64_t)ev[1]);
     int matched = pos >= 0;
     double peak_sim = matched ? simulated[pi[pos]] : base_sim;
     double rise_sim = peak_sim - base_sim;
@@ -2330,14 +2382,14 @@ int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_
                               (1.0 - par[8]) * flood_pen(e_band, form));
       }
     }
-    loss_response = log_resp
-                        ? flood_pen(log((fmax(rise_sim, 0.0) + eps) / (rise_obs + eps)), form)
-                        : flood_pen(e_rise, form);
+    loss_response = log_resp ? flood_pen(flood_log_rise(rise_sim, rise_obs, eps), form)
+                             : flood_pen(e_rise, form);
     if (matched) {
-      double err_h = (double)(pi[pos] - (int64_t)ev[1]) * dt;
-      e_time = err_h / tr;
-      if (e_time > cap) e_time = cap;
-      if (e_time < -cap) e_time = -cap;
+      e_time = (double)(pi[pos] - (int64_t)ev[1]) * dt / tr;
+    } else if (huber && mp > 0) {
+      double lo = fabs((double)(pi[0] - (int64_t)ev[1])),
+             hi = fabs((double)(pi[mp - 1] - (int64_t)ev[1]));
+      e_time = (lo > hi ? lo : hi) * dt / tr;
     } else {
       e_time = cap;
     }
@@ -2355,7 +2407,7 @@ int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_
     e_vol = (sim_v - obs_v) / nmax(obs_v, flow_floor * dt_s * (double)mv);
     out[0] = loss_response;
     out[1] = loss_peak;
-    out[2] = flood_pen(e_time, form);
+    out[2] = flood_timing_pen(e_time, cap, form, huber, outer);
     out[3] = ms > 0 ? acc / (double)ms : NAN;
     out[4] = flood_pen(e_vol, form);
   }

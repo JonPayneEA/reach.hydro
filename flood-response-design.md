@@ -260,6 +260,65 @@ specification, are used for the diagnostic table, and are the fallback when
 `options(reach.hydro.flood_native = FALSE)`. The kernel returns losses only; the diagnostic path
 is unchanged. These timings are one machine and one synthetic record.
 
+## Review of 16 December 2026
+
+A targeted review of the objective, with a counterexample or measurement before each change.
+Scratch probes are reproduced by `tests/testthat/test-flood-response-review.R` and
+`inst/scripts/flood_response_twin.R`. Nothing here is evidence of operational improvement: the
+tests use hand-built hydrographs and a synthetic twin with no structural error.
+
+| # | Question | Finding | Class | Action |
+|---|----------|---------|-------|--------|
+| 1 | A perfect simulation has zero loss | It did not when the observed peak is the first step of its window (an event that starts at its peak, a flat top that starts the window) or its last. 61 of 300 random hydrographs failed; 0 now, in R and compiled | Confirmed defect | `.flood_sim_peak()` accepts an edge maximum where the observed peak lies in that end run; the same rule in C |
+| 1b | Masked observations | A simulation may peak on a masked step; that step has no observed value to compare with, so a perfect simulation is not defined there. Interpolated across gaps, a perfect simulation scores zero | Design trade-off | Kept |
+| 2 | Unmatched response takes the baseline as its peak | A response delayed past the window and an absent one score identically (peak loss 0.64, timing at the cap in the reference case). The brief's rule, a response with no peak in the window is no response to that peak, is kept | Design trade-off | Loss unchanged. `flood_diagnostics()` now returns `simulated_window_max`, `simulated_window_max_index`, `simulated_matched_peak` and `match_status` (`matched`, `late`, `early`, `flat`); `simulated_peak` keeps its old meaning |
+| 3 | Parent baseline for later peaks | Every peak of a split event is measured from the event's baseline, so a peak on a recession carries the recession in its "rise" (reference case: observed rise 36.6 against a local rise of 26.5 above the trough) | Design trade-off; diagnostic added | Loss unchanged. New columns `local_baseline_observed`, `local_rise_observed`, `local_baseline_simulated`, `local_rise_simulated`, `local_response_ratio`. A simulation can hold the parent response ratio above 0.9 while the local one is below 0.6 |
+| 4 | False loss diluted by record length | The mean over all non-event steps: the same six-step false flood scores 0.199 in 400 steps, 0.0107 in 4,000 and 0.0010 in 40,000 | Confirmed property, a design trade-off | Default `false_basis = "mean"` unchanged. `"reference"` (sum over a fixed `false_reference_hours`, default 168) and `"episode"` (each run above the marker is one false event, divided by the scored events) do not depend on the record |
+| 5 | Capped timing loss | Flat beyond the cap (3 response times: 18 steps at 6 h). In a one-parameter lag search from a start beyond the cap, Nelder-Mead and a greedy DDS stall with the capped loss and recover with a Huber one; L-BFGS-B stalls with both (it cannot follow a step-valued peak position) | Design trade-off with a measured consequence | Default unchanged. `peaks$timing_loss = "huber"` (quadratic to the cap, linear beyond to `timing_cap_outer`, default 4 caps, flat after). An absent response scores the farthest step the window allows, never better than a late peak |
+| 6 | Negative rises in the log response | `response = "log_ratio"` clipped the rise at zero: rises of 0 and -60 scored the same (38.65) | Confirmed defect (non-default option) | Odd extension of log1p below zero: identical for rises of zero or more, continuous in value and slope at zero, worse as the dip deepens |
+| 7 | Weighting of split events | Each observed peak is an event of its class, so a flood split into five peaks takes up to five shares | Design trade-off | Default `event_unit = "peak"` unchanged. `"episode"`: each parent event counts once, in the class of its highest peak, its weight shared equally among its peaks |
+| 8 | Smooth shape against exact peak objectives | See below | Experimental | `inst/scripts/flood_response_twin.R` |
+| 9 | Fixed during optimisation | The catalogue, windows, mask, class boundaries, weights and scales are built before the search and the scoring closures hold no mutable state (`<<-` appears once, in a local helper of the pooling of sparse classes). A rating band is used only in the catalogue's peak band, never as a dead band on the simulation. Tested, with `scale = "reference"` as well | Verified | Test |
+| 10 | R and compiled kernel | Agree to 1e-9 on 150 random cases, on every pathological shape (flat, scaled, inverted, below baseline, late, early, monotone, plateau, false flood) and for every timing option and form; losses of a scaled simulation match a separate hand calculation | Verified | Tests |
+
+### Twin experiment (finding 8)
+
+Six replicates, a synthetic 1.5-year hourly record from a known five-parameter PDM with 10%
+multiplicative noise, random starts, L-BFGS-B first and DDS given the same count of model runs
+(finite differences included; the counts differ between objectives because L-BFGS-B stops where
+it likes). Validation: a second record. Medians over replicates; "rmse" is the parameter error in
+shares of each parameter's range.
+
+| objective | DDS rmse | L-BFGS-B rmse | DDS validation NSE | DDS median response ratio |
+|---|---|---|---|---|
+| nse | 0.092 | 0.127 | 0.986 | 0.89 |
+| shape only | 0.170 | 0.101 | 0.986 | 0.91 |
+| response, peak, timing | 0.130 | 0.269 | 0.980 | 0.98 |
+| reduced (default) | 0.094 | 0.215 | 0.983 | 0.96 |
+| full | 0.106 | 0.143 | 0.982 | 0.96 |
+| reduced, Huber timing | 0.079 | 0.235 | 0.983 | 0.96 |
+
+What it supports: with the derivative-free search, the peak-based profiles recover the parameters
+about as well as NSE and keep the response ratio near one (0.96 to 0.98 against 0.89 for NSE); a
+shape-only objective is the weakest of them for DDS (0.170) and its response ratio is 0.91. With
+L-BFGS-B the order reverses: shape-only (0.101) and NSE (0.127) do best and the peak-based
+objectives do worst (0.215 to 0.269), as the warning in `calibrate_pdm()` says. So a smooth shape
+objective is the right partner for a gradient search and an exact peak objective for DDS.
+What it does not support: any claim that the Huber timing loss helps (median 0.079 against 0.094
+for DDS, but the worst replicate is worse, 0.241 against 0.168, and L-BFGS-B is worse); six
+replicates cannot separate them. The default stays capped.
+
+## Effect on parameter sets calibrated before this review
+
+- Default settings (`false_basis = "mean"`, `timing_loss = "capped"`, `event_unit = "peak"`,
+  `response = "relative"`): the objective value changes only for an event whose observed peak lies
+  on the first or last step of its peak window, and only where the simulation also peaks there. A
+  set calibrated before may have been pushed away from a correct edge response; re-score it with
+  `flood_diagnostics()` and compare `match_status`. In the synthetic records tested, no default
+  calibration changed beyond rounding.
+- `response = "log_ratio"`: values change only for a simulated rise below zero.
+- Nothing else changes. No setting is silently different.
+
 ## Known limits
 
 - Event identification: the catalogue is only as good as `find_events()`. A merged flood with

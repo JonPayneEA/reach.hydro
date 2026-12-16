@@ -41,7 +41,7 @@
     min_class_events = 3L, influence_warn = 0.25,
     baseline = list(window = 0.5, min_steps = 2L, max_hours = 24),
     peaks = list(prominence = 0.25, separation = 1, extend = 1, shape_recession = 2,
-                 timing_cap = 3),
+                 timing_cap = 3, timing_loss = "capped", timing_cap_outer = NULL),
     min_rise_share = 0.02,
     response = "relative", loss_form = "squared",
     profile = "reduced", component_weights = NULL,
@@ -49,7 +49,8 @@
     scale = "tolerance", scale_values = NULL,
     asymmetry = c(under = 1, over = 1),
     peak_band = "off", band_blend = 0.25,
-    volume_basis = "total"
+    volume_basis = "total",
+    false_basis = "mean", false_reference_hours = 168, event_unit = "peak"
   )
 }
 
@@ -118,6 +119,10 @@
   .check(.scalar(p$prominence, 0, 1) && .scalar(p$separation, 0) && .scalar(p$extend, 0) &&
            .scalar(p$shape_recession, 0, strict = TRUE) && .scalar(p$timing_cap, 0, strict = TRUE),
          "peaks settings must be nonnegative numbers, prominence a share")
+  .check(p$timing_loss %in% c("capped", "huber"), "peaks$timing_loss must be capped or huber")
+  .check(is.null(p$timing_cap_outer) || (.scalar(p$timing_cap_outer, 0, strict = TRUE) &&
+                                           p$timing_cap_outer >= p$timing_cap),
+         "peaks$timing_cap_outer must be a number of at least timing_cap")
   .check(.scalar(out$min_rise_share, 0, 1, strict = TRUE),
          "min_rise_share must be a share in (0, 1]")
   .flood_check_choices(out)
@@ -136,6 +141,11 @@
   .check(.scalar(out$band_blend, 0, 1), "band_blend must be a share between 0 and 1")
   .check(out$volume_basis %in% c("total", "excess"), "volume_basis must be total or excess")
   .check(out$loss_form %in% c("squared", "absolute"), "loss_form must be squared or absolute")
+  .check(out$false_basis %in% c("mean", "reference", "episode"),
+         "false_basis must be mean, reference or episode")
+  .check(.scalar(out$false_reference_hours, 0, strict = TRUE),
+         "false_reference_hours must be a positive number of hours")
+  .check(out$event_unit %in% c("peak", "episode"), "event_unit must be peak or episode")
 }
 
 # The component weights: a named profile, or the user's own (components left out get zero).
@@ -518,8 +528,26 @@
   cat$incremental_magnitude <- if (known) cat$observed_peak_rise / bounds$qmed else NA_real_
   cat$class_index <- ifelse(scored, .flood_class_of(cat$observed_peak, bounds$breaks), NA_integer_)
   cat$event_class <- ifelse(scored, names(s$class_weights)[cat$class_index], NA_character_)
-  wts <- .flood_event_weights(cat$class_index[scored], s$class_weights, s$missing_class_policy,
-                              s$min_class_events, s$influence_warn)
+  # event_unit "peak": every observed peak is an event of its class. "episode": each parent
+  # event counts once, in the class of its highest peak, and shares its weight equally among its
+  # scored peaks, so a flood the segmentation split into many peaks does not outweigh a single one.
+  parent <- cat$parent_event_id[scored]
+  if (s$event_unit == "episode") {
+    top <- tapply(cat$observed_peak[scored], parent, which.max)
+    first <- vapply(names(top), function(p) which(parent == as.integer(p))[top[[p]]], numeric(1))
+    cls <- cat$class_index[scored][first]
+    pw <- .flood_event_weights(unname(cls), s$class_weights, s$missing_class_policy,
+                               s$min_class_events, s$influence_warn)
+    share <- stats::setNames(pw$weight, names(top))
+    wts <- pw
+    wts$weight <- as.numeric(share[as.character(parent)] / table(parent)[as.character(parent)])
+    wts$ess <- 1 / sum(wts$weight^2)
+    wts$max_weight <- max(wts$weight)
+    wts$influence_warn <- wts$max_weight > s$influence_warn
+  } else {
+    wts <- .flood_event_weights(cat$class_index[scored], s$class_weights,
+                                s$missing_class_policy, s$min_class_events, s$influence_warn)
+  }
   cat$event_weight <- 0
   cat$event_weight[scored] <- wts$weight
   if (wts$influence_warn) {

@@ -16,19 +16,64 @@
 # The reference implementation. It is written for clarity, not speed: the compiled kernel, if
 # profiling shows it is needed, must agree with these functions.
 
-# The largest interior local maximum of a simulated window, as a position in the window, or NA
-# when the flow has none (flat, monotone, or highest at an edge only). A flat top counts at its
-# first step. A response that never peaks in the window is not a response to that observed peak.
-.flood_sim_peak <- function(s) {
+# The largest local maximum of a simulated window, as a position in the window, or NA when the
+# flow has none. Equal neighbours form one run; a flat top counts at its first step. A maximum at
+# the first or last step of the window counts only where `edge` allows it, and the catalogue
+# allows it where the observed peak itself lies in that end run: an observed peak on the edge of
+# its window (an event that starts at its peak, or is cut at it) is matched by a simulation that
+# reproduces it, so a perfect simulation has no error. Elsewhere a response that never peaks in
+# the window (flat, monotone, or highest at an edge only) is not a response to that peak.
+.flood_sim_peak <- function(s, edge = c(FALSE, FALSE)) {
   r <- rle(s)
   v <- r$values
   m <- length(v)
-  if (m < 3L) return(NA_integer_)
+  if (m < 2L) return(NA_integer_)
   first <- cumsum(c(1L, utils::head(r$lengths, -1L)))
-  inner <- which(v > c(-Inf, v[-m]) & v > c(v[-1L], -Inf))
-  inner <- inner[inner > 1L & inner < m]
-  if (!length(inner)) return(NA_integer_)
-  first[inner[which.max(v[inner])]]
+  top <- which(v > c(-Inf, v[-m]) & v > c(v[-1L], -Inf))
+  top <- top[(top > 1L | edge[1L]) & (top < m | edge[2L])]
+  if (!length(top)) return(NA_integer_)
+  first[top[which.max(v[top])]]
+}
+
+# Whether the observed peak of a window lies in its first or last run of equal values: the edges
+# at which a simulated maximum may stand. `obs` is the observed flow over the peak window and
+# `at` the position of the observed peak in it. A missing observation breaks a run.
+.flood_edge_flags <- function(obs, at) {
+  if (is.na(at)) return(c(FALSE, FALSE))
+  v <- obs[at]
+  c(isTRUE(all(obs[seq_len(at)] == v)), isTRUE(all(obs[seq.int(at, length(obs))] == v)))
+}
+
+# Why a simulated window has the peak it has. "matched": a local maximum answers the observed
+# peak. Otherwise the response has no peak in the window: "late" when the flow is still rising at
+# its end (the response may arrive after the window), "early" when it is highest at the start and
+# falling (the response has passed), "flat" when it does not move.
+.flood_match_status <- function(s, pos) {
+  if (!is.na(pos)) return("matched")
+  if (length(unique(s)) < 2L) return("flat")
+  if (which.max(s) >= length(s)) "late" else "early"
+}
+
+# The log-ratio response error for a rise: the log of the rise over the observed rise, each lifted
+# by `eps`. A negative simulated rise continues the curve as its mirror image (the odd extension
+# of log1p, which is smooth at zero), so a response further below its baseline scores worse and
+# is no longer the same as no response.
+.flood_log_rise <- function(rise_sim, rise_obs, eps) {
+  lead <- log(eps / (rise_obs + eps))
+  lead + if (rise_sim >= 0) log1p(rise_sim / eps) else -log1p(-rise_sim / eps)
+}
+
+# The timing penalty of the error `e` in response times. "capped" (the default): the penalty of
+# the error clamped to the cap, flat beyond it. "huber": the same inside the cap, then linear in
+# the squared form (continuing at the cap's slope) up to `outer`, flat beyond, so a late peak
+# still feels a gradient out to `outer` response times.
+.flood_timing_pen <- function(e, cap, form, kind, outer) {
+  a <- abs(e)
+  if (kind == "capped" || form == "absolute") {
+    return(.flood_pen(min(a, if (kind == "capped") cap else outer), form))
+  }
+  a <- min(a, outer)
+  if (a <= cap) a^2 else cap^2 + 2 * cap * (a - cap)
 }
 
 # The penalty of a relative error: its square (the default) or its absolute value. Huynh et al.
@@ -49,9 +94,11 @@
   flow_floor <- cat$floors[["flow"]]
   rise_floor <- cat$floors[["rise"]]
   base_sim <- stats::median(sim[w$baseline])
-  pos <- .flood_sim_peak(sim[w$peak])
+  win_sim <- sim[w$peak]
+  at_obs <- match(t$observed_peak_index, w$peak)
+  pos <- .flood_sim_peak(win_sim, .flood_edge_flags(cat$observed[w$peak], at_obs))
   matched <- !is.na(pos)
-  peak_sim <- if (matched) sim[w$peak][pos] else base_sim
+  peak_sim <- if (matched) win_sim[pos] else base_sim
   at_sim <- if (matched) w$peak[pos] else NA_integer_
   rise_obs <- t$observed_peak_rise
   rise_sim <- peak_sim - base_sim
@@ -75,12 +122,18 @@
   loss_response <- if (s$response == "relative") {
     .flood_pen(e_rise, form)
   } else {
-    .flood_pen(log((max(rise_sim, 0) + eps) / (rise_obs + eps)), form)
+    .flood_pen(.flood_log_rise(rise_sim, rise_obs, eps), form)
   }
-  # Timing: capped, and a missing response is as bad as the cap, never better than a late peak
+  # Timing: capped, and a missing response is as bad as the worst timing the window allows
+  # (the cap, or under "huber" the farthest step of the window), never better than a late peak
+  kind <- s$peaks$timing_loss
+  outer <- s$peaks$timing_cap_outer %||% 4 * cap
   err_h <- if (matched) (at_sim - t$observed_peak_index) * cat$dt else NA_real_
-  e_time <- if (matched) max(min(err_h / tr, cap), -cap) else cap
-  loss_timing <- .flood_pen(e_time, form)
+  worst <- if (kind == "capped") cap else {
+    max(abs(range(w$peak) - t$observed_peak_index)) * cat$dt / tr
+  }
+  e_time <- if (matched) err_h / tr else worst
+  loss_timing <- .flood_timing_pen(e_time, cap, form, kind, outer)
   # Shape: the excess over each series' own baseline, over the observed rise
   i <- w$shape
   denom <- max(rise_obs, rise_floor)
@@ -98,13 +151,32 @@
   if (!detail) {
     return(list(loss = loss))
   }
+  # Diagnostics: the window's own maximum beside the matched peak, so a delayed response is told
+  # from an absent one; and the incremental response of a later peak of a multi-peaked event
+  # against the trough that precedes it, beside the response against the event's baseline.
+  wmax <- which.max(win_sim)
+  later <- !is.na(t$event_start_index) && t$peak_window_start_index > t$event_start_index
+  loc_obs <- if (later) cat$observed[t$peak_window_start_index - 1L] else t$observed_baseline
+  loc_sim <- if (!later) base_sim else if (matched) {
+    min(sim[seq.int(t$peak_window_start_index - 1L, at_sim)])
+  } else {
+    NA_real_
+  }
   detail <- data.frame(
     event_id = t$event_id, matched = matched, simulated_peak = peak_sim,
     simulated_peak_index = at_sim, simulated_baseline = base_sim, simulated_rise = rise_sim,
     response_ratio = rise_sim / rise_obs, peak_error = e_peak, peak_error_band = e_band,
     rise_error = e_rise, timing_error_h = err_h, negative_rise = rise_sim < 0,
     simulated_total_volume = sum(sim[j]) * dt_s,
-    simulated_excess_volume = sum(pmax(sim[j] - base_sim, 0)) * dt_s, volume_error = e_vol
+    simulated_excess_volume = sum(pmax(sim[j] - base_sim, 0)) * dt_s, volume_error = e_vol,
+    match_status = .flood_match_status(win_sim, pos), simulated_window_max = win_sim[wmax],
+    simulated_window_max_index = w$peak[wmax],
+    simulated_matched_peak = if (matched) peak_sim else NA_real_,
+    local_baseline_observed = loc_obs, local_rise_observed = t$observed_peak - loc_obs,
+    local_baseline_simulated = loc_sim,
+    local_rise_simulated = if (matched) peak_sim - loc_sim else NA_real_,
+    local_response_ratio = if (matched) (peak_sim - loc_sim) / max(t$observed_peak - loc_obs,
+                                                                   rise_floor) else NA_real_
   )
   list(loss = loss, detail = detail)
 }
@@ -128,7 +200,9 @@
     par = c(cat$dt, as.numeric(s$loss_form == "absolute"), s$peaks$timing_cap, cat$floors[["flow"]],
             cat$floors[["rise"]], s$asymmetry[["under"]], s$asymmetry[["over"]],
             as.numeric(s$peak_band == "soft"), s$band_blend,
-            as.numeric(s$response == "log_ratio"), as.numeric(s$volume_basis != "total"), 0),
+            as.numeric(s$response == "log_ratio"), as.numeric(s$volume_basis != "total"),
+            as.numeric(s$peaks$timing_loss == "huber"),
+            s$peaks$timing_cap_outer %||% 4 * s$peaks$timing_cap),
     base = as_int("baseline"), peak = as_int("peak"), shape = as_int("shape"),
     volume = as_int("volume")
   )
@@ -144,12 +218,32 @@
   out
 }
 
-# The smooth penalty for flow above the flood marker outside every observed event: the mean of the
-# squared excess over the marker, relative to the marker.
+# The smooth penalty for flow above the flood marker outside every observed event, by the
+# setting `false_basis`:
+#   "mean" (the default): the mean over those steps of the penalty of the excess over the marker,
+#     relative to the marker. A false flood of fixed size scores less in a longer record.
+#   "reference": the same penalties summed and divided by a fixed reference duration
+#     (`false_reference_hours`), so the score of a false flood does not depend on the record.
+#   "episode": each separate run of flow above the marker is one false event, scored by the
+#     penalty of its peak excess, and the sum is divided by the number of scored events, so a
+#     false flood weighs against the events as a missed one does, whatever its duration or the
+#     length of the record.
 .flood_false_loss <- function(cat, sim) {
   f <- cat$false
   if (!length(f$rows)) return(0)
-  mean(.flood_pen(pmax(sim[f$rows] - f$marker, 0) / f$marker, cat$settings$loss_form))
+  s <- cat$settings
+  excess <- pmax(sim[f$rows] - f$marker, 0) / f$marker
+  switch(s$false_basis,
+    mean = mean(.flood_pen(excess, s$loss_form)),
+    reference = sum(.flood_pen(excess, s$loss_form)) / ceiling(s$false_reference_hours / cat$dt),
+    episode = {
+      up <- excess > 0
+      run <- cumsum(c(TRUE, diff(f$rows) != 1 | up[-1L] != up[-length(up)]))
+      peak <- tapply(excess, run, max)
+      peak <- peak[peak > 0]
+      sum(.flood_pen(peak, s$loss_form)) / sum(cat$table$quality_status == "ok")
+    }
+  )
 }
 
 # The scales that make the component losses comparable: the squared error at a stated tolerance
