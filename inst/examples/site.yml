@@ -63,6 +63,9 @@ output: "."                      # where the numbered result folders go: "." bes
                                  # a catchment's folder; or give a folder of their own
 stop_after_checks: true          # true: check the data, write 3_checks/report.html and stop;
                                  # false: carry on to calibrate
+events_report: true              # true: also write 3_checks/events/report.html, the floods the
+                                 # calibration will fit, to read and accept before calibrating;
+                                 # false: skip it for a quicker run
 check_max_missing_pct: 25        # run_catchment() stops before calibrating if more than this % of
                                  # the flow is missing (0 to 100)
 check_min_floods: 10             # ... or if fewer floods than this are kept after screening

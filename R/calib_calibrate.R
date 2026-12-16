@@ -189,6 +189,7 @@ calibrate_site <- function(settings) {
            result$candidate_score - result$validation_score > 0.1) {
          "- Validation is well below calibration: the model may lean on the calibration years."
        },
+       .calib_catalogue_note(s$output),
        "- The full record of the calibration, every step and why, is the report in",
        "  4_calibration/project/report/. The project folder is the calibration log: keep it.",
        "")
@@ -240,6 +241,18 @@ calibrate_site <- function(settings) {
                            config = config, mask = cal_mask, peak_tolerance = peak_tolerance,
                            review = review, handoff = handoff, folder = folder),
                       class = "pdm_site_calibration"))
+}
+
+# A line citing the checksum of the events report's catalogue, when the checks wrote one. The
+# report is made on the whole record with no warm-up; the calibration scores the events inside
+# its own window.
+.calib_catalogue_note <- function(output) {
+  f <- file.path(output, "3_checks", "events", "catalogue.csv")
+  if (!file.exists(f)) return(NULL)
+  c(sprintf("- Events report catalogue (3_checks/events/catalogue.csv), md5 %s.",
+            unname(tools::md5sum(f))),
+    "  The report covers the whole record with no warm-up; the calibration scores the events",
+    "  inside its own window.")
 }
 
 # Whether a calibration project exists in the folder and has a candidate.
