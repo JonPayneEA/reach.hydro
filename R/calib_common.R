@@ -219,11 +219,7 @@
 
 # The settings a module ran with, as site.yml names them, for settings_used.yml.
 .calib_settings_used <- function(s) {
-  used <- unclass(s)[intersect(names(.site_keys), names(s))]
-  lapply(used, function(v) {
-    if (is.data.frame(v)) lapply(seq_len(nrow(v)), function(i) as.list(v[i, , drop = FALSE]))
-    else v
-  })
+  .settings_for_yaml(unclass(s)[intersect(names(.site_keys), names(s))])
 }
 
 # A module's last files: handoff.yml (its record, with the checksums of the hand-offs it read,
@@ -232,14 +228,9 @@
 .calib_finish <- function(s, module, fun, headline, handoff, report, title, read) {
   folder <- file.path(s$output, module)
   read <- read[file.exists(file.path(s$output, read, "handoff.yml"))]
-  handoff <- c(list(module = .module_record(module, headline, s$output, read),
-                    made_by = sprintf("%s(), reach.hydro %s", fun, utils::packageVersion("reach.hydro")),
-                    made_on = format(Sys.Date())),
-               handoff)
-  yaml::write_yaml(handoff, file.path(folder, "handoff.yml"), precision = 15)
-  write_report(report$blocks(), folder, title, summary = "summary.md")
-  yaml::write_yaml(.calib_settings_used(s), file.path(folder, "settings_used.yml"))
-  if (identical(normalizePath(s$output), normalizePath(s$home))) catchment_status(s$output)
+  handoff <- c(.module_handoff(module, headline, paste0(fun, "()"), s$output, read), handoff)
+  .module_finish(folder, handoff, report$blocks(), title, .calib_settings_used(s),
+                 status_folder = if (identical(normalizePath(s$output), normalizePath(s$home))) s$output)
   handoff
 }
 

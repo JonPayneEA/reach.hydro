@@ -476,17 +476,10 @@ review_rating <- function(settings, report = TRUE) {
     unlink(file.path(folder, "series", "candidate_flow.csv"))
   }
   handoff <- .rating_handoff(core, s, read)
-  yaml::write_yaml(handoff, file.path(folder, "handoff.yml"), precision = 15)
-  if (report) {
-    write_report(.rating_report_blocks(core, s, handoff), folder, "Rating review",
-                 summary = "summary.md")
-    say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
-  }
-  used <- lapply(unclass(s), function(v) {
-    if (is.data.frame(v)) sprintf("(a data frame given in R, %d rows)", nrow(v)) else v
-  })
-  yaml::write_yaml(used, file.path(folder, "settings_used.yml"))
-  if (identical(basename(folder), "2_rating")) catchment_status(dirname(folder))
+  .module_finish(folder, handoff,
+                 if (report) .rating_report_blocks(core, s, handoff), "Rating review",
+                 unclass(s), .module_catchment(folder, "2_rating"))
+  if (report) say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
   structure(c(list(settings = s), core[c("record_check", "record_skip", "gaugings_vs_rating",
                                          "in_force", "follow_up", "candidate", "candidate_skip",
                                          "band_curve")],
@@ -537,10 +530,8 @@ review_rating <- function(settings, report = TRUE) {
                        sprintf("; %.1f%% of the flow off the curve",
                                100 * .diagnosis_record(rc)$off_curve_share)
                      })
-  list(
-    module = .module_record("2_rating", headline, dirname(s$output_folder), read),
-    made_by = sprintf("review_rating(), reach.hydro %s", utils::packageVersion("reach.hydro")),
-    made_on = format(Sys.Date()),
+  c(.module_handoff("2_rating", headline, "review_rating()", dirname(s$output_folder), read),
+   list(
     step_hours = s$step_hours,
     period = c(s$period_from, s$period_to),
     stage = if (!is.null(core$stage_path) && file.exists(core$stage_path)) {
@@ -572,7 +563,7 @@ review_rating <- function(settings, report = TRUE) {
     },
     mask = mask,
     follow_up = list(verdict = fu$verdict, action_needed = fu$action_needed, why = fu$why),
-    warnings = as.list(warnings))
+    warnings = as.list(warnings)))
 }
 
 # 2_rating/handoff.yml read back for the rain module: the record summary (a

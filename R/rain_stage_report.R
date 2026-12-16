@@ -760,22 +760,11 @@
 .rain_stage_settings_used <- function(ctx) {
   list2env(ctx, environment())
 
-  # The settings as used, so the run can be repeated even after rain.yml changes. A data frame
-  # given in R is noted, not written out.
-  settings_used <- lapply(unclass(rain_settings), function(v) {
-    if (is.data.frame(v) && all(c("name", "file") %in% names(v))) {
-      lapply(seq_len(nrow(v)), function(i) as.list(v[i, , drop = FALSE]))
-    } else if (is.data.frame(v)) {
-      sprintf("(a data frame given in R, %d rows)", nrow(v))
-    } else if (!is.null(names(v)) && is.atomic(v)) {
-      as.list(v)
-    } else {
-      v
-    }
-  })
-  yaml::write_yaml(settings_used, file.path(output_folder, "settings_used.yml"))
+  # The settings as used, so the run can be repeated even after rain.yml changes, and the
+  # report when there is one. (The hand-off is written by the decide stage, with its own keys.)
+  report_file <- .module_finish(output_folder, blocks = if (report) blocks,
+                                title = "Rain comparison", used = unclass(rain_settings))
   if (report) {
-    report_file <- write_report(blocks, output_folder, "Rain comparison", summary = "summary.md")
     say("\nWritten to %s. Read report.html (or summary.md).", normalizePath(output_folder))
   } else {
     say("\nWritten to %s, without the plots and the report.", normalizePath(output_folder))

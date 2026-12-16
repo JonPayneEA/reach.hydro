@@ -77,7 +77,7 @@ compare_rain <- function(settings, report = TRUE) {
   p <- function(n) pool[[n]]
   # In a catchment's folder, index.md says the rain module has run.
   folder <- p("output_folder")
-  if (identical(basename(folder), "1_rain")) catchment_status(dirname(folder))
+  if (!is.null(.module_catchment(folder, "1_rain"))) catchment_status(dirname(folder))
   structure(list(
     settings = rain_settings,
     series = data.frame(time = p("grid")$time, flow = p("flow"), pet = p("pe"),
