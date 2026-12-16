@@ -1,5 +1,7 @@
 # reach.hydro (development version)
 
+- **A short guide to the flood-response objective**, the vignette `flood-response-objective`: when to use it, the events report first, calibrating with DDS, reading `flood_diagnostics()` and its plots, the settings that matter, and what to check before trusting a fit.
+
 - **Flood-response review.** A defect fixed: a perfect simulation now scores zero when the
   observed peak is the first or last step of its window (an edge maximum is matched where the
   observed peak is there). With `response = "log_ratio"` a simulated rise below zero now scores
