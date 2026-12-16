@@ -5,269 +5,323 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Configurable Probability Distributed Rainfall Runoff Model • pdmS7</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
-<link rel="icon" sizes="any" href="favicon.ico">
-<link rel="manifest" href="site.webmanifest">
-<script src="lightswitch.js"></script><script src="deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="description" content="Rainfall-runoff modelling for flood forecasting, with design hydrology as a
+    secondary tool. The Probability Distributed Model of Moore (2007)
+    &lt;doi:10.5194/hess-11-483-2007&gt; is the primary method. Flow and rainfall statistics support
+    it, and the Flood Estimation Handbook and FSR methods support design flood estimation.">
+<title>Hydrological Modelling for Flood Forecasting • reach.hydro</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<link rel="apple-touch-icon" type="image/png" sizes="120x120" href="apple-touch-icon-120x120.png">
+<link rel="apple-touch-icon" type="image/png" sizes="76x76" href="apple-touch-icon-76x76.png">
+<link rel="apple-touch-icon" type="image/png" sizes="60x60" href="apple-touch-icon-60x60.png">
+<script src="deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.4.2/css/all.min.css" rel="stylesheet">
-<link href="deps/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><script src="extra.js"></script><meta property="og:title" content="Configurable Probability Distributed Rainfall Runoff Model">
-<meta name="description" content="An independent, configurable implementation of the Probability Distributed Model described by Moore (2007) &lt;doi:10.5194/hess-11-483-2007&gt;. S7 components provide five capacity distributions, three recharge schemes, reservoir routing, PACK snow processing, multi-objective calibration, and forecast updating. Explicit water accounting and source notes distinguish numerical choices from the paper.">
-<meta property="og:description" content="An independent, configurable implementation of the Probability Distributed Model described by Moore (2007) &lt;doi:10.5194/hess-11-483-2007&gt;. S7 components provide five capacity distributions, three recharge schemes, reservoir routing, PACK snow processing, multi-objective calibration, and forecast updating. Explicit water accounting and source notes distinguish numerical choices from the paper.">
-<meta property="og:image" content="https://jonpayneea.github.io/PDMS7/logo.png">
+<script src="deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
+<!-- bootstrap-toc --><script src="https://cdn.jsdelivr.net/gh/afeld/bootstrap-toc@v1.0.1/dist/bootstrap-toc.min.js" integrity="sha256-4veVQbu7//Lk5TSmc7YV48MxtMy98e26cf5MrgZYnwo=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="pkgdown.js"></script><script src="extra.js"></script><meta property="og:title" content="Hydrological Modelling for Flood Forecasting">
+<meta property="og:description" content="Rainfall-runoff modelling for flood forecasting, with design hydrology as a
+    secondary tool. The Probability Distributed Model of Moore (2007)
+    &lt;doi:10.5194/hess-11-483-2007&gt; is the primary method. Flow and rainfall statistics support
+    it, and the Flood Estimation Handbook and FSR methods support design flood estimation.">
+<meta property="og:image" content="https://jonpayneea.github.io/reach.hydro/logo.svg">
+<!-- mathjax --><script src="file:///usr/share/javascript/mathjax/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+<![endif]-->
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    
 
+    <nav class="navbar fixed-top navbar-light navbar-expand-lg bg-light"><div class="container">
+    
+    <a class="navbar-brand me-2" href="index.html">reach.hydro</a>
 
-    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.77.0</small>
 
-    <a class="navbar-brand me-2" href="index.html">pdmS7</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.34.0</small>
-
-
+    
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="articles/reading-paths.html">Get started</a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
-    <li><a class="dropdown-item" href="articles/reading-paths.html">Where to start</a></li>
-    <li><a class="dropdown-item" href="articles/data-preparation.html">Preparing your data</a></li>
-    <li><a class="dropdown-item" href="articles/example-workflow.html">Your first model run</a></li>
-    <li><a class="dropdown-item" href="articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>How the model works</h6></li>
-    <li><a class="dropdown-item" href="articles/pdm-explained.html">How the PDM works</a></li>
-    <li><a class="dropdown-item" href="articles/snowpack-explained.html">How the snow model works</a></li>
-    <li><a class="dropdown-item" href="articles/model-equations.html">Model equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model options</h6></li>
-    <li><a class="dropdown-item" href="articles/model-options.html">Choosing model components</a></li>
-    <li><a class="dropdown-item" href="articles/reading-responses.html">Reading the response: what each model option does to the flow</a></li>
-    <li><a class="dropdown-item" href="articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a></li>
-    <li><a class="dropdown-item" href="articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a></li>
-    <li><a class="dropdown-item" href="articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Calibration</h6></li>
-    <li><a class="dropdown-item" href="articles/calibration-journey.html">Calibrating a catchment from start to finish</a></li>
-    <li><a class="dropdown-item" href="articles/auto-calibration.html">How automatic calibration works</a></li>
-    <li><a class="dropdown-item" href="articles/choosing-structure.html">How the model structure is chosen</a></li>
-    <li><a class="dropdown-item" href="articles/floods.html">Getting the floods right</a></li>
-    <li><a class="dropdown-item" href="articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a></li>
-    <li><a class="dropdown-item" href="articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
-    <li><a class="dropdown-item" href="articles/checks.html">Checking the data and the events</a></li>
-    <li><a class="dropdown-item" href="articles/rainfall.html">Catchment rainfall from gauges and radar</a></li>
-    <li><a class="dropdown-item" href="articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a></li>
-    <li><a class="dropdown-item" href="articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a></li>
-    <li><a class="dropdown-item" href="articles/extrapolation.html">Larger floods: extrapolation and the rating</a></li>
-    <li><a class="dropdown-item" href="articles/many-catchments.html">Calibrating many catchments</a></li>
-    <li><a class="dropdown-item" href="articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6></li>
-    <li><a class="dropdown-item" href="articles/robust-calibration.html">Robust calibration: an overview</a></li>
-    <li><a class="dropdown-item" href="articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a></li>
-    <li><a class="dropdown-item" href="articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a></li>
-    <li><a class="dropdown-item" href="articles/forecast-choice.html">Choosing a model as a forecaster</a></li>
-    <li><a class="dropdown-item" href="articles/stress-tests.html">Will the calibration hold? Stress tests</a></li>
-    <li><a class="dropdown-item" href="articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a></li>
-    <li><a class="dropdown-item" href="articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Records and review</h6></li>
-    <li><a class="dropdown-item" href="articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a></li>
-    <li><a class="dropdown-item" href="articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Forecasting</h6></li>
-    <li><a class="dropdown-item" href="articles/forecast-updating.html">Forecast updating</a></li>
-    <li><a class="dropdown-item" href="articles/ar-error-correction.html">AR and ARMA error correction, explained</a></li>
-    <li><a class="dropdown-item" href="articles/hindcasts.html">Testing forecasts with hindcasts</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6></li>
-    <li><a class="dropdown-item" href="articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Help</h6></li>
-    <li><a class="dropdown-item" href="articles/glossary.html">Glossary</a></li>
-    <li><a class="dropdown-item" href="articles/troubleshooting.html">Troubleshooting</a></li>
-    <li><a class="dropdown-item" href="articles/further-reading.html">Further reading</a></li>
-  </ul>
+<li class="nav-item">
+  <a class="nav-link" href="articles/reading-paths.html">Get started</a>
 </li>
-<li class="nav-item"><a class="nav-link" href="reference/index.html">Reference</a></li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
-<li><a class="dropdown-item" href="performance.html">Performance and the compiled core</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md">Solver timing</a></li>
-    <li><a class="dropdown-item" href="benchmark-protocol.html">Benchmark protocol</a></li>
-    <li><a class="dropdown-item" href="calibration-log-design.html">Calibration log design</a></li>
-    <li><a class="dropdown-item" href="validation.html">Validation</a></li>
-    <li><a class="dropdown-item" href="code-review.html">Code review</a></li>
-    <li><a class="dropdown-item" href="multi-objective.html">Multi-objective calibration</a></li>
-    <li><a class="dropdown-item" href="snow-model.html">Snow model notes</a></li>
-    <li><a class="dropdown-item" href="source-notes.html">Source notes</a></li>
-    <li><a class="dropdown-item" href="roadmap.html">Roadmap</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-articles">
+    <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="articles/reading-paths.html">Where to start</a>
+    <a class="dropdown-item" href="articles/data-preparation.html">Preparing your data</a>
+    <a class="dropdown-item" href="articles/settings-files.html">Settings files</a>
+    <a class="dropdown-item" href="articles/example-workflow.html">Your first model run</a>
+    <a class="dropdown-item" href="articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>How the model works</h6>
+    <a class="dropdown-item" href="articles/pdm-explained.html">How the PDM works</a>
+    <a class="dropdown-item" href="articles/snowpack-explained.html">How the snow model works</a>
+    <a class="dropdown-item" href="articles/model-equations.html">Model equations</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Model options</h6>
+    <a class="dropdown-item" href="articles/model-options.html">Choosing model components</a>
+    <a class="dropdown-item" href="articles/reading-responses.html">Reading the response: what each model option does to the flow</a>
+    <a class="dropdown-item" href="articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a>
+    <a class="dropdown-item" href="articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a>
+    <a class="dropdown-item" href="articles/starting-states.html">Starting a run: cold, warm and hot</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Calibration</h6>
+    <a class="dropdown-item" href="articles/calibration-journey.html">Calibrating a catchment from start to finish</a>
+    <a class="dropdown-item" href="articles/auto-calibration.html">How automatic calibration works</a>
+    <a class="dropdown-item" href="articles/choosing-structure.html">How the model structure is chosen</a>
+    <a class="dropdown-item" href="articles/floods.html">Getting the floods right</a>
+    <a class="dropdown-item" href="articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a>
+    <a class="dropdown-item" href="articles/app-events.html">Tailoring calibration to the largest events in the app</a>
+    <a class="dropdown-item" href="articles/checks.html">Checking the data and the events</a>
+    <a class="dropdown-item" href="articles/rainfall.html">Catchment rainfall from gauges and radar</a>
+    <a class="dropdown-item" href="articles/rain-comparison.html">Comparing catchment rain</a>
+    <a class="dropdown-item" href="articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a>
+    <a class="dropdown-item" href="articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>
+    <a class="dropdown-item" href="articles/extrapolation.html">Larger floods: extrapolation and the rating</a>
+    <a class="dropdown-item" href="articles/many-catchments.html">Calibrating many catchments</a>
+    <a class="dropdown-item" href="articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>
+    <a class="dropdown-item" href="articles/flood-responses.html">Flood responses inside DMCA episodes</a>
+    <a class="dropdown-item" href="articles/flood-response-objective.html">Calibrating to flood responses: a short guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6>
+    <a class="dropdown-item" href="articles/robust-calibration.html">Robust calibration: an overview</a>
+    <a class="dropdown-item" href="articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a>
+    <a class="dropdown-item" href="articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a>
+    <a class="dropdown-item" href="articles/forecast-choice.html">Choosing a model as a forecaster</a>
+    <a class="dropdown-item" href="articles/stress-tests.html">Will the calibration hold? Stress tests</a>
+    <a class="dropdown-item" href="articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a>
+    <a class="dropdown-item" href="articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Records and review</h6>
+    <a class="dropdown-item" href="articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a>
+    <a class="dropdown-item" href="articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Forecasting</h6>
+    <a class="dropdown-item" href="articles/forecast-updating.html">Forecast updating</a>
+    <a class="dropdown-item" href="articles/ar-error-correction.html">AR and ARMA error correction, explained</a>
+    <a class="dropdown-item" href="articles/hindcasts.html">Testing forecasts with hindcasts</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6>
+    <a class="dropdown-item" href="articles/compiled-core.html">The C core: speed, equivalence and other languages</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Help</h6>
+    <a class="dropdown-item" href="articles/glossary.html">Glossary</a>
+    <a class="dropdown-item" href="articles/troubleshooting.html">Troubleshooting</a>
+    <a class="dropdown-item" href="articles/further-reading.html">Further reading</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="news/index.html">Changelog</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="reference/index.html">Reference</a>
+</li>
+<li class="nav-item dropdown">
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-guides">Guides</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-guides">
+    <a class="dropdown-item" href="performance.html">Performance and the compiled core</a>
+    <a class="external-link dropdown-item" href="https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md">Solver timing</a>
+    <a class="dropdown-item" href="benchmark-protocol.html">Benchmark protocol</a>
+    <a class="dropdown-item" href="calibration-log-design.html">Calibration log design</a>
+    <a class="dropdown-item" href="validation.html">Validation</a>
+    <a class="dropdown-item" href="code-review.html">Code review</a>
+    <a class="dropdown-item" href="multi-objective.html">Multi-objective calibration</a>
+    <a class="dropdown-item" href="snow-model.html">Snow model notes</a>
+    <a class="dropdown-item" href="source-notes.html">Source notes</a>
+    <a class="dropdown-item" href="roadmap.html">Roadmap</a>
+  </div>
+</li>
+<li class="nav-item">
+  <a class="nav-link" href="news/index.html">Changelog</a>
+</li>
       </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JonPayneEA/PDMS7" aria-label="GitHub"><span class="fa fa-github"></span></a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
-<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
-  </ul>
+<form class="form-inline my-2 my-lg-0" role="search">
+        <input type="search" class="form-control me-sm-2" aria-label="Toggle navigation" name="search-input" data-search-index="search.json" id="search-input" placeholder="Search for" autocomplete="off">
+</form>
+
+      <ul class="navbar-nav">
+<li class="nav-item">
+  <a class="external-link nav-link" href="https://github.com/JonPayneEA/reach.hydro" aria-label="GitHub">
+    <span class="fa fa-github"></span>
+     
+  </a>
 </li>
       </ul>
 </div>
 
-
+    
   </div>
 </nav><div class="container template-home">
 <div class="row">
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header">
-<img src="logo.png" class="logo" alt=""><h1 id="pdms7-configurable-pdm-for-flode-conventions-">pdmS7: configurable PDM for Flode conventions <a class="anchor" aria-label="anchor" href="#pdms7-configurable-pdm-for-flode-conventions-"></a>
+<img src="logo.svg" class="logo" alt=""><h1 id="reachhydro-configurable-pdm-for-flode-conventions-">reach.hydro: configurable PDM for Flode conventions <a class="anchor" aria-label="anchor" href="#reachhydro-configurable-pdm-for-flode-conventions-"></a>
 </h1>
 </div>
-<p>pdmS7 is a probability-distributed rainfall-runoff model (Moore, 2007) built to calibrate conceptual models fairly, record each calibration so it can be defended, and compare the result with machine-learning models on equal terms. <strong>New here?</strong> Start with <a href="https://jonpayneea.github.io/PDMS7/articles/reading-paths.html">Where to start</a>, which gives a reading order for modellers, Stewards, Owners, forecasters and the LSTM team.</p>
-<p>pdmS7 is <strong>Tier 1 (experimental)</strong> under the Flode governance tiers. Each pull request runs the test suite on Ubuntu (<code>tests.yaml</code>). The full Flode checks, R CMD check with the articles on Windows and Ubuntu plus lint and coverage, run by hand from the Actions tab (<code>full-checks.yaml</code>). It remains a standalone package, with <code>reach.hydro</code> as its proposed Flode home. Human maintainer attribution, independent review and catchment validation are outstanding; this is not a declaration of operational approval.</p>
-<p>The model implements Moore (2007), <a href="https://doi.org/10.5194/hess-11-483-2007" class="external-link">doi:10.5194/hess-11-483-2007</a>, with all five Appendix A capacity distributions, three recharge schemes, six routing choices, calibration, restartable states, and forecast updating.</p>
+<p>reach.hydro is a probability-distributed rainfall-runoff model (Moore, 2007) built to calibrate conceptual models fairly, record each calibration so it can be defended, and compare the result with machine-learning models on equal terms. <strong>New here?</strong> Start with <a href="https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html">Where to start</a>, which gives a reading order for modellers, Stewards, Owners, forecasters and the LSTM team.</p>
+<p>This is what you see when the package loads in an interactive session. <code><a href="reference/reach_info.html">reach_info()</a></code> prints the fact sheet that goes with it.</p>
+<pre class="text"><code>             /____________\
+          /_/ reach.hydro ~\_\                     /_______\
+        //   /------------\ ~ \_\                //  x.y.z  \\
+     /_/  /-/              \-\~  \_\           // ~/-------\~ \_\
+  __/  ~//                    \-\   \_\      //~ //         \\~  \_
+    ~/-/                         \-\   \____/  //             \-\
+  --/                               \-\  ~   //                  \-
+                                       \----/</code></pre>
+<p>reach.hydro is <strong>Tier 1 (experimental)</strong> under the Flode governance tiers. Each pull request runs the test suite on Ubuntu (<code>tests.yaml</code>). The full Flode checks, R CMD check with the articles on Windows and Ubuntu plus lint and coverage, run by hand from the Actions tab (<code>full-checks.yaml</code>). Human maintainer attribution, independent review and catchment validation are outstanding; this is not a declaration of operational approval.</p>
+<p>The model implements Moore (2007), <a href="https://doi.org/10.5194/hess-11-483-2007" class="external-link">doi:10.5194/hess-11-483-2007</a>, with all five Appendix A capacity distributions, four recharge schemes, six routing choices, calibration, restartable states, and forecast updating.</p>
 <div class="section level2">
 <h2 id="install">Install<a class="anchor" aria-label="anchor" href="#install"></a>
 </h2>
 <p>R &gt;= 4.3 is required. For users of the installable source archive:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"S7"</span>, <span class="st">"data.table"</span>, <span class="st">"yaml"</span>, <span class="st">"logger"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"pdmS7_0.4.0.tar.gz"</span>, repos <span class="op">=</span> <span class="cn">NULL</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"reach.hydro_0.4.0.tar.gz"</span>, repos <span class="op">=</span> <span class="cn">NULL</span>, type <span class="op">=</span> <span class="st">"source"</span><span class="op">)</span></span></code></pre></div>
 <p>The package contains compiled code (the model core in C, with a thin C++ wrapper for R), so installing from source needs a compiler: Rtools on Windows, the Xcode command line tools on macOS, or the usual build tools on Linux. The cpp11 package is needed at build time only.</p>
-<p>For developers, extract the full project, open R in <code>pdmS7/</code>, and use <code><a href="https://rdrr.io/pkg/renv/man/restore.html" class="external-link">renv::restore()</a></code>. The lockfile also records the testing and documentation tools. Do not copy the previous machine’s <code>renv/library</code> directory.</p>
+<p>For developers, extract the full project, open R in <code>reach.hydro/</code>, and use <code><a href="https://rdrr.io/pkg/renv/man/restore.html" class="external-link">renv::restore()</a></code>. The lockfile also records the testing and documentation tools. Do not copy the previous machine’s <code>renv/library</code> directory.</p>
 </div>
 <div class="section level2">
 <h2 id="articles">Articles<a class="anchor" aria-label="anchor" href="#articles"></a>
 </h2>
-<p>The <a href="https://jonpayneea.github.io/PDMS7/">package website</a> carries illustrated articles, each built from a vignette in <code>vignettes/</code> with live examples and plots.</p>
+<p>The <a href="https://jonpayneea.github.io/reach.hydro/">package website</a> carries illustrated articles, each built from a vignette in <code>vignettes/</code> with live examples and plots.</p>
 <p>Getting started:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/reading-paths.html">Where to start</a>: a reading order for each role</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html">Where to start</a>: a reading order for each role</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/data-preparation.html">Preparing your data</a>: from EA sources, through reach.io, to model files, with a checklist</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/data-preparation.html">Preparing your data</a>: from EA sources, through reach.io, to model files, with a checklist</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/example-workflow.html">Your first model run</a>: from your own data files to a scored, calibrated and saved model</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/example-workflow.html">Your first model run</a>: from your own data files to a scored, calibrated and saved model</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>: stochastic rain, a known model and a realistic gauge, with no data needed</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>: stochastic rain, a known model and a realistic gauge, with no data needed</li>
 </ul>
 <p>How the model works:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/pdm-explained.html">How the PDM works</a>: the model in plain English, with pictures of it running and what each setting does</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/pdm-explained.html">How the PDM works</a>: the model in plain English, with pictures of it running and what each setting does</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/snowpack-explained.html">How the snow model works</a>: a winter of the PACK snow model, rain on snow, and what each setting does</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/snowpack-explained.html">How the snow model works</a>: a winter of the PACK snow model, rain on snow, and what each setting does</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/model-equations.html">Model equations</a>: every equation, with Moore (2007) numbering and implementation notes</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/model-equations.html">Model equations</a>: every equation, with Moore (2007) numbering and implementation notes</li>
 </ul>
 <p>Model options:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/model-options.html">Choosing model components</a>: the five capacity distributions, three recharge rules, routing forms and the solver</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/model-options.html">Choosing model components</a>: the five capacity distributions, four recharge rules, routing forms and the solver</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/reading-responses.html">Reading the response</a>: a training guide to what each soil store, recharge rule and groundwater store does to the flow, and what to look for in a river’s record</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/reading-responses.html">Reading the response</a>: a training guide to what each soil store, recharge rule and groundwater store does to the flow, and what to look for in a river’s record</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/groundwater-extension.html">Using the groundwater extension</a>: abstraction, losses below the gauge, springs and well levels: preparing the data, calibrating and checking</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/groundwater-extension.html">Using the groundwater extension</a>: abstraction, losses below the gauge, springs and well levels: preparing the data, calibrating and checking</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/two-zone-pdm.html">The two-zone PDM</a>: a small fast zone for catchments with a sharp spike, and how to tell whether it earns its place</li>
-<li><a href="https://jonpayneea.github.io/PDMS7/articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/two-zone-pdm.html">The two-zone PDM</a>: a small fast zone for catchments with a sharp spike, and how to tell whether it earns its place</li>
+<li><a href="https://jonpayneea.github.io/reach.hydro/articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
 </ul>
 <p>Calibration:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/calibration-journey.html">Calibrating a catchment from start to finish</a>: the whole journey in plain English, from the data to sign-off, with flow diagrams of each step and a small calibration run live</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/calibration-journey.html">Calibrating a catchment from start to finish</a>: the whole journey in plain English, from the data to sign-off, with flow diagrams of each step and a small calibration run live</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/auto-calibration.html">How automatic calibration works</a>: bounds and locked parameters, search scales, the three search methods, several starts and their cost, the objectives (weighted scores and the multi-objective trade-off), staged calibration, calibrating for floods, and how the candidate is chosen</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/auto-calibration.html">How automatic calibration works</a>: bounds and locked parameters, search scales, the three search methods, several starts and their cost, the objectives (weighted scores and the multi-objective trade-off), staged calibration, calibrating for floods, and how the candidate is chosen</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/choosing-structure.html">How the model structure is chosen</a>: the recharge rule, soil store and groundwater store, one at a time, by a stated rule, then a full comparison carried through validation and a final test</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/choosing-structure.html">How the model structure is chosen</a>: the recharge rule, soil store and groundwater store, one at a time, by a stated rule, then a full comparison carried through validation and a final test</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/floods.html">Getting the floods right</a>: why a good score can hide bad floods; finding, checking and choosing the events, by share or by a flow such as half QMED; calibrating and inspecting them; the structure question</li>
-<li><a href="https://jonpayneea.github.io/PDMS7/articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/floods.html">Getting the floods right</a>: why a good score can hide bad floods; finding, checking and choosing the events, by share or by a flow such as half QMED; calibrating and inspecting them; the structure question</li>
+<li><a href="https://jonpayneea.github.io/reach.hydro/articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/checks.html">Checking the data and the events</a>: every check before and after calibrating, in the order to run them</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/checks.html">Checking the data and the events</a>: every check before and after calibrating, in the order to run them</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/rainfall.html">Catchment rainfall from gauges and radar</a>: Thiessen polygons, multiquadric surfaces and conditional merging of gauges with radar</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/rainfall.html">Catchment rainfall from gauges and radar</a>: Thiessen polygons, multiquadric surfaces and conditional merging of gauges with radar</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/scoring.html">Scoring a simulation</a>: NSE, KGE, flow-duration signatures, POD, FAR and CSI at warning thresholds, and thresholds from the record (QMED, Q1, Q5)</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/scoring.html">Scoring a simulation</a>: NSE, KGE, flow-duration signatures, POD, FAR and CSI at warning thresholds, and thresholds from the record (QMED, Q1, Q5)</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>: reading and writing <code>*.inp</code> files, and setting two calibrations side by side</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>: reading and writing <code>*.inp</code> files, and setting two calibrations side by side</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/extrapolation.html">Larger floods: extrapolation and the rating</a>: the wettest years held back, the spread of equally good fits, and flows above the highest gauging</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/extrapolation.html">Larger floods: extrapolation and the rating</a>: the wettest years held back, the spread of equally good fits, and flows above the highest gauging</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/many-catchments.html">Calibrating many catchments</a>: a step-by-step guide to <code><a href="reference/calibrate_batch.html">calibrate_batch()</a></code>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/many-catchments.html">Calibrating many catchments</a>: a step-by-step guide to <code><a href="reference/calibrate_batch.html">calibrate_batch()</a></code>
 </li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>: 30 synthetic catchments with known truths; which parameters a record pins down, the search or the record as the limit, and events scored across a batch</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>: 30 synthetic catchments with known truths; which parameters a record pins down, the search or the record as the limit, and events scored across a batch</li>
 </ul>
 <p>Records and review:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/calibration-log.html">Calibration records</a>: the audit trail from project start to sign-off, the report, tracing operational runs, and inside the logs: the folders, entries, checksum chain and run log</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/calibration-log.html">Calibration records</a>: the audit trail from project start to sign-off, the report, tracing operational runs, and inside the logs: the folders, entries, checksum chain and run log</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/steward-guide.html">Reviewing a calibration: a Steward’s guide</a>: what to check in the report, warning signs, and what signing off means</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/steward-guide.html">Reviewing a calibration: a Steward’s guide</a>: what to check in the report, warning signs, and what signing off means</li>
 </ul>
 <p>Forecasting:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/forecast-updating.html">Forecast updating</a>: state correction and ARMA error prediction</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/forecast-updating.html">Forecast updating</a>: state correction and ARMA error prediction</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/ar-error-correction.html">AR and ARMA error correction, explained</a>: what the coefficients mean, the EA 2024 default and its family, roots, sign conventions, fitting, and where the method stops working</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/ar-error-correction.html">AR and ARMA error correction, explained</a>: what the coefficients mean, the EA 2024 default and its family, roots, sign conventions, fitting, and where the method stops working</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/hindcasts.html">Testing forecasts with hindcasts</a>: the model’s response time, IMFS-style AR post-processing, and skill against persistence at every lead time</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/hindcasts.html">Testing forecasts with hindcasts</a>: the model’s response time, IMFS-style AR post-processing, and skill against persistence at every lead time</li>
 </ul>
 <p>Under the bonnet:</p>
 <ul>
-<li><a href="https://jonpayneea.github.io/PDMS7/articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
+<li><a href="https://jonpayneea.github.io/reach.hydro/articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
 </ul>
 <p>Help:</p>
 <ul>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/glossary.html">Glossary</a>: every term the articles use, in plain English</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/glossary.html">Glossary</a>: every term the articles use, in plain English</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/troubleshooting.html">Troubleshooting</a>: common errors and what to do</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/troubleshooting.html">Troubleshooting</a>: common errors and what to do</li>
 <li>
-<a href="https://jonpayneea.github.io/PDMS7/articles/further-reading.html">Further reading</a>: the literature behind the model, the scores and the benchmark</li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/further-reading.html">Further reading</a>: the literature behind the model, the scores and the benchmark</li>
 </ul>
 <p>The PACK implementation is in <code>R/pack_model.R</code>, <code>R/pack_step.R</code> and <code>R/sim_pack.R</code>, with defaults in <code>inst/config/pack.yml</code>.</p>
 <p>The source archive includes built HTML vignettes. After installation:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"pdmS7"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"pdm-explained"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"snowpack-explained"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"example-workflow"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span></span></code></pre></div>
-<p>Editable R Markdown sources live in <code>vignettes/</code>. They explain the equations, component functions, units and assumptions in plain English, with process diagrams and executable examples. The workflow uses synthetic forcing and observations; it demonstrates calibration, held-out validation and checkpoint restart, not field performance. Rebuild with <code>R CMD build pdmS7</code> after restoring development dependencies. No numerical APIs changed in this documentation release.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/browseVignettes.html" class="external-link">browseVignettes</a></span><span class="op">(</span><span class="st">"reach.hydro"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"pdm-explained"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"snowpack-explained"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/vignette.html" class="external-link">vignette</a></span><span class="op">(</span><span class="st">"example-workflow"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span></span></code></pre></div>
+<p>Editable R Markdown sources live in <code>vignettes/</code>. They explain the equations, component functions, units and assumptions in plain English, with process diagrams and executable examples. The workflow uses synthetic forcing and observations; it demonstrates calibration, held-out validation and checkpoint restart, not field performance. Rebuild with <code>R CMD build reach.hydro</code> after restoring development dependencies. No numerical APIs changed in this documentation release.</p>
 <p>The full project download also provides standalone HTML readers in <code>read-vignettes/</code>, with embedded figures and native MathML for modern browsers. These readers work offline. The normal knitr-built package pages use the markdown renderer’s online KaTeX assets for maths display.</p>
+</div>
+<div class="section level2">
+<h2 id="calibrating-one-site-the-starter-script">Calibrating one site: the starter script<a class="anchor" aria-label="anchor" href="#calibrating-one-site-the-starter-script"></a>
+</h2>
+<p>New to R or the PDM? Start here. A settings file says where the data are and which years to use; a script does the rest and writes a plain-English summary of what it found.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/JonPayneEA/reach.hydro" class="external-link">reach.hydro</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/new_site.html">new_site</a></span><span class="op">(</span><span class="st">"My_River"</span><span class="op">)</span>       <span class="co"># a folder: site.yml, and data/ with a note on the files it needs</span></span>
+<span><span class="co"># Put the CSV files in My_River/data, fill in section 1 of My_River/site.yml, then:</span></span>
+<span><span class="va">settings</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_site_settings.html">read_site_settings</a></span><span class="op">(</span><span class="st">"My_River/site.yml"</span><span class="op">)</span>  <span class="co"># reads and checks it</span></span>
+<span><span class="va">settings</span>                                              <span class="co"># what will be run</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"scripts"</span>, <span class="st">"calibrate_site.R"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>To practise first, <code>new_site("Practice", practice = TRUE)</code> makes a folder ready to run: six years of made-up hourly data whose true model is known (<code>data/truth.csv</code>), with faults to find: gauge error, a rating that reads low above the highest gauged flow, and a rain gauge whose clock is an hour slow.</p>
+<p><code><a href="reference/read_site_settings.html">read_site_settings()</a></code> reports every problem in the file at once. Any setting can be changed in R before running, such as <code>settings$effort &lt;- "quick"</code>. The script calls four functions, each writing a module beside <code>site.yml</code>: <code><a href="reference/check_record.html">check_record()</a></code> (<code>3_checks</code>), <code><a href="reference/calibrate_site.html">calibrate_site()</a></code> (<code>4_calibration</code>), <code><a href="reference/diagnose_site.html">diagnose_site()</a></code> (<code>5_diagnostics</code>) and <code><a href="reference/input_uncertainty.html">input_uncertainty()</a></code> (<code>6_uncertainty</code>). Each can be run alone, and the script leaves their results in the session (<code>checks</code>, <code>calibration</code>, <code>diagnostics</code>, <code>uncertainty</code>) to explore.</p>
+<p>The first run checks the data and stops: the water balance year by year (runoff ratios, losses against evaporation, the Budyko plot and the double-mass curve), and each flood’s quick flow against its rain. Once those look sound, set <code>stop_after_checks: false</code> and run it again to calibrate and draw the diagnostic plots: warning thresholds and lead time, annual maxima, seasons and recessions, and, given the CAMELS-GB bulk results, the site among similar catchments. It then shows the band of flows that storm-by-storm rain errors allow. Read each module’s <code>report.html</code> (or <code>summary.md</code>): every plot has a note under it on what it shows and what should worry you.</p>
+<p>To calibrate by hand, set <code>calibration_mode: manual</code>: <code><a href="reference/calibrate_site.html">calibrate_site()</a></code> registers the data and stops, and <code>calibration_app("My_River")</code> opens the same project, logging each trial with its reasoning. <code>both</code> runs the search first and leaves the candidate to refine in the app. Propose the best run as the candidate, then run <code><a href="reference/calibrate_site.html">calibrate_site()</a></code> again to validate it.</p>
+<div class="section level3">
+<h3 id="which-rain-series-to-use">Which rain series to use<a class="anchor" aria-label="anchor" href="#which-rain-series-to-use"></a>
+</h3>
+<p>How the rain comparison, its hand-off and the site calibration fit together, with the review loop and what is planned, is drawn in <a href="rain-to-calibration-flow.html">rain-to-calibration-flow.md</a>.</p>
+<p><code>inst/scripts/compare_rain.R</code> builds catchment rainfall from the rain gauges several ways (Thiessen weights, equal weights, multiquadric), sets every series against one flow record, from the data alone, and ranks them: the water balance, double-mass curves, how closely the river follows each series and at what lag, and storms each missed. It also says how many gauges’ worth of rain each average uses and how much of a gauge’s error survives into it. Given each gauge’s WISKI ID it downloads the gauges itself, with reach.io; given a folder of H19 radar files it checks their layouts (<code><a href="reference/h19_layouts.html">h19_layouts()</a></code>), adds the radar over the catchment, and sets the radar over each gauge against the gauge. Its settings live in a YAML file: copy the template beside your data, fill in the area, the time step, the files and the boundary, and run the script from that folder:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"rain.yml"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span>, <span class="st">"rain.yml"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/file.edit.html" class="external-link">file.edit</a></span><span class="op">(</span><span class="st">"rain.yml"</span><span class="op">)</span></span>
+<span><span class="va">rain_settings</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_rain_settings.html">read_rain_settings</a></span><span class="op">(</span><span class="st">"rain.yml"</span><span class="op">)</span>   <span class="co"># checked; change any of them in R</span></span>
+<span><span class="kw"><a href="https://rdrr.io/r/base/source.html" class="external-link">source</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"scripts"</span>, <span class="st">"compare_rain.R"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<p>To look at H19 on its own first, <code>inst/scripts/check_h19.R</code> checks a folder’s layouts and plots the radar at a point and over a polygon through time, with a map of the total.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="quick-start">Quick start<a class="anchor" aria-label="anchor" href="#quick-start"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://jonpayneea.github.io/PDMS7/">pdmS7</a></span><span class="op">)</span></span>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/JonPayneEA/reach.hydro" class="external-link">reach.hydro</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_pdm_config.html">read_pdm_config</a></span><span class="op">(</span></span>
-<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"config"</span>, <span class="st">"standard.yml"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span></span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"config"</span>, <span class="st">"standard.yml"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">config</span><span class="op">$</span><span class="va">area_km2</span> <span class="op">&lt;-</span> <span class="fl">44</span>  <span class="co"># supply your catchment area</span></span>
 <span></span>
@@ -290,7 +344,7 @@
 <h2 id="configuration">Configuration<a class="anchor" aria-label="anchor" href="#configuration"></a>
 </h2>
 <p><code><a href="reference/pdm_presets.html">pdm_presets()</a></code> lists 13 templates. The templates live in <code>inst/config/presets.yml</code>, and <code>inst/config/standard.yml</code> is a standalone example. YAML is declarative: unknown keys and <code>!expr</code> expressions are rejected.</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pdm_presets.html">pdm_presets</a></span><span class="op">(</span><span class="st">"standard"</span><span class="op">)</span></span>
 <span><span class="va">config</span><span class="op">$</span><span class="va">distribution</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"lognormal"</span>, meanlog <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fl">100</span><span class="op">)</span> <span class="op">-</span> <span class="fl">0.5</span>, sdlog <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">config</span><span class="op">$</span><span class="va">recharge</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>type <span class="op">=</span> <span class="st">"demand"</span>, alpha <span class="op">=</span> <span class="fl">0.5</span>, beta <span class="op">=</span> <span class="fl">1</span>, qsat <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
@@ -338,7 +392,7 @@
 <div class="section level2">
 <h2 id="s7-objects-and-compatibility">S7 objects and compatibility<a class="anchor" aria-label="anchor" href="#s7-objects-and-compatibility"></a>
 </h2>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pdm_model.html">pdm_model</a></span><span class="op">(</span></span>
 <span>  distribution <span class="op">=</span> <span class="fu"><a href="reference/FlodeParetoCapacity.html">FlodeParetoCapacity</a></span><span class="op">(</span>cmin <span class="op">=</span> <span class="fl">0</span>, cmax <span class="op">=</span> <span class="fl">300</span>, b <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span>,</span>
 <span>  recharge <span class="op">=</span> <span class="fu"><a href="reference/FlodeStandardRecharge.html">FlodeStandardRecharge</a></span><span class="op">(</span>kg <span class="op">=</span> <span class="fl">4000</span>, bg <span class="op">=</span> <span class="fl">1</span>, st <span class="op">=</span> <span class="fl">0</span><span class="op">)</span>,</span>
@@ -354,7 +408,7 @@
 <h2 id="water-balance-warm-up-and-restart">Water balance, warm-up and restart<a class="anchor" aria-label="anchor" href="#water-balance-warm-up-and-restart"></a>
 </h2>
 <p><code>qsim_cms</code> is interval-average flow; <code>qsim_end_cms</code> is endpoint flow. Compare observations with the correct series. Balance diagnostics use interval volumes, including water pending in delay queues. Signed <code>qc</code> is an external outlet addition/removal, excluded from the internal storage balance.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">first_dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_pdm.html">sim_pdm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">10</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.05</span><span class="op">)</span>, <span class="va">config</span>, <span class="fl">60L</span>, warmup_steps <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span>
 <span><span class="va">second_dt</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_pdm.html">sim_pdm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">5</span>, <span class="fl">0</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.05</span>, <span class="fl">0.05</span><span class="op">)</span>, <span class="va">config</span>, <span class="fl">60L</span>,</span>
 <span>  state <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">first_dt</span>, <span class="st">"final_state"</span><span class="op">)</span><span class="op">)</span></span>
@@ -375,7 +429,7 @@
 <h2 id="calibration-and-updating">Calibration and updating<a class="anchor" aria-label="anchor" href="#calibration-and-updating"></a>
 </h2>
 <p>The legacy calibration API is retained:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">config</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/pdm_presets.html">pdm_presets</a></span><span class="op">(</span><span class="st">"standard"</span><span class="op">)</span></span>
 <span><span class="co"># fit &lt;- calibrate_pdm(config, forcing, observed_cms,</span></span>
 <span><span class="co">#   lower = c(distribution.b = 0.05, surface.k1 = 0.1),</span></span>
@@ -414,7 +468,7 @@
 <h2 id="development-and-verification">Development and verification<a class="anchor" aria-label="anchor" href="#development-and-verification"></a>
 </h2>
 <p>From the project root after restoring dependencies:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">roxygen2</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/roxygen2/man/roxygenize.html" class="external-link">roxygenise</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">testthat</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/testthat/man/test_package.html" class="external-link">test_local</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">cov</span> <span class="op">&lt;-</span> <span class="fu">covr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/covr/man/package_coverage.html" class="external-link">package_coverage</a></span><span class="op">(</span><span class="op">)</span></span>
@@ -424,13 +478,147 @@
 <span><span class="fu">renv</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/renv/man/status.html" class="external-link">status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">rcmdcheck</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/rcmdcheck/man/rcmdcheck.html" class="external-link">rcmdcheck</a></span><span class="op">(</span>args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"--no-manual"</span><span class="op">)</span>, error_on <span class="op">=</span> <span class="st">"warning"</span><span class="op">)</span></span></code></pre></div>
 <p>The shared Flode CI workflow is pinned to the style repository commit recorded in <a href="docs/tier3-review.html">the review</a>, now with <code>tier: 1</code>, in <code>full-checks.yaml</code>. CI configuration is provided; remote CI has not been run in a hosted repository. The review distinguishes completed local checks from outstanding human governance requirements.</p>
+<hr>
+</div>
+<div class="section level2">
+<h2 id="design-hydrology-secondary">Design hydrology (secondary)<a class="anchor" aria-label="anchor" href="#design-hydrology-secondary"></a>
+</h2>
+<p>The Flood Estimation Handbook and FSR methods are useful, and they sit behind the PDM in priority. Forecasting is the primary use of the package; these functions support design flood estimation. The same package also holds the flow and rainfall statistics (<code><a href="reference/flow_stats.html">flow_stats()</a></code>, <code><a href="reference/baseflow_separate.html">baseflow_separate()</a></code>, <code><a href="reference/flow_duration_curve.html">flow_duration_curve()</a></code>, <code><a href="reference/rainfall_events.html">rainfall_events()</a></code> and others), the goodness-of-fit metrics (<code><a href="reference/nse.html">nse()</a></code>, <code><a href="reference/kge.html">kge()</a></code>, <code><a href="reference/pbias.html">pbias()</a></code>, <code><a href="reference/far.html">far()</a></code>, <code><a href="reference/gof_metrics.html">gof_metrics()</a></code>) and the <code>reach.io</code> HydroData adapters (<code><a href="reference/as_amax.html">as_amax()</a></code>, <code><a href="reference/as_obs_flow.html">as_obs_flow()</a></code>, <code><a href="reference/hydrodata_values.html">hydrodata_values()</a></code> and others).</p>
+<div class="section level3">
+<h3 id="feh-vol-3---statistical-flood-frequency">FEH Vol 3 - statistical flood frequency<a class="anchor" aria-label="anchor" href="#feh-vol-3---statistical-flood-frequency"></a>
+</h3>
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># Single-site GLO fit with bootstrap confidence intervals</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/feh_single_site.html">feh_single_site</a></span><span class="op">(</span><span class="va">amax</span>, dist <span class="op">=</span> <span class="st">"glo"</span>, n_boot <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">growth_curve</span></span>
+<span></span>
+<span><span class="co"># Pooled analysis, 2008 procedure: stations from the NRFA Peak Flow Dataset</span></span>
+<span><span class="va">stations</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/read_nrfa_peak_flows.html">read_nrfa_peak_flows</a></span><span class="op">(</span><span class="st">"NRFAPeakFlow_v15"</span>, suitable_for <span class="op">=</span> <span class="st">"pooling"</span><span class="op">)</span></span>
+<span><span class="va">subject</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/catchment_descriptors.html">catchment_descriptors</a></span><span class="op">(</span>AREA <span class="op">=</span> <span class="fl">140.4</span>, SAAR <span class="op">=</span> <span class="fl">579</span>, FARL <span class="op">=</span> <span class="fl">0.994</span>, FPEXT <span class="op">=</span> <span class="fl">0.069</span>,</span>
+<span>                                  BFIHOST <span class="op">=</span> <span class="fl">0.493</span><span class="op">)</span></span>
+<span><span class="va">group</span>    <span class="op">&lt;-</span> <span class="fu"><a href="reference/pooling_group.html">pooling_group</a></span><span class="op">(</span><span class="va">subject</span>, <span class="va">stations</span><span class="op">)</span></span>
+<span><span class="va">curve</span>    <span class="op">&lt;-</span> <span class="fu"><a href="reference/pooled_growth_curve.html">pooled_growth_curve</a></span><span class="op">(</span><span class="va">group</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/growth_factor.html">growth_factor</a></span><span class="op">(</span><span class="va">curve</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">10</span>, <span class="fl">100</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># QMED from descriptors, and the flood of a given return period</span></span>
+<span><span class="va">qmed</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/qmed_cds.html">qmed_cds</a></span><span class="op">(</span><span class="va">subject</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/flood_quantile.html">flood_quantile</a></span><span class="op">(</span><span class="va">qmed</span>, <span class="va">curve</span>, return_period <span class="op">=</span> <span class="fl">100</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># feh_pooled() is deprecated: it is not the FEH pooled method</span></span>
+<span></span>
+<span><span class="co"># POT analysis</span></span>
+<span><span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/peaks_over_threshold.html">peaks_over_threshold</a></span><span class="op">(</span><span class="va">flow</span>, <span class="va">dates</span>, threshold <span class="op">=</span> <span class="fl">150</span><span class="op">)</span></span>
+<span><span class="va">fit_pot</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/feh_pot.html">feh_pot</a></span><span class="op">(</span><span class="va">peaks</span><span class="op">$</span><span class="va">peak_flow</span>, threshold <span class="op">=</span> <span class="fl">150</span>, n_years <span class="op">=</span> <span class="fl">30</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="feh-vol-4---rainfall-frequency-and-design-storm">FEH Vol 4 - rainfall frequency and design storm<a class="anchor" aria-label="anchor" href="#feh-vol-4---rainfall-frequency-and-design-storm"></a>
+</h3>
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="co"># T-year rainfall depth at multiple durations</span></span>
+<span><span class="fu"><a href="reference/feh_ddf.html">feh_ddf</a></span><span class="op">(</span>duration_hr <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span>, <span class="fl">4</span>, <span class="fl">6</span>, <span class="fl">12</span>, <span class="fl">24</span><span class="op">)</span>,</span>
+<span>        return_period <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>        rmed_1h <span class="op">=</span> <span class="fl">12</span>, rmed_1d <span class="op">=</span> <span class="fl">38</span>, saar <span class="op">=</span> <span class="fl">900</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># Design storm hyetograph (15-minute timestep, summer profile)</span></span>
+<span><span class="va">storm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/feh_design_storm.html">feh_design_storm</a></span><span class="op">(</span>duration_hr <span class="op">=</span> <span class="fl">4</span>, return_period <span class="op">=</span> <span class="fl">100</span>,</span>
+<span>                           rmed_1h <span class="op">=</span> <span class="fl">12</span>, rmed_1d <span class="op">=</span> <span class="fl">38</span>, saar <span class="op">=</span> <span class="fl">900</span>,</span>
+<span>                           dt_min <span class="op">=</span> <span class="fl">15</span>, season <span class="op">=</span> <span class="st">"summer"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="fsrfeh-unit-hydrograph">FSR/FEH unit hydrograph<a class="anchor" aria-label="anchor" href="#fsrfeh-unit-hydrograph"></a>
+</h3>
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p</span>   <span class="op">&lt;-</span> <span class="fu"><a href="reference/fsr_params.html">fsr_params</a></span><span class="op">(</span>area <span class="op">=</span> <span class="fl">150</span>, bfihost <span class="op">=</span> <span class="fl">0.4</span>, saar <span class="op">=</span> <span class="fl">800</span><span class="op">)</span></span>
+<span><span class="va">res</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/fsr_run.html">fsr_run</a></span><span class="op">(</span><span class="va">storm</span>, <span class="va">p</span>, m5_60min <span class="op">=</span> <span class="fu"><a href="reference/feh_m5_ratios.html">feh_m5_ratios</a></span><span class="op">(</span><span class="fl">12</span>, <span class="fl">38</span><span class="op">)</span><span class="op">[</span><span class="st">"m5_60min"</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">res</span><span class="op">$</span><span class="va">Q_mm</span><span class="op">)</span></span></code></pre></div>
+<table class="table">
+<colgroup>
+<col width="37%">
+<col width="62%">
+</colgroup>
+<thead><tr class="header">
+<th>File</th>
+<th>Contents</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td><code>R/feh_lmoments.R</code></td>
+<td>L-moments engine: sample L-moments, GLO/GEV/GNO/PE3 fitting</td>
+</tr>
+<tr class="even">
+<td><code>R/feh_vol3_statistical.R</code></td>
+<td>FEH Vol 3: single-site, pooled, POT flood frequency</td>
+</tr>
+<tr class="odd">
+<td><code>R/feh_vol4_rainfall.R</code></td>
+<td>FEH Vol 4: DDF model, design storm, M5 ratios, ARF</td>
+</tr>
+<tr class="even">
+<td><code>R/feh_fsr_uh.R</code></td>
+<td>FSR/FEH: unit hydrograph, percentage runoff, full run</td>
+</tr>
+<tr class="odd">
+<td><code>R/flood_frequency.R</code></td>
+<td>Convenience wrappers: <code><a href="reference/fit_glo.html">fit_glo()</a></code>, <code><a href="reference/fit_gev.html">fit_gev()</a></code>, <code><a href="reference/return_period_flow.html">return_period_flow()</a></code>
+</td>
+</tr>
+<tr class="even">
+<td><code>R/flow_statistics.R</code></td>
+<td>
+<code><a href="reference/flow_stats.html">flow_stats()</a></code>, BFI, FDC, annual maxima, POT extraction</td>
+</tr>
+<tr class="odd">
+<td><code>R/rainfall_statistics.R</code></td>
+<td>Rainfall events, antecedent precipitation index, empirical IDF</td>
+</tr>
+<tr class="even">
+<td><code>R/unit_conversions.R</code></td>
+<td>mm and m3/s conversions</td>
+</tr>
+<tr class="odd">
+<td><code>R/catchment_aggregation.R</code></td>
+<td>Areal rainfall, weighted spatial means</td>
+</tr>
+<tr class="even">
+<td><code>R/reach_io_compat.R</code></td>
+<td>
+<code>reach.io</code> HydroData adapters</td>
+</tr>
+<tr class="odd">
+<td><code>R/gof_metrics.R</code></td>
+<td>NSE, KGE, PBIAS, FAR, <code><a href="reference/gof_metrics.html">gof_metrics()</a></code>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="section level3">
+<h3 id="known-gaps-in-the-design-hydrology-code">Known gaps in the design hydrology code<a class="anchor" aria-label="anchor" href="#known-gaps-in-the-design-hydrology-code"></a>
+</h3>
+<ul>
+<li>FEH DDF regional parameter sets (currently UK national average only); add regional coefficients from the FEH CD-ROM when available.</li>
+<li>Thiessen polygon weight computation for <code><a href="reference/areal_rainfall.html">areal_rainfall()</a></code>.</li>
+<li>L-moment ratio diagram plotting function using <code><a href="reference/lmrd_theoretical.html">lmrd_theoretical()</a></code>.</li>
+<li>Benchmark the FEH Vol 3 GLO/GEV fits against WINFAP outputs on real AMAX series before operational use.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="references-for-the-design-hydrology-methods">References for the design hydrology methods<a class="anchor" aria-label="anchor" href="#references-for-the-design-hydrology-methods"></a>
+</h3>
+<p>Faulkner, D. (1999). <em>Rainfall Frequency Estimation</em>. FEH Vol. 2. CEH Wallingford.</p>
+<p>Hosking, J.R.M. (1990). L-moments: Analysis and estimation of distributions using linear combinations of order statistics. <em>JRSS-B</em>, 52(1), 105–124.</p>
+<p>Hosking, J.R.M. &amp; Wallis, J.R. (1997). <em>Regional Frequency Analysis</em>. Cambridge University Press.</p>
+<p>Kjeldsen, T.R. (2007). <em>The revitalised FSR/FEH rainfall-runoff method</em>. Flood Studies Report Technical Note No. 1. CEH Wallingford.</p>
+<p>NERC (1975). <em>Flood Studies Report</em>. Vol. 1. Natural Environment Research Council, London.</p>
+<p>Robson, A. &amp; Reed, D. (1999). <em>Statistical Procedures for Flood Frequency Estimation</em>. FEH Vol. 3. CEH Wallingford.</p>
+</div>
 </div>
 </div>
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/JonPayneEA/PDMS7/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/JonPayneEA/PDMS7/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/JonPayneEA/reach.hydro/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/JonPayneEA/reach.hydro/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -447,14 +635,14 @@
 <div class="citation">
 <h2 data-toc-skip>Citation</h2>
 <ul class="list-unstyled">
-<li><a href="authors.html#citation">Citing pdmS7</a></li>
+<li><a href="authors.html#citation">Citing reach.hydro</a></li>
 </ul>
 </div>
 
 <div class="developers">
 <h2 data-toc-skip>Developers</h2>
 <ul class="list-unstyled">
-<li>PDM Contributors <br><small class="roles"> Author, maintainer </small>   </li>
+<li>Forecasting and Warning Team <br><small class="roles"> Author, maintainer, copyright holder </small>  </li>
 </ul>
 </div>
 
@@ -465,19 +653,21 @@
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by PDM Contributors.</p>
+  <p></p>
+<p>Developed by Forecasting and Warning Team.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
+  <p></p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.0.7.</p>
 </div>
 
     </footer>
 </div>
 
+  
 
-
-
+  
 
   </body>
 </html>
