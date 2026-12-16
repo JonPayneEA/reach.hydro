@@ -39,7 +39,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'app.R' 'app_server.R' 'app_pareto.R' 'app_events.R' 'compare_structures.R'
     'batch.R' 'response_time.R' 'hindcast.R' 'coarse.R' 'staged.R' 'extrapolation.R'
     'synthetic_rain.R' 'synthetic_catchment.R' 'synthetic_basins.R' 'events.R'
-    'event_objective.R' 'flood_response_prepare.R' 'flood_response_objective.R'
+    'event_objective.R' 'flood_response_prepare.R' 'flood_response_objective.R' 'flood_response_plot.R'
     'event_screen.R' 'event_states.R' 'recession.R'
     'calibration_checks.R' 'workbench.R' 'recommend_structure.R' 'rainfall_merge.R'
     'rainfall_kriging.R' 'boundary.R' 'lta_grid.R' 'h19.R' 'zzz.R' 'visuals.R'

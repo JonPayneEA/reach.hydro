@@ -306,6 +306,7 @@ reference:
   - calibration_checks
   - calibrate_pdm_multi
   - flood_diagnostics
+  - plot.pdm_flood_diagnostics
   - pareto_choose
   - pareto_validate
   - pareto_band

@@ -372,8 +372,10 @@
 #'   peak, baseline, rise, response ratio, peak, timing and volume errors, each loss, and the
 #'   rising-limb crossing errors at 25, 50 and 75 per cent), `components` (the scaled loss of each
 #'   component), `score` (the composite), `flags` (a table of what looks wrong, with the reason
-#'   and a count) and `catalogue` (the record the calibration logs). The flags are prompts to
-#'   look, not verdicts.
+#'   and a count), `catalogue` (the record the calibration logs), and `observed` and `simulated`,
+#'   the two flow series. Each row of `events` also carries `contribution`, its share of the
+#'   composite; the shares add up to `score`. The flags are prompts to look, not verdicts.
+#'   `plot()` draws three views of it.
 #' @seealso [calibrate_pdm()]
 #' @export
 flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_settings = list(),
@@ -394,11 +396,13 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
   reference <- if (identical(cat$settings$scale, "reference")) sim
   obj <- .flood_response_objective(cat, reference)
   table <- .flood_diagnose(cat, sim)
+  record <- .flood_record(obj)
+  table$contribution <- .flood_contribution(table, record$component_weights, record$scales)
   keep <- seq_along(observed) > warmup & is.finite(observed)
   structure(list(
     events = table, components = obj$terms(sim), score = obj$score(sim),
-    flags = .flood_flags(cat, table, sim, observed, keep), catalogue = .flood_record(obj),
-    name = obj$name
+    flags = .flood_flags(cat, table, sim, observed, keep), catalogue = record,
+    name = obj$name, observed = observed, simulated = sim
   ), class = "pdm_flood_diagnostics")
 }
 
