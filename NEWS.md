@@ -1,5 +1,15 @@
 # reach.hydro (development version)
 
+- **An events report.** `events_report(rain, observed, time, dt, area_km2, output = )` reports
+  on the floods of an observed record before any model is fitted: the record's fitness (gaps,
+  flat runs, quality codes, complete water years), the catalogue the flood-response objective
+  would score with each event's class and weight, why events were set aside, the largest scored
+  and excluded events drawn, the classes, events by month and size, and how the catalogue moves
+  when its settings change one at a time. It writes `catalogue.csv` and records its checksum, so a
+  calibration can cite the events it was fitted to, and it records who accepted the catalogue
+  when you say so. It scores no model, and calls a class a warning class only where thresholds
+  were supplied. Report tables now print whole numbers as they are, not as `1.21e+03`.
+
 - **Calibration report: eight changes.** The report opens with a summary (status, integrity,
   the candidate's headline score in each window, sign-off, flood-response flags) and a contents
   list that links to every section. The scorecard adds the change from the calibration window to

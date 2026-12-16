@@ -97,6 +97,11 @@
 # Table cell text: numbers to four significant figures, missing values blank.
 .cell_text <- function(x, digits = 4L) {
   if (is.numeric(x)) {
+    shown <- x[is.finite(x)]
+    # Counts and ids print as they are, not as 1.21e+03.
+    if (length(shown) && all(shown == round(shown)) && all(abs(shown) < 1e15)) {
+      return(ifelse(is.na(x), "", format(x, scientific = FALSE, trim = TRUE)))
+    }
     out <- ifelse(is.na(x), "", formatC(x, digits = digits, format = "g", flag = "-"))
     return(trimws(out))
   }
