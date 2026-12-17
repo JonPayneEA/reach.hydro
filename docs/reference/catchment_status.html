@@ -34,6 +34,7 @@ the safe side."><meta property="og:image" content="https://jonpayneea.github.io/
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -185,12 +186,12 @@ current; call it to see the status, or after moving a folder.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_catchment.html">new_catchment</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"status_example"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/status_example. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   1. Put the data in /tmp/RtmpeYnL6d/status_example/data (README.txt there says what).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/status_example. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   1. Put the data in /tmp/Rtmpa6veYI/status_example/data (README.txt there says what).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   2. Fill in section 1 of rain.yml, and of site.yml to calibrate.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   review_rating("/tmp/RtmpeYnL6d/status_example")</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   compare_rain("/tmp/RtmpeYnL6d/status_example")</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   catchment_status("/tmp/RtmpeYnL6d/status_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   review_rating("/tmp/Rtmpa6veYI/status_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   compare_rain("/tmp/Rtmpa6veYI/status_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   catchment_status("/tmp/Rtmpa6veYI/status_example")</span>
 <span class="r-in"><span><span class="fu">catchment_status</span><span class="op">(</span><span class="va">folder</span>, write <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> My River at My Gauge</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>

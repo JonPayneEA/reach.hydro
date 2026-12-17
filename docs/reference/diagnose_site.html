@@ -44,6 +44,7 @@ pdm_for_pcs_inp, every model on the same rain."><meta property="og:image" conten
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -203,29 +204,29 @@ been run.</p>
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_site.html">new_site</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"diagnostics_example"</span><span class="op">)</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/diagnostics_example. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   settings &lt;- read_site_settings("/tmp/RtmpeYnL6d/diagnostics_example/site.yml")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/diagnostics_example. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   settings &lt;- read_site_settings("/tmp/Rtmpa6veYI/diagnostics_example/site.yml")</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))</span>
 <span class="r-in"><span><span class="va">settings</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_site_settings.html">read_site_settings</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">settings</span><span class="op">$</span><span class="va">stop_after_checks</span> <span class="op">&lt;-</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="va">settings</span><span class="op">$</span><span class="va">effort</span> <span class="op">&lt;-</span> <span class="st">"quick"</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="calibrate_site.html">calibrate_site</a></span><span class="op">(</span><span class="va">settings</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3_checks is not run: checking the record first.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> reach.hydro record checks: Practice Brook (60 km2), into /tmp/RtmpeYnL6d/diagnostics_example/3_checks</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reach.hydro record checks: Practice Brook (60 km2), into /tmp/Rtmpa6veYI/diagnostics_example/3_checks</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1. Reading and checking the data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2. The water balance, year by year</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3. Floods and their rain</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    The events report: the floods the calibration will fit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INFO [2026-12-16 11:10:45] Events report written to /tmp/RtmpeYnL6d/diagnostics_example/3_checks/events/report.html</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/diagnostics_example/3_checks. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INFO [2026-12-17 08:01:43] Events report written to /tmp/Rtmpa6veYI/diagnostics_example/3_checks/events/report.html</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/diagnostics_example/3_checks. Read report.html (or summary.md).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4. Calibrating (effort quick); this is the long part</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Left out of the scores: 0.0% of the calibration window</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Peaks: auto, for forecast_use stage: none, as the rating's error cancels where the forecasts go back through the same rating</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/diagnostics_example/4_calibration. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/diagnostics_example/4_calibration. Read report.html (or summary.md).</span>
 <span class="r-in"><span><span class="va">diagnostics</span> <span class="op">&lt;-</span> <span class="fu">diagnose_site</span><span class="op">(</span><span class="va">settings</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 5. Diagnostic plots</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Floods and warnings: thresholds, lead time, annual maxima, seasons</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/diagnostics_example/5_diagnostics. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/diagnostics_example/5_diagnostics. Read report.html (or summary.md).</span>
 <span class="r-in"><span><span class="va">diagnostics</span><span class="op">$</span><span class="va">seasons</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   season mean_observed_m3s mean_modelled_m3s volume_bias_pct   nse</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1 Autumn             0.776             0.792             2.0 0.987</span>

@@ -36,6 +36,7 @@ reruns what the change reaches and nothing else."><meta property="og:image" cont
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -213,28 +214,28 @@ reach.postproc is installed and <code>postprocess</code> is <code>TRUE</code>.</
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"run_catchment_example"</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="new_catchment.html">new_catchment</a></span><span class="op">(</span><span class="va">folder</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/run_catchment_example. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   review_rating("/tmp/RtmpeYnL6d/run_catchment_example")</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   compare_rain("/tmp/RtmpeYnL6d/run_catchment_example")</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   catchment_status("/tmp/RtmpeYnL6d/run_catchment_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/run_catchment_example. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   review_rating("/tmp/Rtmpa6veYI/run_catchment_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   compare_rain("/tmp/Rtmpa6veYI/run_catchment_example")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   catchment_status("/tmp/Rtmpa6veYI/run_catchment_example")</span>
 <span class="r-in"><span><span class="fu">run_catchment</span><span class="op">(</span><span class="va">folder</span><span class="op">)</span>          <span class="co"># runs until the first gate and says what to read</span></span></span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> == 2_rating ==</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Reviewing the rating into /tmp/RtmpeYnL6d/run_catchment_example/2_rating</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Reviewing the rating into /tmp/Rtmpa6veYI/run_catchment_example/2_rating</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> read_operational_ratings(): 2 limbs in 1 ratings at 1 stations.</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   G2G-only rows omitted: 0. Rows for both EA and G2G kept: 0. Rows with a note: 0. Most common: none.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rating: fit a candidate rating</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   fitting a candidate rating from 40 gaugings</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rating, with the candidate's band: fit a candidate rating</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/run_catchment_example/2_rating. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/run_catchment_example/2_rating. Read report.html (or summary.md).</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span> The rating needs work: fit a candidate rating. The gaugings sit off the rating in force over a limb with enough of them to fit from: a candidate rating is worth making and sending for review.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Read 2_rating/report.html, settle the rating, then run again. Then run_catchment("/tmp/RtmpeYnL6d/run_catchment_example") again, or add proceed = "rating" to run through this stop.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Read 2_rating/report.html, settle the rating, then run again. Then run_catchment("/tmp/Rtmpa6veYI/run_catchment_example") again, or add proceed = "rating" to run through this stop.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Ran: 2_rating</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Stopped after 2_rating.</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Practice Brook</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  Module           Run             </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  1_rain           not run         </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  2_rating         2026-12-16 11:21</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  2_rating         2026-12-17 08:13</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  3_checks         not run         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  4_calibration    not run         </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>  5_diagnostics    not run         </span>

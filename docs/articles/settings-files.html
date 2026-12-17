@@ -48,6 +48,7 @@
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -284,17 +285,17 @@ catchment rain</a> serves here too:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"settings_practice"</span><span class="op">)</span></span>
 <span><span class="va">rain_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/new_rain_site.html">new_rain_site</a></span><span class="op">(</span><span class="va">folder</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Set up /tmp/Rtmp9mCNQJ/settings_practice. Next:</span></span>
-<span><span class="co">#&gt;   x &lt;- compare_rain("/tmp/Rtmp9mCNQJ/settings_practice/rain.yml")</span></span>
+<span><span class="co">#&gt; Set up /tmp/Rtmp80uCqO/settings_practice. Next:</span></span>
+<span><span class="co">#&gt;   x &lt;- compare_rain("/tmp/Rtmp80uCqO/settings_practice/rain.yml")</span></span>
 <span><span class="va">rain</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/read_rain_settings.html">read_rain_settings</a></span><span class="op">(</span><span class="va">rain_file</span><span class="op">)</span></span>
 <span><span class="va">rain</span></span>
-<span><span class="co">#&gt; Rain settings from /tmp/Rtmp9mCNQJ/settings_practice/rain.yml</span></span>
+<span><span class="co">#&gt; Rain settings from /tmp/Rtmp80uCqO/settings_practice/rain.yml</span></span>
 <span><span class="co">#&gt;   area_km2                60</span></span>
 <span><span class="co">#&gt;   step_hours              1</span></span>
 <span><span class="co">#&gt;   catchment_boundary      boundary.csv</span></span>
 <span><span class="co">#&gt;   grid_spacing_m          500</span></span>
-<span><span class="co">#&gt;   data_folder             /tmp/Rtmp9mCNQJ/settings_practice/data</span></span>
-<span><span class="co">#&gt;   output_folder           /tmp/Rtmp9mCNQJ/settings_practice/1_rain</span></span>
+<span><span class="co">#&gt;   data_folder             /tmp/Rtmp80uCqO/settings_practice/data</span></span>
+<span><span class="co">#&gt;   output_folder           /tmp/Rtmp80uCqO/settings_practice/1_rain</span></span>
 <span><span class="co">#&gt;   flow_file               flow.csv</span></span>
 <span><span class="co">#&gt;   pet_file                pet.csv</span></span>
 <span><span class="co">#&gt;   temperature_file        (none)</span></span>
@@ -358,7 +359,7 @@ would be:</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rain</span><span class="op">$</span><span class="va">lta_correction</span> <span class="op">&lt;-</span> <span class="st">"sometimes"</span></span>
 <span><span class="fu"><a href="../reference/read_rain_settings.html">read_rain_settings</a></span><span class="op">(</span><span class="va">rain</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Error: The rain settings in /tmp/Rtmp9mCNQJ/settings_practice/rain.yml need fixing:</span></span>
+<span><span class="co">#&gt; Error: The rain settings in /tmp/Rtmp80uCqO/settings_practice/rain.yml need fixing:</span></span>
 <span><span class="co">#&gt;   - lta_correction must be none, relative or absolute.</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">rain</span><span class="op">$</span><span class="va">lta_correction</span> <span class="op">&lt;-</span> <span class="st">"none"</span></span>
@@ -391,11 +392,11 @@ output folder, <code>1_rain</code> by default:</p>
 <span><span class="co">#&gt; # the comparison again rather than this file.</span></span>
 <span><span class="co">#&gt; module:</span></span>
 <span><span class="co">#&gt;   name: 1_rain</span></span>
-<span><span class="co">#&gt;   run: 2026-12-16 11:41</span></span>
+<span><span class="co">#&gt;   run: 2026-12-17 08:33</span></span>
 <span><span class="co">#&gt;   reach.hydro: 0.77.0</span></span>
 <span><span class="co">#&gt;   headline: multiquadric recommended; 3 warnings</span></span>
 <span><span class="co">#&gt; made_by: compare_rain.R, reach.hydro 0.77.0</span></span>
-<span><span class="co">#&gt; made_on: '2026-12-16'</span></span>
+<span><span class="co">#&gt; made_on: '2026-12-17'</span></span>
 <span><span class="co">#&gt; period:</span></span>
 <span><span class="co">#&gt;   - '2010-10-01'</span></span>
 <span><span class="co">#&gt;   - '2012-09-29'</span></span>
@@ -451,12 +452,12 @@ key:</p>
 <span><span class="va">site</span></span>
 <span><span class="co">#&gt; Settings for calibrating Practice Brook, from site.yml</span></span>
 <span><span class="co">#&gt;   Area:         60 km2; data every 1 hours</span></span>
-<span><span class="co">#&gt;   Flow:         /tmp/Rtmp9mCNQJ/settings_practice/data/flow.csv</span></span>
-<span><span class="co">#&gt;   Evaporation:  /tmp/Rtmp9mCNQJ/settings_practice/data/pet.csv</span></span>
-<span><span class="co">#&gt;   Rain multiquadric: /tmp/Rtmp9mCNQJ/settings_practice/1_rain/series/multiquadric.csv (calibrates)</span></span>
-<span><span class="co">#&gt;   Rain thiessen: /tmp/Rtmp9mCNQJ/settings_practice/1_rain/series/thiessen.csv</span></span>
-<span><span class="co">#&gt;   Rain equal:    /tmp/Rtmp9mCNQJ/settings_practice/1_rain/series/equal.csv</span></span>
-<span><span class="co">#&gt;   Rain from:    the rain comparison in /tmp/Rtmp9mCNQJ/settings_practice/1_rain</span></span>
+<span><span class="co">#&gt;   Flow:         /tmp/Rtmp80uCqO/settings_practice/data/flow.csv</span></span>
+<span><span class="co">#&gt;   Evaporation:  /tmp/Rtmp80uCqO/settings_practice/data/pet.csv</span></span>
+<span><span class="co">#&gt;   Rain multiquadric: /tmp/Rtmp80uCqO/settings_practice/1_rain/series/multiquadric.csv (calibrates)</span></span>
+<span><span class="co">#&gt;   Rain thiessen: /tmp/Rtmp80uCqO/settings_practice/1_rain/series/thiessen.csv</span></span>
+<span><span class="co">#&gt;   Rain equal:    /tmp/Rtmp80uCqO/settings_practice/1_rain/series/equal.csv</span></span>
+<span><span class="co">#&gt;   Rain from:    the rain comparison in /tmp/Rtmp80uCqO/settings_practice/1_rain</span></span>
 <span><span class="co">#&gt;   It warns:</span></span>
 <span><span class="co">#&gt;     - The water balance does not close: an excess of 1 mm a year, most likely rain. A rainfall factor may stand in for it in calibration; read the balance first.</span></span>
 <span><span class="co">#&gt;     - Gauge hill_farm's clock: out all year. The series is late by 3 h all year: a fixed offset in its clock.</span></span>
@@ -471,7 +472,7 @@ key:</p>
 <span><span class="co">#&gt;   Forecasts:    the PDM's flow, through the rating, to stage</span></span>
 <span><span class="co">#&gt;   Peaks:        scored as they stand (auto, for forecast_use stage: none, as the rating's error cancels where the forecasts go back through the same rating)</span></span>
 <span><span class="co">#&gt;   Left out:     1 from the rain comparison</span></span>
-<span><span class="co">#&gt;   Output:       /tmp/Rtmp9mCNQJ/settings_practice</span></span>
+<span><span class="co">#&gt;   Output:       /tmp/Rtmp80uCqO/settings_practice</span></span>
 <span><span class="co">#&gt;   Events report: written with the checks</span></span>
 <span><span class="co">#&gt;   Stops after checking the data (stop_after_checks is TRUE).</span></span></code></pre></div>
 <p>Those twelve lines are a whole <code>site.yml</code>; every other key
@@ -881,7 +882,7 @@ calibrates</td>
 <code>event_max_flagged_rise_pct</code>, <code>rain_good_codes</code>,
 <code>rain_missing_codes</code>, <code>rain_flagged_codes</code>,
 <code>event_max_flagged_rain_pct</code>, <code>calibration_mode</code>,
-<code>effort</code>, <code>events_report</code>,
+<code>effort</code>, <code>cores</code>, <code>events_report</code>,
 <code>bayes_generations</code>
 </td>
 <td>where results go, who calibrates, how hard to search; a first run
@@ -929,7 +930,7 @@ inside limits on the continuous fit, and any flood-response setting of
 <code><a href="../reference/calibrate_pdm.html">calibrate_pdm()</a></code> (<code>profile</code>,
 <code>loss_form</code>, <code>class_weights</code> and the rest) is read
 and checked. It replaces the events stage; see
-<code>flood-response-design.md</code>
+<code>dev/flood-response-design.md</code>
 </td>
 </tr>
 <tr class="even">

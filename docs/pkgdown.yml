@@ -40,6 +40,7 @@ articles:
   scoring: scoring.html
   settings-files: settings-files.html
   snowpack-explained: snowpack-explained.html
+  start-here: start-here.html
   starting-states: starting-states.html
   steward-guide: steward-guide.html
   stress-tests: stress-tests.html
@@ -47,7 +48,7 @@ articles:
   trade-offs: trade-offs.html
   troubleshooting: troubleshooting.html
   two-zone-pdm: two-zone-pdm.html
-last_built: 2026-12-16T11:06Z
+last_built: 2026-12-17T07:57Z
 urls:
   reference: https://jonpayneea.github.io/reach.hydro/reference
   article: https://jonpayneea.github.io/reach.hydro/articles

@@ -46,6 +46,7 @@ inst/scripts/compare_rain.R is a thin wrapper round this."><meta property="og:im
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -214,8 +215,8 @@ asks; the rating checks use reach.rate. Both are needed only when the settings c
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># A made-up catchment, ready to run, with a gauge whose clock is wrong.</span></span></span>
 <span class="r-in"><span><span class="va">settings_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_rain_site.html">new_rain_site</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"practice_rain"</span><span class="op">)</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/practice_rain. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   x &lt;- compare_rain("/tmp/RtmpeYnL6d/practice_rain/rain.yml")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/practice_rain. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   x &lt;- compare_rain("/tmp/Rtmpa6veYI/practice_rain/rain.yml")</span>
 <span class="r-in"><span><span class="va">x</span> <span class="op">&lt;-</span> <span class="fu">compare_rain</span><span class="op">(</span><span class="va">settings_file</span>, report <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Catchment boundary: 60.0 km2, centroid 404000, 203750</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Reading 4 rain gauges, 0 other series, the flow and the evaporation</span>
@@ -230,7 +231,7 @@ asks; the rating checks use reach.rate. Both are needed only when the settings c
 <span class="r-out co"><span class="r-pr">#&gt;</span> Weights and the effective number of gauges</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   clocks against the other gauges: hill_farm out all year</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> What each gauge adds: multiquadric, thiessen, equal</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>   mill_lane adds little multiquadric; church_green helps multiquadric; hill_farm helps multiquadric; west_moor adds little multiquadric; mill_lane adds little thiessen; church_green adds little thiessen; hill_farm helps thiessen; west_moor adds little thiessen; mill_lane harms equal; church_green harms equal; hill_farm helps equal; west_moor harms equal, in 1 s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   mill_lane adds little multiquadric; church_green helps multiquadric; hill_farm helps multiquadric; west_moor adds little multiquadric; mill_lane adds little thiessen; church_green adds little thiessen; hill_farm helps thiessen; west_moor adds little thiessen; mill_lane harms equal; church_green harms equal; hill_farm helps equal; west_moor harms equal, in 2 s</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Where the balance fails</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   rating: no rating work needed</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>          rain mean_rank runoff_ratio total_apart_pct response_r lag_h</span>
@@ -262,9 +263,9 @@ asks; the rating checks use reach.rate. Both are needed only when the settings c
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 0.065</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 0.065</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/practice_rain/1_rain, without the plots and the report.</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/practice_rain/1_rain, without the plots and the report.</span>
 <span class="r-in"><span><span class="va">x</span></span></span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Rain comparison of 4 averages and 4 other series, written to /tmp/RtmpeYnL6d/practice_rain/1_rain</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Rain comparison of 4 averages and 4 other series, written to /tmp/Rtmpa6veYI/practice_rain/1_rain</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Recommended for calibration:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   1. multiquadric (places 1 to 2): first by the data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   2. thiessen (places 1 to 2): next by the data, and not a near-copy of those above it</span>
