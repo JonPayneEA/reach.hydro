@@ -5,7 +5,7 @@
 \alias{PooledGrowthCurve}
 \title{The pooled growth curve}
 \usage{
-pooled_growth_curve(group, urban = TRUE)
+pooled_growth_curve(group, urban = TRUE, distribution = "glo")
 
 PooledGrowthCurve(
   weights = data.frame(),
@@ -14,7 +14,9 @@ PooledGrowthCurve(
   kappa = integer(0),
   beta = integer(0),
   provenance = NULL,
-  t2_pooled = numeric(0)
+  t2_pooled = numeric(0),
+  distribution = "glo",
+  params = list()
 )
 }
 \arguments{
@@ -25,6 +27,11 @@ PooledGrowthCurve(
 recommends it for every catchment. The 2025 weights carry no enhancement of the at-site
 record, gauged or not; the worked example of Table 12 reproduces (weights to three
 decimals, pooled L-CV 0.280 and L-skew 0.134). Ignored for 2008.}
+
+\item{distribution}{The growth curve: \code{"glo"} (the FEH method and the default), \code{"gev"},
+\code{"gumbel"}, \code{"gno"}, \code{"pe3"} or \code{"gpa"}. Any other than the GLO is a standard L-moment fit
+to the pooled L-CV and L-skew, not part of the FEH method, and the provenance says so. The
+Kappa is refused because the reports give no weights for a pooled L-kurtosis.}
 }
 \value{
 A \code{PooledGrowthCurve} object. \code{x@weights} is the table of weights, \code{x@t2} and \code{x@t3}
@@ -47,7 +54,7 @@ The GLO curve is
 negatives of the L-moments it was fitted to, and the Volume 3 form returns them exactly, so the
 Volume 3 form is used.
 
-Only the GLO distribution is implemented.
+The GLO is the FEH method. \code{distribution} offers the others.
 }
 \examples{
 \dontrun{

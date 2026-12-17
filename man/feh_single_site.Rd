@@ -19,7 +19,9 @@ OR a \code{Flow_Daily} / \code{Flow_15min} object from reach.io
 (annual maxima are extracted automatically via \code{\link[=as_amax]{as_amax()}}).
 At least 10 years recommended; 15+ for reliable estimates.}
 
-\item{dist}{Distribution: \code{"glo"} (default), \code{"gev"}, or \code{"gno"}.}
+\item{dist}{Distribution: \code{"glo"} (default, the FEH choice), \code{"gev"}, \code{"gumbel"},
+\code{"gno"}, \code{"pe3"}, \code{"gpa"} or \code{"kap"} (Kappa, four parameters, fitted with the sample
+L-kurtosis). Only the GLO is the FEH method; the others are standard L-moment fits.}
 
 \item{return_periods}{Numeric vector of return periods [years].}
 

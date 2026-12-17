@@ -1,5 +1,21 @@
 # reach.hydro (development version)
 
+- **Flood frequency distributions, and two fits corrected.** The package now fits the GLO, GEV,
+  Gumbel, generalised normal, Pearson type III, generalised Pareto and four-parameter Kappa by
+  L-moments, with `qglo()`, `qgev()`, `qgumbel()`, `qgno()`, `qpe3()`, `qgpa()` and `qkap()`.
+  `feh_single_site(dist =)` takes any of them, and `pooled_growth_curve(distribution =)` takes any
+  but the Kappa, which needs a pooled L-kurtosis that neither FEH report gives. Only the GLO is the
+  FEH method, and the provenance of any other curve says so. Each fit is checked by recovering its
+  input L-moments through an independent quadrature of the definition.
+  Two existing fits were wrong and are replaced by exact solves. The GEV missed its L-skew by up to
+  0.03 (at L-skew -0.2 and 0.3). The generalised normal was wrong at every skew: for a mean of 1,
+  L-CV 0.25 and L-skew 0.2 it returned a mean of 0.82, a scale of 0.79 and an L-skew of 0.06, so
+  `feh_single_site(dist = "gno")` gave wrong growth curves. The peaks-over-threshold generalised
+  Pareto fit also mixed two sign conventions, taking its shape from one and its scale from the
+  other, and is fixed. Growth factors now agree with UKFE for the GLO, Gumbel and generalised Pareto.
+  They differ for the GEV by up to 0.15 per cent at 1000 years, because UKFE uses the published
+  rational approximation of the GEV shape and this package solves it exactly.
+
 - **The rain comparison's four big stages are cut into named steps.** `.rain_stage_data` (783 lines), `.rain_stage_checks` (776), `.rain_stage_report` (741) and `.rain_stage_decide` (395) are now small runners over 8, 9, 14 and 6 steps, one per section of the old code (`.rain_data_gauges`, `.rain_checks_balance`, `.rain_decide_handoff`, `.rain_report_tests`, and so on, none over about 320 lines; the report's 670-line `blocks <- c(...)` is twelve groups joined by `.rain_report_assemble`). The code in each step is the old code, unchanged; a step is given every name found so far and hands back every name it holds, so the three name tables still apply. One change in the code itself: the tally of averages that could not be built (`skip_method()`) lived in a variable a closure changed with `<<-`; it is now a small environment, so steps that follow add to the same record. On the practice catchment the rain module's `report.html`, `report.md`, tables and series, and every module's `handoff.yml`, `settings_used.yml` and `summary.md`, are the same before and after. The radar, long-term average, kriging and hydrology API branches are not exercised by that catchment; they were cut at the same section boundaries, and the existing tests of them pass.
 
 - **`site.yml` is read by the same reader as `rain.yml`, `rating.yml` and `postproc.yml`, and its checker is in named steps.** `read_site_settings()` now uses the shared flat reader, so a setting may sit in any group or at the top level (the groups are for reading only), a setting given twice is refused by name, and a key it does not know is named with the file to check it against, as before. `.check_site_settings()`, a 269-line function, is now a small caller of `.site_check_inputs()` (the site, the data files, the rain, the scoring, the windows), `.site_check_run()` (where results go, the limits, the quality codes, the search, the optional files) and a shared checker; the checks themselves are unchanged. On the practice catchment the settings object, and every module's `handoff.yml`, `settings_used.yml` and `summary.md`, are the same before and after. One visible difference: unknown settings are listed in the order the file gives them.
