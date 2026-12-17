@@ -184,3 +184,20 @@ test_that("the shared module writer writes only what it is given, and shortens l
   expect_null(reach.hydro:::.module_catchment("/a/b/other", "1_rain"))
   expect_equal(reach.hydro:::.module_catchment("/a/b/1_rain", "1_rain"), "/a/b")
 })
+
+test_that("site.yml is read by the shared reader: a key anywhere, and none twice", {
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder, practice = TRUE, rain = "gauge_mill_lane.csv"))
+  file <- file.path(folder, "site.yml")
+  # A setting at the top level, outside its group, is read as the rain.yml reader reads it.
+  lines <- readLines(file)
+  lines <- sub("^  area_km2: .*", "", lines)
+  writeLines(c(lines, "area_km2: 61"), file)
+  expect_equal(read_site_settings(file)$area_km2, 61)
+  # The same setting twice is refused, naming it.
+  writeLines(c(lines, "area_km2: 61", "site: {area_km2: 62}"), file)
+  expect_error(read_site_settings(file), "given twice: area_km2")
+  # A misspelt one is refused by name, and the file to check it against is named.
+  writeLines(c(lines, "area_km2: 61", "efort: quick"), file)
+  expect_error(read_site_settings(file), "does not know: efort. Check the spelling against site.yml")
+})
