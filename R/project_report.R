@@ -48,11 +48,17 @@
 #'   validated, which is when a Steward reviews the project.
 #' @param sensitivity_range,sensitivity_steps Range of the multiplicative variation and the
 #'   number of points per parameter.
+#' @param svg If `TRUE`, also write each figure as an SVG file in `figures/`, for the Markdown
+#'   report. Needs the cairo graphics device.
+#' @param pdf If `TRUE`, also write `report.pdf`, through headless Chrome. It needs the
+#'   pagedown package and Chrome; without them the report says so and carries on. Printing
+#'   `report.html` from a browser gives the same result.
 #' @return The path of `report.html`, invisibly.
 #' @seealso [calibration_log], [verify_project()]
 #' @export
 build_report <- function(project, output = file.path(project, "report"), rerun = TRUE,
-                         sensitivity = NULL, sensitivity_range = 0.5, sensitivity_steps = 9L) {
+                         sensitivity = NULL, sensitivity_range = 0.5, sensitivity_steps = 9L,
+                         svg = FALSE, pdf = FALSE) {
   # The report follows the order of the work: integrity, data, structure, comparison, the
   # calibration path, the candidate with its validation and test, optional sensitivity, the
   # sign-off and an appendix of every entry. Integrity is checked first, with reruns by default.
@@ -73,6 +79,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   unlink(file.path(output, "figures"), recursive = TRUE)
   blocks <- c(
     .rpt_header(info, entries),
+    .rpt_summary(entries, candidate, validation, validated, checks),
     .rpt_integrity(checks, rerun),
     .rpt_data(path, entries),
     .rpt_structure(entries),
@@ -87,12 +94,68 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     .rpt_signoff(entries),
     .rpt_appendix(entries, candidate)
   )
-  file <- .render_report(blocks, output, paste("Calibration report:", info$id))
+  file <- .render_report(blocks, output, paste("Calibration report:", info$id), svg = svg,
+                         pdf = pdf)
   logger::log_info("Report written to {file}")
   invisible(file)
 }
 
 # ---- Sections ----------------------------------------------------------------------------
+
+
+# The outcome in one place: status, integrity, the candidate's headline score in each window it
+# has been scored on, whether it is signed off, and what the flood-response calibration, if there
+# was one, flagged. Everything here is read from the log; the sections below give the evidence.
+.rpt_summary <- function(entries, candidate, validation, validated, checks) {
+  status <- gsub("_", " ", .project_status(entries))
+  failed <- sum(!checks$ok)
+  facts <- data.frame(item = "Status", value = status)
+  add <- function(item, value) facts <<- rbind(facts, data.frame(item = item, value = value))
+  add("Integrity", if (failed) sprintf("%d of %d checks failed", failed, nrow(checks))
+      else sprintf("all %d checks passed", nrow(checks)))
+  signed <- .latest(entries, "sign_off")
+  add("Sign-off", if (is.null(signed)) "not signed off" else
+        paste0(signed$author$name, ", ", substr(signed$timestamp, 1, 10)))
+  if (is.null(candidate)) {
+    add("Candidate", "none proposed yet")
+  } else {
+    headline <- .latest(entries, "data_registered")$scorecard$headline
+    test <- .candidate_test(entries, candidate)
+    show <- function(x) if (is.na(x)) "not scored" else format(signif(x, 4L))
+    add("Candidate", paste0("entry ", candidate$id, " (parameters of entry ", candidate$entry,
+                            "), ", if (validated) "validated" else "not validated"))
+    val <- if (validated) show(.num_or_na(validation$validation_scores[[headline]]))
+    tst <- if (!is.null(test$test_scores)) show(.num_or_na(test$test_scores[[headline]]))
+    add(paste("Headline:", headline),
+        paste0("calibration ", show(.num_or_na(candidate$scores[[headline]])),
+               if (!is.null(val)) paste0(", validation ", val),
+               if (!is.null(tst)) paste0(", test ", tst)))
+  }
+  flood <- .candidate_flood(entries, candidate)
+  flags <- if (!is.null(flood)) .rpt_flood_flags(flood)
+  if (!is.null(flood)) {
+    add("Flood response", if (is.null(flags)) "scored; no flags raised" else
+          paste("scored; flags:", paste(flags$flag, collapse = ", ")))
+  }
+  verdict <- if (failed) {
+    "Integrity checks failed: do not rely on this calibration."
+  } else if (is.null(signed)) {
+    "Integrity holds. The calibration is not signed off."
+  } else {
+    "Integrity holds and the calibration is signed off."
+  }
+  list(.blk_h("Summary"), .blk_alert(verdict, !failed), .blk_table(facts),
+       .blk_note("Each line is read from the log; the sections below give the evidence."))
+}
+
+# The flood-response record of the automatic calibration the candidate's parameters came from.
+.candidate_flood <- function(entries, candidate) {
+  if (is.null(candidate)) {
+    return(NULL)
+  }
+  parent <- .find_entry(entries, candidate$entry)
+  if (!is.null(parent) && !is.null(parent$flood_response)) parent else NULL
+}
 
 # Title, project details, status, and who did what: the people and roles that appear in the log.
 .rpt_header <- function(info, entries) {
@@ -316,6 +379,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                                                  a$objective_name %||% a$objective, " with ",
                                                  a$starts, " start(s)"))))
     if (!is.null(a$pareto)) out <- c(out, .rpt_pareto(a))
+    if (!is.null(a$flood_response)) out <- c(out, .rpt_flood(a))
   }
   if (length(notes)) {
     out <- c(out, list(.blk_h("Notes", 3L), .blk_list(vapply(notes, function(n) {
@@ -324,6 +388,140 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     }, character(1)))))
   }
   out
+}
+
+# The logged event table joined to how the calibrated model did on each event, if it was logged.
+.flood_merged <- function(a) {
+  r <- a$flood_response
+  tab <- as.data.frame(lapply(r$table, unlist), stringsAsFactors = FALSE)
+  if (is.null(r$events)) {
+    return(tab)
+  }
+  res <- as.data.frame(lapply(r$events, unlist), stringsAsFactors = FALSE)
+  out <- merge(tab, res, by = "event_id", all.x = TRUE, sort = FALSE)
+  out[order(out$event_id), , drop = FALSE]
+}
+
+# What looks wrong with a logged flood-response calibration, from its event table; NULL if
+# nothing, or if the results of the events were not logged.
+.rpt_flood_flags <- function(a) {
+  r <- a$flood_response
+  if (is.null(r$events)) {
+    return(NULL)
+  }
+  cw <- r$class_weights
+  flags <- .flood_flags_table(.flood_merged(a), r$settings$peaks$timing_cap, r$response_h,
+                              length(unlist(cw$absent)), isTRUE(cw$influence_warn))
+  if (nrow(flags)) flags else NULL
+}
+
+# A logged flood-response calibration: how the events were classified and weighted, what the
+# loss is made of, the events scored and left out, and the continuous fit's limits for stage C.
+.rpt_flood <- function(a) {
+  r <- a$flood_response
+  b <- r$boundaries
+  tab <- as.data.frame(lapply(r$table, unlist), stringsAsFactors = FALSE)
+  classes <- c("small", "moderate", "significant", "large")
+  cw <- r$class_weights
+  by_class <- data.frame(
+    class = classes, events = unlist(cw$counts), requested = unlist(cw$requested),
+    effective = unlist(cw$effective)
+  )
+  parts <- data.frame(
+    component = names(r$component_weights), weight = unlist(r$component_weights),
+    scale = unlist(r$scales)[names(r$component_weights)]
+  )
+  scored <- tab[tab$quality_status != "excluded", , drop = FALSE]
+  shown <- scored[, intersect(c("event_id", "event_class", "event_weight", "observed_peak",
+                                "observed_peak_rise", "quality_status", "note"), names(scored)),
+                  drop = FALSE]
+  left <- tab[tab$quality_status == "excluded", c("event_id", "exclusion_reason"), drop = FALSE]
+  out <- list(
+    .blk_h(paste0("Flood response of ", a$id), 3L),
+    .blk_p(paste0(
+      "Events are classed by ", gsub("_", " ", b$method), " (", b$source, "). ",
+      if (isTRUE(b$warning_classes)) {
+        "The classes are warning thresholds."
+      } else {
+        "The classes describe flood magnitude; they are not warning performance."
+      },
+      if (!is.null(b$note) && nzchar(b$note)) paste0(" ", b$note, ".") else "",
+      " Loss form ", r$settings$loss_form, "; component profile ", r$settings$profile, "."
+    )),
+    .blk_table(by_class, "Events and weight by class, requested and effective"),
+    .blk_fig(paste0("flood-classes-", a$id), function() .draw_flood_classes(tab, cw),
+             paste0("Scored events of ", a$id, " by class, and each class's share of the events ",
+                    "and of the weight."), height = 3.6),
+    .blk_note(paste("Small floods are many and large floods are few. The weights raise the large",
+                    "ones, so a class holds more of the objective than of the events.")),
+    .blk_table(parts, "Components of the loss: weight and fixed scale"),
+    .blk_note(paste("Each component is divided by its fixed scale before it is weighted, so the",
+                    "components are on one footing and a loss cannot shrink by moving its scale."))
+  )
+  out <- c(out, .rpt_flood_results(a))
+  if (nrow(shown) && is.null(r$events)) {
+    out <- c(out, list(.blk_table(shown, "Events scored, with their weights")))
+  }
+  if (nrow(left)) out <- c(out, list(.blk_table(left, "Events left out, and why")))
+  if (isTRUE(cw$influence_warn)) {
+    out <- c(out, list(.blk_alert(sprintf(paste("One event carries %.0f%% of the objective, above",
+                                                "the %.0f%% warning level."),
+                                          100 * cw$max_weight, 100 * r$settings$influence_warn),
+                                  FALSE)))
+  }
+  c(out, .rpt_constraint(a$constraint))
+}
+
+# Stage C's limits and where the fit stands against them.
+# How the calibrated model did on the events: the flags, the heaviest events first, and where the
+# objective comes from. Skipped, with a line saying so, for a log made before results were kept.
+.rpt_flood_results <- function(a) {
+  r <- a$flood_response
+  if (is.null(r$events)) {
+    return(list(.blk_note(paste("This log predates the per-event results, so how the model did",
+                                "on each event is not shown; rerun the calibration to get it."))))
+  }
+  merged <- .flood_merged(a)
+  scored <- merged[merged$quality_status != "excluded", , drop = FALSE]
+  scored <- scored[order(-scored$contribution), , drop = FALSE]
+  shown <- scored[, intersect(c("event_id", "event_class", "event_weight", "observed_peak",
+                                "simulated_peak", "response_ratio", "timing_error_h",
+                                "contribution", "note"), names(scored)), drop = FALSE]
+  flags <- .rpt_flood_flags(a)
+  out <- list(
+    if (is.null(flags)) .blk_alert("No flood-response flags raised.", TRUE)
+    else .blk_table(flags, "Flood-response flags: prompts to look, not verdicts"),
+    .blk_table(shown, "Events scored, heaviest contribution first", max_rows = 20L,
+               csv = paste0("flood-events-", a$id), digits = 3L),
+    .blk_note(paste("Contribution is the event's share of the composite loss; the shares add up",
+                    "to the calibration's score. A response ratio of 1 is a perfect rise, and",
+                    "timing is simulated peak minus observed peak, in hours."))
+  )
+  if (any(scored$contribution > 0, na.rm = TRUE)) {
+    x <- list(events = merged, catalogue = r)
+    out <- c(out, list(
+      .blk_fig(paste0("flood-contributions-", a$id), function() .draw_flood_contributions(x, 30L),
+               paste0("The events that add most to the flood-response loss of ", a$id,
+                      ", stacked by component."), height = 4.2),
+      .blk_note(paste("A tall bar is an event the objective leans on. If a few bars dominate,",
+                      "the fit is being decided by those events."))
+    ))
+  }
+  out
+}
+
+.rpt_constraint <- function(k) {
+  if (is.null(k)) {
+    return(NULL)
+  }
+  list(.blk_p(sprintf(paste(
+    "Constrained refinement. Limits against the fit before the flood stages: a rise in 1 - NSE",
+    "of at most %.3g and an absolute volume bias of at most %.1f%%. The fit has a rise of %.3g",
+    "(reference loss %.3g) and a volume bias of %.2f%% (reference %.2f%%): %s."),
+    k$nse_rise, 100 * k$bias, k$loss_rise, k$reference_loss, 100 * k$volume_bias,
+    100 * k$reference_bias,
+    if (isTRUE(k$feasible)) "inside both limits" else
+      sprintf("outside a limit, violation %.3g", k$violation))))
 }
 
 # A logged Pareto front: its pairs plot and its table, the chosen set marked.
@@ -420,27 +618,70 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       "scored once, by test_candidate(), after the structure and parameters are final."
     ))))
   }
-  out <- c(out, list(.blk_table(scores, "Scorecard")))
+  scores <- .score_changes(scores)
+  out <- c(out, list(.blk_table(scores, "Scorecard"),
+                     .blk_note(paste("A change is the later window minus the calibration window.",
+                                     "Read it against the direction of the score: where higher is",
+                                     "better, a negative change is a loss of skill on data the",
+                                     "calibration did not fit."))))
   if (!is.null(test$wettest)) out <- c(out, .rpt_wettest(test$wettest, card))
   if (length(card$thresholds)) {
     out <- c(out, .rpt_thresholds(card, candidate$scores,
                                   if (validated) validation$validation_scores,
                                   if (!is.null(test)) test$test_scores))
   }
-  c(out, .rpt_candidate_figures(path, series, card, validated, test, registration, candidate))
+  c(out, .rpt_candidate_figures(path, entries, series, card, validated, test, registration,
+                                candidate))
 }
 
 # The candidate's figures: each window, each held-back wettest year once tested, and the largest
 # events. Each window's figures are built in a function of their own: figures are drawn after
 # the report is assembled, and closures made in a loop would all see the loop's last window.
-.rpt_candidate_figures <- function(path, series, card, validated, test, registration,
+.rpt_candidate_figures <- function(path, entries, series, card, validated, test, registration,
                                    candidate) {
   windows <- c("calibration", if (validated) "validation")
   out <- unlist(lapply(windows, function(w) .rpt_window(series, card, w)), recursive = FALSE)
   if (!is.null(test$wettest) && !is.null(test$series)) {
     out <- c(out, .rpt_wettest_figures(path, test, card))
   }
-  c(out, .rpt_top_events(path, registration, candidate, series))
+  c(out, .rpt_flood_events(path, entries, candidate, series, card),
+    .rpt_top_events(path, registration, candidate, series))
+}
+
+# The flood events on the candidate's hydrograph, when the candidate came from a flood-response
+# calibration. The catalogue's indices count from the first row the calibration read: row 1 of the
+# stored series, or the first row of the calibration window. The figure is drawn with whichever
+# offset puts the logged peaks where the stored series says they are, and not at all if neither
+# does.
+.rpt_flood_events <- function(path, entries, candidate, series, card) {
+  a <- .candidate_flood(entries, candidate)
+  if (is.null(a) || is.null(a$flood_response$events)) {
+    return(NULL)
+  }
+  events <- .flood_merged(a)
+  ok <- events[events$quality_status == "ok", , drop = FALSE]
+  n <- nrow(series)
+  heading <- list(.blk_h("Flood events on the calibration window", 3L))
+  for (first in unique(c(1L, card$calibration$first_row))) {
+    obs <- series$observed_m3s[first:n]
+    fits <- nrow(ok) > 0L && max(ok$volume_window_end_index, na.rm = TRUE) <= length(obs) &&
+      isTRUE(all.equal(obs[ok$observed_peak_index], ok$observed_peak, tolerance = 1e-6))
+    if (fits) {
+      x <- list(events = events, observed = obs, simulated = series$simulated_m3s[first:n])
+      return(c(heading, list(
+        .blk_fig("flood-events", function() .draw_flood_events(x, NULL),
+                 paste("Observed and simulated flow around four of the events the flood-response",
+                       "objective scored: the largest flood, the one adding most to the loss, one",
+                       "the model missed if any, and the median flood."), height = 7),
+        .blk_note(paste("Dots mark the observed and simulated peaks. The darker band is the shape",
+                        "window, the lighter band the window in which the simulated peak is",
+                        "looked for."))
+      )))
+    }
+  }
+  c(heading, list(.blk_note(paste(
+    "The events are not drawn: the logged catalogue does not line up with the stored series,",
+    "which happens when the calibration read a different slice of the record."))))
 }
 
 # A window's hydrograph, flow-duration curves and scatter.
@@ -456,7 +697,10 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
              height = 6),
     .blk_fig(paste0("fdc-", w), function() .plot_fdc_scatter(obs, sim),
              paste("Flow-duration curves and simulated against observed flow,", w, "window"),
-             height = 3.8)
+             height = 3.8),
+    .blk_note(paste("Points on the diagonal of the scatter, and curves that lie on each other,",
+                    "mean the model matches the record. A curve that sits low at the left shows",
+                    "peaks that are too small."))
   )
 }
 
@@ -544,6 +788,14 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 }
 
 # Adds the test window's and the held-back years' scores to the scorecard table, where scored.
+# The drop from the calibration window to each later one, beside the scores themselves.
+.score_changes <- function(scores) {
+  for (w in intersect(c("validation", "test"), names(scores))) {
+    scores[[paste0(w, "_change")]] <- scores[[w]] - scores$calibration
+  }
+  scores
+}
+
 .test_columns <- function(scores, test) {
   if (!is.null(test$test_scores)) {
     scores$test <- vapply(test$test_scores[scores$score], .num_or_na, numeric(1))
@@ -734,6 +986,21 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   c(out, list(.blk_table(table)))
 }
 
+# What the report was built with, and the checksum chain's two ends, so a later reader can tell
+# whether the log is the one this report was made from.
+.rpt_provenance <- function(entries) {
+  sha <- tryCatch(utils::packageDescription("reach.hydro")$RemoteSha, error = function(e) NULL)
+  table <- data.frame(
+    item = c("reach.hydro", "Package commit", "R", "Platform", "Entries", "First checksum",
+             "Last checksum"),
+    value = c(as.character(utils::packageVersion("reach.hydro")), sha %||% "not recorded",
+              R.version.string, R.version$platform, as.character(length(entries)),
+              entries[[1L]]$.md5, entries[[length(entries)]]$.md5)
+  )
+  list(.blk_h("Provenance", 3L), .blk_table(table),
+       .blk_note("The first and last checksums identify the log this report was built from."))
+}
+
 # The signed-off (or candidate) configuration as YAML, and a table of every entry.
 .rpt_appendix <- function(entries, candidate) {
   final <- .latest(entries, "sign_off")
@@ -747,6 +1014,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   }
   table <- data.table::rbindlist(lapply(entries, entry_row))
   c(list(.blk_h("Appendix")),
+    .rpt_provenance(entries),
     if (!is.null(config)) list(
       .blk_h(if (!is.null(final)) "Signed-off configuration" else "Candidate configuration", 3L),
       .blk_code(yaml::as.yaml(.yaml_ready(config)))

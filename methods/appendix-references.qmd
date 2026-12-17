@@ -1,0 +1,24 @@
+# References {.unnumbered}
+
+Every external source the chapters cite, merged across chapters. Each is given as the repository cites it. Where the repository gives no title, the entry says so, and no title has been supplied from memory. The papers were not available to the authors of this book, which is why the provenance label Published carries the qualifier stated in each chapter.
+
+```{r}
+#| echo: false
+#| results: asis
+invisible(Sys.setlocale("LC_CTYPE", "C.UTF-8"))
+fs <- sort(list.files("references", pattern = "\\.md$", full.names = TRUE))
+ents <- unlist(lapply(fs, function(f) {
+  x <- readLines(f, encoding = "UTF-8")
+  sub("^[-*] ", "", x[grepl("^[-*] ", x)])
+}))
+head <- substr(ents, 1, 70)
+yr <- regmatches(head, regexpr("[0-9]{4}", head)); yr <- ifelse(grepl("[0-9]{4}", head), sub(".*?([0-9]{4}).*", "\\1", head), "")
+sur <- sub("^([A-Za-z\u00C0-\u017F' -]+?)[ ,(].*$", "\\1", ents)
+key <- tolower(gsub("[^A-Za-z0-9]", "", paste0(sur, yr)))
+key[!nzchar(yr)] <- tolower(gsub("[^A-Za-z0-9]", "", substr(ents[!nzchar(yr)], 1, 25)))
+score <- nchar(ents) + 1000 * !grepl("title not given", ents)
+keep <- unlist(tapply(seq_along(ents), key, function(i) i[which.max(score[i])]))
+ents <- ents[keep]
+ents <- ents[order(tolower(ents))]
+cat(paste0("- ", ents, collapse = "\n"), "\n")
+```

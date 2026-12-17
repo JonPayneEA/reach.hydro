@@ -12,7 +12,8 @@ read_nrfa_peak_flows(
 )
 }
 \arguments{
-\item{dir}{The folder that holds \code{manifest.xml}.}
+\item{dir}{The downloaded zip file, an \verb{https://} address of it, or the folder that holds
+\code{manifest.xml}. The checksums are checked whichever you give.}
 
 \item{suitable_for}{Which stations to read: \code{"pooling"} for those the archive judges suitable
 for pooling, \code{"qmed"} for those suitable for QMED (which includes the pooling ones), or
@@ -31,8 +32,10 @@ A \code{GaugedStations} object. Besides the descriptors, the table has \code{nam
 \description{
 Reads the National River Flow Archive's Peak Flow Dataset into a \code{\link[=gauged_stations]{gauged_stations()}} object:
 the catchment descriptors, the centroid and outlet grid references, and the annual maxima of
-each station. Unzip the archive's download first and give the folder that holds \code{manifest.xml}.
-The package bundles no station data. The files are read as text and never run.
+each station. Give it the archive's zip as downloaded, an https address of that zip, or a folder
+it has been unpacked to. A zip or a download is unpacked into R's temporary folder and deleted
+when the call ends, so there is nothing to store or manage. The package bundles no station data.
+The files are read as text and never run.
 }
 \details{
 The checksum of each file read is compared with the manifest, so a corrupt or altered file is

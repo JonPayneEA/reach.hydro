@@ -341,7 +341,7 @@ class Importer:
         if (self.root / "PDMS7.Rproj").exists():
             self.g("rm", "-q", "--", "PDMS7.Rproj")
         # status of the planned features
-        up = self.root / "UPCOMING_FEATURES.md"
+        up = self.root / "dev/UPCOMING_FEATURES.md"
         if up.exists() and "Status at the pdmS7 import" not in up.read_text():
             t = up.read_text()
             marker = "# Upcoming Features - reach.hydro\n"

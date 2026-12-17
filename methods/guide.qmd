@@ -1,0 +1,99 @@
+# Start here: a first run {.unnumbered}
+
+This page is for someone who has not used reach.hydro before. It says what the package does, how to run the practice catchment, how to read what comes out, and where to go next. The rest of the book is a reference. You do not need to read it in order.
+
+## What reach.hydro does
+
+reach.hydro calibrates a rainfall-runoff model, the probability-distributed model (PDM) of Moore (2007), for one catchment. It does the work in seven modules. Each module reads one or two settings files, checks something, and writes a folder with a report. You read the report, then decide whether to go on.
+
+| Step | Module | The question it answers |
+|---|---|---|
+| 1 | Rain | Which way of averaging the gauges best follows the river? |
+| 2 | Rating | Does the stage-to-flow rating hold, and is the flow record sound? |
+| 3 | Checks | Is the record fit to calibrate on, and which floods should be left out? |
+| 4 | Calibration | What parameter set fits best? |
+| 5 | Diagnostics | How does that model do on years it has not seen? |
+| 6 | Uncertainty | How much does error in the rain and the parameters move the answer? |
+| 7 | Postprocessing | How much does updating the forecast with recent errors help? |
+
+The model is conceptual. It has a soil store, a surface store and a groundwater store, and a handful of parameters that calibration sets. The book describes each method as applied and says which parts rest on a published source and which rest on judgement.
+
+## What you need
+
+R 4.3 or later, a compiler (the model core is written in C), and the reach.hydro package with its two companions, reach.rate and reach.postproc. The package README gives the install commands. The practice catchment is synthetic and needs no data of your own.
+
+## Run the practice catchment
+
+```{r}
+#| label: first-run
+#| echo: true
+#| eval: false
+library(reach.hydro)
+folder <- file.path(tempdir(), "practice")
+new_catchment(folder, practice = TRUE)   # writes the settings files and the data
+catchment_status(folder)                 # nothing has run yet
+run_catchment(folder)                    # runs the rating, then stops at a gate
+```
+
+`new_catchment()` writes four settings files (`rain.yml`, `rating.yml`, `site.yml`, `postproc.yml`) and a `data/` folder holding four rain gauges, flow, stage, gaugings and PET.
+
+`run_catchment()` runs the modules in this order: rating, rain, checks, calibration, diagnostics, uncertainty, postprocessing. It stops after the rating, the rain and the checks, so that you read each result before the next module uses it. On the practice catchment the first call takes about 25 seconds and writes `2_rating/`.
+
+## Read the result
+
+Each module writes the same set of files.
+
+| File | Read it for |
+|---|---|
+| `summary.md` | The headline in a few lines. Start here. |
+| `report.html` | The full report, with plots. |
+| `handoff.yml` | What the next module reads. You rarely open it. |
+| `settings_used.yml` | The settings the run used, so the run can be repeated. |
+| `tables/`, `plots/` | The numbers and figures behind the report. |
+
+`catchment_status(folder)` shows which modules have run, a one-line headline for each, and whether any is out of date because an earlier module was rerun. Its last line names the report to read next.
+
+## Go through a gate
+
+At a gate, read the module's `summary.md`. If you are content, continue.
+
+```{r}
+#| label: next-gate
+#| echo: true
+#| eval: false
+run_catchment(folder, proceed = "rating")   # accept the rating gate and run on
+run_catchment(folder, proceed = TRUE)       # accept every gate and run to the end
+```
+
+`proceed` accepts the gates you name, or all of them with `TRUE`. Nothing is accepted for you.
+
+## Which setting should I change?
+
+Change settings in the `.yml` files, not in the code. The usual first changes are these. Each chapter's "At a glance" box lists its own.
+
+| If you want to | Change | In | Chapter |
+|---|---|---|---|
+| Change the rain period | `period_from`, `period_to` | `rain.yml` | 1 |
+| Change the calibration and validation years | `calibration`, `validation` | `site.yml` | 3, 4b, 5 |
+| Choose which rain series calibration uses | the first entry of `data: rain` | `site.yml` | 1 |
+| Use your own gauges | `gauge_source`, `gauge_ids` | `rain.yml` | 1 |
+| Treat bad flow codes differently | `flow_good_codes`, `flow_flagged_codes` | `site.yml` | 3 |
+| Set the catchment area | `site: area_km2` | `site.yml` | 3, 4a |
+| Spend more or less effort | `effort` (quick, standard or thorough) | `site.yml` | 4b, 5 |
+| Change the model structure | `distribution`, `recharge`, `surface`, `groundwater` | the PDM file | 4a |
+
+The reference tables in the appendices list every setting with its default.
+
+## Where to go next
+
+- **To run a catchment of your own,** read Module 1 (rain) and Module 2 (rating) for the data they expect, then Module 3 (checks).
+- **To understand the model,** read Module 4a (PDM configurations).
+- **To judge a calibration,** read Module 5 (diagnostics), then the provenance register to see which methods rest on judgement.
+- **To check a term,** use the glossary, which defines the terms each chapter uses.
+- **For the package's own articles,** the package website carries step-by-step guides, including how to prepare your data and how to review a calibration.
+
+## How the book is labelled
+
+Each method carries one of four labels: Published, Adapted, Not traced to a published source, or Decision. The label says what was found in the code and its tests. It does not say the method is new, and it does not say the method is wrong. The first reader to meet an unlabelled gap should assume nothing and look in the register.
+
+The book's examples run on the synthetic practice catchment. They show how a method behaves, not how well it performs on a real river.

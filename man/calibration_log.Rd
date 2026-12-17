@@ -93,7 +93,8 @@ log_auto_calibration(
   parent,
   lower,
   upper,
-  objective = c("nse", "rmse", "log_rmse", "log_nse", "boxcox", "threshold", "events"),
+  objective = c("nse", "rmse", "log_rmse", "log_nse", "boxcox", "threshold", "events",
+    "flood_response"),
   starts = 1L,
   seed = NULL,
   control = list(maxit = 200),
@@ -109,7 +110,9 @@ log_auto_calibration(
   event_share = 0.5,
   event_screen = list(),
   coarse_dt = NULL,
-  boxcox_lambda = 0.5
+  boxcox_lambda = 0.5,
+  flood_settings = list(),
+  constraint = NULL
 )
 
 log_note(project, text, refers_to = NULL)

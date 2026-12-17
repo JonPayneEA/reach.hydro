@@ -1,0 +1,12 @@
+- method: Held-back wettest years, equally good parameter sets and their peak range (test_candidate())
+  reason: "The site route registers wettest_years = 0, so the practice record never reaches them. The rule, its tolerance and the cap of 50 sets are described with the calibration in module 4b. Only the sign-off condition that follows from them is stated here."
+- method: Run log columns, read_run_log() and the approval register beyond one paragraph
+  reason: "Opt-in, off by default, and outside run_catchment(). Stated as the way a signed-off project reaches a run in service. Described in vignettes/calibration-log.Rmd, 'The run log'."
+- method: Shiny app internals (server code, plots, tabs beyond their purpose)
+  reason: "The app calls the exported functions and adds no method. Its tabs and rules are stated; the code was read for that, not reviewed."
+- method: Structure comparison, recommend_structure(), log_staged_calibration() and log_pareto_calibration() as sources of entries
+  reason: "They write ordinary structure_selected and auto_calibration entries. Their methods are in modules 4a and 4b."
+- method: reach.hydro benchmark protocol (benchmark-protocol.md)
+  reason: "A protocol document for comparing PDM with machine-learning models. It uses calibrate_batch() and the log, but no pipeline module runs it. Named in the appendix on what the book does not cover."
+- method: FEH and design hydrology
+  reason: "No function in this chapter's call path calls a feh_* function."

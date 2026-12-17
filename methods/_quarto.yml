@@ -1,0 +1,51 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "reach.hydro: methods as applied"
+  subtitle: "The calibration pipeline, module by module"
+  author: "Environment Agency Forecasting and Warning Team"
+  chapters:
+    - index.qmd
+    - guide.qmd
+    - part: "Pipeline"
+      chapters:
+        - 00-events.qmd
+        - 01-rain.qmd
+        - 02-rating.qmd
+        - 03-checks.qmd
+        - 04-pdm.qmd
+        - 04-calibration.qmd
+        - 04-record.qmd
+        - 05-diagnostics.qmd
+        - 06-uncertainty.qmd
+        - 07-postprocessing.qmd
+    - part: "Appendices"
+      chapters:
+        - appendix-options.qmd
+        - appendix-register.qmd
+        - appendix-feh.qmd
+        - appendix-notcovered.qmd
+        - appendix-defects.qmd
+        - appendix-glossary.qmd
+        - appendix-references.qmd
+
+filters:
+  - evidence.lua
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+  docx:
+    toc: true
+    number-sections: true
+    reference-doc: reference.docx
+    echo: false
+
+execute:
+  echo: true
+  warning: true
+  freeze: auto
+lang: en-GB

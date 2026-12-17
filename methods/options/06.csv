@@ -1,0 +1,58 @@
+module,option,default,allowed,effect,label
+6_uncertainty,effort,standard,quick; standard; thorough,"Sets the number of rain-error runs (50, 100, 200) and whether the Bayesian parameter band runs (thorough only). It also sets the search effort of 4_calibration, which this module does not use.",4
+6_uncertainty,rain_error,"0.15, or the rain comparison's value when rain_error is null and a comparison is given",a number above 0 and below 1,Standard deviation of the log of each storm's rain factor in the storm-by-storm runs. Also printed as the span 100*exp(+-1.645*rain_error) per cent.,4
+6_uncertainty,bayes_generations,2000,whole number of 100 or more,Generations per chain of the Bayesian calibration under effort thorough. Posterior sets kept: 3 x (generations - floor(generations/2)). Model runs: 3 x generations + 10 x parameters.,4
+6_uncertainty,rainfall_factor,null (fc held at the candidate's value),"null (same as fixed or 1); auto; a range [low, high] with low above 0","When it gives a range, fc is sampled in the Bayesian calibration over those bounds; otherwise fc is not sampled.",4
+6_uncertainty,calibration,none (required),"two date-times, start then end",The Bayesian likelihood uses flow up to the end of this window only; the warm-up is the steps before its start.,4
+6_uncertainty,validation,none (required),"two date-times, start then end; must start after calibration ends","The window every module 6 table, band and coverage is scored over.",4
+6_uncertainty,step_hours,0.25,a number above 0 and up to 24,"Converts hours to steps for the storm gap (6 h), flood separation (72 h) and the plot and peak windows.",4
+6_uncertainty,mask_periods,empty,"list of from, to, reason",Flow in these periods leaves the Bayesian likelihood (within the calibration window only). Not applied to the validation scores.,4
+6_uncertainty,mask_quality,empty,quality codes from the flow file,"As mask_periods, by quality code.",4
+6_uncertainty,peak_tolerance,auto,auto; 0; a multiple of the rating band,Not used by the likelihood: the Bayesian band is for the rated flow. When a tolerance is in force the report says so.,4
+6_uncertainty,forecast_use,stage,stage; hydrodynamic_rated; hydrodynamic_own,Only through peak_tolerance (auto) and so only the note in the report.,4
+6_uncertainty,rain_comparison,"null, or 1_rain beside site.yml when its hand-off exists",folder of compare_rain(),"Gives the rain series and, when rain_error is null, the rain error.",4
+6_uncertainty,output,""".""",a folder,"Where 6_uncertainty is written, and where 4_calibration is read from.",4
+6_uncertainty,(fixed) scenario size,10 per cent,not settable,Rain and evaporation each scaled by 0.9 and 1.1 in the five scenarios.,4
+6_uncertainty,(fixed) storm gap,6 hours,not settable,A new storm starts after a dry gap of 6 hours or more.,4
+6_uncertainty,(fixed) floods listed,"10, at least 72 hours apart",not settable,"Largest validation flows, chosen greedily by flow.",4
+6_uncertainty,(fixed) storm-band seed,1,not settable,set.seed(1) before the runs; the caller's seed is restored.,4
+6_uncertainty,(fixed) band probabilities,"0.05, 0.50, 0.95",not settable,stats::quantile (type 7) over the runs; the band is the 90 per cent central interval.,4
+6_uncertainty,(fixed) initial state,"initial_state(model, 0.5)",not settable,"Starting store state of every scenario and storm run, the first step of the record.",4
+6_uncertainty,(fixed) posterior draws,100,not settable,Posterior sets run for the parameter band; drawn without replacement unless fewer than 100 exist.,4
+6_uncertainty,(fixed) rhat flag,1.2,not settable,A parameter with rhat above 1.2 is listed as unsettled in the summary.,4
+6_uncertainty,(fixed) Bayesian priors,uniform over the calibration bounds,not settable,No prior from descriptors is passed by input_uncertainty().,4
+6_uncertainty,calibrate_bayes: generations,1000 (module 6 passes bayes_generations),"whole number, 10 to 1e7",Generations per chain.,4
+6_uncertainty,calibrate_bayes: chains,3 (module 6 uses the default),"whole number, 2 to 100",Number of Markov chains.,4
+6_uncertainty,calibrate_bayes: priors,list() (uniform on the bounds),"named list of prior_uniform(), prior_normal(mean, sd), prior_lognormal(median, sdlog)","Prior on each named parameter, truncated to its bounds.",4
+6_uncertainty,calibrate_bayes: lambda,0.5,0 to 1,Box-Cox power of the error scale (0 is the log).,4
+6_uncertainty,calibrate_bayes: log_offset,0.01,"a positive flow, m3/s",Offset added to flow before the transform.,4
+6_uncertainty,calibrate_bayes: ar1,TRUE,TRUE; FALSE,Lag-1 autocorrelation of errors in the likelihood; FALSE sets rho to 0.,4
+6_uncertainty,calibrate_bayes: temper,1,"above 0, at most 1",Power on the likelihood; below 1 counts the record as worth less.,4
+6_uncertainty,calibrate_bayes: warmup,0 (module 6 passes the steps before calibration starts),whole number of steps,Steps at the start left out of the likelihood.,4
+6_uncertainty,calibrate_bayes: log_scale,character(0) (module 6 passes the log-scaled parameters),parameter paths,Parameters the sampler walks on the log scale.,4
+6_uncertainty,calibrate_bayes: start,flow,flow; soil,"How the model starts, as calibrate_pdm() starts it.",4
+6_uncertainty,calibrate_bayes: baseflow_fraction,0.7,number,"As calibrate_pdm(), used with start = flow.",4
+6_uncertainty,calibrate_bayes: soil_fraction,0.5,number,"As calibrate_pdm(), used with start = soil.",4
+6_uncertainty,calibrate_bayes: seed,1,integer,Seed of the sampler; the caller's random state is restored.,4
+6_uncertainty,calibrate_bayes: mask,NULL (module 6 passes the calibration mask),"logical, TRUE = scored",Masked steps leave the likelihood and restart the autoregression.,4
+6_uncertainty,calibrate_bayes: band,NULL,must be NULL,A peak band is refused with an error.,4
+6_uncertainty,priors_from_table: widen,1,above 0,Factor on every prior spread. Not called by module 6.,4
+6_uncertainty,posterior_band: draws,100,"whole number, 1 to 1e5",Posterior sets run.,4
+6_uncertainty,posterior_band: probs,"0.05, 0.5, 0.95",quantiles,"Columns returned, named q05, q50, q95.",4
+6_uncertainty,posterior_band: noise,TRUE,TRUE; FALSE,TRUE adds a lag-1 autoregressive error on the Box-Cox scale to each run; FALSE shows parameter uncertainty alone.,4
+6_uncertainty,posterior_band: seed,1,integer,Seed for draw selection and error draws.,4
+6_uncertainty,crps_ensemble: fair,FALSE,TRUE; FALSE,TRUE multiplies the mean pairwise term by m/(m-1); needs at least two members. Published: equation checked numerically and against the repository's source notes; the paper was not available to the authors.,1
+6_uncertainty,ensemble_scores: lead_h,"NULL (one lead, 0)",one number per forecast,Scores are computed separately for each distinct lead.,4
+6_uncertainty,ensemble_scores: thresholds,NULL,"named numbers, m3/s","One Brier score, reliability and resolution per threshold; the probability is the share of members above it.",4
+6_uncertainty,ensemble_scores: seed,1,integer,Seed for breaking rank ties at random.,4
+6_uncertainty,brier_score: bins,NULL (each distinct probability its own bin),bin edges,Bins of the decomposition and reliability table. ensemble_scores uses 0.1-wide bins for the reliability table only. Published: equation checked numerically and against the repository's source notes; the paper was not available to the authors.,1
+6_uncertainty,boxcox_flow: lambda,0.5,0 to 1,Box-Cox power.,3
+6_uncertainty,boxcox_flow: offset,0.01,a positive flow,Offset before the transform.,3
+6_uncertainty,plot.pdm_ensemble_scores: type,crps,crps; rank; reliability,Which diagnostic is drawn.,4
+6_uncertainty,snow,false,true; false,"When true, PACK turns precipitation into rain and melt before the PDM sees it, so the rain series that module 6 perturbs is the effective rain.",4
+6_uncertainty,temperature,null,path to a temperature file (deg C); required when snow is true,Input to PACK when snow is true.,4
+6_uncertainty,peak_tolerance_cap,0.5,a share of the flow,"Largest peak tolerance, as a share of the flow. Used in 4_calibration; module 6 only reports that a tolerance was in force.",4
+6_uncertainty,flow,none (required),path to a flow file,"The observed flow read by .calib_data(); scenarios, floods, coverage and the likelihood use it.",4
+6_uncertainty,pet,none (required),path to a potential evaporation file,Evaporation read by .calib_data(); scaled by 0.9 and 1.1 in two scenarios.,4
+6_uncertainty,rain,none (required unless a rain comparison gives it),"a path, or a named list of paths; the first series calibrates",Only the first series is perturbed in the scenarios and storm runs.,4
+6_uncertainty,rain_gauges,null,named list of single-gauge files,Read by .calib_data() with the other data; not used by the scenarios or storm runs.,4

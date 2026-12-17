@@ -151,7 +151,7 @@ typedef struct pdm_params {
   pdm_route groundwater; /* slow route */
   double be;             /* evaporation exponent; > 0 */
   double fc;             /* rainfall correction factor; >= 0 */
-  double td;             /* outlet delay, h; >= 0 */
+  double td;             /* time delay on the rain, h; >= 0 */
   double qc;             /* constant flow added at the outlet, m3/s; any finite value */
   double area_km2;       /* catchment area, km2; > 0 */
   double dt;             /* time step, h; > 0. 0.25 for 15-minute data */
@@ -184,8 +184,8 @@ PDM_CORE_API int32_t pdm_initial_state(const pdm_params* params, double soil_fra
    natural flow (observed_m3s - qc) is divided into baseflow (baseflow_fraction) and surface
    flow; each routing store is set to deliver its share in equilibrium; the soil store is set so
    that recharge equals baseflow (standard and demand recharge), or to soil_fraction of
-   capacity with split recharge, and capped at capacity; the delay queues hold the water in
-   transit. observed_m3s must be at least qc, both fractions must lie in [0, 1], and an
+   capacity with split recharge, and capped at capacity; the delay queues start empty, because
+   the delay acts on the rain, whose past is not known. observed_m3s must be at least qc, both fractions must lie in [0, 1], and an
    exponential store's share of the flow must be positive. Not available with the groundwater
    extension. */
 PDM_CORE_API int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
@@ -321,7 +321,7 @@ typedef struct pdm_correction {
 } pdm_correction;
 
 /* Corrects the state towards observed_m3s, the flow observed at the end of the last interval.
-   Requires td = 0: with an outlet delay, the observation reflects earlier states. Not
+   Requires td = 0 (a restriction kept from when the delay acted on the outflow). Not
    available with the groundwater extension. On success
    state is updated in place and out receives the details. */
 PDM_CORE_API int32_t pdm_correct_state(const pdm_params* params,
@@ -403,6 +403,27 @@ PDM_CORE_API int32_t pdm_event_scores(const double* simulated, const double* obs
                                       int64_t n, double dt, const int64_t* events,
                                       int64_t n_events, double* scores, char* message,
                                       int64_t message_length);
+
+/* Flood-response event losses (reach.hydro's flood_response objective). Scores one simulated
+   flow against a fixed catalogue of observed floods. The catalogue's windows are index lists
+   (0-based, into both series), stored as four compressed rows: for window kind k (0 baseline,
+   1 peak, 2 shape, 3 volume), event e owns idx_k[off_k[e] .. off_k[e+1] - 1]. The caller
+   guarantees the simulation is finite on every listed step.
+   events: n_events x 9, row-major: observed peak, observed peak index (0-based), observed
+           baseline, observed peak rise, observed total volume, observed excess volume, response
+           time (hours), rating lower and rating upper (NaN when there is no band).
+   par: 12 values: step (hours), loss form (0 squared, 1 absolute), timing cap (response times),
+        flow floor, rise floor, asymmetry under, asymmetry over, soft band (0 or 1), band blend,
+        response form (0 relative, 1 log ratio), volume basis (0 total, 1 excess), reserved.
+   losses: n_events x 5, row-major: response, peak, timing, shape, volume. A window that is
+           empty gives NaN, as the R reference does. */
+PDM_CORE_API int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_t n,
+                                      int64_t n_events, const double* events, const double* par,
+                                      const int64_t* base_off, const int64_t* base_idx,
+                                      const int64_t* peak_off, const int64_t* peak_idx,
+                                      const int64_t* shape_off, const int64_t* shape_idx,
+                                      const int64_t* vol_off, const int64_t* vol_idx,
+                                      double* losses, char* message, int64_t message_length);
 
 #ifdef __cplusplus
 }

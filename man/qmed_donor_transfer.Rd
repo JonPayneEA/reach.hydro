@@ -4,19 +4,36 @@
 \alias{qmed_donor_transfer}
 \title{Donor transfer of QMED from several donors (2025)}
 \usage{
-qmed_donor_transfer(subject, donors, easting, northing)
+qmed_donor_transfer(
+  subject,
+  donors,
+  easting,
+  northing,
+  n = 8L,
+  exclude = NULL,
+  deurbanise = TRUE
+)
 }
 \arguments{
 \item{subject}{A rural QMED \link{FloodEstimate} from \code{\link[=qmed_cds]{qmed_cds()}} with \code{generation = "2025"}.}
 
-\item{donors}{A data frame with one row per donor and columns \code{easting} and \code{northing} (the
-donor's centroid, metres), \code{observed} (gauged QMED, m3/s, rural) and \code{cd} (its
-catchment-descriptor QMED, m3/s, 2025 equation). A column \code{id} is kept if present.}
+\item{donors}{A \code{\link[=gauged_stations]{gauged_stations()}} object, or a data frame with one row per donor and columns
+\code{easting} and \code{northing} (the donor's centroid, metres), \code{observed} (gauged QMED, m3/s) and
+\code{cd} (its catchment-descriptor QMED, m3/s, 2025 equation), and \code{urbext} and \code{bfihost} unless
+\code{deurbanise = FALSE}. A column \code{id} is kept if present.}
 
 \item{easting, northing}{The subject's centroid, in metres.}
+
+\item{n}{How many donors to use when \code{donors} is a station set. The report recommends 8.}
+
+\item{exclude}{Station ids to leave out of the search, for instance the subject's own station
+when it is to be treated as ungauged.}
+
+\item{deurbanise}{Divide each donor's gauged QMED by its urban adjustment factor. On by default.}
 }
 \value{
-A \link{FloodEstimate} for QMED, with the weights in its provenance.
+A \link{FloodEstimate} for QMED, with the donors, weights and urban factors in its
+provenance.
 }
 \description{
 Adjusts a catchment-descriptor QMED with the observed QMED at several gauged donors, by the
@@ -24,26 +41,31 @@ procedure of Kjeldsen, Jones and Morris (2014) as adopted in the FEH 2025 statis
 update (UKCEH, 2025, section 4). With donors \verb{1..n} the adjusted value is
 }
 \details{
-\verb{ln QMED = ln QMED_cd + sum(alpha_i * (ln QMED_gauged,i - ln QMED_cd,i))}
+\verb{ln QMED = ln QMED_cd + sum(alpha_i * (ln QMED_rural,i - ln QMED_cd,i))}
 
 with \code{alpha = solve(Omega, b)}. \code{b} holds the model error correlation between the subject and
 each donor, and \code{Omega} that between each pair of donors, 1 on the diagonal. The correlation is
 \verb{0.4814 exp(-0.0333 d) + 0.5186 exp(-0.4610 d)}, with \code{d} the distance in km between centroids.
 The report recommends eight donors, chosen by centroid distance alone.
 
-The weights reproduce the report's Table 11 to four decimals. The adjusted QMED of its worked
-example does \strong{not} reproduce from the printed table (3.854 against 3.797 m3/s), and the cause
-is not known. The tests record this. No interval is returned: the report gives a factorial
-standard error after transfer only for its worked example.
+Each donor's gauged QMED is \strong{de-urbanised} first: divided by its own 2025 urban adjustment
+factor (\code{\link[=urban_adjustment_factor]{urban_adjustment_factor()}}), which the report applies at every level of urbanisation.
+The report says donor transfer and the urban adjustment commute, and this is what makes it so.
+Its Table 11 prints the gauged values before this step. With it, the Dover Beck example gives
+3.797 m3/s from the printed rural QMED of 3.823, as the report does. Without it the result is
+3.854. The donor table therefore needs each donor's \code{urbext} (\code{URBEXT2015}) and \code{bfihost}
+(\code{BFIHOST19SCALED}), or \code{deurbanise = FALSE} if the gauged values are already rural.
 
-The report says the donor step and the urban adjustment commute. A donor whose observed QMED
-is urban must have it de-urbanised first, with \code{\link[=qmed_urban]{qmed_urban()}} inverted, which this function
-does not do: give rural values.
+Give \code{donors} as a \code{\link[=gauged_stations]{gauged_stations()}} object, for example from \code{\link[=read_nrfa_peak_flows]{read_nrfa_peak_flows()}}, and
+the donors are found for you: the \code{n} nearest stations that the archive flags as suitable for
+QMED, by centroid distance alone, with the subject's own station left out through \code{exclude}.
+The weights reproduce the report's Table 11 to four decimals. No interval is returned: the
+report gives a factorial standard error after transfer only for its worked example.
 }
 \references{
 UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update.
 Kjeldsen, Jones and Morris (2014), Water Resources Research 50.
 }
 \seealso{
-\code{\link[=qmed_cds]{qmed_cds()}}, \code{\link[=qmed_donor_adjust]{qmed_donor_adjust()}}
+\code{\link[=qmed_cds]{qmed_cds()}}, \code{\link[=qmed_urban]{qmed_urban()}}, \code{\link[=qmed_donor_adjust]{qmed_donor_adjust()}}
 }

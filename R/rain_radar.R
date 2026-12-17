@@ -5,7 +5,7 @@
 #               and kriging with the radar as the drift from the cells kept, the radar onto the
 #               record's steps, the daily mean-field bias and the gauge-radar day pairs. Moved
 #               from inst/scripts/compare_rain.R unchanged in what they compute
-#               (compare-rain-refactor-plan.md); the files kept between runs stay in the script
+#               (dev/compare-rain-refactor-plan.md); the files kept between runs stay in the script
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

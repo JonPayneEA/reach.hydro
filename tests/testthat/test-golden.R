@@ -294,7 +294,9 @@ test_that(
   }
 )
 
-# Guards: events, their totals and scores match their references in both engines; positions
+# Guards: events, their totals and scores match their references in both engines (the published
+# windows, so recession = NULL: the reference code does not extend a window down the recession);
+# positions
 # exactly, numbers within the golden tolerance, missing values where the reference has them
 test_that(
   "both engines reproduce the event golden files",
@@ -310,7 +312,7 @@ test_that(
         old <- options(reach.hydro.engine = engine)
         ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                           max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
-                          independent = FALSE)
+                          independent = FALSE, recession = NULL)
         sc <- event_scores(ev, series$simulated_m3s, series$flow_m3s)
         options(old)
         label <- paste(ec$case, engine)

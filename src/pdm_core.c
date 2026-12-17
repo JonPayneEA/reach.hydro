@@ -947,7 +947,7 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
 #define COL(j, k) fluxes[(int64_t)(j) * n_steps + (k)]
   for (t = 0; t < n_steps; ++t) {
     double r = rain[t], ev = pet[t], old, pr, et_requested, dr_requested, et, dr, net;
-    double soil_next, runoff, fast, slow, d1, d2, e1, e2, natural, losses = 0;
+    double soil_next, runoff, fast, slow, natural, losses = 0, pin;
     double ab = abstraction == NULL ? 0 : abstraction[t];
     route_out surf, gw;
     ext_out x = {0, 0, 0, 0};
@@ -966,7 +966,10 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
     /* Same order as pdm_step(): correct the rain, request evaporation (Eq. 8) and recharge from
        the storage at the start of the step, then limit both to the water available. */
     old = total_storage(soil, srf, surface, gwr, ground, ds, dg, n_pending);
-    pr = r * in->fc;
+    /* The delay td acts on the corrected rain, before the soil store; ds is the rain queue and
+       the other three queues are not used. */
+    pin = r * in->fc;
+    pr = delay(ds, work, n_pending, pin, ratio);
     /* Negative PE is condensation: its whole depth joins the soil store, however dry the soil,
        as dew forms on surfaces whatever the soil moisture. Positive PE is scaled by Eq. 8. */
     et_requested = ev < 0 ? ev : ev * (-expm1(in->be * log1p(-soil / smax)));
@@ -1006,10 +1009,6 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
       gw = route_step(gwr, ground, slow / dt, dt, e);
     }
     if (e->code != PDM_OK) return;
-    d1 = delay(ds, work, n_pending, surf.outflow, ratio);
-    d2 = delay(dg, work, n_pending, gw.outflow, ratio);
-    e1 = delay(dse, work, n_pending, surf.q_end, ratio);
-    e2 = delay(dge, work, n_pending, gw.q_end, ratio);
     soil = soil_next;
     step = step + 1;
     if (!check(e, isfinite(soil) && isfinite(surface[0]) && isfinite(surface[1]) &&
@@ -1017,22 +1016,22 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
                "Invalid parameter(s): non-finite model state")) {
       return;
     }
-    /* Flow at the outlet: delayed volumes as a mean rate, converted to m3/s (1 mm/h over 1 km2
-       is 1/3.6 m3/s), plus the constant flow. */
-    natural = d1 + d2;
+    /* Flow at the outlet: the outflow volumes as a mean rate, converted to m3/s (1 mm/h over
+       1 km2 is 1/3.6 m3/s), plus the constant flow. */
+    natural = surf.outflow + gw.outflow;
     q[t] = natural / dt * factor + in->qc;
-    q_end[t] = (e1 + e2) * factor + in->qc;
+    q_end[t] = (surf.q_end + gw.q_end) * factor + in->qc;
     if (fluxes != NULL) {
       /* The unrestricted split adds runoff (alpha + beta - 1) to the routes, or takes it away;
          it is counted as an input, so the residual stays a numerical error. */
       double gain = fast + slow - runoff - dr;
-      double residual = old + pr + gain - et - natural - losses -
+      double residual = old + pin + gain - et - natural - losses -
         total_storage(soil, srf, surface, gwr, ground, ds, dg, n_pending);
       double c_now = cap_from_storage(&dist, soil, e);
       if (e->code != PDM_OK) return;
       COL(0, t) = step;
       COL(1, t) = r;
-      COL(2, t) = pr;
+      COL(2, t) = pin;
       COL(3, t) = ev;
       COL(4, t) = et;
       COL(5, t) = et_requested;
@@ -1041,8 +1040,8 @@ static void run(const pdm_params* in, const double* rain, const double* pet,
       COL(8, t) = runoff;
       COL(9, t) = fast;
       COL(10, t) = slow;
-      COL(11, t) = d1;
-      COL(12, t) = d2;
+      COL(11, t) = surf.outflow;
+      COL(12, t) = gw.outflow;
       COL(13, t) = natural / dt * factor;
       COL(14, t) = q[t];
       COL(15, t) = q_end[t];
@@ -1694,14 +1693,6 @@ static int steady_storage(const pdm_route* r, double q, double* s, const char* t
   return 1;
 }
 
-/* initial_flow.R, .steady_queue: n full values of v, then the fractional remainder. */
-static void steady_queue(double* queue, size_t len, double ratio, double v) {
-  double n = floor(ratio);
-  size_t i;
-  for (i = 0; i < len; ++i) queue[i] = v;
-  queue[len - 1] = (ratio - n) * v;
-}
-
 int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
                             double baseflow_fraction, double soil_fraction, double* state,
                             int64_t state_length, char* message, int64_t message_length) {
@@ -1767,10 +1758,8 @@ int32_t pdm_state_from_flow(const pdm_params* params, double observed_m3s,
   state[3] = ground[0];
   state[4] = ground[1];
   state[5] = 0;
-  steady_queue(state + 6, n_pending, params->td / params->dt, qs * params->dt);
-  steady_queue(state + 6 + n_pending, n_pending, params->td / params->dt, qb * params->dt);
-  steady_queue(state + 6 + 2 * n_pending, n_pending, params->td / params->dt, qs);
-  steady_queue(state + 6 + 3 * n_pending, n_pending, params->td / params->dt, qb);
+  /* The delay acts on the rain, whose past is not known, so the queues start empty. */
+  for (i = 0; i < 4 * n_pending; ++i) state[6 + i] = 0;
   for (i = 0; i < 6; ++i) {
     if (!isfinite(state[i])) {
       set_error(&e, PDM_ERR_NUMERICAL, "Steady-state start produced a non-finite state");
@@ -2216,3 +2205,212 @@ int32_t pdm_event_scores(const double* simulated, const double* observed, int64_
 }
 
 #undef AT
+
+/* ---------- Flood-response event losses ---------------------------------------------------- */
+
+static int cmp_double(const void* a, const void* b) {
+  double x = *(const double*)a, y = *(const double*)b;
+  return (x > y) - (x < y);
+}
+
+/* max and min that pass a NaN on, as R's do. */
+static double nmax(double a, double b) {
+  if (isnan(a) || isnan(b)) return NAN;
+  return a > b ? a : b;
+}
+
+static double flood_pen(double x, int form) { return form == 0 ? x * x : fabs(x); }
+
+/* Median of sim over the listed steps, NaN for none. Uses `work`, at least `m` doubles. */
+static double flood_median(const double* sim, const int64_t* idx, int64_t m, double* work) {
+  int64_t i;
+  if (m <= 0) return NAN;
+  for (i = 0; i < m; i++) work[i] = sim[idx[i]];
+  qsort(work, (size_t)m, sizeof(double), cmp_double);
+  return (m % 2 == 1) ? work[m / 2] : 0.5 * (work[m / 2 - 1] + work[m / 2]);
+}
+
+/* Position (in the window) of the largest local maximum of the flow over the window, or -1.
+   Equal neighbours form one run; a maximum is a run higher than the runs either side; a flat top
+   counts at its first step. The first and last runs count only where the matching edge flag
+   allows it (the observed peak lies in that end run), and a window of one run has no maximum. */
+static int64_t flood_sim_peak(const double* sim, const int64_t* idx, int64_t m, int edge_first,
+                              int edge_last) {
+  int64_t pos = 0, best = -1;
+  double prev = -INFINITY, best_v = -INFINITY;
+  while (pos < m) {
+    int64_t end = pos;
+    double v = sim[idx[pos]], next;
+    int first_run, last_run;
+    while (end + 1 < m && sim[idx[end + 1]] == v) end++;
+    first_run = pos == 0;
+    last_run = end + 1 >= m;
+    next = last_run ? -INFINITY : sim[idx[end + 1]];
+    if (!(first_run && last_run) && (!first_run || edge_first) && (!last_run || edge_last) &&
+        v > prev && v > next && v > best_v) {
+      best_v = v;
+      best = pos;
+    }
+    prev = v;
+    pos = end + 1;
+  }
+  return best;
+}
+
+/* Whether the observed peak (at window position `at`) lies in the first (last) run of equal
+   observed values of the window; a missing observation breaks the run. */
+static void flood_edges(const double* obs, const int64_t* idx, int64_t m, int64_t at,
+                        int* edge_first, int* edge_last) {
+  int64_t k;
+  double v;
+  *edge_first = 0;
+  *edge_last = 0;
+  if (at < 0 || at >= m) return;
+  v = obs[idx[at]];
+  *edge_first = 1;
+  for (k = 0; k <= at; k++) if (!(obs[idx[k]] == v)) { *edge_first = 0; break; }
+  *edge_last = 1;
+  for (k = at; k < m; k++) if (!(obs[idx[k]] == v)) { *edge_last = 0; break; }
+}
+
+/* The log-ratio response error: the odd extension of log1p carries a negative rise below zero. */
+static double flood_log_rise(double rise_sim, double rise_obs, double eps) {
+  double lead = log(eps / (rise_obs + eps));
+  return lead + (rise_sim >= 0.0 ? log1p(rise_sim / eps) : -log1p(-rise_sim / eps));
+}
+
+/* The timing penalty of an error of `e` response times: capped (flat beyond the cap), or Huber
+   (linear beyond the cap in the squared form, flat beyond `outer`). */
+static double flood_timing_pen(double e, double cap, int form, int huber, double outer) {
+  double a = fabs(e);
+  if (!huber || form != 0) {
+    double lim = huber ? outer : cap;
+    return flood_pen(a < lim ? a : lim, form);
+  }
+  if (a > outer) a = outer;
+  return a <= cap ? a * a : cap * cap + 2.0 * cap * (a - cap);
+}
+
+/* The simulated peak of a window for the observed peak at step `obs_step`: the position in the
+   window, or -1. */
+static int64_t flood_match_peak(const double* sim, const double* obs, const int64_t* idx,
+                                int64_t m, int64_t obs_step) {
+  int64_t at = -1, k;
+  int edge_first, edge_last;
+  for (k = 0; k < m; k++) {
+    if (idx[k] == obs_step) { at = k; break; }
+  }
+  flood_edges(obs, idx, m, at, &edge_first, &edge_last);
+  return flood_sim_peak(sim, idx, m, edge_first, edge_last);
+}
+
+int32_t pdm_flood_losses(const double* simulated, const double* observed, int64_t n,
+                         int64_t n_events, const double* events, const double* par,
+                         const int64_t* base_off, const int64_t* base_idx,
+                         const int64_t* peak_off, const int64_t* peak_idx,
+                         const int64_t* shape_off, const int64_t* shape_idx,
+                         const int64_t* vol_off, const int64_t* vol_idx, double* losses,
+                         char* message, int64_t message_length) {
+  pdm_error e;
+  int64_t v, i, widest = 1;
+  double* work;
+  const double dt = par == NULL ? 0.0 : par[0];
+  e.code = PDM_OK;
+  e.text[0] = '\0';
+  if (simulated == NULL || observed == NULL || n < 1 || n_events < 0 ||
+      (n_events > 0 && (events == NULL || losses == NULL || base_off == NULL || peak_off == NULL ||
+                        shape_off == NULL || vol_off == NULL)) ||
+      par == NULL || !(isfinite(dt) && dt > 0)) {
+    set_error(&e, PDM_ERR_ARGUMENT, "pdm_flood_losses needs both series, the catalogue, par and dt > 0");
+    return finish(&e, message, message_length);
+  }
+  for (v = 0; v < n_events; v++) {
+    const int64_t* offs[4] = {base_off, peak_off, shape_off, vol_off};
+    const int64_t* idxs[4] = {base_idx, peak_idx, shape_idx, vol_idx};
+    int k;
+    for (k = 0; k < 4; k++) {
+      int64_t m = offs[k][v + 1] - offs[k][v];
+      if (m < 0 || (m > 0 && idxs[k] == NULL)) {
+        set_error(&e, PDM_ERR_ARGUMENT, "A flood window has a negative length");
+        return finish(&e, message, message_length);
+      }
+      for (i = offs[k][v]; i < offs[k][v + 1]; i++) {
+        if (idxs[k][i] < 0 || idxs[k][i] >= n) {
+          set_error(&e, PDM_ERR_ARGUMENT, "A flood window lies outside the series");
+          return finish(&e, message, message_length);
+        }
+      }
+      if (m > widest) widest = m;
+    }
+  }
+  work = (double*)malloc((size_t)widest * sizeof(double));
+  if (work == NULL) {
+    set_error(&e, PDM_ERR_ARGUMENT, "pdm_flood_losses could not allocate its work space");
+    return finish(&e, message, message_length);
+  }
+  for (v = 0; v < n_events; v++) {
+    const double* ev = events + 9 * v;
+    double* out = losses + 5 * v;
+    const double obs_peak = ev[0], obs_base = ev[2], rise_obs = ev[3];
+    const double tr = nmax(ev[6], dt);
+    const int form = (int)par[1], soft = par[7] != 0.0, log_resp = par[9] != 0.0,
+              excess = par[10] != 0.0, huber = par[11] != 0.0;
+    const double outer = par[12];
+    const double cap = par[2], flow_floor = par[3], rise_floor = par[4];
+    const double dt_s = dt * 3600.0;
+    const int64_t mb = base_off[v + 1] - base_off[v], mp = peak_off[v + 1] - peak_off[v],
+                  ms = shape_off[v + 1] - shape_off[v], mv = vol_off[v + 1] - vol_off[v];
+    const int64_t* bi = base_idx + base_off[v];
+    const int64_t* pi = peak_idx + peak_off[v];
+    const int64_t* si = shape_idx + shape_off[v];
+    const int64_t* vi = vol_idx + vol_off[v];
+    double base_sim = flood_median(simulated, bi, mb, work);
+    int64_t pos = flood_match_peak(simulated, observed, pi, mp, (int64_t)ev[1]);
+    int matched = pos >= 0;
+    double peak_sim = matched ? simulated[pi[pos]] : base_sim;
+    double rise_sim = peak_sim - base_sim;
+    double e_peak = (peak_sim - obs_peak) / nmax(obs_peak, flow_floor);
+    double weight = e_peak < 0 ? par[5] : par[6];
+    double loss_peak = weight * flood_pen(e_peak, form);
+    double e_rise = (rise_sim - rise_obs) / nmax(rise_obs, rise_floor);
+    double eps = 0.1 * rise_floor, loss_response, e_time, denom, acc = 0.0, obs_v, sim_v, e_vol;
+    if (!isnan(ev[7])) {
+      double d = peak_sim < ev[7] ? ev[7] - peak_sim : (peak_sim > ev[8] ? peak_sim - ev[8] : 0.0);
+      double e_band = d / nmax(obs_peak, flow_floor);
+      if (soft) {
+        loss_peak = weight * (par[8] * flood_pen(e_peak, form) +
+                              (1.0 - par[8]) * flood_pen(e_band, form));
+      }
+    }
+    loss_response = log_resp ? flood_pen(flood_log_rise(rise_sim, rise_obs, eps), form)
+                             : flood_pen(e_rise, form);
+    if (matched) {
+      e_time = (double)(pi[pos] - (int64_t)ev[1]) * dt / tr;
+    } else if (huber && mp > 0) {
+      double lo = fabs((double)(pi[0] - (int64_t)ev[1])),
+             hi = fabs((double)(pi[mp - 1] - (int64_t)ev[1]));
+      e_time = (lo > hi ? lo : hi) * dt / tr;
+    } else {
+      e_time = cap;
+    }
+    denom = nmax(rise_obs, rise_floor);
+    for (i = 0; i < ms; i++) {
+      double d = ((simulated[si[i]] - base_sim) - (observed[si[i]] - obs_base)) / denom;
+      acc += flood_pen(d, form);
+    }
+    obs_v = excess ? ev[5] : ev[4];
+    sim_v = 0.0;
+    for (i = 0; i < mv; i++) {
+      sim_v += excess ? fmax(simulated[vi[i]] - base_sim, 0.0) : simulated[vi[i]];
+    }
+    sim_v *= dt_s;
+    e_vol = (sim_v - obs_v) / nmax(obs_v, flow_floor * dt_s * (double)mv);
+    out[0] = loss_response;
+    out[1] = loss_peak;
+    out[2] = flood_timing_pen(e_time, cap, form, huber, outer);
+    out[3] = ms > 0 ? acc / (double)ms : NAN;
+    out[4] = flood_pen(e_vol, form);
+  }
+  free(work);
+  return finish(&e, message, message_length);
+}

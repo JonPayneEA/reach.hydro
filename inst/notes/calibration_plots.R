@@ -331,13 +331,21 @@
 # Worry if: a set sits above the dashed line (updating makes the forecast worse), or the sets
 #   gain over the whole window but not over the floods, which is where the forecasts matter.
 
-# HOW TO READ floods_updated.png
-# The three largest validation floods. At the forecast origin (the vertical line) the set
-# takes the errors so far and corrects the simulated flow over the shaded hours ahead.
-# Good: the updated line starts on the observed and drifts back to the simulated, closer to
-#   the observed than the simulated is.
-# Worry if: the updated line overshoots the observed peak, or moves away from it: the error at
-#   the origin was not one that persists.
+# HOW TO READ forecast_runs.png
+# The three largest validation floods, a row each, forecast from the centre of the flood's
+# rainfall (the first panel) and from origins stepping in whole hours to the observed peak,
+# left to right from the furthest to the nearest. Every panel has the same time axis, in hours
+# from the observed peak (0, the grey line); the dashed line is when the forecast was issued,
+# and the rain is drawn down from the top. From the dashed line the set takes the errors so far
+# and corrects the simulated flow. Black is the observed flow, grey the simulation with no
+# updating, colour the updated forecast; a point marks each lead time scored and the ring the
+# key lead time. The title says what the forecast made of the peak: its height and whether it
+# came early or late.
+# Good: the forecast peak closes on the observed peak, in height and timing, panel by panel,
+#   and is closer to it than the simulation is.
+# Worry if: the forecast peak stays low or late until the last panel (the warning would come
+#   too late to use), overshoots the observed peak, or the early panels do no better than the
+#   simulation (the update cannot help before the peak, where most warnings are made).
 
 # HOW TO READ root_contributions.png
 # What each root adds to the correction of an error of 1 that has held for the last few

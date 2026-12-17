@@ -5,135 +5,149 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>How the snow model works • pdmS7</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="icon" sizes="any" href="../favicon.ico">
-<link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="description" content="reach.hydro">
+<title>How the snow model works • reach.hydro</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" type="image/png" sizes="120x120" href="../apple-touch-icon-120x120.png">
+<link rel="apple-touch-icon" type="image/png" sizes="76x76" href="../apple-touch-icon-76x76.png">
+<link rel="apple-touch-icon" type="image/png" sizes="60x60" href="../apple-touch-icon-60x60.png">
+<script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.4.2/css/all.min.css" rel="stylesheet">
-<link href="../deps/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="How the snow model works">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
+<!-- bootstrap-toc --><script src="https://cdn.jsdelivr.net/gh/afeld/bootstrap-toc@v1.0.1/dist/bootstrap-toc.min.js" integrity="sha256-4veVQbu7//Lk5TSmc7YV48MxtMy98e26cf5MrgZYnwo=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="How the snow model works">
+<meta property="og:description" content="reach.hydro">
+<meta property="og:image" content="https://jonpayneea.github.io/reach.hydro/logo.svg">
+<!-- mathjax --><script src="file:///usr/share/javascript/mathjax/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+<![endif]-->
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    
 
+    <nav class="navbar fixed-top navbar-light navbar-expand-lg bg-light"><div class="container">
+    
+    <a class="navbar-brand me-2" href="../index.html">reach.hydro</a>
 
-    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.77.0</small>
 
-    <a class="navbar-brand me-2" href="../index.html">pdmS7</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.34.0</small>
-
-
+    
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/reading-paths.html">Get started</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../articles/reading-paths.html">Get started</a>
+</li>
 <li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
-    <li><a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a></li>
-    <li><a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a></li>
-    <li><a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a></li>
-    <li><a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>How the model works</h6></li>
-    <li><a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a></li>
-    <li><a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a></li>
-    <li><a class="dropdown-item" href="../articles/model-equations.html">Model equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model options</h6></li>
-    <li><a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a></li>
-    <li><a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a></li>
-    <li><a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a></li>
-    <li><a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Calibration</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a></li>
-    <li><a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a></li>
-    <li><a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a></li>
-    <li><a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a></li>
-    <li><a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
-    <li><a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a></li>
-    <li><a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a></li>
-    <li><a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a></li>
-    <li><a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a></li>
-    <li><a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a></li>
-    <li><a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6></li>
-    <li><a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a></li>
-    <li><a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a></li>
-    <li><a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a></li>
-    <li><a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a></li>
-    <li><a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a></li>
-    <li><a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Records and review</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a></li>
-    <li><a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Forecasting</h6></li>
-    <li><a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a></li>
-    <li><a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a></li>
-    <li><a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6></li>
-    <li><a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Help</h6></li>
-    <li><a class="dropdown-item" href="../articles/glossary.html">Glossary</a></li>
-    <li><a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a></li>
-    <li><a class="dropdown-item" href="../articles/further-reading.html">Further reading</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-articles">
+    <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
+    <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
+    <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
+    <a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a>
+    <a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>How the model works</h6>
+    <a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a>
+    <a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a>
+    <a class="dropdown-item" href="../articles/model-equations.html">Model equations</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Model options</h6>
+    <a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a>
+    <a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a>
+    <a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a>
+    <a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a>
+    <a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Calibration</h6>
+    <a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a>
+    <a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a>
+    <a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a>
+    <a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a>
+    <a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a>
+    <a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a>
+    <a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a>
+    <a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a>
+    <a class="dropdown-item" href="../articles/rain-comparison.html">Comparing catchment rain</a>
+    <a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a>
+    <a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>
+    <a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a>
+    <a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a>
+    <a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>
+    <a class="dropdown-item" href="../articles/flood-responses.html">Flood responses inside DMCA episodes</a>
+    <a class="dropdown-item" href="../articles/flood-response-objective.html">Calibrating to flood responses: a short guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6>
+    <a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a>
+    <a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a>
+    <a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a>
+    <a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a>
+    <a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a>
+    <a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a>
+    <a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Records and review</h6>
+    <a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a>
+    <a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Forecasting</h6>
+    <a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a>
+    <a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a>
+    <a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6>
+    <a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Help</h6>
+    <a class="dropdown-item" href="../articles/glossary.html">Glossary</a>
+    <a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a>
+    <a class="dropdown-item" href="../articles/further-reading.html">Further reading</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../reference/index.html">Reference</a>
+</li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
-<li><a class="dropdown-item" href="../performance.html">Performance and the compiled core</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md">Solver timing</a></li>
-    <li><a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a></li>
-    <li><a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a></li>
-    <li><a class="dropdown-item" href="../validation.html">Validation</a></li>
-    <li><a class="dropdown-item" href="../code-review.html">Code review</a></li>
-    <li><a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a></li>
-    <li><a class="dropdown-item" href="../snow-model.html">Snow model notes</a></li>
-    <li><a class="dropdown-item" href="../source-notes.html">Source notes</a></li>
-    <li><a class="dropdown-item" href="../roadmap.html">Roadmap</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-guides">Guides</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-guides">
+    <a class="dropdown-item" href="../performance.html">Performance and the compiled core</a>
+    <a class="external-link dropdown-item" href="https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md">Solver timing</a>
+    <a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a>
+    <a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a>
+    <a class="dropdown-item" href="../validation.html">Validation</a>
+    <a class="dropdown-item" href="../code-review.html">Code review</a>
+    <a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a>
+    <a class="dropdown-item" href="../snow-model.html">Snow model notes</a>
+    <a class="dropdown-item" href="../source-notes.html">Source notes</a>
+    <a class="dropdown-item" href="../roadmap.html">Roadmap</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../news/index.html">Changelog</a>
+</li>
       </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JonPayneEA/PDMS7" aria-label="GitHub"><span class="fa fa-github"></span></a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
-<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
-  </ul>
+<form class="form-inline my-2 my-lg-0" role="search">
+        <input type="search" class="form-control me-sm-2" aria-label="Toggle navigation" name="search-input" data-search-index="../search.json" id="search-input" placeholder="Search for" autocomplete="off">
+</form>
+
+      <ul class="navbar-nav">
+<li class="nav-item">
+  <a class="external-link nav-link" href="https://github.com/JonPayneEA/reach.hydro" aria-label="GitHub">
+    <span class="fa fa-github"></span>
+     
+  </a>
 </li>
       </ul>
 </div>
 
-
+    
   </div>
 </nav><div class="container template-article">
 
@@ -142,12 +156,12 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>How the snow model works</h1>
-                        <h4 data-toc-skip class="author">pdmS7
+      <img src="../logo.svg" class="logo" alt=""><h1>How the snow model works</h1>
+                        <h4 data-toc-skip class="author">reach.hydro
 documentation</h4>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/PDMS7/blob/HEAD/vignettes/snowpack-explained.Rmd" class="external-link"><code>vignettes/snowpack-explained.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/reach.hydro/blob/HEAD/vignettes/snowpack-explained.Rmd" class="external-link"><code>vignettes/snowpack-explained.Rmd</code></a></small>
       <div class="d-none name"><code>snowpack-explained.Rmd</code></div>
     </div>
 
@@ -155,11 +169,11 @@ documentation</h4>
     
 <p>Snow upsets a rainfall-runoff model. Snow that falls today may not
 reach the river for weeks, and then arrive all at once in a thaw,
-sometimes on top of heavy rain. pdmS7 handles this with PACK, a snow
-model developed at the Institute of Hydrology for real-time forecasting.
-PACK sits in front of the PDM: it takes precipitation and temperature,
-holds back what falls as snow, and passes on water to the PDM only as it
-melts and drains.</p>
+sometimes on top of heavy rain. reach.hydro handles this with PACK, a
+snow model developed at the Institute of Hydrology for real-time
+forecasting. PACK sits in front of the PDM: it takes precipitation and
+temperature, holds back what falls as snow, and passes on water to the
+PDM only as it melts and drains.</p>
 <p>This article explains how it works in plain terms, with a winter of
 the model running. The equations are in an appendix, and in full on the
 <a href="model-equations.html">Model equations</a> page. For the PDM
@@ -168,7 +182,7 @@ itself, see <a href="pdm-explained.html">How the PDM works</a>.</p>
 <h2 id="the-idea-in-one-picture">The idea in one picture<a class="anchor" aria-label="anchor" href="#the-idea-in-one-picture"></a>
 </h2>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/diagram-1.png" class="r-plt" alt="Snow is held back before it reaches the PDM. Rain on bare ground goes straight through." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/diagram-1.png" alt="Snow is held back before it reaches the PDM. Rain on bare ground goes straight through." width="880"><p class="caption">
 Snow is held back before it reaches the PDM. Rain on bare ground goes
 straight through.
 </p>
@@ -203,7 +217,7 @@ as <em>effective rainfall</em>.</li>
 <p>Here is a winter of 75 days: mild at first, a long cold spell, then a
 gradual thaw, with one warm, wet day in the thaw.</p>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/winter-1.png" class="r-plt" alt="A winter in PACK. From the top: temperature against the snow (dashed) and melt (dotted) thresholds; precipitation, as snow and rain; the dry and wet stores; and the water passed on to the PDM, against the precipitation that fell." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/winter-1.png" alt="A winter in PACK. From the top: temperature against the snow (dashed) and melt (dotted) thresholds; precipitation, as snow and rain; the dry and wet stores; and the water passed on to the PDM, against the precipitation that fell." width="880"><p class="caption">
 A winter in PACK. From the top: temperature against the snow (dashed)
 and melt (dotted) thresholds; precipitation, as snow and rain; the dry
 and wet stores; and the water passed on to the PDM, against the
@@ -234,7 +248,7 @@ through within hours.</li>
 itself reaches the river, and the warmth melts snow at the same
 time.</p>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/rain-on-snow-1.png" class="r-plt" alt="The warm, wet day in the thaw. Hourly precipitation (bars) and the water passed to the PDM (line). The pack adds meltwater to the rain." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/rain-on-snow-1.png" alt="The warm, wet day in the thaw. Hourly precipitation (bars) and the water passed to the PDM (line). The pack adds meltwater to the rain." width="880"><p class="caption">
 The warm, wet day in the thaw. Hourly precipitation (bars) and the water
 passed to the PDM (line). The pack adds meltwater to the rain.
 </p>
@@ -255,7 +269,7 @@ goes straight through. PACK tracks the covered share with a
 it covers. Fresh snow resets the cover to complete for a while, because
 new snow falls everywhere.</p>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/cover-1.png" class="r-plt" alt="Snow cover through the winter. Cover is complete while the pack is deep or freshly topped up, and shrinks as the pack thins in the thaw." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/cover-1.png" alt="Snow cover through the winter. Cover is complete while the pack is deep or freshly topped up, and shrinks as the pack thins in the thaw." width="880"><p class="caption">
 Snow cover through the winter. Cover is complete while the pack is deep
 or freshly topped up, and shrinks as the pack thins in the thaw.
 </p>
@@ -267,7 +281,7 @@ or freshly topped up, and shrinks as the pack thins in the thaw.
 <p>Each panel changes one setting and shows the running total of water
 passed to the PDM, so the timing of the release can be compared.</p>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/settings-1.png" class="r-plt" alt="Cumulative water passed to the PDM as each setting is lowered (light), left at its default (dark) and raised (orange). Steeper is earlier." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/settings-1.png" alt="Cumulative water passed to the PDM as each setting is lowered (light), left at its default (dark) and raised (orange). Steeper is earlier." width="880"><p class="caption">
 Cumulative water passed to the PDM as each setting is lowered (light),
 left at its default (dark) and raised (orange). Steeper is earlier.
 </p>
@@ -330,7 +344,7 @@ particular catchment.</p>
 water passed on becomes the PDM’s rainfall. Here is the river flow from
 the same winter, with and without the snow model.</p>
 <div class="figure">
-<img src="snowpack-explained_files/figure-html/coupled-1.png" class="r-plt" alt="River flow from the same winter, treating all precipitation as rain (light) and with the snow held back by PACK (dark). The snow model removes the winter floods that could not happen and moves the water into the thaw." width="880"><p class="caption">
+<img src="snowpack-explained_files/figure-html/coupled-1.png" alt="River flow from the same winter, treating all precipitation as rain (light) and with the snow held back by PACK (dark). The snow model removes the winter floods that could not happen and moves the water into the thaw." width="880"><p class="caption">
 River flow from the same winter, treating all precipitation as rain
 (light) and with the snow held back by PACK (dark). The snow model
 removes the winter floods that could not happen and moves the water into
@@ -350,43 +364,24 @@ without the snow, because meltwater adds to the rain.</p>
 <h2 id="the-equations-briefly">The equations, briefly<a class="anchor" aria-label="anchor" href="#the-equations-briefly"></a>
 </h2>
 <p>In this appendix, depths are millimetres of water over the catchment,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>T</mi><annotation encoding="application/x-tex">T</annotation></semantics></math>
-is temperature and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>h</mi><annotation encoding="application/x-tex">h</annotation></semantics></math>
-the internal time step in hours. The full set, with the details of the
-implementation, is on the <a href="model-equations.html">Model
-equations</a> page.</p>
-<p><strong>Rain or snow.</strong> Precipitation
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>p</mi><annotation encoding="application/x-tex">p</annotation></semantics></math>
-is snow when
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>&lt;</mo><msub><mi>T</mi><mi>s</mi></msub></mrow><annotation encoding="application/x-tex">T&lt;T_s</annotation></semantics></math>
-and rain otherwise.</p>
-<p><strong>Melt.</strong> With snow-covered fraction
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>F</mi><annotation encoding="application/x-tex">F</annotation></semantics></math>,
-melt factor
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>f</mi><annotation encoding="application/x-tex">f</annotation></semantics></math>
-and melt threshold
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>T</mi><mi>m</mi></msub><annotation encoding="application/x-tex">T_m</annotation></semantics></math>,
-the melt is limited by the snow available:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>W</mi><mo>+</mo><msub><mi>p</mi><mrow><mi mathvariant="normal">s</mi><mi mathvariant="normal">n</mi><mi mathvariant="normal">o</mi><mi mathvariant="normal">w</mi></mrow></msub><mo>,</mo><mspace width="0.278em"></mspace><mi>F</mi><mi>f</mi><mo>max</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>0</mn><mo>,</mo><mi>T</mi><mo>−</mo><msub><mi>T</mi><mi>m</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><mi>h</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>.</mi></mrow><annotation encoding="application/x-tex">m=\min\left(W+p_{\mathrm{snow}},\;F f\max(0,T-T_m)\,h\right).</annotation></semantics></math></p>
+<span class="math inline">\(T\)</span> is temperature and <span class="math inline">\(h\)</span> the internal time step in hours. The
+full set, with the details of the implementation, is on the <a href="model-equations.html">Model equations</a> page.</p>
+<p><strong>Rain or snow.</strong> Precipitation <span class="math inline">\(p\)</span> is snow when <span class="math inline">\(T&lt;T_s\)</span> and rain otherwise.</p>
+<p><strong>Melt.</strong> With snow-covered fraction <span class="math inline">\(F\)</span>, melt factor <span class="math inline">\(f\)</span> and melt threshold <span class="math inline">\(T_m\)</span>, the melt is limited by the snow
+available:</p>
+<p><span class="math display">\[m=\min\left(W+p_{\mathrm{snow}},\;F
+f\max(0,T-T_m)\,h\right).\]</span></p>
 <p><strong>Drainage.</strong> Rain on the covered part and meltwater
-join the wet store
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mi>S</mi><annotation encoding="application/x-tex">S</annotation></semantics></math>.
-It drains through a slow outlet always, and a faster one above a
-retention level
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mi>c</mi></msub><mo>=</mo><mi>r</mi><mspace width="0.167em"></mspace><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo>+</mo><mi>W</mi><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">S_c=r\,(S+W)</annotation></semantics></math>:</p>
-<p><math display="block" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi><mo>=</mo><mi>h</mi><mrow><mo stretchy="true" form="prefix">[</mo><msub><mi>k</mi><mn>1</mn></msub><mi>S</mi><mo>+</mo><msub><mi>k</mi><mn>2</mn></msub><mo>max</mo><mrow><mo stretchy="true" form="prefix">(</mo><mi>S</mi><mo>−</mo><msub><mi>S</mi><mi>c</mi></msub><mo>,</mo><mn>0</mn><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">]</mo></mrow><mo>,</mo></mrow><annotation encoding="application/x-tex">D=h\left[k_1S+k_2\max(S-S_c,0)\right],</annotation></semantics></math></p>
+join the wet store <span class="math inline">\(S\)</span>. It drains
+through a slow outlet always, and a faster one above a retention level
+<span class="math inline">\(S_c=r\,(S+W)\)</span>:</p>
+<p><span class="math display">\[D=h\left[k_1S+k_2\max(S-S_c,0)\right],\]</span></p>
 <p>limited to what is there, and zero below the drainage threshold
 temperature.</p>
-<p><strong>Water passed on.</strong>
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>p</mi><mrow><mi mathvariant="normal">e</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">f</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">c</mi><mi mathvariant="normal">t</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">v</mi><mi mathvariant="normal">e</mi></mrow></msub><mo>=</mo><mi>D</mi><mo>+</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>−</mo><mi>F</mi><mo stretchy="true" form="postfix">)</mo></mrow><mspace width="0.167em"></mspace><msub><mi>p</mi><mrow><mi mathvariant="normal">r</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">n</mi></mrow></msub></mrow><annotation encoding="application/x-tex">p_{\mathrm{effective}}=D+(1-F)\,p_{\mathrm{rain}}</annotation></semantics></math>:
+<p><strong>Water passed on.</strong> <span class="math inline">\(p_{\mathrm{effective}}=D+(1-F)\,p_{\mathrm{rain}}\)</span>:
 drainage, plus rain on bare ground.</p>
-<p><strong>Cover.</strong> With total water content
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mi>W</mi><mo>+</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">\theta=W+S</annotation></semantics></math>
-and
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><msub><mi>θ</mi><mi>c</mi></msub><annotation encoding="application/x-tex">\theta_c</annotation></semantics></math>
-the content for full cover,
-<math display="inline" xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mo>min</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>,</mo><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><mi>θ</mi><mo stretchy="true" form="postfix">)</mo></mrow><mi>/</mi><mo>log</mo><mrow><mo stretchy="true" form="prefix">(</mo><mn>1</mn><mo>+</mo><msub><mi>θ</mi><mi>c</mi></msub><mo stretchy="true" form="postfix">)</mo></mrow><mo stretchy="true" form="postfix">)</mo></mrow></mrow><annotation encoding="application/x-tex">F=\min\left(1,\log(1+\theta)/\log(1+\theta_c)\right)</annotation></semantics></math>,
+<p><strong>Cover.</strong> With total water content <span class="math inline">\(\theta=W+S\)</span> and <span class="math inline">\(\theta_c\)</span> the content for full cover,
+<span class="math inline">\(F=\min\left(1,\log(1+\theta)/\log(1+\theta_c)\right)\)</span>,
 reset to full cover by fresh snow.</p>
 </div>
 <div class="section level2">
@@ -402,26 +397,28 @@ Real-time Use.</em> <a href="https://nora.nerc.ac.uk/id/eprint/15304/1/N015304CR
 15304</a>.</li>
 </ul>
 </div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+  </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>
     </nav></aside>
 </div>
 
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by PDM Contributors.</p>
+  <p></p>
+<p>Developed by Forecasting and Warning Team.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
+  <p></p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.0.7.</p>
 </div>
 
     </footer>
 </div>
 
+  
 
-
-
+  
 
   </body>
 </html>

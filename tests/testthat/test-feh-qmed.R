@@ -305,7 +305,9 @@ dover_donors <- function() {
     easting = c(428773, 476502, 422845, 490684, 495230, 426300, 412867, 418164),
     northing = c(349408, 316706, 349881, 325071, 325298, 382090, 354823, 376340),
     observed = c(14.400, 34.366, 10.600, 6.901, 1.778, 4.302, 86.869, 113.921),
-    cd = c(13.843, 47.473, 11.281, 5.008, 1.261, 4.633, 73.897, 123.835))
+    cd = c(13.843, 47.473, 11.281, 5.008, 1.261, 4.633, 73.897, 123.835),
+    urbext = c(0.0243, 0.0290, 0.0245, 0.0213, 0.0026, 0.0000, 0.0082, 0.0162),
+    bfihost = c(0.457, 0.388, 0.446, 0.737, 0.332, 0.405, 0.540, 0.535))
 }
 
 test_that("multi-donor weights reproduce Table 11 of the 2025 report", {
@@ -319,27 +321,37 @@ test_that("multi-donor weights reproduce Table 11 of the 2025 report", {
   expect_equal(round(d, 1), c(32.3, 38.1, 38.2, 39.8, 43.2, 46.2, 48.2, 49.5))
 })
 
-test_that("the printed donor table does not give the report's 3.797, and the test says so", {
-  # The report prints 3.797 m3/s. Its own Table 11 gives 3.854 by the stated algebra, which UKFE
-  # shares. The cause is unknown. This pins what the code does, not what the report prints.
+test_that("de-urbanised donors reproduce the report's 3.797 m3/s", {
+  # Table 11 prints each donor's gauged QMED. The method divides it by the donor's own 2025 urban
+  # adjustment factor before use. The donors' URBEXT2015 and BFIHOST19SCALED are not in the report.
   subject <- qmed_cds(dover_beck(), generation = "2025")
-  est <- suppressWarnings(qmed_donor_transfer(subject, dover_donors(), 460975, 351551))
+  est <- qmed_donor_transfer(subject, dover_donors(), 460975, 351551)
+  expect_equal(est@value, 3.797, tolerance = 1e-3)
+  # Applied to the printed rural 3.823 the adjustment is within rounding of the printed value.
+  expect_equal(est@value * 3.823 / subject@value, 3.797, tolerance = 2e-3)
+  expect_false(any(grepl("does not reproduce", unlist(est@provenance$warnings))))
+})
+
+test_that("skipping the donors' de-urbanisation gives 3.854, and urban donors need the columns", {
+  subject <- qmed_cds(dover_beck(), generation = "2025")
+  d <- dover_donors()
+  est <- qmed_donor_transfer(subject, d, 460975, 351551, deurbanise = FALSE)
   expect_equal(est@value, 3.854, tolerance = 1e-3)
-  expect_false(isTRUE(all.equal(est@value, 3.797, tolerance = 1e-3)))
-  expect_true(any(grepl("does not reproduce", unlist(est@provenance$warnings))))
+  expect_error(qmed_donor_transfer(subject, d[, setdiff(names(d), c("urbext", "bfihost"))],
+                                   460975, 351551), "urbext")
 })
 
 test_that("one donor gives the single-donor weight, and equal donors do not double count", {
   subject <- qmed_cds(dover_beck(), generation = "2025")
   one <- dover_donors()[1, ]
-  est <- suppressWarnings(qmed_donor_transfer(subject, one, 460975, 351551))
+  est <- suppressWarnings(qmed_donor_transfer(subject, one, 460975, 351551, deurbanise = FALSE))
   r <- 0.4814 * exp(-0.0333 * 32.3) + 0.5186 * exp(-0.4610 * 32.3)
   expect_equal(est@value, subject@value * (14.4 / 13.843)^r, tolerance = 1e-3)
 })
 
 test_that("donor transfer checks its inputs", {
   subject <- qmed_cds(dover_beck(), generation = "2025")
-  expect_error(qmed_donor_transfer(subject, dover_donors()[, 1:3], 1, 1), "columns")
+  expect_error(qmed_donor_transfer(subject, dover_donors()[, 1:3], 1, 1), "column")
   expect_error(qmed_donor_transfer(subject, transform(dover_donors(), cd = -1), 1, 1), "positive")
   expect_error(qmed_donor_transfer(1, dover_donors(), 1, 1), "subject")
   expect_error(qmed_donor_transfer(subject, dover_donors(), NA, 1), "metres")
@@ -379,4 +391,54 @@ test_that("qmed_gauged returns the interval, records the standard error and chec
   expect_error(qmed_gauged(c(1, 2, 3)), "at least 4")
   expect_error(qmed_gauged(c(1, 2, 3, -1)), "positive")
   expect_error(qmed_gauged(x, level = 0.68), "95")
+})
+
+# ---- Donors found from station data -------------------------------------------------------
+
+donor_stations <- function() {
+  set.seed(11)
+  n <- 12
+  tab <- data.frame(id = sprintf("D%02d", seq_len(n)),
+                    AREA = 80 + 10 * seq_len(n), SAAR9120 = 700 + 5 * seq_len(n),
+                    FARL2015 = 0.99, BFIHOST19SCALED = 0.45, URBEXT2015 = 0.01,
+                    CENTROIDEASTING = 400000 + 10000 * seq_len(n), CENTROIDNORTHING = 300000,
+                    qmed_suitable = TRUE, pooling_suitable = FALSE, stringsAsFactors = FALSE)
+  amax <- lapply(tab$id, function(i) stats::setNames(rgamma(40, 5, 0.5), 1980:2019))
+  names(amax) <- tab$id
+  list(tab = tab, amax = amax)
+}
+subject_q <- function() qmed_cds(catchment_descriptors(AREA = 100, SAAR9120 = 720, FARL2015 = 0.99,
+                                                       BFIHOST19SCALED = 0.45), generation = "2025")
+
+test_that("donors are found as the nearest suitable rural stations, from the station data", {
+  s <- donor_stations()
+  s$tab$qmed_suitable[1] <- FALSE          # nearest, but unsuitable
+  s$tab$URBEXT2015[2] <- 0.2               # next nearest, but urban
+  gs <- gauged_stations(s$tab, s$amax)
+  est <- qmed_donor_transfer(subject_q(), gs, 395000, 300000, n = 5)
+  found <- est@provenance$steps[[which(vapply(est@provenance$steps, function(x) x$step,
+                                              character(1)) == "donors")]]$value
+  expect_identical(found, sprintf("D%02d", 3:7))
+  expect_warning(qmed_donor_transfer(subject_q(), gs, 395000, 300000, n = 20L), "Only 10 suitable donors")
+})
+
+test_that("a donor's gauged QMED is the exponentiated median of its ln AMAX, and exclude drops it", {
+  s <- donor_stations()
+  gs <- gauged_stations(s$tab, s$amax)
+  d <- .qmed_find_donors(gs, 410000, 300000, 3L, "D01")
+  expect_identical(d$id, c("D02", "D03", "D04"))
+  expect_equal(d$observed[1], exp(stats::median(log(s$amax[["D02"]]))))
+  expect_equal(d$cd[1], qmed_cds(station_descriptors(gs, "D02"), generation = "2025")@value)
+})
+
+test_that("the donor search says what is missing from the station table", {
+  s <- donor_stations()
+  s$tab$URBEXT2015 <- NULL
+  gs <- gauged_stations(s$tab, s$amax)
+  expect_error(qmed_donor_transfer(subject_q(), gs, 400000, 300000), "URBEXT2015")
+  s2 <- donor_stations()
+  s2$tab$qmed_suitable <- NULL
+  s2$tab$pooling_suitable <- NULL
+  gs2 <- gauged_stations(s2$tab, s2$amax)
+  expect_error(qmed_donor_transfer(subject_q(), gs2, 400000, 300000), "suitable")
 })

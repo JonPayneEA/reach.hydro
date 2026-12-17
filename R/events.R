@@ -143,12 +143,31 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   whose flow windows overlap are always one flood. Merged events span all their parts, and
 #'   their rain, peak and volumes are worked out afresh. This is the default. `FALSE` gives
 #'   the published method's events unchanged, an event per burst of rain.
+#' @param recession How far down its recession a flow window must run, as the share of the rise
+#'   (peak minus the flow at the window's start) the flow must have fallen to. DMCA-ESR ends a
+#'   flow window where the sign of the flow fluctuation turns, which on a slow recession can be
+#'   while the flow is still well above where it started: the baseflow line then climbs to the
+#'   window's end, and the quick flow, the runoff ratio and the scored window are all too short.
+#'   A window that ends above `start + recession * (peak - start)` is extended while the flow keeps
+#'   falling, up to the flow at that level, the next event or `max_response_h`, and stopping where
+#'   the flow rises again by more than 5 per cent. The default is 0.1. `NULL` leaves the published
+#'   windows as they are.
+#' @param max_rain_gap_h Cut each event's rain window down to its main burst. A merged flood's
+#'   rain window runs from its first burst to its last, so it can hold long dry spells, or a trickle
+#'   of rain that did not drive the flow. With a number of hours here, the window's bursts (runs of
+#'   steps above `rain_min`, joined across dry gaps of this many hours or fewer) are found and only
+#'   the one with the most rain is kept, from its first to its last wet step. Rain in the other
+#'   bursts is no longer counted against the event, so its `rain_mm` falls and its runoff ratio
+#'   rises: `rain_trimmed_mm` says by how much. Useful values are near the response time. `NULL`,
+#'   the default, leaves the windows as DMCA-ESR and the merge made them.
 #' @param separation,trough The independence rule: the least gap between peaks, in response
 #'   times, and the share of the smaller peak the flow must fall below between them.
 #'
 #' @return A data frame with one row per event: `event`, the first and last rows of its rain
 #'   window (`rain_start`, `rain_end`) and flow window (`flow_start`, `flow_end`), their times
-#'   when `time` is given, `rain_mm`, `peak_row` and `peak_flow` (the largest flow in the flow
+#'   when `time` is given, `rain_wet_h` (hours in the rain window with rain above `rain_min`) and
+#'   `rain_gap_h` (its longest dry run), `rain_trimmed_mm` (rain cut from the window by
+#'   `max_rain_gap_h`, 0 without it), `rain_mm`, `peak_row` and `peak_flow` (the largest flow in the flow
 #'   window), and with `area_km2`, `flow_mm` and `quickflow_mm` (flow above the baseflow line)
 #'   and `runoff_ratio` (quick flow over rain). Attributes: `response` (from
 #'   [response_time_dmca()]), `rain_min`, `dt` and `baseflow`, the baseflow line.
@@ -165,7 +184,8 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #' @export
 find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
                         max_response_h = 150, area_km2 = NULL, independent = TRUE,
-                        separation = 3, trough = 2 / 3) {
+                        separation = 3, trough = 2 / 3, recession = 0.1,
+                        max_rain_gap_h = NULL) {
   rain_min <- rain_min %||% (0.2 * dt^-0.5)
   .check(.scalar(rain_min, 0, strict = TRUE), "rain_min must be a positive intensity, mm/h")
   .check(is.null(time) || length(time) == length(rain), "time must match rain in length")
@@ -174,6 +194,10 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   .check(isTRUE(independent) || isFALSE(independent), "independent must be TRUE or FALSE")
   .check(.scalar(separation, 0), "separation must be a nonnegative number of response times")
   .check(.scalar(trough, 0, 1), "trough must lie between 0 and 1")
+  .check(is.null(max_rain_gap_h) || .scalar(max_rain_gap_h, 0),
+         "max_rain_gap_h must be a nonnegative number of hours, or NULL")
+  .check(is.null(recession) || .scalar(recession, 0, 1),
+         "recession must lie between 0 and 1, or be NULL for the published flow windows")
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
   columns <- c("rain_start", "rain_end", "flow_start", "flow_end")
   if (.engine_wanted()) {
@@ -196,8 +220,23 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   if (independent) {
     rows <- .independent_rows(rows, flow, dt, response$response_h, separation, trough)
   }
+  if (!is.null(recession) && nrow(rows)) {
+    rows <- .extend_recession(rows, flow, recession, ceiling(max_response_h / dt))
+  }
+  trimmed_mm <- rep(0, nrow(rows))
+  if (!is.null(max_rain_gap_h) && nrow(rows)) {
+    before <- rows
+    rows <- .trim_rain_gaps(rows, rain, dt, rain_min, max_rain_gap_h)
+    trimmed_mm <- vapply(seq_len(nrow(rows)), function(e) {
+      sum(.zero_missing(rain[before[e, "rain_start"]:before[e, "rain_end"]])) -
+        sum(.zero_missing(rain[rows[e, "rain_start"]:rows[e, "rain_end"]]))
+    }, numeric(1))
+  }
   out <- .event_table(rows, rain, flow, time, dt, area_km2, response, rain_min)
+  out$rain_trimmed_mm <- trimmed_mm
   attr(out, "independent") <- independent
+  attr(out, "max_rain_gap_h") <- max_rain_gap_h
+  attr(out, "recession") <- recession
   out
 }
 
@@ -234,6 +273,74 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   }
   rownames(out) <- NULL
   out
+}
+
+# Cuts a rain window down to its main burst. The bursts are runs of wet steps (above `rain_min`)
+# joined across dry gaps of `max_gap_h` or less, so the bursts of one window are separated by
+# longer gaps. The burst with the most rain is kept, from its first to its last wet step, and the
+# rest of the window is dropped. A window with one burst only loses its dry ends, and one with no
+# wet step is left alone. Rain in the dropped bursts is no longer counted against the event.
+.trim_rain_gaps <- function(rows, rain, dt, rain_min, max_gap_h) {
+  r <- .zero_missing(rain)
+  wet <- r / dt > rain_min
+  max_gap <- floor(max_gap_h / dt)
+  for (e in seq_len(nrow(rows))) {
+    a <- rows[e, "rain_start"]
+    b <- rows[e, "rain_end"]
+    w <- wet[a:b]
+    if (!any(w)) next
+    bursts <- .rain_bursts(w, max_gap)
+    depth <- vapply(seq_len(nrow(bursts)), function(k) {
+      sum(r[(a - 1L + bursts$from[k]):(a - 1L + bursts$to[k])])
+    }, numeric(1))
+    keep <- which.max(depth)
+    rows[e, "rain_start"] <- a - 1L + bursts$from[keep]
+    rows[e, "rain_end"] <- a - 1L + bursts$to[keep]
+  }
+  rows
+}
+
+# Lets each flow window run on down its recession. DMCA-ESR ends a flow window where the sign of
+# the flow fluctuation turns, which on a slow recession can be while the flow is still far above
+# where it started, so the baseflow line climbs to the window's end and the quick flow is
+# understated. Here a window whose last flow is above `start + recession * (peak - start)` is
+# extended while the flow keeps falling, to the first step at or below that level or, failing
+# that, to the lowest flow before it rises again (a rise of more than 5 per cent over the lowest
+# so far ends the walk, and small wobbles are tolerated). It never runs into the next event's
+# windows, nor on for more than `max_steps`. A window already at that level is left alone.
+.extend_recession <- function(rows, flow, recession, max_steps) {
+  rows <- rows[order(rows[, "flow_start"]), , drop = FALSE]
+  n <- length(flow)
+  q <- flow
+  q[!is.finite(q)] <- NA_real_
+  k <- nrow(rows)
+  for (e in seq_len(k)) {
+    a <- rows[e, "flow_start"]
+    b <- rows[e, "flow_end"]
+    span <- q[a:b]
+    if (all(is.na(span))) next
+    peak <- max(span, na.rm = TRUE)
+    target <- q[a] + recession * (peak - q[a])
+    if (is.na(q[b]) || is.na(target) || q[b] <= target) next
+    limit <- if (e < k) min(rows[e + 1L, c("rain_start", "flow_start")]) - 1L else n
+    limit <- min(limit, b + max_steps, n)
+    low <- q[b]
+    best <- b
+    j <- b
+    while (j < limit) {
+      j <- j + 1L
+      if (is.na(q[j])) break
+      if (q[j] <= low) {
+        low <- q[j]
+        best <- j
+        if (low <= target) break
+      } else if (q[j] > 1.05 * low) {
+        break
+      }
+    }
+    rows[e, "flow_end"] <- best
+  }
+  rows
 }
 
 # The DMCA correlation for half-windows 1..h_max, in R: the reference for the compiled
@@ -453,6 +560,9 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
     .event_totals_r(rows, rain, flow, dt, area_km2)
   }
   sm <- totals$summary
+  wet <- .rain_wetness(rows, rain, dt, rain_min)
+  out$rain_wet_h <- wet$wet_h
+  out$rain_gap_h <- wet$gap_h
   out$rain_mm <- sm[, 1]
   out$peak_row <- as.integer(sm[, 2] + 1)
   out$peak_flow <- sm[, 3]
@@ -466,6 +576,20 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   attr(out, "dt") <- dt
   attr(out, "baseflow") <- totals$baseflow
   .as_events(out)
+}
+
+# How much of each rain window is rain. `wet_h` is the hours of steps above `rain_min`, and
+# `gap_h` the longest run of steps at or below it inside the window. A merged flood's window runs
+# from its first burst to its last, so a long gap between bursts, or a window of mostly trickle,
+# shows up here and nowhere else in the table.
+.rain_wetness <- function(rows, rain, dt, rain_min) {
+  wet <- .zero_missing(rain) / dt > rain_min
+  res <- vapply(seq_len(nrow(rows)), function(e) {
+    w <- wet[rows[e, "rain_start"]:rows[e, "rain_end"]]
+    dry <- rle(!w)
+    c(sum(w) * dt, if (any(dry$values)) max(dry$lengths[dry$values]) * dt else 0)
+  }, numeric(2))
+  list(wet_h = res[1L, ], gap_h = res[2L, ])
 }
 
 # The R reference for pdm_event_summary(): per event, rain depth, the peak's 0-based row, the

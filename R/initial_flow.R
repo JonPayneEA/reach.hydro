@@ -26,7 +26,8 @@
 #'   demand formula gives qb. With split recharge the soil store does not drain to groundwater,
 #'   so the steady state does not determine it and `soil_fraction` of capacity is used. The
 #'   soil store is capped at capacity, with a warning: the run then starts out of balance;
-#' - the outlet delay queues hold the water already in transit at that flow.
+#' - the rain delay queue (`td`) starts empty, so no rain reaches the soil store for the first `td`
+#'   hours. The warm-up discards the effect;
 #'
 #' The state's instantaneous flow then equals `observed_m3s`. The first simulated interval is a
 #' mean over the interval, so it departs from the observation as the stores respond to the
@@ -79,14 +80,13 @@ initial_state_from_flow <- function(model, observed_m3s, baseflow_fraction, soil
   # capped, and the run then starts slightly out of balance.
   smax <- capacity_mean(model@distribution)
   soil <- min(smax, max(0, .steady_soil(model, qb, groundwater, smax, soil_fraction)))
-  # Delay queues are pre-filled as if the same flows had been passing for the whole delay: volumes
-  # (mm per step) for the main queues, rates (mm/h) for the endpoint queues.
+  # The delay acts on the rain, whose past is not known, so the queues start empty.
   FlodePdmState(
     soil = soil, surface = surface, groundwater = groundwater,
-    delay_surface = .steady_queue(model, qs * model@dt),
-    delay_groundwater = .steady_queue(model, qb * model@dt),
-    delay_surface_end = .steady_queue(model, qs),
-    delay_groundwater_end = .steady_queue(model, qb),
+    delay_surface = .steady_queue(model, 0),
+    delay_groundwater = .steady_queue(model, 0),
+    delay_surface_end = .steady_queue(model, 0),
+    delay_groundwater_end = .steady_queue(model, 0),
     step = 0
   )
 }

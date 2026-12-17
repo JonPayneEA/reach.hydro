@@ -5,135 +5,149 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Getting the floods right • pdmS7</title>
-<!-- favicons --><link rel="icon" type="image/png" sizes="96x96" href="../favicon-96x96.png">
-<link rel="icon" type="”image/svg+xml”" href="../favicon.svg">
-<link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
-<link rel="icon" sizes="any" href="../favicon.ico">
-<link rel="manifest" href="../site.webmanifest">
-<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="description" content="reach.hydro">
+<title>Getting the floods right • reach.hydro</title>
+<!-- favicons --><link rel="icon" type="image/png" sizes="16x16" href="../favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png">
+<link rel="apple-touch-icon" type="image/png" sizes="180x180" href="../apple-touch-icon.png">
+<link rel="apple-touch-icon" type="image/png" sizes="120x120" href="../apple-touch-icon-120x120.png">
+<link rel="apple-touch-icon" type="image/png" sizes="76x76" href="../apple-touch-icon-76x76.png">
+<link rel="apple-touch-icon" type="image/png" sizes="60x60" href="../apple-touch-icon-60x60.png">
+<script src="../deps/jquery-3.6.1/jquery-3.6.1.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.4.2/css/all.min.css" rel="stylesheet">
-<link href="../deps/font-awesome-6.4.2/css/v4-shims.min.css" rel="stylesheet">
-<script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Getting the floods right">
+<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><!-- Font Awesome icons --><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/all.min.css" integrity="sha256-mmgLkCYLUQbXn0B1SRqzHar6dCnv9oZFPEC1g1cwlkk=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.12.1/css/v4-shims.min.css" integrity="sha256-wZjR52fzng1pJHwx4aV2AO3yyTOXrcDW7jBpJtTwVxw=" crossorigin="anonymous">
+<!-- bootstrap-toc --><script src="https://cdn.jsdelivr.net/gh/afeld/bootstrap-toc@v1.0.1/dist/bootstrap-toc.min.js" integrity="sha256-4veVQbu7//Lk5TSmc7YV48MxtMy98e26cf5MrgZYnwo=" crossorigin="anonymous"></script><!-- headroom.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/headroom.min.js" integrity="sha256-AsUX4SJE1+yuDu5+mAVzJbuYNPHj/WroHuZ8Ir/CkE0=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/headroom/0.11.0/jQuery.headroom.min.js" integrity="sha256-ZX/yNShbjqsohH1k95liqY9Gd8uOiE1S4vZc+9KQ1K4=" crossorigin="anonymous"></script><!-- clipboard.js --><script src="https://cdnjs.cloudflare.com/ajax/libs/clipboard.js/2.0.6/clipboard.min.js" integrity="sha256-inc5kl9MA1hkeYUt+EC3BhlIgyp/2jDIyBLS6k3UxPI=" crossorigin="anonymous"></script><!-- search --><script src="https://cdnjs.cloudflare.com/ajax/libs/fuse.js/6.4.6/fuse.js" integrity="sha512-zv6Ywkjyktsohkbp9bb45V6tEMoWhzFzXis+LrMehmJZZSys19Yxf1dopHx7WzIKxr5tK2dVcYmaCk2uqdjF4A==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/autocomplete.js/0.38.0/autocomplete.jquery.min.js" integrity="sha512-GU9ayf+66Xx2TmpxqJpliWbT5PiGYxpaG8rfnBEk1LL8l1KGkRShhngwdXK1UgqhAzWpZHSiYPc09/NwDQIGyg==" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mark.js/8.11.1/mark.min.js" integrity="sha512-5CYOlHXGh6QpOFA/TeTylKLWfB3ftPsde7AnmhuitiTX4K5SqCLBeKro6sPS8ilsz1Q4NRx3v8Ko2IBiszzdww==" crossorigin="anonymous"></script><!-- pkgdown --><script src="../pkgdown.js"></script><script src="../extra.js"></script><meta property="og:title" content="Getting the floods right">
+<meta property="og:description" content="reach.hydro">
+<meta property="og:image" content="https://jonpayneea.github.io/reach.hydro/logo.svg">
+<!-- mathjax --><script src="file:///usr/share/javascript/mathjax/MathJax.js" integrity="sha256-nvJJv9wWKEm88qvoQl9ekL2J+k/RWIsaSScxxlsrv8k=" crossorigin="anonymous"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.5/config/TeX-AMS-MML_HTMLorMML.js" integrity="sha256-84DKXVJXs0/F8OTMzX4UR909+jtl4G7SPypPavF+GfA=" crossorigin="anonymous"></script><!--[if lt IE 9]>
+<script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
+<![endif]-->
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
+    
 
+    <nav class="navbar fixed-top navbar-light navbar-expand-lg bg-light"><div class="container">
+    
+    <a class="navbar-brand me-2" href="../index.html">reach.hydro</a>
 
-    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.77.0</small>
 
-    <a class="navbar-brand me-2" href="../index.html">pdmS7</a>
-
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.34.0</small>
-
-
+    
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
       <span class="navbar-toggler-icon"></span>
     </button>
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/reading-paths.html">Get started</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../articles/reading-paths.html">Get started</a>
+</li>
 <li class="active nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
-    <li><a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a></li>
-    <li><a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a></li>
-    <li><a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a></li>
-    <li><a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>How the model works</h6></li>
-    <li><a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a></li>
-    <li><a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a></li>
-    <li><a class="dropdown-item" href="../articles/model-equations.html">Model equations</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Model options</h6></li>
-    <li><a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a></li>
-    <li><a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a></li>
-    <li><a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a></li>
-    <li><a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Calibration</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a></li>
-    <li><a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a></li>
-    <li><a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a></li>
-    <li><a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a></li>
-    <li><a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a></li>
-    <li><a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a></li>
-    <li><a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a></li>
-    <li><a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a></li>
-    <li><a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a></li>
-    <li><a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a></li>
-    <li><a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a></li>
-    <li><a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a></li>
-    <li><a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6></li>
-    <li><a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a></li>
-    <li><a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a></li>
-    <li><a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a></li>
-    <li><a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a></li>
-    <li><a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a></li>
-    <li><a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a></li>
-    <li><a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Records and review</h6></li>
-    <li><a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a></li>
-    <li><a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Forecasting</h6></li>
-    <li><a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a></li>
-    <li><a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a></li>
-    <li><a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6></li>
-    <li><a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a></li>
-    <li><hr class="dropdown-divider"></li>
-    <li><h6 class="dropdown-header" data-toc-skip>Help</h6></li>
-    <li><a class="dropdown-item" href="../articles/glossary.html">Glossary</a></li>
-    <li><a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a></li>
-    <li><a class="dropdown-item" href="../articles/further-reading.html">Further reading</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-articles">
+    <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
+    <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
+    <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
+    <a class="dropdown-item" href="../articles/example-workflow.html">Your first model run</a>
+    <a class="dropdown-item" href="../articles/synthetic-rivers.html">Synthetic rivers: try everything on a known answer</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>How the model works</h6>
+    <a class="dropdown-item" href="../articles/pdm-explained.html">How the PDM works</a>
+    <a class="dropdown-item" href="../articles/snowpack-explained.html">How the snow model works</a>
+    <a class="dropdown-item" href="../articles/model-equations.html">Model equations</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Model options</h6>
+    <a class="dropdown-item" href="../articles/model-options.html">Choosing model components</a>
+    <a class="dropdown-item" href="../articles/reading-responses.html">Reading the response: what each model option does to the flow</a>
+    <a class="dropdown-item" href="../articles/groundwater-extension.html">Using the groundwater extension: abstraction, losses and wells</a>
+    <a class="dropdown-item" href="../articles/two-zone-pdm.html">The two-zone PDM: a fast zone for flashy catchments</a>
+    <a class="dropdown-item" href="../articles/starting-states.html">Starting a run: cold, warm and hot</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Calibration</h6>
+    <a class="dropdown-item" href="../articles/calibration-journey.html">Calibrating a catchment from start to finish</a>
+    <a class="dropdown-item" href="../articles/auto-calibration.html">How automatic calibration works</a>
+    <a class="dropdown-item" href="../articles/choosing-structure.html">How the model structure is chosen</a>
+    <a class="dropdown-item" href="../articles/floods.html">Getting the floods right</a>
+    <a class="dropdown-item" href="../articles/trade-offs.html">Trade-offs: calibrating to several objectives at once</a>
+    <a class="dropdown-item" href="../articles/app-events.html">Tailoring calibration to the largest events in the app</a>
+    <a class="dropdown-item" href="../articles/checks.html">Checking the data and the events</a>
+    <a class="dropdown-item" href="../articles/rainfall.html">Catchment rainfall from gauges and radar</a>
+    <a class="dropdown-item" href="../articles/rain-comparison.html">Comparing catchment rain</a>
+    <a class="dropdown-item" href="../articles/scoring.html">Scoring a simulation: from NSE to POD, FAR and CSI</a>
+    <a class="dropdown-item" href="../articles/comparing-calibrations.html">Comparing calibrations and PDM for PCs files</a>
+    <a class="dropdown-item" href="../articles/extrapolation.html">Larger floods: extrapolation and the rating</a>
+    <a class="dropdown-item" href="../articles/many-catchments.html">Calibrating many catchments</a>
+    <a class="dropdown-item" href="../articles/large-sample.html">Many catchments: what automatic calibration recovers, and what limits it</a>
+    <a class="dropdown-item" href="../articles/flood-responses.html">Flood responses inside DMCA episodes</a>
+    <a class="dropdown-item" href="../articles/flood-response-objective.html">Calibrating to flood responses: a short guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Robustness and uncertainty</h6>
+    <a class="dropdown-item" href="../articles/robust-calibration.html">Robust calibration: an overview</a>
+    <a class="dropdown-item" href="../articles/fair-errors.html">Counting every error fairly: the Box-Cox objective</a>
+    <a class="dropdown-item" href="../articles/global-sensitivity.html">Which parameters can the record determine? Global sensitivity</a>
+    <a class="dropdown-item" href="../articles/forecast-choice.html">Choosing a model as a forecaster</a>
+    <a class="dropdown-item" href="../articles/stress-tests.html">Will the calibration hold? Stress tests</a>
+    <a class="dropdown-item" href="../articles/bayesian-calibration.html">How sure are we? Bayesian calibration</a>
+    <a class="dropdown-item" href="../articles/ensemble-verification.html">Is a probability forecast honest? Ensemble verification</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Records and review</h6>
+    <a class="dropdown-item" href="../articles/calibration-log.html">Calibration records: logging a calibration, and what the logs hold</a>
+    <a class="dropdown-item" href="../articles/steward-guide.html">Reviewing a calibration: a Steward's guide</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Forecasting</h6>
+    <a class="dropdown-item" href="../articles/forecast-updating.html">Forecast updating</a>
+    <a class="dropdown-item" href="../articles/ar-error-correction.html">AR and ARMA error correction, explained</a>
+    <a class="dropdown-item" href="../articles/hindcasts.html">Testing forecasts with hindcasts</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Under the bonnet</h6>
+    <a class="dropdown-item" href="../articles/compiled-core.html">The C core: speed, equivalence and other languages</a>
+    <div class="dropdown-divider"></div>
+    <h6 class="dropdown-header" data-toc-skip>Help</h6>
+    <a class="dropdown-item" href="../articles/glossary.html">Glossary</a>
+    <a class="dropdown-item" href="../articles/troubleshooting.html">Troubleshooting</a>
+    <a class="dropdown-item" href="../articles/further-reading.html">Further reading</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../reference/index.html">Reference</a>
+</li>
 <li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-guides" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Guides</button>
-  <ul class="dropdown-menu" aria-labelledby="dropdown-guides">
-<li><a class="dropdown-item" href="../performance.html">Performance and the compiled core</a></li>
-    <li><a class="external-link dropdown-item" href="https://github.com/JonPayneEA/PDMS7/blob/master/docs/benchmarks/solver-timing.md">Solver timing</a></li>
-    <li><a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a></li>
-    <li><a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a></li>
-    <li><a class="dropdown-item" href="../validation.html">Validation</a></li>
-    <li><a class="dropdown-item" href="../code-review.html">Code review</a></li>
-    <li><a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a></li>
-    <li><a class="dropdown-item" href="../snow-model.html">Snow model notes</a></li>
-    <li><a class="dropdown-item" href="../source-notes.html">Source notes</a></li>
-    <li><a class="dropdown-item" href="../roadmap.html">Roadmap</a></li>
-  </ul>
+  <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-guides">Guides</a>
+  <div class="dropdown-menu" aria-labelledby="dropdown-guides">
+    <a class="dropdown-item" href="../performance.html">Performance and the compiled core</a>
+    <a class="external-link dropdown-item" href="https://github.com/JonPayneEA/reach.hydro/blob/main/docs/benchmarks/solver-timing.md">Solver timing</a>
+    <a class="dropdown-item" href="../benchmark-protocol.html">Benchmark protocol</a>
+    <a class="dropdown-item" href="../calibration-log-design.html">Calibration log design</a>
+    <a class="dropdown-item" href="../validation.html">Validation</a>
+    <a class="dropdown-item" href="../code-review.html">Code review</a>
+    <a class="dropdown-item" href="../multi-objective.html">Multi-objective calibration</a>
+    <a class="dropdown-item" href="../snow-model.html">Snow model notes</a>
+    <a class="dropdown-item" href="../source-notes.html">Source notes</a>
+    <a class="dropdown-item" href="../roadmap.html">Roadmap</a>
+  </div>
 </li>
-<li class="nav-item"><a class="nav-link" href="../news/index.html">Changelog</a></li>
+<li class="nav-item">
+  <a class="nav-link" href="../news/index.html">Changelog</a>
+</li>
       </ul>
-<ul class="navbar-nav">
-<li class="nav-item"><form class="form-inline" role="search">
- <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
-</form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/JonPayneEA/PDMS7" aria-label="GitHub"><span class="fa fa-github"></span></a></li>
-<li class="nav-item dropdown">
-  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
-  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
-<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
-    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
-  </ul>
+<form class="form-inline my-2 my-lg-0" role="search">
+        <input type="search" class="form-control me-sm-2" aria-label="Toggle navigation" name="search-input" data-search-index="../search.json" id="search-input" placeholder="Search for" autocomplete="off">
+</form>
+
+      <ul class="navbar-nav">
+<li class="nav-item">
+  <a class="external-link nav-link" href="https://github.com/JonPayneEA/reach.hydro" aria-label="GitHub">
+    <span class="fa fa-github"></span>
+     
+  </a>
 </li>
       </ul>
 </div>
 
-
+    
   </div>
 </nav><div class="container template-article">
 
@@ -142,12 +156,12 @@
 
 <div class="row">
   <main id="main" class="col-md-9"><div class="page-header">
-      <img src="../logo.png" class="logo" alt=""><h1>Getting the floods right</h1>
-                        <h4 data-toc-skip class="author">pdmS7
+      <img src="../logo.svg" class="logo" alt=""><h1>Getting the floods right</h1>
+                        <h4 data-toc-skip class="author">reach.hydro
 documentation</h4>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/PDMS7/blob/HEAD/vignettes/floods.Rmd" class="external-link"><code>vignettes/floods.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/JonPayneEA/reach.hydro/blob/HEAD/vignettes/floods.Rmd" class="external-link"><code>vignettes/floods.Rmd</code></a></small>
       <div class="d-none name"><code>floods.Rmd</code></div>
     </div>
 
@@ -157,7 +171,7 @@ documentation</h4>
 peaks come out the right size and at the right time. A calibration is
 usually judged by something else, a single score over the whole record.
 The two can disagree badly. This article explains why, and walks through
-the tools in pdmS7 that bring the floods back into view:</p>
+the tools in reach.hydro that bring the floods back into view:</p>
 <ol style="list-style-type: decimal">
 <li>
 <strong>Finding the events</strong> in the record, and setting aside
@@ -203,7 +217,7 @@ random error, as a gauge would.</p>
 first year warms the model up, the second is for calibration, and the
 third, which no calibration sees, is for validation.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>pdmS7.user <span class="op">=</span> <span class="st">"A Hydrologist"</span>, pdmS7.role <span class="op">=</span> <span class="st">"custodian"</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">options</a></span><span class="op">(</span>reach.hydro.user <span class="op">=</span> <span class="st">"A Hydrologist"</span>, reach.hydro.role <span class="op">=</span> <span class="st">"custodian"</span><span class="op">)</span></span>
 <span><span class="va">project</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"example-brook"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/unlink.html" class="external-link">unlink</a></span><span class="op">(</span><span class="va">project</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/calibration_log.html">start_calibration_project</a></span><span class="op">(</span><span class="va">project</span>, <span class="st">"Example Brook"</span>, <span class="st">"00001"</span>, <span class="st">"Floods article"</span>, <span class="fl">40</span>,</span>
@@ -291,7 +305,7 @@ supply.</li>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/lines.html" class="external-link">lines</a></span><span class="op">(</span><span class="va">forcing</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="va">shown</span><span class="op">]</span>, <span class="fu"><a href="https://rdrr.io/r/base/attr.html" class="external-link">attr</a></span><span class="op">(</span><span class="va">events</span>, <span class="st">"baseflow"</span><span class="op">)</span><span class="op">[</span><span class="va">shown</span><span class="op">]</span>, col <span class="op">=</span> <span class="va">pal</span><span class="op">[[</span><span class="st">"orange"</span><span class="op">]</span><span class="op">]</span>, lty <span class="op">=</span> <span class="fl">2</span>,</span>
 <span>      lwd <span class="op">=</span> <span class="fl">1.5</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="floods_files/figure-html/events-1.png" class="r-plt" alt="Part of the calibration year. Shaded: the flow windows of the events found. Dashed: the baseflow line beneath them." width="880"><p class="caption">
+<img src="floods_files/figure-html/events-1.png" alt="Part of the calibration year. Shaded: the flow windows of the events found. Dashed: the baseflow line beneath them." width="880"><p class="caption">
 Part of the calibration year. Shaded: the flow windows of the events
 found. Dashed: the baseflow line beneath them.
 </p>
@@ -410,21 +424,21 @@ measured, and the median NSE within each event.</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plain_checks</span><span class="op">$</span><span class="va">parameters</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"path"</span>, <span class="st">"value"</span>, <span class="st">"lower"</span>, <span class="st">"upper"</span>, <span class="st">"at_bound"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                path        value lower   upper at_bound</span></span>
-<span><span class="co">#&gt; 1 distribution.cmax 3.165985e+02 2e+01     800     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 2    distribution.b 5.195427e-01 5e-02       2     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 3       recharge.kg 1.479728e+03 1e+00    5000     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 4        surface.k1 4.491654e+00 5e-01      72     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 5        surface.k2 4.491650e+00 5e-01      72     &lt;NA&gt;</span></span>
-<span><span class="co">#&gt; 6    groundwater.kb 3.737510e+04 1e+02 1000000     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 1 distribution.cmax 3.163419e+02 2e+01     800     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 2    distribution.b 5.196868e-01 5e-02       2     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 3       recharge.kg 1.478148e+03 1e+00    5000     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 4        surface.k1 4.491923e+00 5e-01      72     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 5        surface.k2 4.491924e+00 5e-01      72     &lt;NA&gt;</span></span>
+<span><span class="co">#&gt; 6    groundwater.kb 3.747494e+04 1e+02 1000000     &lt;NA&gt;</span></span>
 <span><span class="va">plain_checks</span><span class="op">$</span><span class="va">summary</span></span>
 <span><span class="co">#&gt;        period events median_peak_error median_abs_peak_error</span></span>
-<span><span class="co">#&gt; 1 calibration     10        -0.2130528             0.2130528</span></span>
-<span><span class="co">#&gt; 2  validation     10        -0.2248665             0.2248665</span></span>
-<span><span class="co">#&gt; 3     outside     10        -0.2819819             0.2819819</span></span>
+<span><span class="co">#&gt; 1 calibration     10        -0.2130214             0.2130214</span></span>
+<span><span class="co">#&gt; 2  validation     10        -0.2245797             0.2245797</span></span>
+<span><span class="co">#&gt; 3     outside     10        -0.2820611             0.2820611</span></span>
 <span><span class="co">#&gt;   median_timing_error_h share_peak_within_20pct median_event_nse screened_out</span></span>
-<span><span class="co">#&gt; 1                  -1.0                     0.4        0.7781121            0</span></span>
-<span><span class="co">#&gt; 2                  -1.5                     0.2        0.8095439            0</span></span>
-<span><span class="co">#&gt; 3                  -1.0                     0.0        0.7740847            0</span></span></code></pre></div>
+<span><span class="co">#&gt; 1                  -1.0                     0.4        0.7781467            0</span></span>
+<span><span class="co">#&gt; 2                  -1.5                     0.2        0.8095077            0</span></span>
+<span><span class="co">#&gt; 3                  -1.0                     0.0        0.7741064            0</span></span></code></pre></div>
 <p>Here no parameter is at a bound, so the first check passes. The
 second fails plainly: peaks 22% low and early in both years. A good
 score, a clean set of parameters, and a model that is wrong where it
@@ -524,17 +538,17 @@ catchment’s:</p>
 <span>                                         markers <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"QMED"</span>, <span class="st">"0.5QMED"</span>, <span class="st">"Q1"</span>, <span class="st">"Q5"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">markers</span></span>
 <span><span class="co">#&gt;      name   value unit                                note</span></span>
-<span><span class="co">#&gt; 1    QMED 7.57069 flow       Median of 3 water-year maxima</span></span>
-<span><span class="co">#&gt; 2 0.5QMED 3.78534 flow 0.5 x Median of 3 water-year maxima</span></span>
-<span><span class="co">#&gt; 3      Q1 3.18469 flow        Flow exceeded 1% of the time</span></span>
-<span><span class="co">#&gt; 4      Q5 1.68633 flow        Flow exceeded 5% of the time</span></span>
+<span><span class="co">#&gt; 1    QMED 7.57078 flow       Median of 3 water-year maxima</span></span>
+<span><span class="co">#&gt; 2 0.5QMED 3.78539 flow 0.5 x Median of 3 water-year maxima</span></span>
+<span><span class="co">#&gt; 3      Q1 3.18176 flow        Flow exceeded 1% of the time</span></span>
+<span><span class="co">#&gt; 4      Q5 1.68579 flow        Flow exceeded 5% of the time</span></span>
 <span><span class="va">peaks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">events</span><span class="op">)</span><span class="op">)</span>, <span class="kw">function</span><span class="op">(</span><span class="va">i</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">observed</span><span class="op">[</span><span class="va">events</span><span class="op">$</span><span class="va">flow_start</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">:</span><span class="va">events</span><span class="op">$</span><span class="va">flow_end</span><span class="op">[</span><span class="va">i</span><span class="op">]</span><span class="op">]</span>, na.rm <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="op">}</span>, <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">numeric</a></span><span class="op">(</span><span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>marker <span class="op">=</span> <span class="va">markers</span><span class="op">$</span><span class="va">name</span>, events_reaching <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">markers</span><span class="op">$</span><span class="va">value</span>,</span>
 <span>                                                           <span class="kw">function</span><span class="op">(</span><span class="va">q</span><span class="op">)</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">peaks</span> <span class="op">&gt;=</span> <span class="va">q</span><span class="op">)</span>, <span class="fl">0</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;    marker events_reaching</span></span>
-<span><span class="co">#&gt; 1    QMED               1</span></span>
+<span><span class="co">#&gt; 1    QMED               2</span></span>
 <span><span class="co">#&gt; 2 0.5QMED              31</span></span>
 <span><span class="co">#&gt; 3      Q1              49</span></span>
 <span><span class="co">#&gt; 4      Q5             135</span></span></code></pre></div>
@@ -571,12 +585,12 @@ instead.</p>
 <span>  time_delay_h <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="va">fitted</span><span class="op">$</span><span class="va">td</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;             calibration       nse median_peak_error median_timing_error_h</span></span>
-<span><span class="co">#&gt; 1       standard stages 0.9086317        -0.2248665                  -1.5</span></span>
-<span><span class="co">#&gt; 2 with the events stage 0.9884694        -0.0277994                   0.0</span></span>
+<span><span class="co">#&gt; 1       standard stages 0.9086547       -0.22457967                  -1.5</span></span>
+<span><span class="co">#&gt; 2 with the events stage 0.9890266       -0.01724086                   0.0</span></span>
 <span><span class="co">#&gt;   peaks_within_20pct time_delay_h</span></span>
-<span><span class="co">#&gt; 1                0.2      0.00000</span></span>
-<span><span class="co">#&gt; 2                1.0      2.71637</span></span></code></pre></div>
-<p>The events stage found a time delay of 2.72 hours, against a true 3.
+<span><span class="co">#&gt; 1                0.2     0.000000</span></span>
+<span><span class="co">#&gt; 2                1.0     2.877823</span></span></code></pre></div>
+<p>The events stage found a time delay of 2.88 hours, against a true 3.
 With the delay free to do its job, the surface stores no longer need to
 stretch, and the peaks in the validation year, which the calibration
 never saw, come out right in size and timing. The overall NSE rose too.
@@ -615,7 +629,7 @@ the standard calibration is given the time delay it lacked:</p>
 <span><span class="va">fixed</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/event_workbench.html">workbench_try</a></span><span class="op">(</span><span class="va">wb</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>td <span class="op">=</span> <span class="fl">3</span>, surface.k1 <span class="op">=</span> <span class="fl">2</span>, surface.k2 <span class="op">=</span> <span class="fl">3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/event_workbench.html">plot_workbench</a></span><span class="op">(</span><span class="va">wb</span>, <span class="va">fixed</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="floods_files/figure-html/workbench-1.png" class="r-plt" alt="The six largest calibration events of the standard calibration (blue), and the same with a 3-hour delay and faster stores (vermillion). Black dots: observed. Bars at the top: rain." width="880"><p class="caption">
+<img src="floods_files/figure-html/workbench-1.png" alt="The six largest calibration events of the standard calibration (blue), and the same with a 3-hour delay and faster stores (vermillion). Black dots: observed. Bars at the top: rain." width="880"><p class="caption">
 The six largest calibration events of the standard calibration (blue),
 and the same with a 3-hour delay and faster stores (vermillion). Black
 dots: observed. Bars at the top: rain.
@@ -652,9 +666,9 @@ the app</a> walks through it step by step, with screenshots.</p>
 </h2>
 <p>Calibration tunes the numbers inside a structure. Sometimes the
 structure itself is the problem: the shape of the soil store, the way
-groundwater is recharged, or the way it drains. pdmS7 offers several of
-each. Choosing among them raises a harder question than tuning: can the
-record tell them apart at all?</p>
+groundwater is recharged, or the way it drains. reach.hydro offers
+several of each. Choosing among them raises a harder question than
+tuning: can the record tell them apart at all?</p>
 <div class="section level3">
 <h3 id="recessions-how-the-river-empties">Recessions: how the river empties<a class="anchor" aria-label="anchor" href="#recessions-how-the-river-empties"></a>
 </h3>
@@ -673,7 +687,7 @@ measures it.</p>
 <span><span class="co">#&gt; Nearest store: linear. Consistent with the record: none</span></span>
 <span><span class="fu"><a href="../reference/plot_recession.html">plot_recession</a></span><span class="op">(</span><span class="va">recession</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="floods_files/figure-html/recession-1.png" class="r-plt" alt="How fast the flow falls against how high it is, from dry spells only. Dotted lines: the slopes of the linear, cubic and exponential stores." width="880"><p class="caption">
+<img src="floods_files/figure-html/recession-1.png" alt="How fast the flow falls against how high it is, from dry spells only. Dotted lines: the slopes of the linear, cubic and exponential stores." width="880"><p class="caption">
 How fast the flow falls against how high it is, from dry spells only.
 Dotted lines: the slopes of the linear, cubic and exponential stores.
 </p>
@@ -700,8 +714,8 @@ package was tested on made-up catchments where the true structure is
 known: each was calibrated with every option, and scored on a year it
 had not seen.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">stores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"recession_stores.csv"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">rules</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"recharge_rules.csv"</span>, package <span class="op">=</span> <span class="st">"pdmS7"</span><span class="op">)</span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="va">stores</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"recession_stores.csv"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">rules</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"recharge_rules.csv"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">margin</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">d</span>, <span class="va">groups</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="va">cases</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">d</span>, <span class="va">d</span><span class="op">[</span><span class="va">groups</span><span class="op">]</span>, drop <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">vapply</a></span><span class="op">(</span><span class="va">cases</span>, <span class="kw">function</span><span class="op">(</span><span class="va">x</span><span class="op">)</span> <span class="op">{</span></span>
@@ -898,26 +912,28 @@ hydrology backward. <em>Water Resources Research</em>, 45, W02429. <a href="doi:
 search algorithm for computationally efficient watershed model
 calibration. <em>Water Resources Research</em>, 43, W01413. <a href="doi:10.1029/2005WR004723" class="uri">doi:10.1029/2005WR004723</a>.</p>
 </div>
-  </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
+  </main><aside class="col-md-3"><nav id="toc"><h2>On this page</h2>
     </nav></aside>
 </div>
 
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by PDM Contributors.</p>
+  <p></p>
+<p>Developed by Forecasting and Warning Team.</p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
+  <p></p>
+<p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.0.7.</p>
 </div>
 
     </footer>
 </div>
 
+  
 
-
-
+  
 
   </body>
 </html>

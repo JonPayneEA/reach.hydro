@@ -3,9 +3,9 @@ title: Donor transfer of QMED from several donors (FEH 2025 statistical method u
 citation: UK Centre for Ecology & Hydrology (2025). FEH 2025 statistical method update, issue 1.4. After Kjeldsen, T.R., Jones, D.A. and Morris, D.G. (2014). Using multiple donor sites for enhanced flood estimation in ungauged catchments. Water Resources Research 50.
 location: Section 4 (procedure and the model error correlation) and the Dover Beck worked example, Table 11
 verified: true
-verified_by: Claude Code, against the donor weights of Table 11. Not yet reviewed by a second person. The adjusted QMED of the worked example (3.797 m3/s) is NOT reproduced from the printed table; see worked_example.
-verified_on: "2026-12-06"
-worked_example: Table 11, Dover Beck at Lowdham with the eight nearest donors by centroid distance. The weights alpha = solve(Omega, b) reproduce the printed weights (0.1068, 0.0896, 0.0556, 0.0677, 0.0506, 0.0558, 0.0246, 0.0314) to four decimals. The printed gauged and catchment-descriptor QMEDs of the donors give a weighted adjustment of +0.0081 in ln QMED, so 3.854 m3/s from the printed rural QMED of 3.823. The report prints 3.797 m3/s. The two do not agree and the cause is not known. UKFE 2.15.1 applies the same algebra.
+verified_by: Claude Code, against the donor weights of Table 11 and the adjusted QMED of the worked example (3.797 m3/s). Not yet reviewed by a second person.
+verified_on: "2026-12-07"
+worked_example: Table 11, Dover Beck at Lowdham with the eight nearest donors by centroid distance. The weights alpha = solve(Omega, b) reproduce the printed weights (0.1068, 0.0896, 0.0556, 0.0677, 0.0506, 0.0558, 0.0246, 0.0314) to four decimals. The adjusted QMED reproduces the printed 3.797 m3/s from the printed rural 3.823 only when each donor's gauged QMED is first divided by its own 2025 urban adjustment factor (the donors' URBEXT2015 are 0.0243, 0.0290, 0.0245, 0.0213, 0.0026, 0.0000, 0.0082 and 0.0162, and their BFIHOST19SCALED 0.457, 0.388, 0.446, 0.737, 0.332, 0.405, 0.540 and 0.535, from the NRFA Peak Flow Dataset v14.0.1 as held in UKFE 2.15.1, which the report does not print). Table 11 prints the gauged values before that step. Without it the result is 3.854. An earlier version of this file said the printed 3.797 did not reproduce; that was a missing de-urbanisation, not an error in the report.
 values:
   # r(d) = weight_1 * exp(-rate_1 * d) + (1 - weight_1) * exp(-rate_2 * d), d in km between centroids.
   # b holds r between the subject and each donor. Omega holds r between each pair of donors, 1 on

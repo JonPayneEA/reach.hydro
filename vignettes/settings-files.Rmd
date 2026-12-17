@@ -264,7 +264,7 @@ file names from `data_folder`.
 | `long_term_average` | `lta_rain_file`, `lta_correction`, `correction_from`, `correction_to` | a long-term average grid, and correcting the gauges to it |
 | `radar` | `radar_folder`, `radar_pattern`, `radar_scan_only`, `radar_processed_folder`, `radar_polygon_id` | H19 radar, from the daily files or the yearly extracts |
 | `other_rain` | `other_rain_files` | series built elsewhere, to compare as well |
-| `events` | `event_max_response_h`, `event_independent`, `missed_share`, `missed_min_mm` | the events scored, and when a series missed one |
+| `events` | `event_max_response_h`, `event_independent`, `event_rain_min`, `event_max_rain_gap_h`, `missed_share`, `missed_min_mm` | the events scored, how their rain windows are tightened (both off by default), and when a series missed one |
 
 The rating's settings are in `rating.yml` now (below). `rain.yml` still takes them until
 reach.hydro 0.74.0, and then reviews the rating into `2_rating` itself, with a message.
@@ -299,11 +299,12 @@ folder; data files from `data: folder`.
 | `site:` | `name`, `gauge`, `area_km2` | the site |
 | `data:` | `folder`, `step_hours`, `flow`, `pet`, `rain`, `rain_gauges` | the data files; several named rain files are compared, the first calibrates |
 | windows | `calibration`, `validation` | the years calibrated on and checked on |
-| the run | `output`, `stop_after_checks`, `calibration_mode`, `effort`, `bayes_generations` | where results go, who calibrates, how hard to search; a first run stops after the checks |
+| the run | `output`, `stop_after_checks`, `check_max_missing_pct`, `check_min_floods`, `check_max_set_aside_pct`, `flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes`, `event_max_flagged_rise_pct`, `rain_good_codes`, `rain_missing_codes`, `rain_flagged_codes`, `event_max_flagged_rain_pct`, `calibration_mode`, `effort`, `cores`, `events_report`, `bayes_generations` | where results go, who calibrates, how hard to search; a first run stops after the checks, and `run_catchment()` stops before calibrating if the record fails the check limits |
 | the rain | `rainfall_factor`, `rain_error`, `rain_comparison`, `choices` | the rain and how far it may be scaled |
 | snow | `snow`, `temperature` | PACK before the PDM, with a temperature file |
 | floods | `thresholds`, `highest_gauged_m3s` | thresholds to score, and the top of the gaugings |
 | scoring | `forecast_use`, `peak_tolerance`, `peak_tolerance_cap`, `mask_quality`, `mask_periods` | as in the table above |
+| flood response | `flood_response` | `false` (the default), `true`, or a list: `refine: true` adds a last stage that refines every parameter inside limits on the continuous fit, and any flood-response setting of `calibrate_pdm()` (`profile`, `loss_form`, `class_weights` and the rest) is read and checked. It replaces the events stage; see `dev/flood-response-design.md` |
 | comparison | `pdm_for_pcs_inp`, `previous_project`, `regional_results` | an existing model, an earlier project, the CAMELS-GB bulk run |
 | record | `owner`, `steward` | who is responsible, in the calibration log |
 
@@ -319,7 +320,7 @@ scored, and one is recommended for sign-off; the module never adopts one.
 
 | Group | Keys | What for |
 |---|---|---|
-| `scoring` | `lead_times_h`, `key_lead_h`, `lower_limit` | the lead times scored, the one the recommendation is judged at, and the flow below which an update is held |
+| `scoring` | `lead_times_h`, `horizon_days`, `extra_lead_times_h`, `forecast_run_steps_h`, `forecast_run_after_peak_h`, `key_lead_h`, `lower_limit` | the lead times scored, how far the runs go (3 or 5 days, as IMFS runs them), any extra lead times, the forecast runs drawn (their spacing, and any after the peak), the one the recommendation is judged at, and the flow below which an update is held |
 | `sets` | `candidates`, `order`, `ma_order` | which of `default`, `family`, `fitted` and `arma` to try, the AR order of the fitted and ARMA sets, and the ARMA set's MA order |
 | `feh` | `propwet`, `dplbar`, `dpsbar`, `urbext` | FEH descriptors, to check the model's time to peak; all three of the first or none |
 | `diagnostics` | `boxcox_lambda`, `warning_thresholds_m3s` | the power the sets are tried at on Box-Cox flows, and the flows the warnings are scored at with updating (null takes `site.yml`'s) |

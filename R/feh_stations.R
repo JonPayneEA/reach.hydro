@@ -167,7 +167,8 @@ station_descriptors <- function(x, id) {
   catchment_descriptors(stats::setNames(as.list(unlist(row[have])), have), site = site)
 }
 
-S7::method(print, GaugedStations) <- function(x, ...) {
+#' @exportS3Method print reach.hydro::GaugedStations
+`print.reach.hydro::GaugedStations` <- function(x, ...) {
   n <- nrow(x@stations)
   cat("Gauged stations: ", n, " station", if (n != 1L) "s", ", ",
       sum(record_length(x)), " station-years\n", sep = "")

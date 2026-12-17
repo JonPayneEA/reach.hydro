@@ -1,0 +1,29 @@
+# Package defects found {.unnumbered}
+
+Writing the chapters exposed behaviour that differs from what the code, documentation or design notes state. Each entry gives where it was seen, what was observed and what was expected. Where a later change has fixed or reduced a defect, its status line says so. The list is built from the chapters' defect files when the book renders.
+
+```{r}
+#| echo: false
+#| results: asis
+library(yaml)
+esc <- function(x) vapply(strsplit(paste0(x, " "), "`", fixed = TRUE), function(p) {
+  i <- seq_along(p) %% 2 == 1
+  p[i] <- gsub("$", "\\$", p[i], fixed = TRUE)
+  sub(" $", "", paste(p, collapse = "`"))
+}, "")
+files <- sort(list.files("defects", pattern = "\\.yml$", full.names = TRUE))
+chap <- c("00" = "Shared: events and response time", "01" = "1 Rain", "02" = "2 Rating", "03" = "3 Checks", "04a" = "4 PDM configurations",
+          "04b" = "4 Auto-calibration", "04c" = "4 Calibration record", "05" = "5 Diagnostics", "06" = "6 Uncertainty", "07" = "7 Postprocessing")
+n <- 0
+for (f in files) {
+  x <- yaml::read_yaml(f)
+  if (!length(x)) next
+  cat("\n## ", chap[[sub("\\.yml$", "", basename(f))]], "\n\n", sep = "")
+  for (i in x) {
+    n <- n + 1
+    cat(sprintf("**%d. %s**\n\n*Observed.* %s\n\n*Expected.* %s\n\n", n, esc(i$where), esc(i$observed), esc(i$expected)))
+    if (!is.null(i$status)) cat(sprintf("*Status.* %s\n\n", esc(i$status)))
+  }
+}
+cat(sprintf("\n%d entries in all. Some repeat across chapters where the same fault was met twice.\n", n))
+```

@@ -1,0 +1,22 @@
+id: discordancy_hw1997
+title: Discordancy measure and critical values for a pooling group (Hosking and Wallis, 1997)
+citation: Hosking, J.R.M. and Wallis, J.R. (1997). Regional Frequency Analysis, an approach based on L-moments. Cambridge University Press, section 3.2. Used by the FEH statistical method (UKCEH, 2025, which advises interrogating stations with high discordancy but prints no formula).
+location: Equations 3.1 to 3.3 of Hosking and Wallis (1997) and their table of critical values of D for groups of 5 to 15 or more sites
+verified: true
+verified_by: Claude Code. The formula and the critical values are checked against an independent implementation (UKFE 2.15.1, used locally as a black box and not bundled) on the same L-moments. Neither FEH report prints the formula or a worked value, so nothing here is checked against a printed FEH example. Not yet reviewed by a second person.
+verified_on: "2026-12-07"
+worked_example: None printed in either FEH report. For N sites with u_i = (L-CV, L-skew, L-kurtosis), D_i = (N/3) (u_i - ubar)' S^-1 (u_i - ubar), with S the sum over sites of (u_i - ubar)(u_i - ubar)'. The D_i then sum to N exactly, which the tests check, along with invariance to linear rescaling of the L-moments. Run on the 8-station group UKFE 2.15.1 returns for 37017, the formula reproduces its printed D values to their rounding.
+values:
+  # critical D for a group of N sites; N of 15 or more uses 3.000. A group of fewer than 5 has no critical value here.
+  critical:
+    n5: 1.333
+    n6: 1.648
+    n7: 1.917
+    n8: 2.140
+    n9: 2.329
+    n10: 2.491
+    n11: 2.632
+    n12: 2.757
+    n13: 2.869
+    n14: 2.971
+    n15: 3.000

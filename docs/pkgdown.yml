@@ -1,5 +1,5 @@
 pandoc: 3.1.3
-pkgdown: 2.2.1
+pkgdown: 2.0.7
 pkgdown_sha: ~
 articles:
   app-events: app-events.html
@@ -17,6 +17,8 @@ articles:
   example-workflow: example-workflow.html
   extrapolation: extrapolation.html
   fair-errors: fair-errors.html
+  flood-response-objective: flood-response-objective.html
+  flood-responses: flood-responses.html
   floods: floods.html
   forecast-choice: forecast-choice.html
   forecast-updating: forecast-updating.html
@@ -30,11 +32,13 @@ articles:
   model-equations: model-equations.html
   model-options: model-options.html
   pdm-explained: pdm-explained.html
+  rain-comparison: rain-comparison.html
   rainfall: rainfall.html
   reading-paths: reading-paths.html
   reading-responses: reading-responses.html
   robust-calibration: robust-calibration.html
   scoring: scoring.html
+  settings-files: settings-files.html
   snowpack-explained: snowpack-explained.html
   starting-states: starting-states.html
   steward-guide: steward-guide.html
@@ -43,7 +47,8 @@ articles:
   trade-offs: trade-offs.html
   troubleshooting: troubleshooting.html
   two-zone-pdm: two-zone-pdm.html
-last_built: 2026-11-19T05:49Z
+last_built: 2026-12-16T11:06Z
 urls:
-  reference: https://jonpayneea.github.io/PDMS7/reference
-  article: https://jonpayneea.github.io/PDMS7/articles
+  reference: https://jonpayneea.github.io/reach.hydro/reference
+  article: https://jonpayneea.github.io/reach.hydro/articles
+

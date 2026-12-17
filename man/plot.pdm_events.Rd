@@ -38,8 +38,10 @@ Event tables from \code{\link[=find_events]{find_events()}}, \code{\link[=screen
 can shed no more quick flow than the rain that fell, so a point above the runoff-ratio line
 of \code{max_ratio} means the rain record missed that storm, the area is wrong, or the flow is.
 Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
-events (\code{\link[=screen_events]{screen_events()}}) are drawn hollow; when the table has a \code{period} column (from
-\code{\link[=calibration_checks]{calibration_checks()}}), events are coloured by window.
+events (\code{\link[=screen_events]{screen_events()}}) are drawn hollow, in the colour of the reason that set them aside
+(a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
+\code{\link[=pdm_colours]{pdm_colours()}}); when the table has a \code{period} column (from \code{\link[=calibration_checks]{calibration_checks()}}), the
+others are coloured by window.
 }
 \examples{
 rain <- synthetic_rain("2021-01-01", years = 1, dt = 1, seed = 2)

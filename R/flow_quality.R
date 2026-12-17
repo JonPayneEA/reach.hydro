@@ -44,8 +44,10 @@
 #' @param water_year_start The month the water years start in.
 #' @param peak_share,year_share,few The shares the verdict turns on, as above.
 #' @return A `pdm_flow_quality` list: `verdict`, `why`, `share` (the record's flagged share),
-#'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code) and
-#'   `by_year` (`water_year`, `steps`, `flagged`, `share`).
+#'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code),
+#'   `by_year` (`water_year`, `steps`, `flagged`, `share`) and `record` (`time`, `flow`, `flagged`
+#'   and `missing` at each step, for the record plot). `plot()` and `autoplot()` draw it: see
+#'   [plot.pdm_flow_quality()].
 #' @examples
 #' time <- seq(as.POSIXct("2020-10-01", tz = "UTC"), by = "hour", length.out = 24 * 365)
 #' set.seed(1)
@@ -118,8 +120,11 @@ flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing"
     "flags are few" = sprintf("%.1f%% of the record is flagged.", 100 * share),
     "flags spread through the record" = sprintf(paste(
       "%.0f%% of the record is flagged, spread through the flows and the years."), 100 * share))
+  # The steps kept for plot(type = "record"): flagged and missing steps marked on the flow.
+  record <- data.frame(time = time, flow = flow, flagged = flagged,
+                       missing = !is.finite(flow) | (!is.na(code) & code %in% missing))
   structure(list(verdict = verdict, why = why, share = share, by_band = by_band,
-                 by_year = by_year), class = "pdm_flow_quality")
+                 by_year = by_year, record = record), class = "pdm_flow_quality")
 }
 
 #' @export

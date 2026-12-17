@@ -35,7 +35,8 @@
     radar_folder = NULL, radar_pattern = "^[0-9]{14}.*\\.nc$", radar_scan_only = FALSE,
     radar_processed_folder = NULL, radar_polygon_id = NULL,
     other_rain_files = NULL,
-    event_max_response_h = 150, event_independent = TRUE, missed_share = 0.25,
+    event_max_response_h = 150, event_independent = TRUE, event_rain_min = NULL,
+    event_max_rain_gap_h = NULL, missed_share = 0.25,
     missed_min_mm = 2)
 }
 
@@ -268,6 +269,10 @@ read_rain_settings <- function(x) {
   named("other_rain_files", "text", "{radar: rain_h19.csv}")
   one("event_max_response_h", "number", check = positive, advice = "a number of hours above 0")
   one("event_independent", "flag", advice = "true or false")
+  one("event_rain_min", "number", nullable = TRUE, check = positive,
+      advice = "a rain intensity in mm/h above 0, or null")
+  one("event_max_rain_gap_h", "number", nullable = TRUE, check = function(x) is.finite(x) && x >= 0,
+      advice = "a number of hours, 0 or more, or null")
   one("missed_share", "number", check = function(x) is.finite(x) && x > 0 && x < 1,
       advice = "a fraction between 0 and 1")
   one("missed_min_mm", "number", check = function(x) is.finite(x) && x >= 0,
@@ -312,7 +317,7 @@ print.pdm_rain_settings <- function(x, ...) {
 # A settings file read into one flat list: each key at the top or one level down, in a group
 # whose name is for reading only. A key not in `known`, or given twice, stops the read, naming
 # `template` as the file to check the spelling against.
-.read_flat_yaml <- function(x, known, template) {
+.read_flat_yaml <- function(x, known, template, who = "the script") {
   # YAML 1.1 reads y and n as true and false, so the key y of a gauge's position would be
   # lost: they stay text, and true, false, yes and no stay TRUE and FALSE.
   keep <- function(word, flag) function(v) if (v %in% c(word, toupper(word))) v else flag
@@ -344,7 +349,7 @@ print.pdm_rain_settings <- function(x, ...) {
     }
   }
   .check(!length(unknown),
-         paste0("Settings the script does not know: ", paste(unknown, collapse = ", "),
+         paste0("Settings ", who, " does not know: ", paste(unknown, collapse = ", "),
                 ". Check the spelling against ", template, "."))
   .check(!length(repeated),
          paste0("Settings given twice: ", paste(unique(repeated), collapse = ", "), "."))

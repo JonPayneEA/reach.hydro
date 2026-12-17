@@ -64,6 +64,6 @@ that does not match the roxygen comments.
 - `docs/` is pdmS7's built site and is not renamed. Rebuild it.
 - `NEWS.md` keeps its history. A note at the top says to read `pdmS7` as `reach.hydro`.
 - The `README.md` quick start for the old `pdm()` is replaced by pdmS7's README.
-- The root-level notes from pdmS7 (`roadmap.md`, `validation.md` and so on) are not in
+- The root-level notes from pdmS7 (`dev/roadmap.md`, `dev/validation.md` and so on) are not in
   `.Rbuildignore`, as in pdmS7. R CMD check will note them.
 - Saved calibration logs and project folders may record `pdmS7`; the readers do not depend on it, but check.

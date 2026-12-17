@@ -294,7 +294,7 @@ register_data <- function(project, forcing, observed, calibration, validation = 
          "wettest_years must be a whole number, 0 or more")
   .check(.scalar(tie_tolerance, 0), "tie_tolerance must be a nonnegative number")
   if (!is.null(highest_gauged_m3s)) highest_gauged_m3s <- as.numeric(highest_gauged_m3s)
-  # The calibration mask and the peak tolerance (calibration-mask-design.md), fixed here with the
+  # The calibration mask and the peak tolerance (dev/calibration-mask-design.md), fixed here with the
   # rest of the scorecard, so every search in the project scores alike and the log records how.
   .check(is.null(mask) || (inherits(mask, "pdm_calibration_mask") &&
                              length(mask$keep) == nrow(forcing_data)),
@@ -443,7 +443,7 @@ log_trial <- function(project, parent, changes, verdict, reasoning) {
 #' @export
 log_auto_calibration <- function(project, parent, lower, upper,
                                  objective = c("nse", "rmse", "log_rmse", "log_nse", "boxcox",
-                                               "threshold", "events"),
+                                               "threshold", "events", "flood_response"),
                                  starts = 1L, seed = NULL, control = list(maxit = 200),
                                  reasoning, method = c("lbfgsb", "nelder_mead", "dds"),
                                  threshold_objective = NULL, threshold_weight = 1,
@@ -451,7 +451,7 @@ log_auto_calibration <- function(project, parent, lower, upper,
                                  volume_weight = 0, stage = NULL,
                                  event_weights = c(nse = 1, peak = 0.5, timing = 0.5),
                                  event_share = 0.5, event_screen = list(), coarse_dt = NULL,
-                                 boxcox_lambda = 0.5) {
+                                 boxcox_lambda = 0.5, flood_settings = list(), constraint = NULL) {
   author <- .identity("custodian")
   objective <- match.arg(objective)
   method <- match.arg(method)
@@ -486,6 +486,7 @@ log_auto_calibration <- function(project, parent, lower, upper,
   }
   # The registered mask and peak band, on the search's own step.
   sc <- .card_scoring(card, data$observed, last)
+  constraint <- .log_constraint(constraint, cz, card, data)
   fit <- calibrate_pdm(
     cz$config, cz$forcing, cz$observed,
     mask = .coarse_mask(sc$mask, cz$factor, length(cz$observed)),
@@ -499,7 +500,8 @@ log_auto_calibration <- function(project, parent, lower, upper,
     event_settings = card$events, log_scale = log_scale, volume_weight = volume_weight,
     archive = archive, event_weights = event_weights,
     event_share = .project_event_share(event_share, card),
-    event_screen = .project_screen(event_screen, card), boxcox_lambda = boxcox_lambda
+    event_screen = .project_screen(event_screen, card), boxcox_lambda = boxcox_lambda,
+    flood_settings = flood_settings, constraint = constraint
   )
   if (cz$factor > 1L) fit$config$dt <- node$configuration$dt
   good <- if (!is.null(archive)) {
@@ -521,7 +523,10 @@ log_auto_calibration <- function(project, parent, lower, upper,
          boxcox_lambda = if (objective == "boxcox") boxcox_lambda,
          event_weights = if (objective == "events") as.list(event_weights),
          event_share = if (objective == "events") event_share,
-         event_screen = if (objective == "events") .project_screen(event_screen, card),
+         event_screen = if (objective %in% c("events", "flood_response")) {
+           .project_screen(event_screen, card)
+         },
+         flood_response = fit$flood_response, constraint = fit$constraint,
          starts = as.integer(starts), seed = seed,
          control = control, start_results = as.list(fit$start_results),
          configuration = fit$config, scores = run$scores, output_md5 = run$output_md5,
@@ -529,6 +534,19 @@ log_auto_calibration <- function(project, parent, lower, upper,
   })
   logger::log_info("Calibration {entry$id}: {.headline_text(registration, run$scores)}")
   invisible(entry)
+}
+
+# A stage C constraint with its reference: the simulation of the anchor configuration on the
+# search's own step and record, started as the search is. NULL stays NULL.
+.log_constraint <- function(constraint, cz, card, data) {
+  if (is.null(constraint)) {
+    return(NULL)
+  }
+  anchor <- constraint$anchor
+  anchor$dt <- cz$config$dt %||% anchor$dt
+  .constraint_reference(constraint[setdiff(names(constraint), "anchor")], anchor, cz$forcing,
+                        cz$observed, card$start %||% "soil", card$baseflow_fraction %||% 0.7,
+                        card$soil_fraction, first = .first_observed(data$observed))
 }
 
 #' @rdname calibration_log

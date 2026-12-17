@@ -1,0 +1,75 @@
+- item: "DMCA response time: the correlation curve and its minimum (response_time_dmca)"
+  label: 3
+  where: "Step 1: the response time"
+  finding: "Not traced to a published source: the code cites Giani, Rico-Ramirez and Woods (2021) and the comparison with the paper was not made. The curve was recomputed by hand in the worked example (agreement to about 1e-12) and recovers the lag of a symmetric response exactly in the package test. The sums carry no mean subtraction."
+  author_decision: "Confirm against the paper that the unnormalised sum of products, the centred window of 2h + 1 steps and the search for the lowest value are the published definition."
+- item: "max_response_h = 150 hours"
+  label: 4
+  where: "Step 1: the response time"
+  finding: "Decision. The code says it follows the published example for hourly data. Set by the package authors, no tuning on real data found. A minimum at the limit warns. The search is also cut at (n - 2) / 2 steps."
+  author_decision: "Confirm 150 hours is right for the catchments in use, and whether the limit should scale with the step or the catchment area."
+- item: "DMCA-ESR event routine and its edge rules (find_events, C core and R reference)"
+  label: 3
+  where: "Steps 2 and 3"
+  finding: "Not traced to a published source: the code cites Giani, Tarasova, Woods and Rico-Ramirez (2022) and describes an independent implementation. It records a check against the authors' reference code in Octave on three synthetic records, with identical windows. The authors of this book did not repeat that check or open the paper. Overlapping events merge into one spanning all of them, where the reference code takes the end of the last; none of the three records exercised this."
+  author_decision: "Confirm the ten steps against the paper, and decide whether the merge difference needs a record that exercises it."
+- item: "rain_min = 0.2 mm/h x step^-0.5, and the rain fluctuation floor"
+  label: 3
+  where: "Step 2: fluctuations and cores"
+  finding: "Not traced to a published source: the code says the default follows the guidance of Giani et al. (2022) for British catchments, and a code comment gives the floor as Eq. 1 of that paper. Not compared. On the practice record the event count moves from 301 to 296 over rain_min 0.05 to 1 mm/h."
+  author_decision: "Confirm the scaling by step^-0.5 and the equation number against the paper."
+- item: "independent = TRUE as the default"
+  label: 4
+  where: "Step 4: one event per flood"
+  finding: "Decision. Written so that a list of the largest events counts one flood once. Every pipeline call uses it. The published method's events are available with independent = FALSE. On the practice record it takes 511 events to 299."
+  author_decision: "Confirm that merging should be the default for every module, including the rain comparison, where the event count sets the yardstick."
+- item: "Independence rule itself (three tests on windows, peak gap and trough)"
+  label: 3
+  where: "Step 4: one event per flood"
+  finding: "Not traced to a published source. The code calls it the rule of UK peaks-over-threshold series; no code, test, vignette or NEWS entry names the Flood Estimation Handbook or a section of it."
+  author_decision: "Name the source of the rule, or accept it as written."
+- item: "separation = 3 response times, trough = 2/3"
+  label: 4
+  where: "Step 4: one event per flood"
+  finding: "Decision. Values fixed by the package authors; no tuning on real data recorded. Raising separation joins more events into long floods; lowering trough demands a deeper dip before two peaks are separate."
+  author_decision: "Confirm 3 and 2/3, or tune them on real catchments."
+- item: "recession = 0.1 and the 5 per cent rise that ends the walk"
+  label: 4
+  where: "Step 5: flow windows that run down the recession"
+  finding: "Decision. It departs from the published routine on purpose, so events differ from the reference code's. NEWS.md reports the effect on five years of synthetic hourly data (events ending above a quarter of their rise fell from 13 to 5 per cent). No tuning on real records."
+  author_decision: "Confirm 0.1 and 5 per cent, and whether the departure should be the default or left to recession = NULL."
+- item: "Rain-window trimming (max_rain_gap_h) and rain_wet_h, rain_gap_h"
+  label: 3
+  where: "Step 6: trimming the rain window"
+  finding: "Not traced to a published source. Off by default. Module 1 exposes it as event_max_rain_gap_h; no other module uses it."
+  author_decision: "Confirm the rule (keep the burst with most rain) and whether any module should turn it on."
+- item: "Baseflow line, quick flow and runoff ratio of an event"
+  label: 3
+  where: "Step 7: the table, the baseflow line and the volumes"
+  finding: "Not traced to a published source: the code names BASEFLOW_CURVE of the reference code as its model and the comparison was not made. The depth formula 3.6 x dt / area was recomputed in the worked example."
+  author_decision: "Confirm the straight-line baseflow between a flow window's ends against the reference code."
+- item: "Missing values count as zero in the cumulative series"
+  label: 3
+  where: "Step 1; Checks that stop the run, and warnings; Defects"
+  finding: "Not traced to a published source: the code says this is as in the published method. No warning is given and the pipeline lets up to 25 per cent missing flow through. On the practice record a block of missing flow moved the response time by an hour and cut the event count."
+  author_decision: "Decide whether a gap should warn, or the response time be found on complete steps. See the defects file."
+- item: "Timing error scaled by the response time in the events objective"
+  label: 3
+  where: "The events objective and the response time"
+  finding: "Not traced to a published source. A peak one response time late costs as much as a peak 100 per cent high at equal weights. Module 4 owns the weights and the share."
+  author_decision: "Confirm the scale, and what the timing term should do where an events table carries no response time (it then scales by one step)."
+- item: "pdm_response_time constants: 10 mm pulse, baseflow fraction 0.7, 1440 h trace, flag at a ratio outside 0.5 to 2"
+  label: 4
+  where: "The model's own response time"
+  finding: "Decision, untuned, set by the package authors. Module 5 and module 7 own the use."
+  author_decision: "Confirm the constants, and that the pulse response should be a different quantity from the DMCA response."
+- item: "split_responses and score_responses: every default of response_config()"
+  label: 4
+  where: "Flood responses inside episodes"
+  finding: "Decision. The code declares every default provisional, selected for structured testing, and not validated across catchment types. No pipeline function calls either function. The practice site gives 19 responses in 299 episodes at half of QMED."
+  author_decision: "Decide whether to validate the defaults, and whether any module should call them."
+- item: "Published labels resting on the repository's source notes"
+  label: 3
+  where: "Chapter-wide"
+  finding: "No Published label is used in this chapter. Both Giani papers were unavailable to the authors, and source-notes.md carries nothing on them. The one equation number the repository gives, Eq. 1 of Giani et al. (2022) for the rain fluctuation floor, appears in a code comment only."
+  author_decision: "Confirm equation numbers and forms against the papers, so that any item above can move to Published or Adapted."

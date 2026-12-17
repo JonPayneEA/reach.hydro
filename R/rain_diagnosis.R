@@ -4,7 +4,7 @@
 #               record check, the stage spike outside every event, the rating band's label,
 #               and the candidate rating's band as shares of the flow. Moved from
 #               inst/scripts/compare_rain.R unchanged in what they compute
-#               (compare-rain-refactor-plan.md); the calls to reach.rate stay in the script
+#               (dev/compare-rain-refactor-plan.md); the calls to reach.rate stay in the script
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

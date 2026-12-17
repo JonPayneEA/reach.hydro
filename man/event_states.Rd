@@ -54,7 +54,9 @@ slowing the stores from 6 and 10 hours to 12 and 24 hours left peaks 15\% out af
 lead-in, 2\% after 72 hours and 0.02\% after 180 hours. \code{run_events()} warns when the lead-in is
 shorter than that. Save with a lead-in long enough for the slowest stores you will try. A
 time delay that changes the length of the delay queues has its queues resized, with any water
-past the new end added to the last place.
+past the new end added to the last place. The time delay acts on the rain, so a changed delay
+also moves the soil store that the saved state holds: the effect was under 0.5 per cent of the
+peak flow in the package tests, and it does not shrink with a longer lead-in.
 
 \strong{Changed slow parameters: save again.} The soil and groundwater stores are kept from the
 saved run, and they depend on every other parameter: changing \code{b} or \code{cmax} moved event

@@ -93,6 +93,9 @@
 #'
 #' @param folder The catchment's folder; made if it does not exist.
 #' @param practice `TRUE` for made-up data and settings, ready to run.
+#' @param ... Settings to write into the new files by name, as [set_catchment()] takes them:
+#'   `area_km2`, `step_hours`, `period`, `calibration`, `validation`, `effort`,
+#'   `flood_response` and any other setting. Saves editing the files for the usual ones.
 #' @return The folder, invisibly.
 #' @seealso [compare_rain()], [catchment_status()], [new_rain_site()] and [new_site()] for the
 #'   settings files alone
@@ -100,7 +103,7 @@
 #' @examples
 #' folder <- new_catchment(file.path(tempdir(), "My_River"))
 #' list.files(folder, recursive = TRUE)
-new_catchment <- function(folder, practice = FALSE) {
+new_catchment <- function(folder, practice = FALSE, ...) {
   .check(is.character(folder) && length(folder) == 1 && nzchar(folder),
          "folder must be the path of one folder")
   .check(isTRUE(practice) || isFALSE(practice), "practice must be TRUE or FALSE")
@@ -129,6 +132,7 @@ new_catchment <- function(folder, practice = FALSE) {
     message("Kept as they were (new_catchment() never overwrites): ",
             paste(basename(kept), collapse = ", "))
   }
+  set_catchment(folder, ...)
   message("Set up ", normalizePath(folder), ". Next:\n",
           if (!practice) {
             paste0("  1. Put the data in ", file.path(folder, "data"),
@@ -141,10 +145,12 @@ new_catchment <- function(folder, practice = FALSE) {
   invisible(folder)
 }
 
-# site.yml for a catchment folder: the template, with the rain taken from 1_rain rather than a
-# file; for practice, filled in for the practice catchment of new_rain_site().
+# site.yml for a catchment folder: the short template (the settings most people set), with the
+# rain taken from 1_rain rather than a file; for practice, filled in for the practice catchment
+# of new_rain_site(). The full list, each with its comment, is inst/examples/site.yml.
 .catchment_site_yml <- function(practice) {
-  template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"), warn = FALSE)
+  template <- readLines(system.file("examples", "site_short.yml", package = "reach.hydro"),
+                        warn = FALSE)
   fill <- c("  rain: rain.csv" = paste(
     "  # rain: not given, so the rain comes from 1_rain/handoff.yml beside this file,",
     "once compare_rain() has run"))

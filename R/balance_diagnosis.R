@@ -230,7 +230,7 @@ balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference
                     gap_after_flow_mm = gap_at(0, flow_bound),
                     left_after_bounds_mm = gap_at(rain_bound, flow_bound),
                     years = nrow(whole))
-  # The rainfall factors the balance and the rain evidence each allow (fc-bounds-design.md):
+  # The rainfall factors the balance and the rain evidence each allow (dev/fc-bounds-design.md):
   # the water's, those that put the flow inside Fu's range, from a root at each end of omega;
   # the rain's, the series' own bounds as shares of the mean year's rain.
   gap$fc_water_low <- .fc_root(Q, P, E, omega[1])
@@ -302,7 +302,7 @@ balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference
 #' The rainfall factor's range, from the balance diagnosis
 #'
 #' Whether to search the rainfall factor `fc` in calibration, and over what range, from what the
-#' water balance and the rain evidence each allow (fc-bounds-design.md). `fc` multiplies the
+#' water balance and the rain evidence each allow (dev/fc-bounds-design.md). `fc` multiplies the
 #' rain, so a range too wide lets it hide a fault that is not the rain's, such as a rating that
 #' reads low, and a range too narrow leaves the model with rain it cannot balance.
 #'

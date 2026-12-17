@@ -64,7 +64,7 @@ $\Phi$ is the standard normal CDF. CDFs are zero below and one above a bounded s
 Pareto with $b=0$ is a point mass at $c_{\max}$. The printed Appendix A formulas for the
 rectangular and triangular families assume $c_{\min}=0$; reach.hydro uses the general forms above.
 The triangular and lognormal storage functions are inverted exactly (cubic solution, and
-Newton iteration from a bracket); see `source-notes.md`.
+Newton iteration from a bracket); see `dev/source-notes.md`.
 
 ## Evaporation, recharge and runoff (Eq. 5-8, 10, 15-17)
 
@@ -165,8 +165,9 @@ water table per mm of deficit, $1/(1000\,S_y)$ for a specific yield $S_y$.
 
 ## Delay and discharge
 
-After an outlet delay $t_d$ (fractional delays split water between neighbouring intervals),
-the mean flow is
+The time delay $t_d$ acts on the corrected rain, before the soil store: rain reaches the soil
+$t_d$ hours after it falls (fractional delays split it between neighbouring intervals). The
+mean flow at the outlet is
 
 $$Q_{\mathrm{mean}}=\frac{A}{3.6}\,\frac{V_{\mathrm{fast}}+V_{\mathrm{slow}}}{\Delta t}+q_c,$$
 
@@ -257,7 +258,7 @@ $$F(\theta)=\max\left[F_0(\theta),\;F_a+(1-F_a)\min\left(1,\frac{\theta-\theta_a
 \quad\text{for }\theta>\theta_a.$$
 
 The report gives prose and a diagram rather than full event logic; reach.hydro's reading is
-recorded in `source-notes.md`.
+recorded in `dev/source-notes.md`.
 
 ## Internal steps and balance
 
@@ -281,4 +282,4 @@ avoid correcting precipitation twice.
 - Institute of Hydrology. *PACK: A Pragmatic Snowmelt Model for Real-time Use.*
   [NORA 15304](https://nora.nerc.ac.uk/id/eprint/15304/1/N015304CR.pdf), equations 2.1-2.8,
   Figure 2.2 and Table 2.1.
-- `source-notes.md` in the package source records every interpretation and correction.
+- `dev/source-notes.md` in the package source records every interpretation and correction.

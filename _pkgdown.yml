@@ -61,6 +61,7 @@ articles:
 - title: Getting started
   navbar: Getting started
   contents:
+  - start-here
   - reading-paths
   - data-preparation
   - settings-files
@@ -98,6 +99,7 @@ articles:
   - many-catchments
   - large-sample
   - flood-responses
+  - flood-response-objective
 - title: Robustness and uncertainty
   navbar: Robustness and uncertainty
   contents:
@@ -140,6 +142,7 @@ reference:
 - title: About the package
   contents:
   - reach_info
+  - reach.hydro-package
 - title: Catchment-descriptor methods (FEH foundations)
   desc: Typed inputs, stations, estimates and the audit trail. The methods that use them follow.
   contents:
@@ -159,6 +162,7 @@ reference:
   contents:
   - similarity_distance
   - pooling_group
+  - pooling_discordancy
   - pooled_growth_curve
   - growth_factor
   - flood_quantile
@@ -291,6 +295,7 @@ reference:
   - clock_check
   - gauge_influence
   - flow_quality
+  - plot.pdm_flow_quality
   - pet_check
   - oudin_pet
   - preparation_notes
@@ -304,6 +309,8 @@ reference:
   - pdm_stages
   - calibration_checks
   - calibrate_pdm_multi
+  - flood_diagnostics
+  - plot.pdm_flood_diagnostics
   - pareto_choose
   - pareto_validate
   - pareto_band
@@ -350,7 +357,9 @@ reference:
   - read_site_settings
   - scoring_inputs
   - new_catchment
+  - set_catchment
   - catchment_status
+  - run_catchment
   - review_rating
   - read_rating_settings
   - compare_rain
@@ -381,6 +390,7 @@ reference:
   - read_project
   - verify_project
   - build_report
+  - events_report
   - calibration_app
   - event_workbench
 - title: Run log

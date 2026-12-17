@@ -1,0 +1,12 @@
+- method: feh_lag() (FEH lag from time to peak)
+  reason: Defined in reach.postproc but called by no pipeline function; checked by grep of both packages'
+    function bodies.
+- method: Time-jumped AR and combined ET-TJ-AR as run methods
+  reason: Not called by postprocess_site(); plan item 3 left it out as not operational. Described only.
+- method: reach.postproc fixed_lead_ar(), align_forecast_series(), single_origin_ar_update() and its plots
+  reason: reach.hydro computes the same correction with its own .pp_fixed_lead(); a test holds them equal.
+    Not on the run path.
+- method: Moore (2007) error_updater() and fit_error_updater()
+  reason: Not called by postprocess_site(), pdm_hindcast() or compare_forecasts().
+- method: FEH design flood methods
+  reason: Not called by this module. The only FEH call is feh_time_to_peak(), as a check.

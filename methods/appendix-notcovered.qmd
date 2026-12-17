@@ -1,0 +1,33 @@
+# What this book does not cover {.unnumbered}
+
+```{r}
+#| label: setup
+#| echo: false
+#| message: false
+#| warning: false
+library(reach.hydro)
+# Which functions of the package mention a name in their body, other than the function itself.
+callers <- function(name) {
+  ns <- asNamespace("reach.hydro")
+  fs <- Filter(function(f) is.function(get(f, ns)), ls(ns, all.names = TRUE))
+  hit <- vapply(fs, function(f) f != name && any(grepl(paste0("\\b", name, "\\("),
+                                                       deparse(body(get(f, ns))))), logical(1))
+  fs[hit]
+}
+unused <- c("flow_stats", "baseflow_separate", "q_n_day")
+called <- vapply(unused, function(n) length(callers(n)), integer(1))
+```
+
+The book describes the pipeline, module by module. It leaves out the items below. Each is in the package and documented elsewhere. An item the book does cover is not listed.
+
+**Forecast updating by state correction.** `correct_state()` and `state_updater()` correct the stores of the PDM towards an observed flow, with the proportional, super-proportional and non-proportional schemes. Module 7 scores updating by hindcast and names the `state` method of `pdm_hindcast()` in one line. It does not describe the schemes or their gains. The pipeline never turns the method on: `pdm_hindcast()` runs it only when `state_correction` is given, and no pipeline function gives it. The book covers AR and ARMA error correction in full. The state correction is in `vignettes/forecast-updating.Rmd` and `R/updating.R`.
+
+**Running many catchments.** Module 4b states the batch route, `calibrate_batch()`, its defaults and its basin seeds, and says no error is averaged across basins. It names `basin.yml`, resuming and the three reporting functions in a line each, but does not describe the folder layout, the contents of `basin.yml`, how a run resumes, what the result tables hold or running on a server. These are in `vignettes/many-catchments.Rmd`, `vignettes/large-sample.Rmd` and `batch-layout-plan.md`.
+
+**The benchmark against machine-learning models.** `benchmark-protocol.md` fixes how PDM and LSTM models are compared on the same data, periods and scoring before any test result is seen. It is a protocol, with decisions to sign off, and no pipeline module runs it. It uses `calibrate_batch()` and the calibration log, which the book does cover.
+
+**Flow statistics.** `flow_stats()`, `baseflow_separate()` and `q_n_day()` sit in `R/flow_statistics.R` with the flow duration curve, annual maxima, peaks over threshold, monthly statistics, deficits and recession analysis. Searching the bodies of every function in the package, `flow_stats()`, `baseflow_separate()` and `q_n_day()` are called by `r paste(ifelse(called == 0, "none", "a function"), collapse = ", ")` respectively, so no module of the pipeline uses them. Module 3 finds floods and a baseflow index with its own routines, described in its chapter. The statistics are listed in the package reference and the README.
+
+**The website articles.** The book cites the vignettes as evidence, so it follows the articles on each module. The articles for readers who want a guided route are not cited and are not reproduced: the getting-started and help articles (`reading-paths`, `settings-files`, `data-preparation`, `example-workflow`, `synthetic-rivers`, `troubleshooting`, `further-reading`), the walk through a whole calibration (`calibration-journey`), and the articles on model options, comparing calibrations and trade-offs (`model-options`, `reading-responses`, `comparing-calibrations`, `trade-offs`, `robust-calibration`, `app-events`). They are on the package website under Articles.
+
+FEH and design hydrology are covered by a separate appendix. The snow model is covered in the PDM chapter, with its equations, its conventions and an example.

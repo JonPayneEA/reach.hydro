@@ -473,7 +473,19 @@ print.FehPotFit <- function(x, ...) {
 # Null coalescing operator (defined here to avoid importing rlang)
 `%||%` <- function(a, b) if (!is.null(a)) a else b
 
-# Simulate from GEV for examples / tests
+#' Simulate annual maxima from a generalised extreme value distribution
+#'
+#' Draws `n` values from a GEV with location `xi`, scale `alpha` and shape `k` (the Hosking
+#' parameterisation used throughout the package, so a negative `k` is a heavy upper tail). It
+#' exists for examples and tests.
+#'
+#' @param n Number of values.
+#' @param xi,alpha,k Location, scale (positive) and shape.
+#' @param seed Optional seed, set before drawing.
+#' @return A numeric vector of length `n`.
+#' @examples
+#' amax <- rgev_sim(50, xi = 50, alpha = 20, k = -0.1, seed = 1)
+#' summary(amax)
 #' @export
 rgev_sim <- function(n, xi, alpha, k, seed = NULL) {
   if (!is.null(seed)) set.seed(seed)

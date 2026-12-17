@@ -4,7 +4,7 @@
 #               the years against each other, the double-mass bend, the events, the weights'
 #               error, the radar against the gauges and the gauges' clocks. Moved from
 #               inst/scripts/compare_rain.R unchanged in what they compute
-#               (compare-rain-refactor-plan.md)
+#               (dev/compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30
@@ -114,23 +114,27 @@
 # One common set of events, found on the average of all the series so no series picks its
 # own, screened (small rises and gaps out) and kept where their quick flow is positive.
 # Returns `average` (the series' mean each step, 0 where none), `found` (every event found),
-# `floods` (those kept), `baseflow` and `response_h` (kept before subsetting drops the
-# attributes) and `window_h` (the rain and flow windows, hours).
+# `floods` (those kept), `baseflow`, `response_h` and `rain_min` (kept before subsetting drops the
+# attributes) and `window_h` (the rain window, its wet hours and longest dry gap, and the flow
+# window, hours).
 .rain_events <- function(rains, flow, time, step_hours, area_km2, max_response_h,
-                         independent) {
+                         independent, rain_min = NULL, max_rain_gap_h = NULL) {
   average <- rowMeans(as.data.frame(rains), na.rm = TRUE)
   average[!is.finite(average)] <- 0
-  found <- screen_events(find_events(average, ifelse(is.finite(flow), flow, NA_real_), time,
-                                     dt = step_hours, max_response_h = max_response_h,
-                                     area_km2 = area_km2, independent = independent),
-                         flow, exclude = c("small_rise", "gaps"))
+  raw <- find_events(average, ifelse(is.finite(flow), flow, NA_real_), time,
+                     dt = step_hours, max_response_h = max_response_h,
+                     area_km2 = area_km2, independent = independent, rain_min = rain_min,
+                     max_rain_gap_h = max_rain_gap_h)
+  rain_min <- attr(raw, "rain_min")
+  found <- screen_events(raw, flow, exclude = c("small_rise", "gaps"))
   baseflow <- attr(found, "baseflow")
   response_h <- attr(found, "response")$response_h
   floods <- found[found$use & is.finite(found$quickflow_mm) & found$quickflow_mm > 0, ]
   window_h <- data.frame(rain = (floods$rain_end - floods$rain_start + 1) * step_hours,
-                         flow = (floods$flow_end - floods$flow_start + 1) * step_hours)
+                         flow = (floods$flow_end - floods$flow_start + 1) * step_hours,
+                         wet = floods$rain_wet_h, gap = floods$rain_gap_h)
   list(average = average, found = found, floods = floods, baseflow = baseflow,
-       response_h = response_h, window_h = window_h)
+       response_h = response_h, window_h = window_h, rain_min = rain_min)
 }
 
 # Each series over the common events: its rain over each event's rain window (missing if any
@@ -455,3 +459,59 @@
                why = ck$why)
   }))
 }
+
+# Runs of wet steps joined into bursts: a dry gap of `max_gap` steps or fewer between wet steps
+# keeps them in one burst. Returns the first and last position of each burst in `is_wet`; a
+# window with no wet step is one burst over the whole window, so something is still drawn.
+.rain_bursts <- function(is_wet, max_gap) {
+  idx <- which(is_wet)
+  if (!length(idx)) return(data.frame(from = 1L, to = length(is_wet)))
+  new <- c(TRUE, diff(idx) - 1L > max_gap)
+  g <- cumsum(new)
+  data.frame(from = tapply(idx, g, min), to = tapply(idx, g, max))
+}
+
+# One panel of flood_windows.png: an event's flow, its baseflow line, the quick flow between them,
+# the rain bursts of its rain window and the rain itself, hung from the top on its own axis. `k` is
+# the panel number and `e` the event's row in `floods`. The rain window is shaded burst by burst
+# (runs of wet steps, joined when the dry gap between them is no longer than the response time), so
+# a merged flood shows its separate bursts and not the dry time between.
+.plot_flood_window <- function(k, e, floods, time, flow, baseflow, average, window_h,
+                               response_h, step_hours, rain_min) {
+  pad <- max(1, round(0.15 * (floods$flow_end[e] - floods$rain_start[e])))
+  w <- max(1, min(floods$rain_start[e], floods$flow_start[e]) - pad):
+    min(length(time), floods$flow_end[e] + pad)
+  t <- time[w]
+  q <- flow[w]
+  base <- baseflow[w]
+  top_q <- max(q, na.rm = TRUE) * 1.35
+  graphics::plot(t, q, type = "n", ylim = c(0, top_q), xlab = "", ylab = "Flow (m3/s)",
+                 main = sprintf("%d. %s: flow window %.0f h\nrain window %.0f h, wet %.0f h, longest dry %.0f h",
+                                k, format(time[floods$rain_start[e]], "%d %b %Y"),
+                                window_h$flow[e], window_h$rain[e], window_h$wet[e],
+                                window_h$gap[e]),
+                 cex.main = 0.85)
+  rs <- floods$rain_start[e]:floods$rain_end[e]
+  is_wet <- .zero_missing(average[rs]) / step_hours > rain_min
+  bursts <- .rain_bursts(is_wet, max(1, round(response_h / step_hours)))
+  for (j in seq_len(nrow(bursts))) {
+    graphics::rect(time[rs[bursts$from[j]]], 0, time[rs[bursts$to[j]]], top_q,
+                   col = grDevices::adjustcolor("#9ec9e2", 0.35), border = NA)
+  }
+  inside <- w >= floods$flow_start[e] & w <= floods$flow_end[e] & is.finite(q) & is.finite(base)
+  if (any(inside)) {
+    graphics::polygon(c(t[inside], rev(t[inside])), c(q[inside], rev(base[inside])),
+                      col = grDevices::adjustcolor("#1B6F80", 0.3), border = NA)
+  }
+  graphics::lines(t, base, lty = 2, col = "grey40")
+  graphics::lines(t, q, lwd = 2, col = "#1B6F80")
+  rain_w <- average[w]
+  top_r <- max(rain_w, 0.1, na.rm = TRUE) * 3
+  graphics::par(new = TRUE)
+  graphics::plot(t, rain_w, type = "h", col = "#3B5BA5", ylim = c(top_r, 0), axes = FALSE,
+                 xlab = "", ylab = "")
+  graphics::axis(4, col.axis = "#3B5BA5")
+  graphics::mtext("Rain, mm per step", side = 4, line = 2.5, cex = 0.7, col = "#3B5BA5")
+  invisible(NULL)
+}
+

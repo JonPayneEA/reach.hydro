@@ -2,7 +2,7 @@
 # Tool:         rain_stage_checks
 # Description:  The rain comparison's second stage: every series on the stretch they share,
 #               the flow's quality codes and the PET, then checks 1 to 7b. Moved from
-#               inst/scripts/compare_rain.R unchanged (compare-rain-entry-design.md)
+#               inst/scripts/compare_rain.R unchanged (dev/compare-rain-entry-design.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30
@@ -12,11 +12,9 @@
 # Dependencies: data.table, stats, graphics, grDevices
 # ============================================================ #
 
-# The second stage of compare_rain(): every series together, and the checks of each.
-.rain_stage_checks <- function(ctx) {
+# Step 1 of the checks stage: every series together.
+.rain_checks_together <- function(ctx) {
   list2env(ctx, environment())
-
-  # ---- Every series together ------------------------------------------------------------------
 
   # The averages built, then each gauge, then any other series given: each is judged alike.
   rains <- c(built,
@@ -143,11 +141,21 @@
       years,
       100 * mean(common))
 
-  # ---- 1. Gaps ------------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 2 of the checks stage: 1. Gaps.
+.rain_checks_gaps <- function(ctx) {
+  list2env(ctx, environment())
 
   missing_pct <- vapply(rains, function(r) 100 * mean(!is.finite(r)), numeric(1))
 
-  # ---- 2. Water balance ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 3 of the checks stage: 2. Water balance.
+.rain_checks_balance <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Water balance")
   # Gaps are set to zero only for the balance, on the common steps; elsewhere the flow is set
@@ -352,7 +360,12 @@
     graphics::axis(1, at = k, labels = names(mid), las = 2, cex.axis = 0.8)
   })
 
-  # ---- 3. Double-mass ------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 4 of the checks stage: 3. Double-mass.
+.rain_checks_double_mass <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Double-mass curves")
   # Each series against the others: cumulative rain of the series against cumulative rain of
@@ -382,7 +395,12 @@
     }
   })
 
-  # ---- 4. Quick response ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 5 of the checks stage: 4. Quick response.
+.rain_checks_quick_response <- function(ctx) {
+  list2env(ctx, environment())
 
   say("How closely the river follows each series")
   response <- gauge_response(as.data.frame(rains),
@@ -431,7 +449,12 @@
                                                  colours, "grey50"), gap = 0.05, cex = 0.6)
   }, width = 1800)
 
-  # ---- 5. Event by event ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 6 of the checks stage: 5. Event by event.
+.rain_checks_events <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Event by event")
   # One common set of events, found on the average of all the series, so no series picks its
@@ -446,8 +469,16 @@
   # bursts. Set either in the settings to override.
   if (!exists("event_max_response_h", inherits = FALSE)) event_max_response_h <- 150
   if (!exists("event_independent", inherits = FALSE)) event_independent <- TRUE
+  # event_rain_min (mm/h) and event_max_rain_gap_h tighten the rain windows. A rain window runs
+  # from an event's first burst to its last, so dry gaps between bursts, or a trickle that
+  # did not drive the flow, can stretch it. Raise event_rain_min to stop light rain counting
+  # as rain; give event_max_rain_gap_h (hours, near the response time) to keep only the burst
+  # with the most rain. Both are NULL by default: the published windows.
+  if (!exists("event_rain_min", inherits = FALSE)) event_rain_min <- NULL
+  if (!exists("event_max_rain_gap_h", inherits = FALSE)) event_max_rain_gap_h <- NULL
   events_found <- .rain_events(rains, flow, grid$time, step_hours, area_km2,
-                                       event_max_response_h, event_independent)
+                               event_max_response_h, event_independent,
+                               event_rain_min, event_max_rain_gap_h)
   average <- events_found$average
   found_floods <- events_found$found
   flood_baseflow <- events_found$baseflow
@@ -537,7 +568,7 @@
   # HOW TO READ largest_floods_cumulative.png: inst/notes/rain_comparison_plots.R
   if (length(top_floods)) {
     png_of("largest_floods_cumulative.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 2.5, 4.5))
+      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
       is_average <- names_r %in% names(built)
       line_cols <- ifelse(is_average, colours, "grey60")
       for (k in seq_along(top_floods)) {
@@ -592,42 +623,14 @@
 
     # HOW TO READ flood_windows.png: inst/notes/rain_comparison_plots.R
     png_of("flood_windows.png", function() {
-      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 2.5, 4.5))
+      graphics::par(mfrow = c(3, 2), mar = c(3, 4.5, 3.5, 4.5))
       for (k in seq_along(top_floods)) {
-        e <- top_floods[k]
-        pad <- max(1, round(0.15 * (floods$flow_end[e] - floods$rain_start[e])))
-        w <- max(1, min(floods$rain_start[e], floods$flow_start[e]) - pad):
-          min(length(grid$time), floods$flow_end[e] + pad)
-        t <- grid$time[w]
-        q <- flow[w]
-        b <- flood_baseflow[w]
-        top_q <- max(q, na.rm = TRUE) * 1.35
-        graphics::plot(t, q, type = "n", ylim = c(0, top_q), xlab = "", ylab = "Flow (m3/s)",
-                       main = sprintf("%d. %s: rain window %.0f h, flow window %.0f h",
-                                      k, format(grid$time[floods$rain_start[e]], "%d %b %Y"),
-                                      window_h$rain[e], window_h$flow[e]),
-                       cex.main = 0.95)
-        graphics::rect(grid$time[floods$rain_start[e]], 0, grid$time[floods$rain_end[e]], top_q,
-                       col = grDevices::adjustcolor("#9ec9e2", 0.35), border = NA)
-        inside <- w >= floods$flow_start[e] & w <= floods$flow_end[e] & is.finite(q) & is.finite(b)
-        if (any(inside)) {
-          graphics::polygon(c(t[inside], rev(t[inside])), c(q[inside], rev(b[inside])),
-                            col = grDevices::adjustcolor("#1B6F80", 0.3), border = NA)
-        }
-        graphics::lines(t, b, lty = 2, col = "grey40")
-        graphics::lines(t, q, lwd = 2, col = "#1B6F80")
-        # The rain, hanging from the top on its own axis.
-        rain_w <- average[w]
-        top_r <- max(rain_w, 0.1, na.rm = TRUE) * 3
-        graphics::par(new = TRUE)
-        graphics::plot(t, rain_w, type = "h", col = "#3B5BA5", ylim = c(top_r, 0), axes = FALSE,
-                       xlab = "", ylab = "")
-        graphics::axis(4, col.axis = "#3B5BA5")
-        graphics::mtext("Rain, mm per step", side = 4, line = 2.5, cex = 0.7, col = "#3B5BA5")
+        .plot_flood_window(k, top_floods[k], floods, grid$time, flow, flood_baseflow, average,
+                           window_h, flood_response_h, step_hours, events_found$rain_min)
       }
       graphics::plot.new()
       graphics::legend("center",
-                       c("Flow", "Baseflow line", "Quick flow", "Rain window",
+                       c("Flow", "Baseflow line", "Quick flow", "Rain burst",
                          "Mean of the series' rain"),
                        col = c("#1B6F80", "grey40", grDevices::adjustcolor("#1B6F80", 0.3),
                                grDevices::adjustcolor("#9ec9e2", 0.6), "#3B5BA5"),
@@ -638,7 +641,12 @@
     }, height = 1800)
   }
 
-  # ---- 6. Weights -------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 7 of the checks stage: 6. Weights.
+.rain_checks_weights <- function(ctx) {
+  list2env(ctx, environment())
 
   # How much of one gauge's random error survives into a weighted average. With weights w that
   # add up to 1 and independent gauge errors of the same size, the average's error is the single
@@ -724,7 +732,12 @@
     thin_floods <- weighting$thin_floods
   }
 
-  # ---- 7. Radar against the gauges ----------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 8 of the checks stage: 7. Radar against the gauges.
+.rain_checks_radar_gauges <- function(ctx) {
+  list2env(ctx, environment())
 
   # The radar sees the rain aloft and does not lose it to wind at the gauge's rim; the gauge
   # does. Day by day, at each gauge, the radar's total over the gauge against the gauge's own:
@@ -790,7 +803,12 @@
     }
   }
 
-  # ---- 7b. The gauges' clocks -----------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 9 of the checks stage: 7b. The gauges' clocks.
+.rain_checks_clocks <- function(ctx) {
+  list2env(ctx, environment())
 
   # A logger keeping local time stamps rain an hour late through British Summer Time; one that
   # stamps each step at its end is a step late all year. Either spoils the quick response, the
@@ -807,5 +825,14 @@
                                     collapse = "; ") else "none found out")
   }
 
-  mget(intersect(.rain_stage_outputs$checks, ls()), envir = environment())
+  .rain_step_result(environment())
+}
+
+# The steps of the checks stage, in order.
+.rain_checks_steps <- list(.rain_checks_together, .rain_checks_gaps, .rain_checks_balance, .rain_checks_double_mass, .rain_checks_quick_response, .rain_checks_events, .rain_checks_weights, .rain_checks_radar_gauges, .rain_checks_clocks)
+
+# The checks stage of compare_rain(): its steps in turn, each given what the ones before
+# found.
+.rain_stage_checks <- function(ctx) {
+  .rain_run_steps(.rain_checks_steps, ctx, .rain_stage_outputs$checks)
 }

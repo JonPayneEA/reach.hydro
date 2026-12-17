@@ -34,7 +34,8 @@ calibrate_pdm_multi(
   flow = c("q_m3s", "q_end_m3s"),
   cores = getOption("reach.hydro.cores", 1L),
   mask = NULL,
-  band = NULL
+  band = NULL,
+  flood_settings = list()
 )
 }
 \arguments{
@@ -92,6 +93,14 @@ fraction (\code{"soil"}).}
 (\code{\link[=peak_band]{peak_band()}}), as in \code{\link[=calibrate_pdm]{calibrate_pdm()}}: masked flow is left out of every loss, an event
 whose peak is masked is dropped, and a simulated flow inside the band scores as a perfect
 fit. Both are kept in \code{settings}, so \code{\link[=pareto_validate]{pareto_validate()}} scores the front the same way.}
+
+\item{flood_settings}{Settings for \code{flood_response_loss}, as in \code{\link[=calibrate_pdm]{calibrate_pdm()}}. The loss is
+scored on fixed tolerance scales (or \code{scale_values}), so \code{scale = "reference"} is refused.
+It reads the rating band from its catalogue, not as a dead band. A trial whose simulation
+is not finite where the catalogue reads it counts as failed. For the trade-off the flood
+response is meant for, ask for \code{c("flood_response_loss", "nse_loss")}, with \code{"abs_bias"} as a
+third loss when the water balance should be traded too. The catalogue is recorded in
+\code{flood_response}.}
 }
 \value{
 A \code{pdm_pareto} list: \code{archive} (every evaluation, its raw and scaled losses and a
@@ -135,6 +144,7 @@ snow-PDM configuration runs through \code{\link[=sim_snow_pdm]{sim_snow_pdm()}} 
    \code{event_peak_error} \tab Mean absolute peak error over the chosen events \cr
    \code{event_timing_error} \tab Mean absolute timing error of the events, over the response time \cr
    \code{threshold_loss} \tab 1 - the threshold score (\code{threshold_score}), averaged over \code{thresholds} \cr
+   \code{flood_response_loss} \tab The composite of the flood-response objective of \code{\link[=calibrate_pdm]{calibrate_pdm()}}; see \code{flood_settings} \cr
 }
 
 

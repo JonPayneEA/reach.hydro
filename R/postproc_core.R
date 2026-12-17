@@ -67,7 +67,7 @@
     mae_updated = mean(abs(observed[rows] - simulated[rows] - correction[rows])))
 }
 
-# The recommendation (postprocessing-plan.md, decision 5): of the sets that may be recommended
+# The recommendation (dev/postprocessing-plan.md, decision 5): of the sets that may be recommended
 # and pass assess(), the one with the lowest error at the key lead time; a simpler set within
 # tolerance of it wins; none when none beats no updating. scores has one row a set: set,
 # eligible, passed, mae_updated and mae_none. Returns the set's name, or NA, and the reason.

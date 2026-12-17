@@ -112,6 +112,29 @@
 #'   a multiple of one such as `"0.5QMED"`, uses its registered flow.
 #' @param event_screen Settings for [screen_events()], which leaves out events with a rise lost
 #' in the baseflow, more quick flow than rain, or gaps; `NULL` scores every event.
+#' @param flood_settings With `objective = "flood_response"`, a list of settings for the
+#'   flood-response objective (classification, class weights, component weights, scales and the
+#'   window rules; see `dev/flood-response-design.md`). The objective scores each observed flood peak
+#'   on a catalogue fixed before the search starts, from `events` (found from `forcing$rain` and
+#'   `observed` when not given, and screened by `event_screen`): the peak rise above a baseline, the
+#'   timing of the peak, the shape of the event hydrograph and its volume. It is not a replacement
+#'   for a continuous objective: add `volume_weight` or use the staged route to keep the water
+#'   balance. Peak matching and timing change in steps, so use `method = "dds"` or
+#'   `"nelder_mead"`; a gradient search may stall and gives a warning. A `band` is recorded and,
+#'   with `peak_band = "soft"`, blended into the peak loss; it is not applied as a dead band, as it
+#'   is for the other objectives.
+#'   Options that leave the default arithmetic alone: `false_basis` (`"mean"`, `"reference"` or
+#'   `"episode"`, with `false_reference_hours`) for the false component, `peaks$timing_loss`
+#'   (`"capped"` or `"huber"`, with `peaks$timing_cap_outer`) for the timing loss, and `event_unit`
+#'   (`"peak"` or `"episode"`) for how a flood split into several peaks is weighted.
+#' @param constraint `NULL`, or a list of limits that rank candidates by feasibility, for the
+#'   refinement stage after a continuous fit: `nse_rise` (largest rise in 1 - NSE over the
+#'   reference, default 0.05), `bias` (largest absolute volume bias, default 0.05) and
+#'   `reference` (a simulation as long as `forcing`; by default the run of `config`, the starting
+#'   model). A candidate inside both limits scores as usual; one outside scores 1e6 plus how far
+#'   outside it is, so every feasible candidate ranks above every infeasible one. This is a
+#'   ranking rule and not a hard constraint. The result's `constraint` records the limits and
+#'   where the fitted model stands.
 #' @param cores Number of R processes to run the starts in, side by side: the starts are
 #' independent, so the result is the same as running them one after another. Each process is a
 #' fresh R session (a socket cluster, which works on Windows) and takes a few seconds to start,
@@ -152,7 +175,8 @@
 #' @export
 calibrate_pdm <- function(
   config, forcing, observed, lower, upper, warmup = 0,
-  objective = c("rmse", "nse", "log_rmse", "log_nse", "boxcox", "threshold", "events"),
+  objective = c("rmse", "nse", "log_rmse", "log_nse", "boxcox", "threshold", "events",
+                "flood_response"),
   flow = c("q_m3s", "q_end_m3s"),
   log_offset = 0.01, control = list(maxit = 200),
   soil_fraction = 0.5, starts = 1L, seed = NULL, method = c("lbfgsb", "nelder_mead", "dds"),
@@ -162,7 +186,7 @@ calibrate_pdm <- function(
   baseflow_fraction = 0.7, start_flow = NULL, archive = NULL, events = NULL,
   event_weights = c(nse = 1, peak = 0.5, timing = 0.5), event_share = 0.5,
   event_screen = list(), cores = getOption("reach.hydro.cores", 1L), boxcox_lambda = 0.5,
-  weights = NULL, mask = NULL, band = NULL
+  weights = NULL, mask = NULL, band = NULL, flood_settings = list(), constraint = NULL
 ) {
   # Outline: check the arguments; map the parameters onto a unit box (log-scaled where asked);
   # build a loss function that runs the model and scores it; minimise that loss from each start;
@@ -175,6 +199,7 @@ calibrate_pdm <- function(
   .check(.scalar(cores, 1) && cores == floor(cores), "cores must be a whole number of at least 1")
   .check_threshold_objective(objective, method, thresholds, threshold_weight, threshold_score,
                              event_settings, observed, warmup)
+  .flood_method_warning(objective, method)
   .check_calibration_args(forcing, observed, warmup, log_offset, lower, upper, starts, seed)
   initial <- vapply(names(lower), function(p) .path_get(config, p), numeric(1))
   .check(all(initial >= lower & initial <= upper), "Initial parameters outside bounds")
@@ -186,10 +211,6 @@ calibrate_pdm <- function(
   if (!is.null(mask)) keep <- keep & mask
   .check(sum(keep) >= 2, "At least two observed values after warmup are required")
   .check_weights(weights, observed, keep)
-  scoring <- .objective_scorer(objective, observed, keep, warmup, log_offset, events,
-                               forcing$rain, pdm_from_config(config), event_weights,
-                               event_share, event_screen, forcing$time, boxcox_lambda,
-                               weights, mask)
   # The threshold term scores the masked flow as missing.
   threshold_obs <- observed
   if (!is.null(mask)) threshold_obs[!mask] <- NA
@@ -203,6 +224,17 @@ calibrate_pdm <- function(
   # Only the configured start is checked here; whether it balances matters for the fitted model,
   # checked at the end.
   suppressWarnings(begin(pdm_from_config(config)))
+  # A reference simulation, for the flood_response scales when they are set from one: the model as
+  # configured, started like every trial.
+  reference <- .flood_reference(objective, flood_settings, config, forcing, flow, begin)
+  con <- .constraint_setup(constraint, observed, keep, function() {
+    .flood_reference("flood_response", list(scale = "reference"), config, forcing, flow, begin)
+  })
+  scoring <- .objective_scorer(objective, observed, keep, warmup, log_offset, events,
+                               forcing$rain, pdm_from_config(config), event_weights,
+                               event_share, event_screen, forcing$time, boxcox_lambda,
+                               weights, mask, flood_settings = flood_settings, band = band,
+                               reference = reference)
   # A configuration with the trial parameter values written in at their paths.
   build <- function(par) {
     out <- config
@@ -216,6 +248,7 @@ calibrate_pdm <- function(
   counter <- new.env(parent = emptyenv())
   counter$calls <- 0L
   counter$trials <- list()
+  counter$forcing_checked <- FALSE
   .check(is.null(archive) || is.function(archive), "archive must be a function or NULL")
   scored <- seq_along(observed) > warmup
   # The objective for a point z in the unit box. Every trial starts by the same rule, so trials
@@ -231,9 +264,15 @@ calibrate_pdm <- function(
       {
         mod <- pdm_from_config(build(box$to_value(z)))
         # A trial whose start caps the soil is still scored; the fitted model is checked at the end.
-        all_sim <- .quietly(.run_flow(mod, forcing, suppressWarnings(begin(mod)), flow))
+        # The forcing is the same in every trial: check it with the first model, not each time.
+        if (!counter$forcing_checked) {
+          .check_forcing(mod, forcing)
+          counter$forcing_checked <- TRUE
+        }
+        all_sim <- .quietly(.run_flow(mod, forcing, suppressWarnings(begin(mod)), flow,
+                                      checked = TRUE))
         # The peak tolerance: a simulated flow inside the rating's band scores as a perfect fit.
-        if (!is.null(band)) all_sim <- tolerate(all_sim, observed, band)
+        all_sim <- .tolerate_unless_flood(all_sim, observed, band, objective)
         sim <- all_sim[keep]
         val <- scoring$score(all_sim)
         if (volume_weight > 0) {
@@ -245,6 +284,7 @@ calibrate_pdm <- function(
             mod@dt
           )
         }
+        val <- .constrain(val, all_sim, con)
         if (!is.null(archive) && is.finite(val)) {
           counter$trials[[length(counter$trials) + 1L]] <- c(score = archive(all_sim), z)
         }
@@ -290,7 +330,8 @@ calibrate_pdm <- function(
     objective_name = .objective_name(objective, thresholds, threshold_weight, threshold_score,
                                      volume_weight, scoring$name),
     method = method
-  ), out[c("convergence", "message", "optim", "start_results")],
+  ), .flood_extra(scoring, out$model, forcing, flow, begin), .constraint_record(con, out$model, forcing, flow, begin),
+  out[c("convergence", "message", "optim", "start_results")],
   if (!is.null(archive)) list(trials = .trial_table(counter$trials, box, names(lower))),
   if (!is.null(mask) || !is.null(band)) {
     # What the scores left out and how they treated the peaks, for the record of the run.
@@ -364,7 +405,14 @@ calibrate_pdm <- function(
 # objective scores the event windows, every other objective the kept rows.
 .objective_scorer <- function(objective, observed, keep, warmup, log_offset, events, rain,
                               model, event_weights, event_share, event_screen, time = NULL,
-                              lambda = 0.5, weights = NULL, mask = NULL) {
+                              lambda = 0.5, weights = NULL, mask = NULL, flood_settings = list(),
+                              band = NULL, reference = NULL) {
+  if (objective == "flood_response") {
+    catalogue <- .flood_prepare(events, rain, observed, warmup, model@dt, model@area_km2, time,
+                                mask, event_screen, flood_settings, band)
+    obj <- .flood_response_objective(catalogue, reference)
+    return(list(score = obj$score, name = obj$name, flood = obj))
+  }
   if (objective == "events") {
     return(.event_objective(events, rain, observed, warmup, model@dt, event_weights, event_share,
                             event_screen, model@area_km2, time, mask))
@@ -647,7 +695,7 @@ flow_weights <- function(observed, uncertainty = NULL, highest_gauged = NULL,
 .objective_name <- function(objective, thresholds, weight, score, volume_weight = 0,
                             events_name = NULL) {
   base <- switch(objective, nse = "1-NSE", log_nse = "1-log NSE", events = events_name,
-                 boxcox = events_name, objective)
+                 boxcox = events_name, flood_response = events_name, objective)
   if (volume_weight > 0) {
     base <- paste0(base, " + ", volume_weight, " x |volume error|")
   }
@@ -655,4 +703,49 @@ flow_weights <- function(observed, uncertainty = NULL, highest_gauged = NULL,
   term <- paste0(weight, " x mean threshold loss (", score, " at ",
                  paste(names(thresholds), collapse = ", "), ")")
   if (objective == "threshold") term else paste(base, "+", term)
+}
+
+# The flood-response catalogue matches peaks and times them in steps, which a gradient search may
+# not follow.
+.flood_method_warning <- function(objective, method) {
+  if (objective == "flood_response" && method == "lbfgsb") {
+    warning(paste("The flood_response objective matches peaks and times them in steps, which a",
+                  "gradient search (L-BFGS-B) may not follow; method = \"dds\" is the safer",
+                  "choice."), call. = FALSE)
+  }
+  invisible(NULL)
+}
+
+# A reference simulation for the flood_response scales when they are set from one: the model as
+# configured, started like every trial. NULL otherwise.
+.flood_reference <- function(objective, flood_settings, config, forcing, flow, begin) {
+  if (objective != "flood_response" || !identical(flood_settings$scale, "reference") ||
+        !is.null(flood_settings$scale_values)) {
+    return(NULL)
+  }
+  model <- pdm_from_config(config)
+  .quietly(.run_flow(model, forcing, suppressWarnings(begin(model)), flow))
+}
+
+# The peak tolerance: a simulated flow inside the rating's band scores as a perfect fit. The
+# flood-response catalogue takes the band itself, so it is left alone there.
+.tolerate_unless_flood <- function(sim, observed, band, objective) {
+  if (is.null(band) || objective == "flood_response") {
+    return(sim)
+  }
+  tolerate(sim, observed, band)
+}
+
+# The flood-response record (catalogue, boundaries, weights, scales) for the result, if scored so.
+# The record also carries how the calibrated model did on each event, so a report can show it
+# without rerunning the model.
+.flood_extra <- function(scoring, model, forcing, flow, begin) {
+  if (is.null(scoring$flood)) {
+    return(NULL)
+  }
+  record <- .flood_record(scoring$flood)
+  sim <- .quietly(.run_flow(model, forcing, suppressWarnings(begin(model)), flow))
+  record$events <- tryCatch(.flood_event_results(scoring$flood$catalogue, sim, record),
+                            error = function(e) NULL)
+  list(flood_response = record)
 }

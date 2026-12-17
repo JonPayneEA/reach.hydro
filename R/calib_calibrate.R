@@ -89,7 +89,9 @@ calibrate_site <- function(settings) {
   start$dt <- dt
   start$area_km2 <- area
   stages <- function(config) {
-    st <- pdm_stages(config, overrides = overrides, events = TRUE, td_max = 6,
+    fr <- s$flood_response
+    st <- pdm_stages(config, overrides = overrides, events = !fr$enabled, flood = fr$enabled,
+                     flood_settings = fr$settings, refine = fr$refine, td_max = 6,
                      event_budget = plan$budget, method = "dds", budget = plan$budget,
                      coarse_dt = if (dt < 1) 1 else NULL)
     polish <- which(vapply(st, function(x) identical(x$name, "polish"), logical(1)))
@@ -101,7 +103,7 @@ calibrate_site <- function(settings) {
         project)
     say("   'output' in the settings, for a fresh calibration.")
   }
-  # What calibration leaves out, and how it scores the peaks (calibration-mask-design.md): the
+  # What calibration leaves out, and how it scores the peaks (dev/calibration-mask-design.md): the
   # flows known to be wrong, never the high ones; and, where the forecasts need true flow, the
   # rating's band. Both are registered with the data, so every search in the project scores
   # alike and the calibration log records them; with the choices this run made for itself,
@@ -146,7 +148,7 @@ calibrate_site <- function(settings) {
     list(project, forcing, flow, area, s$calibration, s$validation,
          structure = start, stages = stages,
          recommend = plan$recommend, overrides = overrides, starts = plan$starts,
-         seed = 1L, control = list(maxit = plan$budget), method = "dds",
+         seed = 1L, control = list(maxit = plan$budget), method = "dds", cores = s$cores,
          catchment = s$name, gauge = as.character(s$gauge %||% ""),
          owner = s$owner, steward = s$steward, report = TRUE),
     registration))
@@ -187,6 +189,7 @@ calibrate_site <- function(settings) {
            result$candidate_score - result$validation_score > 0.1) {
          "- Validation is well below calibration: the model may lean on the calibration years."
        },
+       .calib_catalogue_note(s$output),
        "- The full record of the calibration, every step and why, is the report in",
        "  4_calibration/project/report/. The project folder is the calibration log: keep it.",
        "")
@@ -238,6 +241,18 @@ calibrate_site <- function(settings) {
                            config = config, mask = cal_mask, peak_tolerance = peak_tolerance,
                            review = review, handoff = handoff, folder = folder),
                       class = "pdm_site_calibration"))
+}
+
+# A line citing the checksum of the events report's catalogue, when the checks wrote one. The
+# report is made on the whole record with no warm-up; the calibration scores the events inside
+# its own window.
+.calib_catalogue_note <- function(output) {
+  f <- file.path(output, "3_checks", "events", "catalogue.csv")
+  if (!file.exists(f)) return(NULL)
+  c(sprintf("- Events report catalogue (3_checks/events/catalogue.csv), md5 %s.",
+            unname(tools::md5sum(f))),
+    "  The report covers the whole record with no warm-up; the calibration scores the events",
+    "  inside its own window.")
 }
 
 # Whether a calibration project exists in the folder and has a candidate.
