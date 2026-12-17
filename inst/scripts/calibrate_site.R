@@ -31,8 +31,8 @@
 #   1. Set up a folder, put the CSV files in its data folder, and fill in section 1 of its
 #      site.yml:
 #        library(reach.hydro)
-#        new_site("My_River")
-#      To practise first on made-up data, ready to run: new_site("Practice", practice = TRUE)
+#        new_catchment("My_River")
+#      To practise first on made-up data, ready to run: new_catchment("Practice", practice = TRUE)
 #   2. Load the settings into R, look at them, and run this script:
 #        settings <- read_site_settings("My_River/site.yml")
 #        settings
@@ -77,9 +77,9 @@ if (exists("settings", inherits = FALSE) && inherits(settings, "pdm_site_setting
   if (is.na(settings_file)) settings_file <- Sys.getenv("PDM_SITE_CONFIG")
   if (!nzchar(settings_file) && interactive()) settings_file <- file.choose()
   if (!nzchar(settings_file) || !file.exists(settings_file)) {
-    stop("No settings. Set up a folder with new_site(\"My_River\"), put the data in it and ",
+    stop("No settings. Set up a folder with new_catchment(\"My_River\"), put the data in it and ",
          "fill in its site.yml, then settings <- read_site_settings(\"My_River/site.yml\") ",
-         "and run this again. To practise first: new_site(\"Practice\", practice = TRUE).",
+         "and run this again. To practise first: new_catchment(\"Practice\", practice = TRUE).",
          call. = FALSE)
   }
   settings <- read_site_settings(settings_file)

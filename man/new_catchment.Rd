@@ -33,9 +33,8 @@ A module's folder always has the same shape: \code{report.html} and \code{summar
 \code{handoff.yml} (all a later module reads of it), \code{settings_used.yml}, \verb{tables/} and \verb{plots/}.
 \verb{1_rain} adds \verb{series/}, the catchment rain, and \verb{cache/}, the downloads kept between runs.
 
-With \code{practice = TRUE} the folder is ready to run at once, on the practice catchment of
-\code{\link[=new_rain_site]{new_rain_site()}}: two years of hourly made-up data and four gauges, Hill Farm's clock three
-hours late and Church Green's funnel blocked from October to December 2011. Its rating data
+With \code{practice = TRUE} the folder is ready to run at once, on the practice catchment: two
+years of hourly made-up data and four gauges, Hill Farm's clock three hours late and Church Green's funnel blocked from October to December 2011. Its rating data
 are at 15 minutes (\code{stage.csv}, \code{flow_15min.csv}, \code{gaugings.csv} and \code{ratings.csv}), with
 the gaugings above 0.8 m up to 12\% above the rating in force. \code{site.yml} is filled in for
 it, with no rain of its own: it takes the rain \verb{1_rain} recommends.
@@ -53,6 +52,6 @@ folder <- new_catchment(file.path(tempdir(), "My_River"))
 list.files(folder, recursive = TRUE)
 }
 \seealso{
-\code{\link[=compare_rain]{compare_rain()}}, \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=new_rain_site]{new_rain_site()}} and \code{\link[=new_site]{new_site()}} for the
-settings files alone
+\code{\link[=compare_rain]{compare_rain()}}, \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=new_rain_site]{new_rain_site()}} and \code{\link[=new_site]{new_site()}}, the older
+constructors that write one settings file each
 }

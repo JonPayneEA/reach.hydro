@@ -353,7 +353,6 @@ reference:
   - input_uncertainty
   - postprocess_site
   - read_postproc_settings
-  - new_site
   - read_site_settings
   - scoring_inputs
   - new_catchment
@@ -363,10 +362,11 @@ reference:
   - review_rating
   - read_rating_settings
   - compare_rain
-  - new_rain_site
   - read_rain_settings
   - write_calibration_inputs
   - read_calibration_inputs
+  - new_site
+  - new_rain_site
 - title: CAMELS-GB
   desc: CAMELS-GB v2 catchments, as the Input_Analysis_Pipeline prepares them, as batch input.
   contents:

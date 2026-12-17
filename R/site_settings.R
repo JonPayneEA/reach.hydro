@@ -485,7 +485,7 @@ read_site_settings <- function(x) {
       if (ck$missing_data) {
         paste0("Put the data files in ", ck$data_dir, ", or change the file names in ",
                basename(file), " to match yours. To practise first on made-up data that is ",
-               "ready to run: new_site(\"Practice\", practice = TRUE).")
+               "ready to run: new_catchment(\"Practice\", practice = TRUE).")
       })
     stop("The settings in ", basename(file), " need fixing:\n",
          paste0("- ", problems, collapse = "\n"),
@@ -832,6 +832,11 @@ print.pdm_site_settings <- function(x, ...) {
 #' @param folder The folder to set up; made if it does not exist.
 #' @param practice `TRUE` for made-up data and settings, ready to run.
 #' @return The path of the settings file, invisibly.
+#' @section Superseded:
+#'   [new_catchment()] is the front door: it makes the folder every module works in, and
+#'   [run_catchment()] runs them. `new_site()` stays for the single-module examples, whose
+#'   self-contained six-year practice site has no equivalent there, and says so once a
+#'   session.
 #' @export
 #' @examples
 #' settings_file <- new_site(file.path(tempdir(), "my_site"))
@@ -840,6 +845,9 @@ new_site <- function(folder, practice = FALSE) {
   .check(is.character(folder) && length(folder) == 1 && nzchar(folder),
          "folder must be the path of one folder")
   .check(isTRUE(practice) || isFALSE(practice), "practice must be TRUE or FALSE")
+  .superseded("new_site", paste("Use it for the self-contained six-year practice site of the",
+                                "single-module examples; start a real catchment with",
+                                "new_catchment()."))
   data_dir <- file.path(folder, "data")
   dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
   settings_file <- file.path(folder, "site.yml")

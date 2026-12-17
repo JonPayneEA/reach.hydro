@@ -35,6 +35,14 @@ settings$stop_after_checks <- FALSE
 source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 }\if{html}{\out{</div>}}
 }
+\section{Superseded}{
+
+\code{\link[=new_catchment]{new_catchment()}} is the front door: it makes the folder every module works in, and
+\code{\link[=run_catchment]{run_catchment()}} runs them. \code{new_site()} stays for the single-module examples, whose
+self-contained six-year practice site has no equivalent there, and says so once a
+session.
+}
+
 \examples{
 settings_file <- new_site(file.path(tempdir(), "my_site"))
 list.files(dirname(settings_file), recursive = TRUE)

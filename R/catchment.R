@@ -60,6 +60,17 @@
   stats::setNames(unname(tools::md5sum(files[have])), modules[have])
 }
 
+# Says once a session that an entry point is superseded, and by what. A message, not a
+# warning: the function still does what it did.
+.superseded_seen <- new.env(parent = emptyenv())
+.superseded <- function(old, advice) {
+  if (!isTRUE(.superseded_seen[[old]])) {
+    .superseded_seen[[old]] <- TRUE
+    message(old, "() is superseded by new_catchment(). ", advice)
+  }
+  invisible()
+}
+
 #' Set up a catchment's folder
 #'
 #' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml`
@@ -75,9 +86,8 @@
 #' `handoff.yml` (all a later module reads of it), `settings_used.yml`, `tables/` and `plots/`.
 #' `1_rain` adds `series/`, the catchment rain, and `cache/`, the downloads kept between runs.
 #'
-#' With `practice = TRUE` the folder is ready to run at once, on the practice catchment of
-#' [new_rain_site()]: two years of hourly made-up data and four gauges, Hill Farm's clock three
-#' hours late and Church Green's funnel blocked from October to December 2011. Its rating data
+#' With `practice = TRUE` the folder is ready to run at once, on the practice catchment: two
+#' years of hourly made-up data and four gauges, Hill Farm's clock three hours late and Church Green's funnel blocked from October to December 2011. Its rating data
 #' are at 15 minutes (`stage.csv`, `flow_15min.csv`, `gaugings.csv` and `ratings.csv`), with
 #' the gaugings above 0.8 m up to 12% above the rating in force. `site.yml` is filled in for
 #' it, with no rain of its own: it takes the rain `1_rain` recommends.
@@ -97,8 +107,8 @@
 #'   `area_km2`, `step_hours`, `period`, `calibration`, `validation`, `effort`,
 #'   `flood_response` and any other setting. Saves editing the files for the usual ones.
 #' @return The folder, invisibly.
-#' @seealso [compare_rain()], [catchment_status()], [new_rain_site()] and [new_site()] for the
-#'   settings files alone
+#' @seealso [compare_rain()], [catchment_status()], [new_rain_site()] and [new_site()], the older
+#'   constructors that write one settings file each
 #' @export
 #' @examples
 #' folder <- new_catchment(file.path(tempdir(), "My_River"))

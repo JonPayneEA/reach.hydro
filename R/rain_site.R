@@ -43,6 +43,10 @@
 #' @return The path of the settings file, invisibly.
 #' @seealso [new_catchment()], which makes `site.yml` too, for the whole catchment's folder;
 #'   [compare_rain()]
+#' @section Superseded:
+#'   `new_catchment()` writes the same `rain.yml` and data folder, and the other modules' files
+#'   beside them. `new_rain_site()` stays for now and says so once a session; it will go in a
+#'   later release.
 #' @export
 #' @examples
 #' settings_file <- new_rain_site(file.path(tempdir(), "my_catchment"))
@@ -51,6 +55,9 @@ new_rain_site <- function(folder, practice = FALSE) {
   .check(is.character(folder) && length(folder) == 1 && nzchar(folder),
          "folder must be the path of one folder")
   .check(isTRUE(practice) || isFALSE(practice), "practice must be TRUE or FALSE")
+  .superseded("new_rain_site", paste("It writes rain.yml and the data folder, which new_catchment()",
+                                     "writes with every other module's file; it will go in a",
+                                     "later release."))
   made <- .write_rain_site(folder, practice)
   if (length(made$kept)) {
     message("Kept as they were (new_rain_site() never overwrites): ",

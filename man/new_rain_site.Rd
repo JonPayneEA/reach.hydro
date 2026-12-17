@@ -39,6 +39,13 @@ x <- compare_rain(settings_file)
 x
 }\if{html}{\out{</div>}}
 }
+\section{Superseded}{
+
+\code{new_catchment()} writes the same \code{rain.yml} and data folder, and the other modules' files
+beside them. \code{new_rain_site()} stays for now and says so once a session; it will go in a
+later release.
+}
+
 \examples{
 settings_file <- new_rain_site(file.path(tempdir(), "my_catchment"))
 list.files(dirname(settings_file), recursive = TRUE)

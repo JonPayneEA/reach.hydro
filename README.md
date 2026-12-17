@@ -179,24 +179,29 @@ The full project download also provides standalone HTML readers in
 These readers work offline. The normal knitr-built package pages use the
 markdown renderer's online KaTeX assets for maths display.
 
-## Calibrating one site: the starter script
+## Calibrating a catchment
 
-New to R or the PDM? Start here. A settings file says where the data are and which years to
-use; a script does the rest and writes a plain-English summary of what it found.
+New to R or the PDM? Start here, or with `vignette("start-here")`. Settings files say where the
+data are and which years to use; `run_catchment()` does the rest and writes a plain-English
+summary of what it found at each step.
 
 ```r
 library(reach.hydro)
-new_site("My_River")       # a folder: site.yml, and data/ with a note on the files it needs
-# Put the CSV files in My_River/data, fill in section 1 of My_River/site.yml, then:
-settings <- read_site_settings("My_River/site.yml")  # reads and checks it
-settings                                              # what will be run
-source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
+new_catchment("My_River")      # a folder: the settings files, and data/ with a note on the files it needs
+# Put the CSV files in My_River/data and fill in section 1 of rain.yml and site.yml, then:
+run_catchment("My_River")      # runs to the first gate, and says what to read
+run_catchment("My_River", proceed = TRUE)   # once you have read it: on to the next
+catchment_status("My_River")   # what has been run, and what is out of date
 ```
 
-To practise first, `new_site("Practice", practice = TRUE)` makes a folder ready to run: six
-years of made-up hourly data whose true model is known (`data/truth.csv`), with faults to
-find: gauge error, a rating that reads low above the highest gauged flow, and a rain gauge
-whose clock is an hour slow.
+To practise first, `new_catchment("Practice", practice = TRUE)` makes a folder ready to run: two
+years of made-up hourly data with four rain gauges and the rating data, with faults to find
+(a gauge whose clock is three hours late, a blocked funnel, and gaugings that sit up to 12%
+above the rating at high stage). `run_catchment("Practice", proceed = TRUE)` runs the whole chain.
+
+The older route, a settings file and a script (`new_site()`, `source(system.file("scripts",
+"calibrate_site.R", package = "reach.hydro"))`), still works for one site on its own; the
+calibration functions' examples use it.
 
 `read_site_settings()` reports every problem in the file at once. Any setting can be changed
 in R before running, such as `settings$effort <- "quick"`. The script calls four functions,
