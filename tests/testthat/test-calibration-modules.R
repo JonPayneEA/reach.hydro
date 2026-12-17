@@ -54,11 +54,11 @@ test_that("check_record() writes 3_checks; calibrate_site() stops after the chec
   m <- file.path(folder, "3_checks")
   expect_true(all(file.exists(file.path(m, c("report.html", "summary.md", "handoff.yml",
                                              "settings_used.yml", "input_checks.txt")))))
-  # The practice site has two rain gauges and one rain file: eight plots, each in plots/.
+  # The practice site has two rain gauges and one rain file: ten plots, each in plots/.
   expect_setequal(list.files(file.path(m, "plots")),
                   c("series.png", "budyko.png", "years.png", "double_mass.png",
                     "runoff_ratio_by_year.png", "events_balance.png", "recessions.png",
-                    "gauge_response.png"))
+                    "gauge_response.png", "budyko_by_year.png", "events_ratio_by_date.png"))
   expect_true(file.exists(file.path(m, "tables", "water_balance_by_year.csv")))
   # No folder of the old script's own numbering, and no reading guide.
   expect_false(any(dir.exists(file.path(folder, c("output", "1_data", "3_events")))))

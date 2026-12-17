@@ -68,6 +68,27 @@
 #   rain, so the gauges missed the storm (it fell between them, or as snow that melted
 #   later). Those floods are set aside; many of them mean the rain record is poor.
 
+# HOW TO READ budyko_by_year.png
+# The Budyko plot again, with each complete water year named. Across, aridity (potential
+# evaporation over rain); up, the share of the rain lost (1 minus the runoff ratio). The dashed
+# line is the limit water and energy set; the curve is Fu's, a typical catchment. A year in
+# amber is above the dashed limit: more rain lost than potential evaporation allows.
+# Good: the years scatter about the curve, both sides, with no run of years on one side.
+# Worry if: amber years, or a run of years drifting one way. Rain too high, flow too low or
+#   water going into storage can all do it; see whether the years follow a dry spell, and
+#   whether they cluster in time.
+
+# HOW TO READ events_ratio_by_date.png
+# One point per flood at the date of its rain: up, its runoff ratio (quick flow over rain).
+# Blue points were used; amber rings were set aside. The red line is the median ratio of the
+# used floods of 5 mm or more in each complete water year; the first and last years are left
+# out as likely part years, and small floods because the event separation's minimum rise lifts
+# their ratio. The dashed line is a ratio of 1.
+# Good: a seasonal swing (winter floods higher) about a flat red line.
+# Worry if: the red line climbs or falls across the record. A gauge that drifts, a new rating
+#   or a changed catchment would do it; calibrate on the years after the change. The test in
+#   the report has little power over ten years, so trust a clear slope in the plot over its p.
+
 # HOW TO READ recessions.png
 # Each point is a day in a dry spell: across, the flow that day; up, how fast it was falling.
 # Both axes are logarithmic. The bold line is fitted through the binned points; the reference
