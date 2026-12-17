@@ -48,6 +48,7 @@
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -432,7 +433,7 @@ with three starting points uses roughly 1,000 to 2,000 model runs.</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>seconds_per_run <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">signif</a></span><span class="op">(</span><span class="va">one_run</span>, <span class="fl">2</span><span class="op">)</span>,</span>
 <span>  estimated_minutes_for_8 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fl">8</span> <span class="op">*</span> <span class="fl">1500</span> <span class="op">*</span> <span class="va">one_run</span> <span class="op">/</span> <span class="fl">60</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;         seconds_per_run estimated_minutes_for_8 </span></span>
-<span><span class="co">#&gt;                  0.0048                  1.0000</span></span></code></pre></div>
+<span><span class="co">#&gt;                  0.0053                  1.1000</span></span></code></pre></div>
 <p>For a real batch, measure on a few catchments first; see the pilot
 script in <a href="auto-calibration.html#several-starts">How automatic
 calibration works</a>.</p>
@@ -454,9 +455,9 @@ may take, which parameters to leave alone.</p>
 <span><span class="va">part</span></span>
 <span><span class="co">#&gt;     basin  state     step seconds message</span></span>
 <span><span class="co">#&gt;    &lt;char&gt; &lt;char&gt;   &lt;char&gt;   &lt;num&gt;  &lt;char&gt;</span></span>
-<span><span class="co">#&gt; 1:    B01   done complete     3.3        </span></span>
-<span><span class="co">#&gt; 2:    B02   done complete     4.0        </span></span>
-<span><span class="co">#&gt; 3:    B03   done complete     3.9</span></span></code></pre></div>
+<span><span class="co">#&gt; 1:    B01   done complete     2.8        </span></span>
+<span><span class="co">#&gt; 2:    B02   done complete     4.2        </span></span>
+<span><span class="co">#&gt; 3:    B03   done complete     4.2</span></span></code></pre></div>
 <p>Suppose the computer was switched off at this point, after three
 catchments. Nothing is lost: each catchment has its own project folder
 recording exactly how far it got. Run the same command again, this time
@@ -471,11 +472,11 @@ for all of them:</p>
 <span><span class="co">#&gt; 1:    B01   done complete     0.0        </span></span>
 <span><span class="co">#&gt; 2:    B02   done complete     0.0        </span></span>
 <span><span class="co">#&gt; 3:    B03   done complete     0.0        </span></span>
-<span><span class="co">#&gt; 4:    B04   done complete     3.8        </span></span>
-<span><span class="co">#&gt; 5:    B05   done complete     2.7        </span></span>
-<span><span class="co">#&gt; 6:    B06   done complete     4.9        </span></span>
-<span><span class="co">#&gt; 7:    B07   done complete     4.8        </span></span>
-<span><span class="co">#&gt; 8:    B08   done complete     4.1</span></span></code></pre></div>
+<span><span class="co">#&gt; 4:    B04   done complete     4.8        </span></span>
+<span><span class="co">#&gt; 5:    B05   done complete     3.4        </span></span>
+<span><span class="co">#&gt; 6:    B06   done complete     5.5        </span></span>
+<span><span class="co">#&gt; 7:    B07   done complete     5.4        </span></span>
+<span><span class="co">#&gt; 8:    B08   done complete     4.5</span></span></code></pre></div>
 <p>The three finished catchments took a moment each: the batch read
 their records, saw every step already done, and moved on. The others ran
 in full. Each catchment’s random starting points come from its own name,
@@ -533,11 +534,11 @@ run the batch again for just that catchment:</p>
 <span><span class="co">#&gt; 1:    B01   done complete     0.0        </span></span>
 <span><span class="co">#&gt; 2:    B02   done complete     0.0        </span></span>
 <span><span class="co">#&gt; 3:    B03   done complete     0.0        </span></span>
-<span><span class="co">#&gt; 4:    B04   done complete     3.8        </span></span>
-<span><span class="co">#&gt; 5:    B05   done complete     2.7        </span></span>
+<span><span class="co">#&gt; 4:    B04   done complete     4.8        </span></span>
+<span><span class="co">#&gt; 5:    B05   done complete     3.4        </span></span>
 <span><span class="co">#&gt; 6:    B06   done complete     0.0        </span></span>
-<span><span class="co">#&gt; 7:    B07   done complete     4.8        </span></span>
-<span><span class="co">#&gt; 8:    B08   done complete     4.1</span></span></code></pre></div>
+<span><span class="co">#&gt; 7:    B07   done complete     5.4        </span></span>
+<span><span class="co">#&gt; 8:    B08   done complete     4.5</span></span></code></pre></div>
 <p>The failed attempt is still on record in B06’s project, followed by
 the successful one.</p>
 </div>

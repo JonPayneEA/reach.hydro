@@ -48,6 +48,7 @@
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -197,10 +198,10 @@ December 2011, so it records nothing while rain falls.</li>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">folder</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"practice_rain"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/new_catchment.html">new_catchment</a></span><span class="op">(</span><span class="va">folder</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Set up /tmp/RtmpAPyTkm/practice_rain. Next:</span></span>
-<span><span class="co">#&gt;   review_rating("/tmp/RtmpAPyTkm/practice_rain")</span></span>
-<span><span class="co">#&gt;   compare_rain("/tmp/RtmpAPyTkm/practice_rain")</span></span>
-<span><span class="co">#&gt;   catchment_status("/tmp/RtmpAPyTkm/practice_rain")</span></span>
+<span><span class="co">#&gt; Set up /tmp/Rtmp7QrYlB/practice_rain. Next:</span></span>
+<span><span class="co">#&gt;   review_rating("/tmp/Rtmp7QrYlB/practice_rain")</span></span>
+<span><span class="co">#&gt;   compare_rain("/tmp/Rtmp7QrYlB/practice_rain")</span></span>
+<span><span class="co">#&gt;   catchment_status("/tmp/Rtmp7QrYlB/practice_rain")</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="va">folder</span>, <span class="st">"data"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  [1] "boundary.csv"           "flow.csv"               "flow_15min.csv"        </span></span>
 <span><span class="co">#&gt;  [4] "gauge_church_green.csv" "gauge_hill_farm.csv"    "gauge_mill_lane.csv"   </span></span>
@@ -251,7 +252,7 @@ has been run and what is out of date:</p>
 <span><span class="co">#&gt; Practice Brook</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;  Module           Run              Headline                             Status </span></span>
-<span><span class="co">#&gt;  1_rain           2026-12-16 11:40 multiquadric recommended; 3 warnings ok     </span></span>
+<span><span class="co">#&gt;  1_rain           2026-12-17 08:32 multiquadric recommended; 3 warnings ok     </span></span>
 <span><span class="co">#&gt;  2_rating         not run                                               not run</span></span>
 <span><span class="co">#&gt;  3_checks         not run                                               not run</span></span>
 <span><span class="co">#&gt;  4_calibration    not run                                               not run</span></span>
@@ -264,7 +265,7 @@ has been run and what is out of date:</p>
 and what calibration should know:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">x</span></span>
-<span><span class="co">#&gt; Rain comparison of 4 averages and 4 other series, written to /tmp/RtmpAPyTkm/practice_rain/1_rain</span></span>
+<span><span class="co">#&gt; Rain comparison of 4 averages and 4 other series, written to /tmp/Rtmp7QrYlB/practice_rain/1_rain</span></span>
 <span><span class="co">#&gt; Recommended for calibration:</span></span>
 <span><span class="co">#&gt;   1. multiquadric (places 1 to 2): first by the data</span></span>
 <span><span class="co">#&gt;   2. thiessen (places 1 to 2): next by the data, and not a near-copy of those above it</span></span>

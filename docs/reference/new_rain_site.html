@@ -30,6 +30,7 @@ overwritten."><meta property="og:image" content="https://jonpayneea.github.io/re
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -189,10 +190,10 @@ then. The data are made up, so the folder can be shared and run anywhere.</p>
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">settings_file</span> <span class="op">&lt;-</span> <span class="fu">new_rain_site</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"my_catchment"</span><span class="op">)</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/my_catchment. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   1. Put the data in /tmp/RtmpeYnL6d/my_catchment/data (README.txt there says what).</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   2. Fill in section 1 of /tmp/RtmpeYnL6d/my_catchment/rain.yml.</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   x &lt;- compare_rain("/tmp/RtmpeYnL6d/my_catchment/rain.yml")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/my_catchment. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   1. Put the data in /tmp/Rtmpa6veYI/my_catchment/data (README.txt there says what).</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   2. Fill in section 1 of /tmp/Rtmpa6veYI/my_catchment/rain.yml.</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   x &lt;- compare_rain("/tmp/Rtmpa6veYI/my_catchment/rain.yml")</span>
 <span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">dirname</a></span><span class="op">(</span><span class="va">settings_file</span><span class="op">)</span>, recursive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> [1] "data/README.txt" "rain.yml"       </span>
 </code></pre></div>

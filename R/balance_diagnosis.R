@@ -497,19 +497,44 @@ fc_range <- function(diagnosis) {
 
 .diagnosis_suspects <- function(gap, fs, rating_high, storms_missed, change, rec, checked,
                                 top_flow) {
-  mm <- function(x) sprintf("%.0f mm a year", x)
+  gap_text <- .gap_text(gap)
+  judged <- gap$kind != "not assessed"
+  rain <- .suspect_rain(gap, fs, storms_missed, gap_text)
+  rating <- .suspect_rating(gap, fs, rating_high, rec, checked, top_flow)
+  slow <- .suspect_slow(gap, fs, rating_high, storms_missed, rating$flow_bound, gap_text)
+  changed <- .suspect_change(change, rec, judged, gap_text)
+  out <- data.frame(
+    suspect = c("rain", "rating", slow$name, "change over time"),
+    verdict = c(rain$verdict, rating$verdict, slow$verdict, changed$verdict),
+    evidence = c(paste(rain$evidence, collapse = "; "), paste(rating$evidence, collapse = "; "),
+                 paste(slow$evidence, collapse = "; "), paste(changed$evidence, collapse = "; ")),
+    stringsAsFactors = FALSE)
+  order_of <- match(out$verdict, c("likely", "possible", "unlikely", "not assessed"))
+  out[order(order_of), , drop = FALSE]
+}
+
+# Millimetres a year, as the evidence prints them.
+.mm_text <- function(x) sprintf("%.0f mm a year", x)
+
+# The balance's gap in a sentence.
+.gap_text <- function(gap) {
+  mm <- .mm_text
   size <- gap$gap_mm
-  gap_text <- switch(gap$kind,
+  switch(gap$kind,
                      deficit = sprintf("the flow is %s below the least Fu's curve allows (%s)",
                                        mm(size), mm(gap$flow_range_low_mm)),
                      excess = sprintf("the flow is %s above the most Fu's curve allows (%s)",
                                       mm(size), mm(gap$flow_range_high_mm)),
                      closes = "the flow is inside the range Fu's curve allows",
                      "no complete year, so the balance was not judged")
+}
+
+# Rain: can its bound cover the gap on its own, or half of it.
+.suspect_rain <- function(gap, fs, storms_missed, gap_text) {
+  mm <- .mm_text
+  size <- gap$gap_mm
   judged <- gap$kind != "not assessed"
   open_gap <- gap$kind %in% c("deficit", "excess")
-
-  # Rain: can its bound cover the gap on its own, or half of it.
   rain_bound <- switch(gap$kind, deficit = gap$rain_could_be_high_mm,
                        excess = gap$rain_could_be_low_mm, NA_real_)
   rain_verdict <- if (!open_gap) {
@@ -536,8 +561,15 @@ fc_range <- function(diagnosis) {
       sprintf("%.0f%% of events had more quick flow than rain: events missed or under-caught",
               100 * fs$share_above_one)
     })
+  list(verdict = rain_verdict, evidence = rain_ev)
+}
 
-  # Rating. A winter rise in dry weather is noted, not counted: groundwater answering rain.
+# Rating, with the flow's own error bound (NA when there is no gap to explain it).
+.suspect_rating <- function(gap, fs, rating_high, rec, checked, top_flow) {
+  mm <- .mm_text
+  size <- gap$gap_mm
+  open_gap <- gap$kind %in% c("deficit", "excess")
+  # A winter rise in dry weather is noted, not counted: groundwater answering rain.
   winter_note <- if (length(rec$winter_rise_months)) {
     sprintf(paste("stage also rose in dry winter weather in %s, more likely groundwater",
                   "answering earlier rain than weed"),
@@ -611,8 +643,13 @@ fc_range <- function(diagnosis) {
       "; the flow record was not checked"
     }), winter_note)
   }
+  list(verdict = rating_verdict, evidence = rating_ev, flow_bound = flow_bound)
+}
 
-  # A slow loss (deficit) or gain (excess): what is left once rain and flow have had their say.
+# A slow loss (deficit) or gain (excess): what is left once rain and flow have had their say.
+.suspect_slow <- function(gap, fs, rating_high, storms_missed, flow_bound, gap_text) {
+  mm <- .mm_text
+  judged <- gap$kind != "not assessed"
   slow_name <- if (gap$kind == "excess") {
     "slow gain (groundwater in, effluent, area too small)"
   } else {
@@ -644,8 +681,11 @@ fc_range <- function(diagnosis) {
       },
       .area_evidence(gap))
   }
+  list(name = slow_name, verdict = slow_verdict, evidence = slow_ev)
+}
 
-  # A change over time.
+# A change over time.
+.suspect_change <- function(change, rec, judged, gap_text) {
   changed <- !is.null(change$message)
   change_ev <- if (changed) {
     near <- rec$revisions[format(rec$revisions, "%Y", tz = "UTC") %in%
@@ -660,15 +700,8 @@ fc_range <- function(diagnosis) {
   } else {
     gap_text
   }
-  out <- data.frame(
-    suspect = c("rain", "rating", slow_name, "change over time"),
-    verdict = c(rain_verdict, rating_verdict, slow_verdict,
-                if (changed) "likely" else if (judged) "unlikely" else "not assessed"),
-    evidence = c(paste(rain_ev, collapse = "; "), paste(rating_ev, collapse = "; "),
-                 paste(slow_ev, collapse = "; "), paste(change_ev, collapse = "; ")),
-    stringsAsFactors = FALSE)
-  order_of <- match(out$verdict, c("likely", "possible", "unlikely", "not assessed"))
-  out[order(order_of), , drop = FALSE]
+  list(verdict = if (changed) "likely" else if (judged) "unlikely" else "not assessed",
+       evidence = change_ev)
 }
 
 #' @export

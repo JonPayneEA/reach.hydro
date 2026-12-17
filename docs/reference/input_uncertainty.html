@@ -36,6 +36,7 @@ gives the band from parameter uncertainty, leaving out the flow the calibration 
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -185,29 +186,29 @@ been run. The runs are seeded, so the same model and settings give the same band
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
     <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># \donttest{</span></span></span>
 <span class="r-in"><span><span class="va">file</span> <span class="op">&lt;-</span> <span class="fu"><a href="new_site.html">new_site</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/file.path.html" class="external-link">file.path</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="st">"uncertainty_example"</span><span class="op">)</span>, practice <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/RtmpeYnL6d/uncertainty_example. Next:</span>
-<span class="r-msg co"><span class="r-pr">#&gt;</span>   settings &lt;- read_site_settings("/tmp/RtmpeYnL6d/uncertainty_example/site.yml")</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span> Set up /tmp/Rtmpa6veYI/uncertainty_example. Next:</span>
+<span class="r-msg co"><span class="r-pr">#&gt;</span>   settings &lt;- read_site_settings("/tmp/Rtmpa6veYI/uncertainty_example/site.yml")</span>
 <span class="r-msg co"><span class="r-pr">#&gt;</span>   source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))</span>
 <span class="r-in"><span><span class="va">settings</span> <span class="op">&lt;-</span> <span class="fu"><a href="read_site_settings.html">read_site_settings</a></span><span class="op">(</span><span class="va">file</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">settings</span><span class="op">$</span><span class="va">stop_after_checks</span> <span class="op">&lt;-</span> <span class="cn">FALSE</span></span></span>
 <span class="r-in"><span><span class="va">settings</span><span class="op">$</span><span class="va">effort</span> <span class="op">&lt;-</span> <span class="st">"quick"</span></span></span>
 <span class="r-in"><span><span class="fu"><a href="calibrate_site.html">calibrate_site</a></span><span class="op">(</span><span class="va">settings</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3_checks is not run: checking the record first.</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> reach.hydro record checks: Practice Brook (60 km2), into /tmp/RtmpeYnL6d/uncertainty_example/3_checks</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> reach.hydro record checks: Practice Brook (60 km2), into /tmp/Rtmpa6veYI/uncertainty_example/3_checks</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1. Reading and checking the data</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 2. The water balance, year by year</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 3. Floods and their rain</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    The events report: the floods the calibration will fit</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> INFO [2026-12-16 11:13:42] Events report written to /tmp/RtmpeYnL6d/uncertainty_example/3_checks/events/report.html</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/uncertainty_example/3_checks. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> INFO [2026-12-17 08:04:58] Events report written to /tmp/Rtmpa6veYI/uncertainty_example/3_checks/events/report.html</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/uncertainty_example/3_checks. Read report.html (or summary.md).</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 4. Calibrating (effort quick); this is the long part</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Left out of the scores: 0.0% of the calibration window</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    Peaks: auto, for forecast_use stage: none, as the rating's error cancels where the forecasts go back through the same rating</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/uncertainty_example/4_calibration. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/uncertainty_example/4_calibration. Read report.html (or summary.md).</span>
 <span class="r-in"><span><span class="va">uncertainty</span> <span class="op">&lt;-</span> <span class="fu">input_uncertainty</span><span class="op">(</span><span class="va">settings</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 6. How errors in the rain and evaporation carry into the flow</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>    The band of flows the rain's errors allow (50 runs)</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/RtmpeYnL6d/uncertainty_example/6_uncertainty. Read report.html (or summary.md).</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Written to /tmp/Rtmpa6veYI/uncertainty_example/6_uncertainty. Read report.html (or summary.md).</span>
 <span class="r-in"><span><span class="va">uncertainty</span><span class="op">$</span><span class="va">scenarios</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>                 scenario rain pet flow_volume_change_pct</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> 1            as measured  1.0 1.0                    0.0</span>

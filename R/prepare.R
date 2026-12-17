@@ -144,6 +144,17 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   out
 }
 
+# Times read in a zone, as the same clock readings in UTC (the series is kept in UTC, a time
+# zone's clock shift is not applied). Read in UTC already, they are only cut to whole seconds,
+# which is all the text round trip did, without the cost of writing and reading 280,000 stamps.
+.as_utc_clock <- function(t, tz) {
+  if (tz %in% c("UTC", "GMT")) {
+    as.POSIXct(floor(as.numeric(t)), origin = "1970-01-01", tz = "UTC")
+  } else {
+    as.POSIXct(format(t, tz = "UTC", usetz = FALSE), tz = "UTC")
+  }
+}
+
 # Times from year, month, day (and hour, minute, second) columns.
 .read_split_time <- function(d, lower, tz) {
   part <- function(p) {
@@ -152,8 +163,7 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   }
   time <- ISOdatetime(part("year"), part("month"), part("day"), part("hour"), part("minute"),
                       part("second"), tz = tz)
-  list(time = as.POSIXct(format(time, tz = "UTC", usetz = FALSE), tz = "UTC"),
-       columns = names(d)[lower %in% unlist(.time_parts)])
+  list(time = .as_utc_clock(time, tz), columns = names(d)[lower %in% unlist(.time_parts)])
 }
 
 # Times from one column, or a date column and a time column, tried against each format.
@@ -175,8 +185,7 @@ read_hydro_series <- function(file, value_col = NULL, time_col = NULL,
   for (f in formats) {
     t <- as.POSIXct(stamp, format = f, tz = tz)
     if (mean(!is.na(t)) > 0.99) {
-      return(list(time = as.POSIXct(format(t, tz = "UTC", usetz = FALSE), tz = "UTC"),
-                  columns = time_col))
+      return(list(time = .as_utc_clock(t, tz), columns = time_col))
     }
   }
   stop(sprintf("Cannot read the times in %s, for example '%s'. Add their format to time_formats",

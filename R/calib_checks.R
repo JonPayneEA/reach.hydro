@@ -152,6 +152,7 @@ check_record <- function(settings) {
   pdm_save(wb, out("years.png"), type = "years")
   pdm_save(wb, out("double_mass.png"), type = "double_mass")
   yr <- wb$years
+  over_limit <- .calib_budyko_years(out("budyko_by_year.png"), yr)
   .calib_png(out("runoff_ratio_by_year.png"), function() {
     graphics::par(mar = c(5, 4.5, 2, 1))
     flagged <- nzchar(yr$flags)
@@ -208,6 +209,13 @@ check_record <- function(settings) {
   }
   report$plot("runoff_ratio_by_year.png", "The runoff ratio by water year")
   report$plot("budyko.png", "Each water year against the limits physics allows")
+  report$plot("budyko_by_year.png", "The same, with each water year named")
+  note(if (length(over_limit)) {
+    sprintf(paste("- Above the energy limit (more rain lost than potential evaporation allows): %s.",
+                  "Rain too high, flow too low, or water going into storage; check whether they",
+                  "follow a dry spell, and whether they cluster in time."),
+            paste(over_limit, collapse = ", "))
+  } else "- No water year is above the energy limit.", "")
   report$plot("double_mass.png", "Cumulative flow against cumulative rain")
   report$plot("years.png", "The runoff ratio and the losses, year by year")
 
@@ -278,6 +286,22 @@ check_record <- function(settings) {
          "  `1_rain/series/`, hold only time and value. Point `site.yml` at a rain file that carries",
          "  the codes to apply it.", ""))
   report$plot("events_balance.png", "Each flood's quick flow against its rain")
+  trend <- .calib_ratio_by_date(out("events_ratio_by_date.png"), events)
+  report$plot("events_ratio_by_date.png", "Each flood's runoff ratio through the record")
+  note(if (length(trend) == 4) {
+    sprintf(paste("- The yearly median runoff ratio of floods of 5 mm or more, over %d years, changes by",
+                  "%+.0f%% a decade (Theil-Sen); Kendall tau %+.2f, p = %.2f. %s"),
+            trend[["years"]], trend[["per_decade_pct"]], trend[["tau"]], trend[["p"]],
+            if (trend[["p"]] < 0.1) {
+              paste("That is a trend worth a look: if it is real, a drifting rain gauge or rating",
+                    "may be behind it, and the calibration years matter.")
+            } else {
+              paste("No clear trend, but ten years of seasonal scatter hide a change of a few",
+                    "tens of per cent: read the plot as well.")
+            })
+  } else {
+    "- Too few years with three or more floods of 5 mm to look for a trend in the flood ratio."
+  }, "")
   # Where the flow's quality codes fall, and what a flood set aside for flagged flow looked like.
   if (!is.null(flow_codes)) {
     fq <- flow_quality(grid$time, flow, flow_codes, good = s$flow_good_codes,

@@ -24,6 +24,7 @@
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="../articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="../articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="../articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="../articles/settings-files.html">Settings files</a>
@@ -385,7 +386,7 @@ back through the same rating, as the rating's error then cancels.</p></dd>
 <dt>flood_settings</dt>
 <dd><p>With <code>objective = "flood_response"</code>, a list of settings for the
 flood-response objective (classification, class weights, component weights, scales and the
-window rules; see <code>flood-response-design.md</code>). The objective scores each observed flood peak
+window rules; see <code>dev/flood-response-design.md</code>). The objective scores each observed flood peak
 on a catalogue fixed before the search starts, from <code>events</code> (found from <code>forcing$rain</code> and
 <code>observed</code> when not given, and screened by <code>event_screen</code>): the peak rise above a baseline, the
 timing of the peak, the shape of the event hydrograph and its volume. It is not a replacement

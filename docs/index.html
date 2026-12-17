@@ -54,6 +54,7 @@
   <a href="#" class="nav-link dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" aria-haspopup="true" id="dropdown-articles">Articles</a>
   <div class="dropdown-menu" aria-labelledby="dropdown-articles">
     <h6 class="dropdown-header" data-toc-skip>Getting started</h6>
+    <a class="dropdown-item" href="articles/start-here.html">Start here: one catchment, from files to a calibration</a>
     <a class="dropdown-item" href="articles/reading-paths.html">Where to start</a>
     <a class="dropdown-item" href="articles/data-preparation.html">Preparing your data</a>
     <a class="dropdown-item" href="articles/settings-files.html">Settings files</a>
@@ -191,6 +192,8 @@
 <p>Getting started:</p>
 <ul>
 <li>
+<a href="https://jonpayneea.github.io/reach.hydro/articles/start-here.html">Start here</a>: one catchment, from your files to a calibration, in four functions</li>
+<li>
 <a href="https://jonpayneea.github.io/reach.hydro/articles/reading-paths.html">Where to start</a>: a reading order for each role</li>
 <li>
 <a href="https://jonpayneea.github.io/reach.hydro/articles/data-preparation.html">Preparing your data</a>: from EA sources, through reach.io, to model files, with a checklist</li>
@@ -304,7 +307,7 @@
 <div class="section level3">
 <h3 id="which-rain-series-to-use">Which rain series to use<a class="anchor" aria-label="anchor" href="#which-rain-series-to-use"></a>
 </h3>
-<p>How the rain comparison, its hand-off and the site calibration fit together, with the review loop and what is planned, is drawn in <a href="rain-to-calibration-flow.html">rain-to-calibration-flow.md</a>.</p>
+<p>How the rain comparison, its hand-off and the site calibration fit together, with the review loop and what is planned, is drawn in <a href="dev/rain-to-calibration-flow.html">dev/rain-to-calibration-flow.md</a>.</p>
 <p><code>inst/scripts/compare_rain.R</code> builds catchment rainfall from the rain gauges several ways (Thiessen weights, equal weights, multiquadric), sets every series against one flow record, from the data alone, and ranks them: the water balance, double-mass curves, how closely the river follows each series and at what lag, and storms each missed. It also says how many gauges’ worth of rain each average uses and how much of a gauge’s error survives into it. Given each gauge’s WISKI ID it downloads the gauges itself, with reach.io; given a folder of H19 radar files it checks their layouts (<code><a href="reference/h19_layouts.html">h19_layouts()</a></code>), adds the radar over the catchment, and sets the radar over each gauge against the gauge. Its settings live in a YAML file: copy the template beside your data, fill in the area, the time step, the files and the boundary, and run the script from that folder:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/files.html" class="external-link">file.copy</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"examples"</span>, <span class="st">"rain.yml"</span>, package <span class="op">=</span> <span class="st">"reach.hydro"</span><span class="op">)</span>, <span class="st">"rain.yml"</span><span class="op">)</span></span>
@@ -441,14 +444,14 @@
 <div class="section level2">
 <h2 id="fast-fair-calibration">Fast, fair calibration<a class="anchor" aria-label="anchor" href="#fast-fair-calibration"></a>
 </h2>
-<p><code>calibrate_pdm(..., starts = 20L, seed = 42)</code> runs L-BFGS-B from several starting points and returns the best, with a per-start table in <code>start_results</code>. Every PDM model, and the PACK snowpack, runs on a compiled engine hundreds of times faster than the R loop, with output that agrees to rounding. The engine is plain C with an interface that other languages can call; see <code>tools/core/README.md</code>. The Smith groundwater solver is inaccurate above a 1-hour step and now warns. See the <a href="docs/performance.html">performance guide</a> for how these work, parallel runs across basins, and budgeting a large calibration.</p>
+<p><code>calibrate_pdm(..., starts = 20L, seed = 42)</code> runs L-BFGS-B from several starting points and returns the best, with a per-start table in <code>start_results</code>. Every PDM model, and the PACK snowpack, runs on a compiled engine hundreds of times faster than the R loop, with output that agrees to rounding. The engine is plain C with an interface that other languages can call; see <code>tools/core/README.md</code>. The Smith groundwater solver is inaccurate above a 1-hour step and now warns. See the <a href="dev/performance.html">performance guide</a> for how these work, parallel runs across basins, and budgeting a large calibration.</p>
 </div>
 <div class="section level2">
 <h2 id="snow-and-multi-objective-calibration">Snow and multi-objective calibration<a class="anchor" aria-label="anchor" href="#snow-and-multi-objective-calibration"></a>
 </h2>
-<p><code><a href="reference/sim_pack.html">sim_pack()</a></code> implements PACK’s dry/wet stores, two drainage outlets, temperature thresholds and areal depletion. <code><a href="reference/sim_snow_pdm.html">sim_snow_pdm()</a></code> couples its effective rainfall to PDM and returns both restart states. Defaults transcribe the supplied image’s parameter file, with <strong>hourly rate units assumed</strong>; the report’s daily typical set is separately available. See the <a href="docs/snow-model.html">snow guide</a> for equations, parameter mapping, the unit uncertainty and numerical interpretations.</p>
-<p><code><a href="reference/calibrate_pdm_multi.html">calibrate_pdm_multi()</a></code> can vary snow and PDM parameters jointly, returning an approximate Pareto front and a weighted compromise. Metrics include NSE/KGE loss, RMSE, log-RMSE, volume bias and peak-magnitude error. Explicit scales and weights control trade-offs. See the <a href="docs/multi-objective.html">calibration guide</a>.</p>
-<p>River-network routing and additional state assimilation are deferred in the <a href="docs/roadmap.html">roadmap</a>. Existing updating APIs remain available.</p>
+<p><code><a href="reference/sim_pack.html">sim_pack()</a></code> implements PACK’s dry/wet stores, two drainage outlets, temperature thresholds and areal depletion. <code><a href="reference/sim_snow_pdm.html">sim_snow_pdm()</a></code> couples its effective rainfall to PDM and returns both restart states. Defaults transcribe the supplied image’s parameter file, with <strong>hourly rate units assumed</strong>; the report’s daily typical set is separately available. See the <a href="dev/snow-model.html">snow guide</a> for equations, parameter mapping, the unit uncertainty and numerical interpretations.</p>
+<p><code><a href="reference/calibrate_pdm_multi.html">calibrate_pdm_multi()</a></code> can vary snow and PDM parameters jointly, returning an approximate Pareto front and a weighted compromise. Metrics include NSE/KGE loss, RMSE, log-RMSE, volume bias and peak-magnitude error. Explicit scales and weights control trade-offs. See the <a href="dev/multi-objective.html">calibration guide</a>.</p>
+<p>River-network routing and additional state assimilation are deferred in the <a href="dev/roadmap.html">roadmap</a>. Existing updating APIs remain available.</p>
 </div>
 <div class="section level2">
 <h2 id="limitations-that-matter-in-pseudo-operations">Limitations that matter in pseudo-operations<a class="anchor" aria-label="anchor" href="#limitations-that-matter-in-pseudo-operations"></a>
@@ -462,7 +465,7 @@
 <li>Fractional <code>td</code> uses a conservative outlet-delay convention. Delayed observation state smoothing is not implemented.</li>
 <li>Evaporation is capped before recharge when available water is insufficient. Requested and actual losses are both reported.</li>
 </ul>
-<p>See <a href="docs/source-notes.html">source notes</a> for equations, apparent Appendix A corrections, numerical methods and exact scope.</p>
+<p>See <a href="dev/source-notes.html">source notes</a> for equations, apparent Appendix A corrections, numerical methods and exact scope.</p>
 </div>
 <div class="section level2">
 <h2 id="development-and-verification">Development and verification<a class="anchor" aria-label="anchor" href="#development-and-verification"></a>
@@ -477,7 +480,7 @@
 <span><span class="fu"><a href="https://rdrr.io/r/base/stopifnot.html" class="external-link">stopifnot</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="fu">lintr</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/lintr/man/lint.html" class="external-link">lint_package</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span> <span class="op">==</span> <span class="fl">0</span><span class="op">)</span></span>
 <span><span class="fu">renv</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/renv/man/status.html" class="external-link">status</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu">rcmdcheck</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/rcmdcheck/man/rcmdcheck.html" class="external-link">rcmdcheck</a></span><span class="op">(</span>args <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"--no-manual"</span><span class="op">)</span>, error_on <span class="op">=</span> <span class="st">"warning"</span><span class="op">)</span></span></code></pre></div>
-<p>The shared Flode CI workflow is pinned to the style repository commit recorded in <a href="docs/tier3-review.html">the review</a>, now with <code>tier: 1</code>, in <code>full-checks.yaml</code>. CI configuration is provided; remote CI has not been run in a hosted repository. The review distinguishes completed local checks from outstanding human governance requirements.</p>
+<p>The shared Flode CI workflow is pinned to the style repository commit recorded in <a href="dev/tier3-review.html">the review</a>, now with <code>tier: 1</code>, in <code>full-checks.yaml</code>. CI configuration is provided; remote CI has not been run in a hosted repository. The review distinguishes completed local checks from outstanding human governance requirements.</p>
 <hr>
 </div>
 <div class="section level2">
