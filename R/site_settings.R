@@ -834,9 +834,8 @@ print.pdm_site_settings <- function(x, ...) {
 #' @return The path of the settings file, invisibly.
 #' @section Superseded:
 #'   [new_catchment()] is the front door: it makes the folder every module works in, and
-#'   [run_catchment()] runs them. `new_site()` stays for the single-module examples, whose
-#'   self-contained six-year practice site has no equivalent there, and says so once a
-#'   session.
+#'   [run_catchment()] runs them. `new_site()` stays for now and says so once a session; it
+#'   will go in a later release.
 #' @export
 #' @examples
 #' settings_file <- new_site(file.path(tempdir(), "my_site"))

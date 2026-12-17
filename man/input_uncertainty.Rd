@@ -30,11 +30,11 @@ been run. The runs are seeded, so the same model and settings give the same band
 }
 \examples{
 \donttest{
-file <- new_site(file.path(tempdir(), "uncertainty_example"), practice = TRUE)
-settings <- read_site_settings(file)
-settings$stop_after_checks <- FALSE
-settings$effort <- "quick"
-calibrate_site(settings)
+folder <- new_catchment(file.path(tempdir(), "uncertainty_example"), practice = TRUE,
+                      effort = "quick", stop_after_checks = FALSE)
+compare_rain(folder)      # the rain the site modules use
+calibrate_site(folder)
+settings <- read_site_settings(file.path(folder, "site.yml"))
 uncertainty <- input_uncertainty(settings)
 uncertainty$scenarios
 }

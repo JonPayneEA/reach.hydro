@@ -38,9 +38,8 @@ source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
 \section{Superseded}{
 
 \code{\link[=new_catchment]{new_catchment()}} is the front door: it makes the folder every module works in, and
-\code{\link[=run_catchment]{run_catchment()}} runs them. \code{new_site()} stays for the single-module examples, whose
-self-contained six-year practice site has no equivalent there, and says so once a
-session.
+\code{\link[=run_catchment]{run_catchment()}} runs them. \code{new_site()} stays for now and says so once a session; it
+will go in a later release.
 }
 
 \examples{
