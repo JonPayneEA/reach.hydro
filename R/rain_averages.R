@@ -4,7 +4,7 @@
 #               renormalised over the gauges reporting, the cell grid over the catchment and
 #               the Thiessen weights from its geometry, the weight sets asked for, and the
 #               long-term average at each cell. Moved from inst/scripts/compare_rain.R
-#               unchanged in what they compute (compare-rain-refactor-plan.md)
+#               unchanged in what they compute (dev/compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

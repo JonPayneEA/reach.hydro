@@ -294,7 +294,7 @@ register_data <- function(project, forcing, observed, calibration, validation = 
          "wettest_years must be a whole number, 0 or more")
   .check(.scalar(tie_tolerance, 0), "tie_tolerance must be a nonnegative number")
   if (!is.null(highest_gauged_m3s)) highest_gauged_m3s <- as.numeric(highest_gauged_m3s)
-  # The calibration mask and the peak tolerance (calibration-mask-design.md), fixed here with the
+  # The calibration mask and the peak tolerance (dev/calibration-mask-design.md), fixed here with the
   # rest of the scorecard, so every search in the project scores alike and the log records how.
   .check(is.null(mask) || (inherits(mask, "pdm_calibration_mask") &&
                              length(mask$keep) == nrow(forcing_data)),

@@ -317,7 +317,7 @@ print.pdm_rain_settings <- function(x, ...) {
 # A settings file read into one flat list: each key at the top or one level down, in a group
 # whose name is for reading only. A key not in `known`, or given twice, stops the read, naming
 # `template` as the file to check the spelling against.
-.read_flat_yaml <- function(x, known, template) {
+.read_flat_yaml <- function(x, known, template, who = "the script") {
   # YAML 1.1 reads y and n as true and false, so the key y of a gauge's position would be
   # lost: they stay text, and true, false, yes and no stay TRUE and FALSE.
   keep <- function(word, flag) function(v) if (v %in% c(word, toupper(word))) v else flag
@@ -349,7 +349,7 @@ print.pdm_rain_settings <- function(x, ...) {
     }
   }
   .check(!length(unknown),
-         paste0("Settings the script does not know: ", paste(unknown, collapse = ", "),
+         paste0("Settings ", who, " does not know: ", paste(unknown, collapse = ", "),
                 ". Check the spelling against ", template, "."))
   .check(!length(repeated),
          paste0("Settings given twice: ", paste(unique(repeated), collapse = ", "), "."))

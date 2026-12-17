@@ -1,0 +1,38 @@
+# The settings for calibrating one catchment, short form: the ones most people set. Every other
+# setting (about 35: the check limits, quality codes, rain and PET options, snow, thresholds,
+# peak tolerance, masks, the owner and steward) has a default and is left out. They are all in
+# system.file("examples", "site.yml", package = "reach.hydro"), each with its comment: copy a
+# line from there to change it, or use set_catchment("My_River", key = value).
+#
+# Run it with run_catchment("My_River"). It stops where you must read or decide, and says what.
+
+# ---- 1. Fill these in ------------------------------------------------------------------
+
+site:
+  name: My River at My Gauge     # free text: used in titles and file names
+  gauge: "12345"                 # the gauging station's number, in quotes so it stays text
+  area_km2: 36.7                 # catchment area in square kilometres, above the gauge
+
+data:
+  folder: data                   # the folder holding the CSV files below, beside this file
+  step_hours: 0.25               # time step of ALL the files: 0.25 for 15-minute, 1 for hourly
+  flow: flow.csv                 # observed river flow, m3/s
+  pet: pet.csv                   # potential evaporation, mm per step (not per day)
+  rain: rain.csv                 # one file of catchment rain, mm per step
+
+# Calibrate on one run of years, check on a later one. Use whole water years (1 October) and
+# leave at least a year before the calibration window for the model to warm up.
+calibration: ["2010-10-01", "2019-09-30 23:45"]   # [first step, last step] the model is fitted on
+validation: ["2019-10-01", "2024-09-30 23:45"]    # [first step, last step] kept back to test the fit
+
+# ---- 2. How the run goes -----------------------------------------------------------------
+
+stop_after_checks: true          # true: check the data, write 3_checks/report.html and stop;
+                                 # false: carry on to calibrate
+effort: standard                 # quick (about 20 minutes on 15-minute data, a first look),
+                                 # standard (an hour or two) or thorough (several hours)
+flood_response: false            # true: fit the floods themselves (each observed peak scored on
+                                 # its rise, timing, shape and volume). Read 3_checks/events
+                                 # first. A list also takes the objective's own settings.
+choices: manual                  # manual: your settings and the defaults only; auto: take the
+                                 # rain comparison's choices where a setting is left null

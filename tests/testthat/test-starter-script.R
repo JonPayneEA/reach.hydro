@@ -111,7 +111,8 @@ test_that("a key the reader does not know is refused, at the top or inside site 
     "data: {folder: data, flow: flow.csv, flows: flow.csv, pet: pet.csv, rain: rain.csv}",
     minimal[3:4], "effrot: quick"))
   err <- tryCatch(read_site_settings(file), error = conditionMessage)
-  expect_match(err, "does not know: effrot, site: area, data: flows\\.", fixed = FALSE)
+  # All three are named, in the order the file gives them.
+  expect_match(err, "does not know: site: area, data: flows, effrot\\.", fixed = FALSE)
   # Every key in the example settings is known, the commented ones (rain_gauges) too.
   template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"))
   uncommented <- sub("^  # (rain_gauges:)", "  \\1", template)
@@ -245,7 +246,11 @@ test_that("the rain comparison parses, stops until the area is set, and names it
 test_that("the rain comparison's summary is the report's marked blocks, never written apart", {
   code <- rain_code()
   # One product: summary.md comes from the report's own blocks, so it cannot drift from them.
-  expect_true(any(grepl('summary = "summary.md")', code, fixed = TRUE)))
+  # The module writer does it, from the report's blocks, and the rain code goes through it.
+  expect_true(grepl("blocks = if (report) blocks", gsub("\\s+", " ", paste(code, collapse = " ")),
+                     fixed = TRUE))
+  expect_true(any(grepl('summary = "summary.md")', deparse(reach.hydro:::.module_finish),
+                        fixed = TRUE)))
   expect_false(any(grepl("writeLines(lines", code, fixed = TRUE)))
   # Every alert is a verdict, so every alert is in the summary too.
   expect_true(any(grepl("alert <- function(text, ok) in_summary(report_alert(text, ok))", code,

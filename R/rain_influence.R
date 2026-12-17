@@ -4,7 +4,7 @@
 #               apart from the gauges by season: the inputs gathered and the averages rebuilt
 #               for gauge_influence() and radar_by_season(). Moved from
 #               inst/scripts/compare_rain.R unchanged in what they compute
-#               (compare-rain-refactor-plan.md)
+#               (dev/compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

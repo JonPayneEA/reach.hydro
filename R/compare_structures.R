@@ -169,12 +169,18 @@ compare_structures <- function(project, structures = NULL, overrides = NULL, exc
   # reach.hydro was loaded from, so a package installed elsewhere (by R CMD build, renv or a user
   # library) is the one the workers run.
   paths <- unique(c(dirname(system.file(package = "reach.hydro")), .libPaths()))
-  parallel::clusterCall(cl, function(p, f, every) {
+  # The set-up function must not carry this package's namespace with it: a worker that unpacks
+  # it would load whichever reach.hydro its default library holds, before .libPaths() below
+  # puts this session's first. In base's environment it carries nothing.
+  init <- function(p, f, every) {
     .libPaths(p)
     library(reach.hydro)
     options(reach.hydro.progress_file = f, reach.hydro.progress_every = every)
     NULL
-  }, paths, progress_file, getOption("reach.hydro.progress_every", 60))
+  }
+  environment(init) <- baseenv()
+  parallel::clusterCall(cl, init, paths, progress_file,
+                        getOption("reach.hydro.progress_every", 60))
   parallel::parLapply(cl, jobs, fun, ...)
 }
 

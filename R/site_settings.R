@@ -43,6 +43,7 @@
   rain_flagged_codes = "rain_flagged_codes",
   event_max_flagged_rain_pct = "event_max_flagged_rain_pct",
   effort = "effort",
+  cores = "cores",
   flood_response = "flood_response",
   events_report = "events_report",
   calibration_mode = "calibration_mode",
@@ -137,7 +138,7 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `flood_response`, `events_report`,
+#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
@@ -166,68 +167,79 @@ read_site_settings <- function(x) {
   }
   .check(is.character(x) && length(x) == 1 && file.exists(x),
          "x must be the path to a settings file that exists")
-  raw <- yaml::read_yaml(x)
-  .check(is.list(raw), "The settings file holds no settings")
-  # Each setting by its exact name: `$` would partial-match, so a missing data: rain would
-  # read as data: rain_gauges.
-  pick <- function(where) {
-    v <- raw
-    for (k in where) {
-      if (!is.list(v)) return(NULL)
-      v <- v[[k, exact = TRUE]]
-    }
-    v
-  }
-  unknown <- setdiff(names(raw), vapply(.site_keys, `[`, "", 1L))
-  for (g in c("site", "data")) {
-    inside <- vapply(Filter(function(w) w[1] == g, .site_keys), `[`, "", 2L)
-    extra <- if (is.list(raw[[g, exact = TRUE]])) setdiff(names(raw[[g, exact = TRUE]]), inside)
-    if (length(extra)) unknown <- c(unknown, paste0(g, ": ", extra))
-  }
-  .check(!length(unknown),
-         paste0("Settings calibrate_site.R does not know: ", paste(unknown, collapse = ", "),
-                ". Check the spelling against site.yml."))
-  flat <- lapply(.site_keys, pick)
+  # The shared reader: each setting wherever it sits (the file's groups are for reading only),
+  # a key it does not know refused by name, and a key given twice refused.
+  flat <- .read_flat_yaml(x, names(.site_keys), "site.yml", who = "calibrate_site.R")
+  flat <- lapply(stats::setNames(nm = names(.site_keys)), function(k) flat[[k, exact = TRUE]])
   path <- normalizePath(x)
   .check_site_settings(flat, path, dirname(path))
 }
 
 # Checks the settings, fills the defaults and resolves the paths. Collects every problem
-# before stopping, so a newcomer fixes the file once.
+# before stopping, so a newcomer fixes the file once. In two steps that share one checker:
+# the inputs (the site, the data files, the rain, the scoring, the windows) and the run (where
+# the results go, the limits, the quality codes, the search and the optional files).
 .check_site_settings <- function(s, file, home) {
-  problems <- character(0)
-  missing_data <- FALSE
-  fail <- function(...) problems <<- c(problems, paste0(...))
-  or <- function(x, y) if (is.null(x) || (length(x) == 1 && is.na(x))) y else x
+  ck <- .site_checker(home, s$folder)
+  s <- .site_check_inputs(s, ck, home)
+  s <- .site_check_run(s, ck, home)
+  s$folder <- NULL
+  s$file <- file
+  s$home <- home
+  .site_report_problems(s, ck, file)
+  structure(s, class = "pdm_site_settings")
+}
+
+# What the checks share: the problems found so far, and the helpers that find them. `fail()`
+# adds a problem; `or()` a default for a missing value; `from()` a path made absolute from a
+# base folder; `existing()` a file that must be there, found in the data folder or `base`; and
+# `window()` two date-times, start then end.
+.site_checker <- function(home, folder) {
+  ck <- new.env(parent = emptyenv())
+  ck$problems <- character(0)
+  ck$missing_data <- FALSE
+  ck$fail <- function(...) ck$problems <- c(ck$problems, paste0(...))
+  ck$or <- function(x, y) if (is.null(x) || (length(x) == 1 && is.na(x))) y else x
   absolute <- function(p) grepl("^(/|~|[A-Za-z]:|\\\\)", p)
-  from <- function(p, base) if (absolute(p)) path.expand(p) else file.path(base, p)
-  data_dir <- from(or(s$folder, "."), home)
-  existing <- function(p, what, base = data_dir) {
+  ck$from <- function(p, base) if (absolute(p)) path.expand(p) else file.path(base, p)
+  ck$data_dir <- ck$from(ck$or(folder, "."), home)
+  ck$existing <- function(p, what, base = ck$data_dir) {
     if (is.null(p) || !nzchar(p)) {
-      fail("Give ", what, ".")
+      ck$fail("Give ", what, ".")
       return(NULL)
     }
-    full <- from(p, base)
+    full <- ck$from(p, base)
     if (!file.exists(full)) {
-      fail("Cannot find ", what, " at ", full, ".")
-      missing_data <<- TRUE
+      ck$fail("Cannot find ", what, " at ", full, ".")
+      ck$missing_data <- TRUE
     }
     full
   }
-  window <- function(w, what) {
+  ck$window <- function(w, what) {
     t <- if (length(w) == 2) {
       vapply(as.character(w), function(x) {
         as.numeric(as.POSIXct(x, tz = "UTC", optional = TRUE))
       }, numeric(1))
     }
     if (length(t) != 2 || anyNA(t) || t[1] >= t[2]) {
-      fail(what, " must be two date-times, start then end, such as [\"2010-10-01\", ",
-           "\"2019-09-30 23:45\"].")
+      ck$fail(what, " must be two date-times, start then end, such as [\"2010-10-01\", ",
+              "\"2019-09-30 23:45\"].")
       return(NULL)
     }
     as.character(w)
   }
+  ck
+}
 
+# The site, the data files, the rain (given, or from the rain comparison), the rating's
+# hand-off, the scoring settings, the rain gauges, the snow and temperature files, and the
+# calibration and validation windows.
+.site_check_inputs <- function(s, ck, home) {
+  fail <- ck$fail
+  or <- ck$or
+  from <- ck$from
+  existing <- ck$existing
+  window <- ck$window
   s$name <- as.character(or(s$name, "My site"))
   # The gauge's number is recorded with the calibration, which refuses an empty one: a site
   # without one is recorded as "not given" rather than failing after the checks.
@@ -349,6 +361,17 @@ read_site_settings <- function(x) {
         s$calibration[1], s$validation[2]))
     }
   }
+  s
+}
+
+# Where the results go, the limits the run stops at, the quality codes, how the search runs,
+# the thresholds, and the optional files (the PDM for PCs input, a previous project, the bulk
+# results).
+.site_check_run <- function(s, ck, home) {
+  fail <- ck$fail
+  or <- ck$or
+  from <- ck$from
+  existing <- ck$existing
   # The modules go beside site.yml unless output: names a folder of their own.
   s$output <- as.character(or(s$output, "."))
   s$output <- if (s$output %in% c(".", "./")) home else from(s$output, home)
@@ -432,6 +455,10 @@ read_site_settings <- function(x) {
       fail("No project folder at ", s$previous_project, " (previous_project).")
     }
   }
+  s$cores <- suppressWarnings(as.integer(or(s$cores, 1L)))
+  if (length(s$cores) != 1 || is.na(s$cores) || s$cores < 1L) {
+    fail("cores must be a whole number of 1 or more, such as 4.")
+  }
   s$bayes_generations <- suppressWarnings(as.integer(or(s$bayes_generations, 2000L)))
   if (length(s$bayes_generations) != 1 || is.na(s$bayes_generations) ||
       s$bayes_generations < 100L) {
@@ -443,17 +470,20 @@ read_site_settings <- function(x) {
   }
   s$owner <- as.character(or(s$owner, "Not recorded"))
   s$steward <- as.character(or(s$steward, "Not recorded"))
-  s$folder <- NULL
-  s$file <- file
-  s$home <- home
+  s
+}
+
+# Stops with every problem found, and what to do about the likeliest causes.
+.site_report_problems <- function(s, ck, file) {
+  problems <- ck$problems
   if (length(problems)) {
     hints <- c(
       if (identical(s$name, "My River at My Gauge")) {
         paste("This is still the example settings: fill in section 1 (site, data, calibration",
               "and validation) with your own site first.")
       },
-      if (missing_data) {
-        paste0("Put the data files in ", data_dir, ", or change the file names in ",
+      if (ck$missing_data) {
+        paste0("Put the data files in ", ck$data_dir, ", or change the file names in ",
                basename(file), " to match yours. To practise first on made-up data that is ",
                "ready to run: new_site(\"Practice\", practice = TRUE).")
       })
@@ -461,7 +491,7 @@ read_site_settings <- function(x) {
          paste0("- ", problems, collapse = "\n"),
          if (length(hints)) paste0("\n\n", paste(hints, collapse = "\n")), call. = FALSE)
   }
-  structure(s, class = "pdm_site_settings")
+  invisible(s)
 }
 
 # The settings for how a calibration is scored and what it may choose for itself, shared by a
@@ -477,7 +507,7 @@ read_site_settings <- function(x) {
       !s$forecast_use %in% c("stage", "hydrodynamic_rated", "hydrodynamic_own")) {
     fail("forecast_use must be stage, hydrodynamic_rated or hydrodynamic_own.")
   }
-  # The peak tolerance (calibration-mask-design.md), with the reason for it recorded, as every
+  # The peak tolerance (dev/calibration-mask-design.md), with the reason for it recorded, as every
   # run catalogues how it scored the peaks.
   pt <- or(s$peak_tolerance, "auto")
   own <- identical(s$forecast_use, "hydrodynamic_own")

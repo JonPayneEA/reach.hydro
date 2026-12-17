@@ -76,7 +76,9 @@ new_rain_site <- function(folder, practice = FALSE) {
   write_new <- function(path, lines) {
     if (file.exists(path)) kept <<- c(kept, path) else writeLines(lines, path)
   }
-  template <- readLines(system.file("examples", "rain.yml", package = "reach.hydro"), warn = FALSE)
+  # The short form: the full list of settings, with their comments, is examples/rain.yml.
+  template <- readLines(system.file("examples", "rain_short.yml", package = "reach.hydro"),
+                        warn = FALSE)
   if (practice) {
     site <- .rain_practice_data()
     stamp <- format(site$time, "%Y-%m-%d %H:%M:%S", tz = "UTC")
@@ -98,16 +100,13 @@ new_rain_site <- function(folder, practice = FALSE) {
       "  period_from:" = sprintf("  period_from: \"%s\"", format(min(site$time), "%Y-%m-%d")),
       "  period_to:" = sprintf("  period_to: \"%s\"", format(max(site$time), "%Y-%m-%d")),
       "  gauge_source:" = "  gauge_source: files",
-      "  gauges:" = c("  gauges:", gauge_lines),
-      "  rain_methods:" = "  rain_methods: [thiessen, equal, idw, multiquadric]")
+      "  gauges:" = c("  gauges:", gauge_lines))
     for (key in names(fill)) {
       at <- which(startsWith(template, key))
       .check(length(at) == 1, paste("The example settings have changed; cannot fill:", key))
-      # The example's own entries under gauges, and the rain_methods' second line, give way.
+      # The example's own entries under gauges give way.
       drop <- if (key == "  gauges:") {
         seq(at + 1, length.out = sum(cumprod(startsWith(template[-seq_len(at)], "    - "))))
-      } else if (key == "  rain_methods:") {
-        at + 1
       }
       template <- c(template[seq_len(at - 1)], fill[[key]],
                     template[setdiff(seq(at + 1, length(template)), drop)])
@@ -115,7 +114,8 @@ new_rain_site <- function(folder, practice = FALSE) {
     template <- c("# Practice settings, made by new_rain_site(practice = TRUE): ready to run.",
                   "# The data are made up. On purpose, Hill Farm's clock is three hours late and",
                   "# Church Green's funnel is blocked from October to December 2011.",
-                  template)
+                  template, "", "# The averages built (the default is all that the inputs allow).",
+                  "rain_methods: [thiessen, equal, idw, multiquadric]")
   } else {
     write_new(file.path(data_dir, "README.txt"), c(
       "Put the catchment's data here, then fill in section 1 of ../rain.yml.",

@@ -6,7 +6,7 @@
 #               calls to reach.io and reach.rate are passed in, as the package calls neither;
 #               the files written stay in the script. Moved from
 #               inst/scripts/compare_rain.R unchanged in what they do
-#               (compare-rain-refactor-plan.md)
+#               (dev/compare-rain-refactor-plan.md)
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-30

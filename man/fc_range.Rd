@@ -16,7 +16,7 @@ A list: \code{range} (\code{NULL} when fixed, else the lower and upper factor), 
 }
 \description{
 Whether to search the rainfall factor \code{fc} in calibration, and over what range, from what the
-water balance and the rain evidence each allow (fc-bounds-design.md). \code{fc} multiplies the
+water balance and the rain evidence each allow (dev/fc-bounds-design.md). \code{fc} multiplies the
 rain, so a range too wide lets it hide a fault that is not the rain's, such as a rating that
 reads low, and a range too narrow leaves the model with rain it cannot balance.
 }

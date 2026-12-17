@@ -1,4 +1,4 @@
-# The calibration mask and the peak tolerance (calibration-mask-design.md). Expected values come
+# The calibration mask and the peak tolerance (dev/calibration-mask-design.md). Expected values come
 # from the dead band's closed form and from hand counts.
 
 test_that("the dead band: inside scores as the observed, outside from the nearer edge", {

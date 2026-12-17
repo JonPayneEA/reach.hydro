@@ -5,8 +5,10 @@ rain_code <- function() {
   ns <- asNamespace("reach.hydro")
   # The rating's part, which the comparison held until the rating module took it, is the rating
   # module's core.
-  stages <- c(grep("^\\.rain_stage_(data|checks|decide|report|settings_used)$",
+  # Each stage is a runner over its steps (.rain_<stage>_<step>), so the steps are read too.
+  stages <- c(grep("^\\.rain_stage_(data|checks|decide|report|settings_used)$|^\\.rain_(data|checks|decide|report)_[a-z_]+$",
                    ls(ns, all.names = TRUE), value = TRUE), ".rating_core")
+  stages <- stages[vapply(stages, function(s) is.function(get(s, envir = ns)), TRUE)]
   c(readLines(system.file("scripts", "compare_rain.R", package = "reach.hydro")),
     unlist(lapply(stages, function(s) deparse(get(s, envir = ns), width.cutoff = 500L))))
 }

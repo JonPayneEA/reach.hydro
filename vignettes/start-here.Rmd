@@ -1,0 +1,112 @@
+---
+title: "Start here: one catchment, from files to a calibration"
+author: "reach.hydro documentation"
+vignette: >
+  %\VignetteIndexEntry{Start here: one catchment, from files to a calibration}
+  %\VignetteEngine{knitr::knitr}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(eval = FALSE, comment = "#>")
+```
+
+This is the shortest route from your flow and PET files to a calibrated, checked and tested
+catchment. It uses four functions. Everything else in the package is reached from these, and the
+other articles say how each step works.
+
+| You call | It does |
+|---|---|
+| `new_catchment()` | Makes the catchment's folder and its settings files, with the settings you give |
+| `set_catchment()` | Changes a setting by name, later |
+| `run_catchment()` | Runs every module in order and stops where you must read or decide |
+| `catchment_status()` | Says what has run and what is out of date |
+
+## 1. Make the catchment
+
+```{r}
+library(reach.hydro)
+new_catchment(
+  "My_River",
+  name = "My River at My Gauge", gauge = "12345", area_km2 = 52.3,
+  step_hours = 0.25,                                   # 15-minute data
+  period = c("2015-10-01", "2024-10-01"),
+  calibration = c("2016-10-01", "2021-09-30 23:45"),   # fit on these years
+  validation = c("2021-10-01", "2024-09-30 23:45"),    # keep these back
+  flood_response = TRUE                                # fit the floods themselves
+)
+```
+
+Calibrate on whole water years, and leave a year before the calibration window for the model
+to warm up. The folder holds `rain.yml` and `site.yml`, each short, and an empty `data/` with a
+`README.txt` that says what goes in it.
+
+## 2. Put the data in
+
+Copy these into `My_River/data/`, each a CSV of `time,value` with times in UTC at the start of
+each step:
+
+- `flow.csv`: river flow, m3/s.
+- `pet.csv`: potential evaporation, mm per step (not per day).
+- `catchment.shp` with its `.dbf`, `.shx` and `.prj`, or `boundary.csv` with columns `x` and `y`
+  in metres on British National Grid. The gauge search is centred on its centroid.
+
+Rain gauges come from the EA Hydrology API unless you give files of your own.
+
+## 3. Run it, and read each stop
+
+```{r}
+run_catchment("My_River")      # lists the rain gauges near the catchment, then stops
+```
+
+Open `1_rain/tables/nearby_gauges.csv` and the map beside it, choose several gauges, and run
+again. Each call runs on from where the last stopped:
+
+```{r}
+set_catchment("My_River", gauge_ids = c("254336TP", "SS92F014"))
+run_catchment("My_River")      # downloads the gauges, compares the rain; stops to read it
+run_catchment("My_River")      # checks the record; stops to read the checks
+```
+
+There are three stops, and each prints what the module found and what to read:
+
+1. **The rain comparison**, `1_rain/report.html`: which catchment rain fits the river best, and
+   which gauges to distrust.
+2. **The rating**, `2_rating/report.html`, if you gave stage and gaugings: only when it says
+   the rating needs work.
+3. **The checks**, `3_checks/report.html`, then `3_checks/events/report.html`, the list of floods
+   the flood-response objective will fit. A record that fails the checks (too much flow
+   missing, too few floods, more flow than rain) stops here whatever you say.
+
+## 4. Calibrate
+
+```{r}
+set_catchment("My_River", stop_after_checks = FALSE)
+run_catchment("My_River")      # 4_calibration, 5_diagnostics, 6_uncertainty
+catchment_status("My_River")
+```
+
+Read `4_calibration/report.html`, and its flood section in particular. Start with
+`effort = "quick"` (about 20 minutes on 15-minute data), and rerun on `"standard"` once it
+makes sense: `set_catchment("My_River", effort = "standard")` then `run_catchment()` again.
+Only what the change reaches is rerun.
+
+## 5. Change anything else
+
+`site.yml` and `rain.yml` hold the settings most people set. The rest take defaults and are
+listed, each with its comment, in
+
+```{r}
+system.file("examples", "site.yml", package = "reach.hydro")
+system.file("examples", "rain.yml", package = "reach.hydro")
+```
+
+Change one by name: `set_catchment("My_River", check_min_floods = 5, grid_spacing_m = 250)`.
+
+## Where next
+
+- [What the flood-response objective scores](flood-response-objective.html), with diagrams, and
+  how to test whether it helps on your catchment.
+- [The settings files](settings-files.html), every setting explained.
+- [Preparing your data](data-preparation.html) and [How the PDM works](pdm-explained.html).
+- The whole path in one script: `inst/examples/new_catchment_flood.R`.

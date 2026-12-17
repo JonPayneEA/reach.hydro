@@ -23,7 +23,7 @@ how much water it carried. The floods are fixed before the search starts, from t
 alone, so the optimiser cannot change what it is scored on.
 
 This page is the short version. The decisions behind it, and the review of the maths, are in
-`flood-response-design.md`.
+`dev/flood-response-design.md`.
 
 ## What it scores
 

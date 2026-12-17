@@ -1,6 +1,6 @@
 # ============================================================ #
 # Tool:         postproc_diagnostics
-# Description:  The 7_postprocessing diagnostics added in 0.77.0 (postprocessing-plan.md): the
+# Description:  The 7_postprocessing diagnostics added in 0.77.0 (dev/postprocessing-plan.md): the
 #               sets on Box-Cox flows and with the mean subtracted, the fitted set year by
 #               year, warnings with updating, the band the innovations give, the updates
 #               under rain errors, and the correction each calibration run needs

@@ -26,5 +26,5 @@ Forcing is constant within an interval. Internal steps are bounded by max_step_m
 and the sum of drainage rates. Melt is limited by dry storage, drainage by wet
 storage. Melt over partial cover is scaled by its current area fraction.
 Fresh-snow reversion uses total pack depletion, following the Figure 2.2 axis;
-see docs/snow-model.md for this interpretation and other numerical conventions.
+see dev/snow-model.md for this interpretation and other numerical conventions.
 }

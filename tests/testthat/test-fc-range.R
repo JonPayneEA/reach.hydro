@@ -1,4 +1,4 @@
-# The rainfall factor's range from the balance diagnosis (fc-bounds-design.md). Fu's curve:
+# The rainfall factor's range from the balance diagnosis (dev/fc-bounds-design.md). Fu's curve:
 # Q(P) = P - P F(E / P, w), F(x, w) = 1 + x - (1 + x^w)^(1 / w).
 
 fu_q <- function(P, E, w) P - P * (1 + E / P - (1 + (E / P)^w)^(1 / w))
