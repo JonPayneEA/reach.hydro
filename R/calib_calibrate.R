@@ -88,16 +88,7 @@ calibrate_site <- function(settings) {
   start <- pdm_presets("standard")
   start$dt <- dt
   start$area_km2 <- area
-  stages <- function(config) {
-    fr <- s$flood_response
-    st <- pdm_stages(config, overrides = overrides, events = !fr$enabled, flood = fr$enabled,
-                     flood_settings = fr$settings, refine = fr$refine, td_max = 6,
-                     event_budget = plan$budget, method = "dds", budget = plan$budget,
-                     coarse_dt = if (dt < 1) 1 else NULL)
-    polish <- which(vapply(st, function(x) identical(x$name, "polish"), logical(1)))
-    st[[polish]]$objective <- "boxcox"
-    st
-  }
+  stages <- .calib_stages(s, overrides, plan, dt)
   if (dir.exists(project)) {
     say("   A project from an earlier run is already in %s: reusing it. Delete it, or change",
         project)
@@ -117,23 +108,7 @@ calibrate_site <- function(settings) {
         paste0(" (", paste(cal_mask$masked$reason, collapse = "; "), ")")
       } else "")
   say("   Peaks: %s", s$peak_tolerance_reason)
-  note("## What calibration left out, and how it scored the peaks", "",
-       sprintf(paste("Left out of the scores: %.1f%% of the calibration window, flows known",
-                     "to be wrong; never a flow for being high (calibration_mask.csv)."),
-               100 * cal_mask$share),
-       if (nrow(cal_mask$masked)) {
-         sprintf("- %s: %d steps (%.1f%%).", cal_mask$masked$reason, cal_mask$masked$steps,
-                 100 * cal_mask$masked$share)
-       },
-       "",
-       sprintf("Peaks: %s.%s", s$peak_tolerance_reason,
-               if (!is.null(peak_tolerance)) {
-                 sprintf(" The band is %s, capped at %.0f%% of the flow.",
-                         s$rating_band_source, 100 * s$peak_tolerance_cap)
-               } else {
-                 ""
-               }),
-       "")
+  .calib_scoring_notes(note, s, cal_mask, peak_tolerance)
   # The data registered with the mask, the peak tolerance and the decisions, so every trial,
   # automatic or by hand, scores alike and the log records them.
   registration <- list(mask = cal_mask, peak_tolerance = peak_tolerance,
@@ -157,65 +132,12 @@ calibrate_site <- function(settings) {
   model <- p$model
   config <- p$config
   # What the run chose for itself, and what wants a person's eye, with the setting to change.
-  review <- review_calibration(project)
-  data.table::fwrite(review, out("review.csv"))
+  review <- .calib_review(s, project, out, note, say)
   to_review <- review[review$level == "review", , drop = FALSE]
-  note("## For review", "",
-       if (nrow(to_review)) {
-         c(sprintf("- **%s**: %s. Change `%s` to override it.", to_review$item,
-                   to_review$finding, to_review$setting),
-           "",
-           paste("Change the setting in", basename(s$file), "and run again into a new output",
-                 "folder, with previous_project set to this run's project to set the two",
-                 "side by side."))
-       } else {
-         "Nothing to review: every choice the run made is recorded in review.csv."
-       },
-       "")
-  if (nrow(to_review)) say("   For review: %s", paste(to_review$item, collapse = "; "))
-  grade <- function(x) {
-    if (!is.finite(x)) "not available" else if (x >= 0.8) "good" else if (x >= 0.6) "fair"
-    else "poor"
-  }
-  note("## 4. Calibration", "",
-       sprintf("- Structure chosen: %s recharge, %s soil store, %s groundwater store.",
-               config$recharge$type, config$distribution$type, config$groundwater$type),
-       sprintf(paste("- Nash-Sutcliffe efficiency (NSE; 1 is perfect, 0 no better than the",
-                     "mean flow):")),
-       sprintf("  calibration **%.2f**, validation **%.2f** (%s, as a rule of thumb).",
-               result$candidate_score, result$validation_score,
-               grade(result$validation_score)),
-       if (is.finite(result$validation_score) &&
-           result$candidate_score - result$validation_score > 0.1) {
-         "- Validation is well below calibration: the model may lean on the calibration years."
-       },
-       .calib_catalogue_note(s$output),
-       "- The full record of the calibration, every step and why, is the report in",
-       "  4_calibration/project/report/. The project folder is the calibration log: keep it.",
-       "")
+  .calib_result_notes(note, s, config, result)
   inp <- file.path(folder, paste0(gsub("[^A-Za-z0-9]+", "_", s$name), ".inp"))
-  wrote_inp <- tryCatch({
-    write_pdm_inp(model, inp, title = paste(s$name, "reach.hydro candidate"), event = s$calibration)
-    note(sprintf("The model is also written for PDM for PCs: %s.", basename(inp)), "")
-    TRUE
-  }, error = function(e) {
-    note(paste("No PDM for PCs file:", conditionMessage(e)), "")
-    FALSE
-  })
-  app <- sprintf("calibration_app(\"%s\")", s$home)
-  note("## Next", "",
-       "1. Read the report in 4_calibration/project/report/.",
-       if (s$calibration_mode == "auto") {
-         sprintf("2. Look at the largest floods with %s, Events tab.", app)
-       } else {
-         c(sprintf(paste("2. Refine the candidate by hand with %s: each trial starts from the",
-                         "candidate and is logged beside the search. Propose the better one as"),
-                   app),
-           paste("   the candidate, then run calibrate_site() again to validate it and update",
-                 "this module."))
-       },
-       "3. diagnose_site() draws the diagnostics; input_uncertainty() tests the inputs.",
-       "4. Sign-off is the steward's decision: sign_off_project() once the report is read.")
+  wrote_inp <- .calib_write_inp(note, s, model, inp)
+  .calib_next_notes(note, s)
 
   headline <- sprintf("%s/%s/%s; NSE calibration %.2f, validation %.2f",
                       config$recharge$type, config$distribution$type, config$groundwater$type,
@@ -241,6 +163,118 @@ calibrate_site <- function(settings) {
                            config = config, mask = cal_mask, peak_tolerance = peak_tolerance,
                            review = review, handoff = handoff, folder = folder),
                       class = "pdm_site_calibration"))
+}
+
+# The stages a search runs through, as a function of the structure it starts from: the events
+# or flood-response stage, then the polish scored on the Box-Cox objective.
+.calib_stages <- function(s, overrides, plan, dt) {
+  stages <- function(config) {
+    fr <- s$flood_response
+    st <- pdm_stages(config, overrides = overrides, events = !fr$enabled, flood = fr$enabled,
+                     flood_settings = fr$settings, refine = fr$refine, td_max = 6,
+                     event_budget = plan$budget, method = "dds", budget = plan$budget,
+                     coarse_dt = if (dt < 1) 1 else NULL)
+    polish <- which(vapply(st, function(x) identical(x$name, "polish"), logical(1)))
+    st[[polish]]$objective <- "boxcox"
+    st
+  }
+}
+
+# The report's account of what calibration left out and how it scored the peaks.
+.calib_scoring_notes <- function(note, s, cal_mask, peak_tolerance) {
+  note("## What calibration left out, and how it scored the peaks", "",
+       sprintf(paste("Left out of the scores: %.1f%% of the calibration window, flows known",
+                     "to be wrong; never a flow for being high (calibration_mask.csv)."),
+               100 * cal_mask$share),
+       if (nrow(cal_mask$masked)) {
+         sprintf("- %s: %d steps (%.1f%%).", cal_mask$masked$reason, cal_mask$masked$steps,
+                 100 * cal_mask$masked$share)
+       },
+       "",
+       sprintf("Peaks: %s.%s", s$peak_tolerance_reason,
+               if (!is.null(peak_tolerance)) {
+                 sprintf(" The band is %s, capped at %.0f%% of the flow.",
+                         s$rating_band_source, 100 * s$peak_tolerance_cap)
+               } else {
+                 ""
+               }),
+       "")
+}
+
+# What the run chose for itself, and what wants a person's eye, with the setting to change:
+# written to review.csv and the report, and returned.
+.calib_review <- function(s, project, out, note, say) {
+  review <- review_calibration(project)
+  data.table::fwrite(review, out("review.csv"))
+  to_review <- review[review$level == "review", , drop = FALSE]
+  note("## For review", "",
+       if (nrow(to_review)) {
+         c(sprintf("- **%s**: %s. Change `%s` to override it.", to_review$item,
+                   to_review$finding, to_review$setting),
+           "",
+           paste("Change the setting in", basename(s$file), "and run again into a new output",
+                 "folder, with previous_project set to this run's project to set the two",
+                 "side by side."))
+       } else {
+         "Nothing to review: every choice the run made is recorded in review.csv."
+       },
+       "")
+  if (nrow(to_review)) say("   For review: %s", paste(to_review$item, collapse = "; "))
+  review
+}
+
+# The report's account of the structure chosen and its scores.
+.calib_result_notes <- function(note, s, config, result) {
+  grade <- function(x) {
+    if (!is.finite(x)) "not available" else if (x >= 0.8) "good" else if (x >= 0.6) "fair"
+    else "poor"
+  }
+  note("## 4. Calibration", "",
+       sprintf("- Structure chosen: %s recharge, %s soil store, %s groundwater store.",
+               config$recharge$type, config$distribution$type, config$groundwater$type),
+       sprintf(paste("- Nash-Sutcliffe efficiency (NSE; 1 is perfect, 0 no better than the",
+                     "mean flow):")),
+       sprintf("  calibration **%.2f**, validation **%.2f** (%s, as a rule of thumb).",
+               result$candidate_score, result$validation_score,
+               grade(result$validation_score)),
+       if (is.finite(result$validation_score) &&
+           result$candidate_score - result$validation_score > 0.1) {
+         "- Validation is well below calibration: the model may lean on the calibration years."
+       },
+       .calib_catalogue_note(s$output),
+       "- The full record of the calibration, every step and why, is the report in",
+       "  4_calibration/project/report/. The project folder is the calibration log: keep it.",
+       "")
+}
+
+# The model written for PDM for PCs, with a line in the report; whether it was written.
+.calib_write_inp <- function(note, s, model, inp) {
+  tryCatch({
+    write_pdm_inp(model, inp, title = paste(s$name, "reach.hydro candidate"), event = s$calibration)
+    note(sprintf("The model is also written for PDM for PCs: %s.", basename(inp)), "")
+    TRUE
+  }, error = function(e) {
+    note(paste("No PDM for PCs file:", conditionMessage(e)), "")
+    FALSE
+  })
+}
+
+# The report's next steps.
+.calib_next_notes <- function(note, s) {
+  app <- sprintf("calibration_app(\"%s\")", s$home)
+  note("## Next", "",
+       "1. Read the report in 4_calibration/project/report/.",
+       if (s$calibration_mode == "auto") {
+         sprintf("2. Look at the largest floods with %s, Events tab.", app)
+       } else {
+         c(sprintf(paste("2. Refine the candidate by hand with %s: each trial starts from the",
+                         "candidate and is logged beside the search. Propose the better one as"),
+                   app),
+           paste("   the candidate, then run calibrate_site() again to validate it and update",
+                 "this module."))
+       },
+       "3. diagnose_site() draws the diagnostics; input_uncertainty() tests the inputs.",
+       "4. Sign-off is the steward's decision: sign_off_project() once the report is read.")
 }
 
 # A line citing the checksum of the events report's catalogue, when the checks wrote one. The

@@ -97,13 +97,9 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
     "not assessed"
   }
   rows <- list()
-  add <- function(check, status, finding, action) {
-    rows[[length(rows) + 1L]] <<- data.frame(check = check, status = status, finding = finding,
-                                             action = action, stringsAsFactors = FALSE)
-  }
 
   # The diagnosis: does the balance point at the rating at all?
-  if (!is.null(diagnosis)) add("balance diagnosis",
+  if (!is.null(diagnosis)) rows[[1L]] <- .follow_up_row("balance diagnosis",
       if (rating_verdict %in% c("likely", "possible")) "note" else "fine",
       sprintf("the rating is %s as a cause of the balance's gap", rating_verdict),
       if (rating_verdict %in% c("likely", "possible")) {
@@ -113,6 +109,52 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
       })
 
   # The gaugings, limb by limb.
+  limbs <- .follow_up_gaugings(gaugings, residual_pct, within_share, min_gaugings)
+  rows <- c(rows, limbs$rows)
+  off_fit <- limbs$off_fit
+  off_thin <- limbs$off_thin
+
+  # The candidate's bootstrap band, where given, decides whether to refit in place of the rule
+  # of thumb: a limb flagged by the rule alone is noted.
+  if (!is.null(band)) {
+    banded <- .follow_up_band(rows, band, band_share, off_fit)
+    rows <- banded$rows
+    off_fit <- banded$off_fit
+  }
+
+  # The top of the rating.
+  top <- .follow_up_top(rec, above_top_share)
+  rows <- c(rows, top$rows)
+  top_untested <- top$top_untested
+
+  # The record: a rating not in the export, revisions, bankfull and weed.
+  seen <- .follow_up_record(rec, record_check)
+  rows <- c(rows, seen$rows)
+  unknown <- seen$unknown
+
+  findings <- do.call(rbind, rows)
+  decided <- .follow_up_verdict(findings, off_fit, off_thin, top_untested, unknown, rating_verdict,
+                                diagnosis, gaugings)
+  verdict <- decided$verdict
+  why <- decided$why
+  structure(list(verdict = verdict, action_needed = verdict != "no rating work needed",
+                 why = why, findings = findings),
+            class = "pdm_rating_follow_up")
+}
+
+# One row of the follow-up's findings.
+.follow_up_row <- function(check, status, finding, action) {
+  data.frame(check = check, status = status, finding = finding, action = action,
+             stringsAsFactors = FALSE)
+}
+
+# The gaugings, limb by limb: the rows, and whether a limb is off with enough gaugings to refit
+# from (off_fit) or off with too few (off_thin).
+.follow_up_gaugings <- function(gaugings, residual_pct, within_share, min_gaugings) {
+  rows <- list()
+  add <- function(check, status, finding, action) {
+    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
+  }
   off_fit <- off_thin <- FALSE
   if (is.null(gaugings)) {
     add("gaugings against the rating", "not assessed", "no gaugings or no ratings were given",
@@ -150,36 +192,47 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
           "check the gaugings are for this station")
     }
   }
+  list(rows = rows, off_fit = off_fit, off_thin = off_thin)
+}
 
-  # The candidate's bootstrap band, where given, decides whether to refit in place of the rule
-  # of thumb: a limb flagged by the rule alone is noted.
-  if (!is.null(band)) {
-    outside <- band$in_force_cms < band$lower_cms | band$in_force_cms > band$upper_cms
-    outside[is.na(outside)] <- FALSE
-    share <- sum(band$weight[outside]) / sum(band$weight)
-    off_band <- share > band_share
-    if (!off_band && off_fit) {
-      for (k in seq_along(rows)) {
-        r <- rows[[k]]
-        if (r$check == "gaugings against the rating" && r$status == "act" &&
-              grepl("^fit a candidate", r$action)) {
-          rows[[k]]$status <- "note"
-          rows[[k]]$action <- "the band says these gaugings cannot tell the two ratings apart"
-        }
+# The candidate's bootstrap band: the row it adds, with a limb flagged by the rule alone noted;
+# and whether to refit, as the band says.
+.follow_up_band <- function(rows, band, band_share, off_fit) {
+  add <- function(check, status, finding, action) {
+    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
+  }
+  outside <- band$in_force_cms < band$lower_cms | band$in_force_cms > band$upper_cms
+  outside[is.na(outside)] <- FALSE
+  share <- sum(band$weight[outside]) / sum(band$weight)
+  off_band <- share > band_share
+  if (!off_band && off_fit) {
+    for (k in seq_along(rows)) {
+      r <- rows[[k]]
+      if (r$check == "gaugings against the rating" && r$status == "act" &&
+            grepl("^fit a candidate", r$action)) {
+        rows[[k]]$status <- "note"
+        rows[[k]]$action <- "the band says these gaugings cannot tell the two ratings apart"
       }
     }
-    off_fit <- off_band
-    add("rating in force against the candidate's band", if (off_band) "act" else "fine",
-        sprintf(paste("the rating in force lies outside the 95%% band of a rating fitted to",
-                      "the gaugings for %.0f%% of the flow they cover"), 100 * share),
-        if (off_band) {
-          "the gaugings say the rating in force is off: send the candidate to the hydrometry team"
-        } else {
-          "none: the gaugings cannot tell the rating in force from one fitted to them"
-        })
   }
+  off_fit <- off_band
+  add("rating in force against the candidate's band", if (off_band) "act" else "fine",
+      sprintf(paste("the rating in force lies outside the 95%% band of a rating fitted to",
+                    "the gaugings for %.0f%% of the flow they cover"), 100 * share),
+      if (off_band) {
+        "the gaugings say the rating in force is off: send the candidate to the hydrometry team"
+      } else {
+        "none: the gaugings cannot tell the rating in force from one fitted to them"
+      })
+  list(rows = rows, off_fit = off_fit)
+}
 
-  # The top of the rating.
+# The top of the rating: the row, and whether the flow above it is too large to leave untested.
+.follow_up_top <- function(rec, above_top_share) {
+  rows <- list()
+  add <- function(check, status, finding, action) {
+    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
+  }
   top_untested <- isTRUE(rec$above_top_share > above_top_share)
   if (is.na(rec$above_top_share)) {
     add("flow above the top of the rating", "not assessed",
@@ -195,8 +248,15 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
           "none"
         })
   }
+  list(rows = rows, top_untested = top_untested)
+}
 
-  # The record: a rating not in the export, revisions, bankfull and weed.
+# The record: a rating not in the export, revisions, bankfull and weed.
+.follow_up_record <- function(rec, record_check) {
+  rows <- list()
+  add <- function(check, status, finding, action) {
+    rows[[length(rows) + 1L]] <<- .follow_up_row(check, status, finding, action)
+  }
   unknown <- FALSE
   unknown_periods <- if (!is.null(record_check)) .unknown_periods(record_check)
   if (isTRUE(is.finite(unknown_periods))) {
@@ -229,8 +289,12 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
                 paste(rec$dry_rise_months, collapse = ", ")),
         "ask the hydrometry team about weed cutting: summer flow there is overstated")
   }
+  list(rows = rows, unknown = unknown)
+}
 
-  findings <- do.call(rbind, rows)
+# The verdict, and the sentence that says why.
+.follow_up_verdict <- function(findings, off_fit, off_thin, top_untested, unknown, rating_verdict,
+                               diagnosis, gaugings) {
   verdict <- if (off_fit) {
     "fit a candidate rating"
   } else if (off_thin || top_untested) {
@@ -271,9 +335,7 @@ rating_follow_up <- function(diagnosis, record_check = NULL, gaugings = NULL, re
     why <- paste(why, "Ask the hydrometry team too:",
                  paste(findings$check[findings$status == "ask"], collapse = "; "), "(see below).")
   }
-  structure(list(verdict = verdict, action_needed = verdict != "no rating work needed",
-                 why = why, findings = findings),
-            class = "pdm_rating_follow_up")
+  list(verdict = verdict, why = why)
 }
 
 #' @export

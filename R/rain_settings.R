@@ -104,11 +104,36 @@ read_rain_settings <- function(x) {
 # folders absolute from home (when it is given) and checks every value,
 # collecting the problems before stopping.
 .check_rain_settings <- function(s, file, mtime, home) {
-  problems <- character(0)
-  fail <- function(...) problems <<- c(problems, paste0(...))
+  ck <- .rain_checker(s)
+  .rain_check_site(ck)
+  .rain_check_gauges(ck)
+  .rain_check_averages(ck)
+  s <- ck$s
+  if (length(ck$problems)) {
+    stop("The rain settings", if (!is.null(file)) paste0(" in ", file), " need fixing:\n",
+         paste0("  - ", ck$problems, collapse = "\n"), call. = FALSE)
+  }
+  if (!is.null(home)) {
+    absolute <- function(p) grepl("^(/|~|[A-Za-z]:|\\\\)", p)
+    for (key in .rain_folders) {
+      p <- s[[key]]
+      if (!is.null(p) && !absolute(p)) s[[key]] <- file.path(home, p)
+      if (!is.null(s[[key]])) s[[key]] <- path.expand(s[[key]])
+    }
+  }
+  structure(s, class = "pdm_rain_settings", file = file, mtime = mtime)
+}
+
+# The checker the parts share: the settings with their defaults filled (ck$s), the problems found
+# so far (ck$problems), and the helpers that check one value, a list, a map or a date.
+.rain_checker <- function(s) {
+  ck <- new.env(parent = emptyenv())
+  ck$problems <- character(0)
+  fail <- function(...) ck$problems <- c(ck$problems, paste0(...))
   defaults <- .rain_defaults()
   for (key in setdiff(names(defaults), names(s))) s[key] <- list(defaults[[key]])
   s <- s[c(names(defaults), setdiff(names(s), names(defaults)))]
+  ck$s <- s
   extra <- setdiff(names(s), names(defaults))
   rating <- intersect(extra, .rating_keys_in_rain)
   if (length(rating)) {
@@ -122,10 +147,10 @@ read_rain_settings <- function(x) {
 
   # A single value: a number, a word or TRUE/FALSE, or NULL where the setting may be empty.
   one <- function(key, type, nullable = FALSE, check = NULL, advice = "") {
-    v <- s[[key]]
+    v <- ck$s[[key]]
     if (empty(v)) {
       if (!nullable) fail(key, " must be given: ", advice, ".")
-      s[key] <<- list(NULL)
+      ck$s[key] <- list(NULL)
       return(invisible())
     }
     ok <- length(v) == 1 && !is.list(v)
@@ -139,14 +164,14 @@ read_rain_settings <- function(x) {
     if (!ok) {
       fail(key, " must be ", advice, ".")
     } else {
-      s[[key]] <<- v
+      ck$s[[key]] <- v
     }
   }
   # Text, several values allowed: a YAML list becomes a character vector.
   several <- function(key, nullable = TRUE) {
-    v <- s[[key]]
+    v <- ck$s[[key]]
     if (empty(v)) {
-      s[key] <<- list(NULL)
+      ck$s[key] <- list(NULL)
       return(invisible())
     }
     # An ID written without quotes reads as a number: kept as its digits, never 1e+05.
@@ -163,14 +188,14 @@ read_rain_settings <- function(x) {
     if (anyNA(v)) {
       fail(key, " must be a list of names, such as [\"254336TP\", \"SS92F014\"].")
     } else {
-      s[[key]] <<- v
+      ck$s[[key]] <- v
     }
   }
   # A map, name: value, as a named vector.
   named <- function(key, as, example) {
-    v <- s[[key]]
+    v <- ck$s[[key]]
     if (empty(v)) {
-      s[key] <<- list(NULL)
+      ck$s[key] <- list(NULL)
       return(invisible())
     }
     n <- names(v)
@@ -183,24 +208,42 @@ read_rain_settings <- function(x) {
     if (anyNA(flat)) {
       fail(key, " must give a number for each name, such as ", example, ".")
     } else {
-      s[[key]] <<- stats::setNames(flat, n)
+      ck$s[[key]] <- stats::setNames(flat, n)
     }
   }
   date <- function(key) {
     one(key, "text", advice = "a date, such as \"2015-10-01\"")
-    v <- s[[key]]
+    v <- ck$s[[key]]
     if (is.character(v) && is.na(as.POSIXct(v, tz = "UTC", optional = TRUE))) {
       fail(key, " must be a date, such as \"2015-10-01\", not ", v, ".")
     }
   }
-  positive <- function(x) is.finite(x) && x > 0
 
+  ck$fail <- fail
+  ck$empty <- empty
+  ck$one <- one
+  ck$several <- several
+  ck$named <- named
+  ck$date <- date
+  ck$positive <- function(x) is.finite(x) && x > 0
+  ck
+}
+
+# The checks of the site: the area, the step, the files, the period, the gauge source.
+.rain_check_site <- function(ck) {
+  fail <- ck$fail
+  empty <- ck$empty
+  one <- ck$one
+  several <- ck$several
+  named <- ck$named
+  date <- ck$date
+  positive <- ck$positive
   # The area may be left blank: the script stops on it with the advice to fill it in, so the
   # template can be read as it stands.
   one("area_km2", "number", nullable = TRUE,
       check = function(x) is.na(x) || positive(x),
       advice = "the catchment area in km2, a number above 0")
-  if (is.null(s$area_km2)) s$area_km2 <- NA_real_
+  if (is.null(ck$s$area_km2)) ck$s$area_km2 <- NA_real_
   one("step_hours", "number", check = function(x) positive(x) && x <= 24,
       advice = "the time step in hours: 0.25 for 15-minute data, 1 hourly")
   one("catchment_boundary", "text", nullable = TRUE, advice = "a file name in data_folder")
@@ -212,9 +255,9 @@ read_rain_settings <- function(x) {
       advice = "degrees north, or null to take it from the boundary")
   date("period_from")
   date("period_to")
-  if (is.character(s$period_from) && is.character(s$period_to)) {
-    a <- as.POSIXct(s$period_from, tz = "UTC", optional = TRUE)
-    b <- as.POSIXct(s$period_to, tz = "UTC", optional = TRUE)
+  if (is.character(ck$s$period_from) && is.character(ck$s$period_to)) {
+    a <- as.POSIXct(ck$s$period_from, tz = "UTC", optional = TRUE)
+    b <- as.POSIXct(ck$s$period_to, tz = "UTC", optional = TRUE)
     if (!is.na(a) && !is.na(b) && a >= b) fail("period_from must come before period_to.")
   }
   one("year_start_month", "number", check = function(x) x %in% 1:12,
@@ -224,9 +267,20 @@ read_rain_settings <- function(x) {
   one("search_radius_km", "number", nullable = TRUE, check = positive,
       advice = "a radius in km above 0, or null")
   several("gauge_ids")
-  g <- s$gauges
+}
+
+# The checks of the gauges list, read into a data frame.
+.rain_check_gauges <- function(ck) {
+  fail <- ck$fail
+  empty <- ck$empty
+  one <- ck$one
+  several <- ck$several
+  named <- ck$named
+  date <- ck$date
+  positive <- ck$positive
+  g <- ck$s$gauges
   if (empty(g)) {
-    s["gauges"] <- list(NULL)
+    ck$s["gauges"] <- list(NULL)
   } else if (!is.data.frame(g)) {
     rows <- if (is.list(g) && is.null(names(g))) g else list()
     cell <- function(r, k) {
@@ -240,17 +294,28 @@ read_rain_settings <- function(x) {
     if (!ok) {
       fail("gauges must be a list of gauges, each {name: ..., file: ..., x: ..., y: ...}.")
     } else {
-      s$gauges <- data.frame(
+      ck$s$gauges <- data.frame(
         name = vapply(rows, function(r) as.character(r$name), character(1)),
         file = vapply(rows, function(r) as.character(r$file), character(1)),
         x = vapply(rows, cell, numeric(1), k = "x"),
         y = vapply(rows, cell, numeric(1), k = "y"))
     }
   }
+}
+
+# The checks of the weights, the averages, the long-term average, the radar and the events.
+.rain_check_averages <- function(ck) {
+  fail <- ck$fail
+  empty <- ck$empty
+  one <- ck$one
+  several <- ck$several
+  named <- ck$named
+  date <- ck$date
+  positive <- ck$positive
   named("thiessen_weights", "number", "{\"254336TP\": 0.264, \"SS92F014\": 0.737}")
   several("rain_methods")
   one("drop_one_gauge", "flag", advice = "true or false")
-  bad <- setdiff(s$rain_methods, .rain_methods_known)
+  bad <- setdiff(ck$s$rain_methods, .rain_methods_known)
   if (length(bad)) {
     fail("rain_methods holds ", paste(bad, collapse = ", "), ", which the script does not ",
          "build; the averages it builds are ", paste(.rain_methods_known, collapse = ", "), ".")
@@ -277,20 +342,6 @@ read_rain_settings <- function(x) {
       advice = "a fraction between 0 and 1")
   one("missed_min_mm", "number", check = function(x) is.finite(x) && x >= 0,
       advice = "a depth in mm, 0 or more")
-
-  if (length(problems)) {
-    stop("The rain settings", if (!is.null(file)) paste0(" in ", file), " need fixing:\n",
-         paste0("  - ", problems, collapse = "\n"), call. = FALSE)
-  }
-  if (!is.null(home)) {
-    absolute <- function(p) grepl("^(/|~|[A-Za-z]:|\\\\)", p)
-    for (key in .rain_folders) {
-      p <- s[[key]]
-      if (!is.null(p) && !absolute(p)) s[[key]] <- file.path(home, p)
-      if (!is.null(s[[key]])) s[[key]] <- path.expand(s[[key]])
-    }
-  }
-  structure(s, class = "pdm_rain_settings", file = file, mtime = mtime)
 }
 
 #' @export
