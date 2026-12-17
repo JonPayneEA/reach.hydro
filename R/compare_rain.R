@@ -135,6 +135,24 @@ print.pdm_radar_layouts <- function(x, ...) {
   invisible(x)
 }
 
+# A stage is a list of steps, each a function of the names so far. A step reads them into its
+# own frame, adds what it works out, and hands back every name it holds; the next step is
+# given that. A step that stops the run early (the gauge search, the radar layouts) returns
+# its result object, and the stage returns it at once.
+.rain_step_result <- function(env) {
+  held <- as.list(env, all.names = TRUE)
+  held[setdiff(names(held), "ctx")]
+}
+
+.rain_run_steps <- function(steps, ctx, outputs) {
+  for (step in steps) {
+    held <- step(ctx)
+    if (inherits(held, c("pdm_gauge_search", "pdm_radar_layouts"))) return(held)
+    ctx[names(held)] <- held
+  }
+  ctx[intersect(outputs, names(ctx))]
+}
+
 # The names each stage of compare_rain() is given and gives back: worked out from the stages'
 # code when they were moved from the script, so no stage reads a name it was not given.
 .rain_stage_inputs <- list(

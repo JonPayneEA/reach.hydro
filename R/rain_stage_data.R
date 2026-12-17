@@ -13,13 +13,9 @@
 # Dependencies: data.table, stats, graphics, grDevices
 # ============================================================ #
 
-# The first stage of compare_rain(): the data in and the averages built. `ctx` holds the
-# settings and the helpers, by name; the gauge search and the radar scan end the run here,
-# returning their list.
-.rain_stage_data <- function(ctx) {
+# Step 1 of the data stage: read and line up the data.
+.rain_data_read <- function(ctx) {
   list2env(ctx, environment())
-
-  # ---- Read and line up the data ------------------------------------------------------------
 
   # A message to the console, with sprintf()'s formatting.
   say <- function(...) cat(sprintf(...), "\n", sep = "")
@@ -41,8 +37,12 @@
   # The path of a file in the data folder.
   here <- function(f) file.path(data_folder, f)
 
+  .rain_step_result(environment())
+}
 
-  # ---- The catchment boundary ---------------------------------------------------------------
+# Step 2 of the data stage: the catchment boundary.
+.rain_data_boundary <- function(ctx) {
+  list2env(ctx, environment())
 
   boundary <- NULL
   if (!is.null(catchment_boundary)) {
@@ -70,7 +70,12 @@
     }
   }
 
-  # ---- The rain gauges: found and downloaded (gauge_source "hydrology_api") --------------------
+  .rain_step_result(environment())
+}
+
+# Step 3 of the data stage: the rain gauges: found and downloaded.
+.rain_data_gauges <- function(ctx) {
+  list2env(ctx, environment())
 
   # One request at a time, with a pause between them, as the EA asks of Hydrology API users.
   downloads <- NULL
@@ -244,7 +249,12 @@
     stop("gauge_source must be \"hydrology_api\" or \"files\".", call. = FALSE)
   }
 
-  # ---- The names of the series --------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 4 of the data stage: the names of the series.
+.rain_data_names <- function(ctx) {
+  list2env(ctx, environment())
 
   # Thiessen weights may name a gauge by its WISKI ID: put its name in its place. The averages
   # the script builds have their names, so no gauge or other series may take one.
@@ -255,12 +265,21 @@
   built_names <- .rain_built_names
 
   # The averages asked for that cannot be built, with the reason, for the summary and the report.
-  skipped_methods <- character(0)
+  # The tally lives in an environment so that the later steps, which call skip_method(), all
+  # add to the one record.
+  skipped_log <- new.env()
+  skipped_log$methods <- character(0)
   skip_method <- function(name, reason) {
-    if (name %in% rain_methods) skipped_methods[[name]] <<- reason
+    if (name %in% rain_methods) skipped_log$methods[[name]] <- reason
   }
+  skipped_methods <- skipped_log$methods
 
-  # ---- Read the files and put them on one time step ---------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 5 of the data stage: read the files and put them on one time step.
+.rain_data_files <- function(ctx) {
+  list2env(ctx, environment())
 
   inputs <- c(stats::setNames(as.character(gauges$file), gauge_names), other_rain_files)
   say("Reading %d rain gauges, %d other series, the flow and the evaporation",
@@ -283,7 +302,12 @@
   to_t <- as.POSIXct(period_to, tz = "UTC")
   as_rain <- function(n) convert_units(grid[[n]], "mm_per_step", step_hours, "rain")
 
-  # ---- The long-term average grid, and the gauges corrected to it ----------------------------
+  .rain_step_result(environment())
+}
+
+# Step 6 of the data stage: the long-term average grid, and the gauges corrected to it.
+.rain_data_lta <- function(ctx) {
+  list2env(ctx, environment())
 
   have_positions <- !anyNA(gauges$x) && !anyNA(gauges$y)
   lta <- NULL
@@ -327,7 +351,12 @@
     G <- sweep(G, 2, corrections$factor, "*")
   }
 
-  # ---- The catchment averages -------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 7 of the data stage: the catchment averages.
+.rain_data_averages <- function(ctx) {
+  list2env(ctx, environment())
 
   # A weighted average, renormalised over the gauges reporting at each step, as a weighting
   # method does when a gauge is missing: the weights of the missing gauges are shared among the
@@ -478,7 +507,12 @@
     skip_method("ked_lta", "it needs lta_rain_file, the long-term average grid")
   }
 
-  # ---- H19 radar ------------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 8 of the data stage: h19 radar.
+.rain_data_radar <- function(ctx) {
+  list2env(ctx, environment())
 
   # The files' layouts first, from their headers alone: each layout's time stamp, units and grid
   # are checked, and each file gets the shift and factor that put it on the same footing (times
@@ -767,7 +801,7 @@
     skip_method("h19_bias",
                 "it needs radar_folder (the daily files), the boundary and the gauges' positions")
   }
-  if (is.null(built$multiquadric_h19) && !"multiquadric_h19" %in% names(skipped_methods)) {
+  if (is.null(built$multiquadric_h19) && !"multiquadric_h19" %in% names(skipped_log$methods)) {
     skip_method("multiquadric_h19",
                 if (is.null(radar_folder)) {
                   "it needs radar_folder, the daily H19 files"
@@ -778,7 +812,7 @@
                 })
   }
 
-  if (is.null(built$ked_h19) && !"ked_h19" %in% names(skipped_methods)) {
+  if (is.null(built$ked_h19) && !"ked_h19" %in% names(skipped_log$methods)) {
     skip_method("ked_h19",
                 if (is.null(radar_folder)) {
                   "it needs radar_folder, the daily H19 files"
@@ -797,7 +831,18 @@
            file.path(output_folder, "series", paste0(n, ".csv")))
   }
 
-  mget(intersect(.rain_stage_outputs$data, ls()), envir = environment())
+  skipped_methods <- skipped_log$methods
+
+  .rain_step_result(environment())
+}
+
+# The steps of the data stage, in order.
+.rain_data_steps <- list(.rain_data_read, .rain_data_boundary, .rain_data_gauges, .rain_data_names, .rain_data_files, .rain_data_lta, .rain_data_averages, .rain_data_radar)
+
+# The data stage of compare_rain(): its steps in turn, each given what the ones before
+# found.
+.rain_stage_data <- function(ctx) {
+  .rain_run_steps(.rain_data_steps, ctx, .rain_stage_outputs$data)
 }
 
 # reach.io warns when a measure's notation does not split into parameter, type and period, as

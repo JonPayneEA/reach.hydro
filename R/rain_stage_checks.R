@@ -12,11 +12,9 @@
 # Dependencies: data.table, stats, graphics, grDevices
 # ============================================================ #
 
-# The second stage of compare_rain(): every series together, and the checks of each.
-.rain_stage_checks <- function(ctx) {
+# Step 1 of the checks stage: every series together.
+.rain_checks_together <- function(ctx) {
   list2env(ctx, environment())
-
-  # ---- Every series together ------------------------------------------------------------------
 
   # The averages built, then each gauge, then any other series given: each is judged alike.
   rains <- c(built,
@@ -143,11 +141,21 @@
       years,
       100 * mean(common))
 
-  # ---- 1. Gaps ------------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 2 of the checks stage: 1. Gaps.
+.rain_checks_gaps <- function(ctx) {
+  list2env(ctx, environment())
 
   missing_pct <- vapply(rains, function(r) 100 * mean(!is.finite(r)), numeric(1))
 
-  # ---- 2. Water balance ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 3 of the checks stage: 2. Water balance.
+.rain_checks_balance <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Water balance")
   # Gaps are set to zero only for the balance, on the common steps; elsewhere the flow is set
@@ -352,7 +360,12 @@
     graphics::axis(1, at = k, labels = names(mid), las = 2, cex.axis = 0.8)
   })
 
-  # ---- 3. Double-mass ------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 4 of the checks stage: 3. Double-mass.
+.rain_checks_double_mass <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Double-mass curves")
   # Each series against the others: cumulative rain of the series against cumulative rain of
@@ -382,7 +395,12 @@
     }
   })
 
-  # ---- 4. Quick response ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 5 of the checks stage: 4. Quick response.
+.rain_checks_quick_response <- function(ctx) {
+  list2env(ctx, environment())
 
   say("How closely the river follows each series")
   response <- gauge_response(as.data.frame(rains),
@@ -431,7 +449,12 @@
                                                  colours, "grey50"), gap = 0.05, cex = 0.6)
   }, width = 1800)
 
-  # ---- 5. Event by event ---------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 6 of the checks stage: 5. Event by event.
+.rain_checks_events <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Event by event")
   # One common set of events, found on the average of all the series, so no series picks its
@@ -618,7 +641,12 @@
     }, height = 1800)
   }
 
-  # ---- 6. Weights -------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 7 of the checks stage: 6. Weights.
+.rain_checks_weights <- function(ctx) {
+  list2env(ctx, environment())
 
   # How much of one gauge's random error survives into a weighted average. With weights w that
   # add up to 1 and independent gauge errors of the same size, the average's error is the single
@@ -704,7 +732,12 @@
     thin_floods <- weighting$thin_floods
   }
 
-  # ---- 7. Radar against the gauges ----------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 8 of the checks stage: 7. Radar against the gauges.
+.rain_checks_radar_gauges <- function(ctx) {
+  list2env(ctx, environment())
 
   # The radar sees the rain aloft and does not lose it to wind at the gauge's rim; the gauge
   # does. Day by day, at each gauge, the radar's total over the gauge against the gauge's own:
@@ -770,7 +803,12 @@
     }
   }
 
-  # ---- 7b. The gauges' clocks -----------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 9 of the checks stage: 7b. The gauges' clocks.
+.rain_checks_clocks <- function(ctx) {
+  list2env(ctx, environment())
 
   # A logger keeping local time stamps rain an hour late through British Summer Time; one that
   # stamps each step at its end is a step late all year. Either spoils the quick response, the
@@ -787,5 +825,14 @@
                                     collapse = "; ") else "none found out")
   }
 
-  mget(intersect(.rain_stage_outputs$checks, ls()), envir = environment())
+  .rain_step_result(environment())
+}
+
+# The steps of the checks stage, in order.
+.rain_checks_steps <- list(.rain_checks_together, .rain_checks_gaps, .rain_checks_balance, .rain_checks_double_mass, .rain_checks_quick_response, .rain_checks_events, .rain_checks_weights, .rain_checks_radar_gauges, .rain_checks_clocks)
+
+# The checks stage of compare_rain(): its steps in turn, each given what the ones before
+# found.
+.rain_stage_checks <- function(ctx) {
+  .rain_run_steps(.rain_checks_steps, ctx, .rain_stage_outputs$checks)
 }

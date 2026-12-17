@@ -13,11 +13,9 @@
 # Dependencies: data.table, stats, graphics, grDevices
 # ============================================================ #
 
-# The third stage of compare_rain(): the decisions, and handoff.yml.
-.rain_stage_decide <- function(ctx) {
+# Step 1 of the decide stage: the ranking.
+.rain_decide_ranking <- function(ctx) {
   list2env(ctx, environment())
-
-  # ---- The ranking ---------------------------------------------------------------------------
 
   # One row per series, every measure side by side.
   rs <- response$summary[match(names_r, response$summary$gauge), ]
@@ -62,7 +60,12 @@
   lags <- stats::setNames(ranking$lag_h, ranking$rain)
   best <- ranking$rain[1]
 
-  # ---- Recommended for PDM calibration -----------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 2 of the decide stage: recommended for PDM calibration.
+.rain_decide_recommended <- function(ctx) {
+  list2env(ctx, environment())
 
   # Up to three catchment averages, in the ranking's order, each not a near-copy of one chosen
   # before it (series correlated above 0.995 step by step, with totals within 2%, would give the
@@ -83,7 +86,12 @@
   fallback_error <- chosen_series$fallback_error
   data.table::fwrite(recommended, .rain_out(output_folder, "recommended_for_calibration.csv"))
 
-  # ---- What each gauge adds ----------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 3 of the decide stage: what each gauge adds.
+.rain_decide_adds <- function(ctx) {
+  list2env(ctx, environment())
 
   # Each gauge-only average recommended for calibration (or, if only radar merges are, the
   # best-ranked gauge-only average), rebuilt without each of its gauges in turn and scored as
@@ -143,7 +151,12 @@
     }
   }
 
-  # ---- Radar by season ------------------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 4 of the decide stage: radar by season.
+.rain_decide_radar_season <- function(ctx) {
+  list2env(ctx, environment())
 
   # Why the raw radar sits apart from the gauges, if it does: the radar under-reading winter rain
   # (beam height, the bright band), the gauges under-catching it (wind), a level offset all year,
@@ -163,7 +176,12 @@
     say("  radar: %s", radar_season$verdict)
   }
 
-  # ---- 8. Where the balance fails ------------------------------------------------------------
+  .rain_step_result(environment())
+}
+
+# Step 5 of the decide stage: 8. Where the balance fails.
+.rain_decide_balance_fails <- function(ctx) {
+  list2env(ctx, environment())
 
   say("Where the balance fails")
   # The plots of this section are drawn afresh, or not at all: none is left from an earlier run.
@@ -296,8 +314,12 @@
                      col = c("#1B6F80", "#B3261E", "grey40"))
   })
 
+  .rain_step_result(environment())
+}
 
-  # ---- The hand-off to calibration -----------------------------------------------------------
+# Step 6 of the decide stage: the hand-off to calibration.
+.rain_decide_handoff <- function(ctx) {
+  list2env(ctx, environment())
 
   # handoff.yml: the series recommended, in order, the first to calibrate on; its
   # rain error; and what a calibration on it should know. A site's site.yml names this folder
@@ -406,6 +428,14 @@
           row.names = FALSE)
   }
 
+  .rain_step_result(environment())
+}
 
-  mget(intersect(.rain_stage_outputs$decide, ls()), envir = environment())
+# The steps of the decide stage, in order.
+.rain_decide_steps <- list(.rain_decide_ranking, .rain_decide_recommended, .rain_decide_adds, .rain_decide_radar_season, .rain_decide_balance_fails, .rain_decide_handoff)
+
+# The decide stage of compare_rain(): its steps in turn, each given what the ones before
+# found.
+.rain_stage_decide <- function(ctx) {
+  .rain_run_steps(.rain_decide_steps, ctx, .rain_stage_outputs$decide)
 }

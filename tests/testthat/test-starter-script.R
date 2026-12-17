@@ -247,7 +247,8 @@ test_that("the rain comparison's summary is the report's marked blocks, never wr
   code <- rain_code()
   # One product: summary.md comes from the report's own blocks, so it cannot drift from them.
   # The module writer does it, from the report's blocks, and the rain code goes through it.
-  expect_true(any(grepl("blocks = if (report) blocks", code, fixed = TRUE)))
+  expect_true(grepl("blocks = if (report) blocks", gsub("\\s+", " ", paste(code, collapse = " ")),
+                     fixed = TRUE))
   expect_true(any(grepl('summary = "summary.md")', deparse(reach.hydro:::.module_finish),
                         fixed = TRUE)))
   expect_false(any(grepl("writeLines(lines", code, fixed = TRUE)))
