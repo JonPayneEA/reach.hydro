@@ -324,7 +324,7 @@ uncertainty <- input_uncertainty(settings) # 6_uncertainty: rain and evaporation
 # Each function writes its own module and leaves its result in the session. Each can be run
 # alone: diagnose_site(settings) after a change to the thresholds, without calibrating again.
 # The starter script calibrate_site.R makes the same four calls, for those who prefer to
-# source() a script; new_site() points to it.
+# source() a script; new_catchment() points to it.
 
 # The error correction, from postproc.yml: three AR sets and an ARMA set checked and scored at
 # lead times of 1 to 6 hours, and one recommended for sign-off. It needs reach.postproc. The

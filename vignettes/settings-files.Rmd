@@ -51,8 +51,9 @@ It takes about five minutes.
 1. **Make the folder.** `new_catchment("My_River")` writes both settings files and a `data`
    folder: one folder for the catchment, in which each module writes a numbered folder of its
    own (`1_rain` for the rain comparison) and `index.md` says what has been run.
-   `new_rain_site()` and `new_site()` write one settings file each. All take
-   `practice = TRUE` for made-up data that is ready to run.
+   It takes `practice = TRUE` for made-up data that is ready to run, and settings by name
+   (`new_catchment("My_River", area_km2 = 42)`). `new_rain_site()` and `new_site()` are the
+   older constructors, one settings file each, and are superseded.
 2. **Fill in section 1.** Each template opens with the few keys every catchment needs. The rest
    have defaults; leave them until a first result says otherwise.
 3. **Read the file into R.** The reader checks every key and fills in each default. It makes
@@ -73,7 +74,7 @@ The practice catchment from [Comparing catchment rain](rain-comparison.html) ser
 
 ```{r rain}
 folder <- file.path(tempdir(), "settings_practice")
-rain_file <- new_rain_site(folder, practice = TRUE)
+rain_file <- file.path(new_catchment(folder, practice = TRUE), "rain.yml")
 rain <- read_rain_settings(rain_file)
 rain
 ```
