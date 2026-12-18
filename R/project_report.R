@@ -306,7 +306,10 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # "rows 121 to 700 (2021-01-06 to 2021-01-30)" for a window.
 .window_text <- function(w, times) {
   if (is.null(w)) return("not set")
-  if (times) paste(w$start %||% "", "to", w$end %||% "") else paste0(w$first_row, "-", w$last_row)
+  one <- function(x) {
+    if (times) paste(x$start %||% "", "to", x$end %||% "") else paste0(x$first_row, "-", x$last_row)
+  }
+  if (length(w$blocks)) paste(vapply(w$blocks, one, ""), collapse = "; ") else one(w)
 }
 
 # The components of a configuration, one row each; for a multi-zone configuration, one set of
@@ -1047,8 +1050,10 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   graphics::plot(th$x, th$y, type = "n", xlab = "", ylab = "Observed flow (m3/s)")
   shade <- function(w, col) {
     if (is.null(w)) return()
-    graphics::rect(t[w$first_row], graphics::par("usr")[3], t[w$last_row],
-                   graphics::par("usr")[4], col = col, border = NA)
+    for (b in if (length(w$blocks)) w$blocks else list(w)) {
+      graphics::rect(t[b$first_row], graphics::par("usr")[3], t[b$last_row],
+                     graphics::par("usr")[4], col = col, border = NA)
+    }
   }
   shade(card$calibration, grDevices::adjustcolor(.pal[["blue"]], 0.15))
   shade(card$validation, grDevices::adjustcolor(.pal[["orange"]], 0.2))

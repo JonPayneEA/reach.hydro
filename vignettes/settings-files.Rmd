@@ -298,7 +298,7 @@ folder; data files from `data: folder`.
 |---|---|---|
 | `site:` | `name`, `gauge`, `area_km2` | the site |
 | `data:` | `folder`, `step_hours`, `flow`, `pet`, `rain`, `rain_gauges` | the data files; several named rain files are compared, the first calibrates |
-| windows | `calibration`, `validation` | the years calibrated on and checked on |
+| windows | `calibration`, `validation` | the years calibrated on and checked on: one pair of dates each, or a list of pairs (blocks) to alternate, such as two years to calibrate on, one to check, two more to calibrate on, one more to check |
 | the run | `output`, `stop_after_checks`, `check_max_missing_pct`, `check_min_floods`, `check_max_set_aside_pct`, `flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes`, `event_max_flagged_rise_pct`, `rain_good_codes`, `rain_missing_codes`, `rain_flagged_codes`, `event_max_flagged_rain_pct`, `calibration_mode`, `effort`, `cores`, `events_report`, `bayes_generations` | where results go, who calibrates, how hard to search; a first run stops after the checks, and `run_catchment()` stops before calibrating if the record fails the check limits |
 | the rain | `rainfall_factor`, `rain_error`, `rain_comparison`, `choices` | the rain and how far it may be scaled |
 | snow | `snow`, `temperature` | PACK before the PDM, with a temperature file |
@@ -321,7 +321,7 @@ scored, and one is recommended for sign-off; the module never adopts one.
 | Group | Keys | What for |
 |---|---|---|
 | `scoring` | `lead_times_h`, `horizon_days`, `extra_lead_times_h`, `forecast_run_steps_h`, `forecast_run_after_peak_h`, `key_lead_h`, `lower_limit` | the lead times scored, how far the runs go (3 or 5 days, as IMFS runs them), any extra lead times, the forecast runs drawn (their spacing, and any after the peak), the one the recommendation is judged at, and the flow below which an update is held |
-| `sets` | `candidates`, `order`, `ma_order` | which of `default`, `family`, `fitted` and `arma` to try, the AR order of the fitted and ARMA sets, and the ARMA set's MA order |
+| `sets` | `candidates`, `order`, `ma_order`, `refit_on_both` | which of `default`, `family`, `fitted` and `arma` to try, the AR order of the fitted and ARMA sets, the ARMA set's MA order, and whether the recommended fitted set is refitted to the calibration and validation floods together for sign-off |
 | `feh` | `propwet`, `dplbar`, `dpsbar`, `urbext` | FEH descriptors, to check the model's time to peak; all three of the first or none |
 | `diagnostics` | `boxcox_lambda`, `warning_thresholds_m3s` | the power the sets are tried at on Box-Cox flows, and the flows the warnings are scored at with updating (null takes `site.yml`'s) |
 | `proof_of_concept` | `et_ar`, `et_ar_window_h`, `et_ar_trigger_mm`, `regime_sets` | methods IMFS cannot run today, recorded as not operational and never recommended |

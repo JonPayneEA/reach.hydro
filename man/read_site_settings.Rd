@@ -13,7 +13,9 @@ made in R are checked too).}
 \value{
 A list of class \code{pdm_site_settings}: \code{name}, \code{gauge}, \code{area_km2}, \code{step_hours},
 \code{flow}, \code{pet}, \code{rain} (a named list; the first calibrates), \code{snow}, \code{temperature},
-\code{calibration}, \code{validation}, \code{output}, \code{stop_after_checks}, \code{effort}, \code{cores}, \code{flood_response}, \code{events_report},
+\code{calibration}, \code{validation} (each the pair from the first start to the last end, and
+\code{calibration_blocks} and \code{validation_blocks}, the pairs in time order when a window is
+given as blocks, else \code{NULL}), \code{output}, \code{stop_after_checks}, \code{effort}, \code{cores}, \code{flood_response}, \code{events_report},
 \code{calibration_mode},
 \code{rainfall_factor} (\code{NULL} when fixed, else the range to search), \code{thresholds} (a data
 frame or \code{NULL}), \code{highest_gauged_m3s}, \code{pdm_for_pcs_inp}, \code{previous_project},

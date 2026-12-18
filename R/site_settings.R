@@ -138,7 +138,9 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
+#'   `calibration`, `validation` (each the pair from the first start to the last end, and
+#'   `calibration_blocks` and `validation_blocks`, the pairs in time order when a window is
+#'   given as blocks, else `NULL`), `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
@@ -227,6 +229,31 @@ read_site_settings <- function(x) {
       return(NULL)
     }
     as.character(w)
+  }
+  # A window given as one pair, or as a list of pairs, blocks scored together, such as
+  # [["2010-10-01", "2012-09-30"], ["2013-10-01", "2015-09-30"]]. Returns list(span, blocks):
+  # span is the pair from the first start to the last end, which the modules that need one
+  # pair read; blocks is NULL for one pair, else the pairs in time order.
+  ck$windows <- function(w, what) {
+    if (is.list(w) && length(w) > 0 && all(lengths(w) == 2L)) {
+      pairs <- lapply(seq_along(w), function(i) {
+        ck$window(unlist(w[[i]]), sprintf("%s block %d", what, i))
+      })
+      if (any(vapply(pairs, is.null, TRUE))) return(NULL)
+      if (length(pairs) == 1L) return(list(span = pairs[[1L]], blocks = NULL))
+      start <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 1L), tz = "UTC"))
+      end <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 2L), tz = "UTC"))
+      pairs <- pairs[order(start)]
+      start <- sort(start)
+      end <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 2L), tz = "UTC"))
+      if (any(start[-1L] <= end[-length(end)])) {
+        ck$fail("The ", what, " blocks must not overlap each other.")
+        return(NULL)
+      }
+      return(list(span = c(pairs[[1L]][1L], pairs[[length(pairs)]][2L]), blocks = pairs))
+    }
+    one <- ck$window(w, what)
+    if (is.null(one)) NULL else list(span = one, blocks = NULL)
   }
   ck
 }
@@ -342,26 +369,73 @@ read_site_settings <- function(x) {
   }
   s$snow <- isTRUE(s$snow)
   s$temperature <- if (s$snow) existing(s$temperature, "a temperature file for snow (temperature)")
-  s$calibration <- window(s$calibration, "calibration")
-  s$validation <- window(s$validation, "validation")
-  if (!is.null(s$calibration) && !is.null(s$validation) &&
-      as.POSIXct(s$validation[1], tz = "UTC") <= as.POSIXct(s$calibration[2], tz = "UTC")) {
-    fail("validation must start after calibration ends: the model is checked on years it ",
-         "has not seen.")
+  # Settings already read keep their blocks beside the span, and are checked from the blocks.
+  cal <- ck$windows(s$calibration_blocks %||% s$calibration, "calibration")
+  val <- ck$windows(s$validation_blocks %||% s$validation, "validation")
+  s$calibration <- cal$span
+  s$validation <- val$span
+  s$calibration_blocks <- cal$blocks
+  s$validation_blocks <- val$blocks
+  if (!is.null(cal) && !is.null(val)) {
+    cal_pairs <- .site_window_pairs(s, "calibration")
+    val_pairs <- .site_window_pairs(s, "validation")
+    utc <- function(x) as.POSIXct(x, tz = "UTC")
+    if (is.null(cal$blocks) && is.null(val$blocks)) {
+      if (utc(val$span[1]) <= utc(cal$span[2])) {
+        fail("validation must start after calibration ends: the model is checked on years it ",
+             "has not seen.")
+      }
+    } else {
+      # With blocks, the windows may interleave, but never share a step, and the model must have
+      # calibration data before it is checked: the first block is a calibration block.
+      shared <- any(vapply(cal_pairs, function(a) {
+        any(vapply(val_pairs, function(b) utc(a[1]) <= utc(b[2]) && utc(b[1]) <= utc(a[2]), TRUE))
+      }, TRUE))
+      if (shared) {
+        fail("A calibration block and a validation block overlap: the model is checked on years ",
+             "it has not seen.")
+      } else if (utc(val$span[1]) < utc(cal$span[1])) {
+        fail("The first block must be a calibration block: validation starts before calibration ",
+             "does, so the model has not been fitted to anything when it is first checked.")
+      }
+    }
   }
   # The calibration and validation windows against the period the rain was judged over.
   if (!is.null(inputs) && length(inputs$period) == 2 && !is.null(s$calibration) &&
       !is.null(s$validation)) {
     judged <- as.POSIXct(inputs$period, tz = "UTC")
-    used <- as.POSIXct(c(s$calibration[1], s$validation[2]), tz = "UTC")
+    span <- as.POSIXct(c(s$calibration, s$validation), tz = "UTC")
+    used <- c(min(span), max(span))
     if (used[1] < judged[1] || used[2] >= judged[2]) {
       s$calibration_inputs$warnings <- c(s$calibration_inputs$warnings, sprintf(paste(
         "The rain comparison judged %s to %s; calibration and validation run %s to %s, so",
         "part of them uses rain it did not judge."), inputs$period[1], inputs$period[2],
-        s$calibration[1], s$validation[2]))
+        format(used[1], "%Y-%m-%d %H:%M"), format(used[2], "%Y-%m-%d %H:%M")))
     }
   }
   s
+}
+
+# A site's window, calibration or validation, as a list of pairs: its blocks, or its one pair.
+.site_window_pairs <- function(s, which) {
+  blocks <- s[[paste0(which, "_blocks")]]
+  if (length(blocks)) blocks else if (is.null(s[[which]])) list() else list(s[[which]])
+}
+
+# The same as an argument for register_data() and scoring_inputs(): one pair, or the list of pairs.
+.site_window_arg <- function(s, which) {
+  pairs <- .site_window_pairs(s, which)
+  if (length(pairs) <= 1L) s[[which]] else pairs
+}
+
+# The steps of a time axis inside a window given as one pair or as a list of pairs.
+.in_window <- function(time, w) {
+  pairs <- if (is.list(w)) w else list(w)
+  out <- rep(FALSE, length(time))
+  for (p in pairs) {
+    out <- out | (time >= as.POSIXct(p[1], tz = "UTC") & time <= as.POSIXct(p[2], tz = "UTC"))
+  }
+  out
 }
 
 # Where the results go, the limits the run stops at, the quality codes, how the search runs,
@@ -650,7 +724,8 @@ read_site_settings <- function(x) {
 #'   `peak_tolerance`, `peak_tolerance_cap`, `rating_band`, `mask_periods`, `mask_quality`,
 #'   `rainfall_factor`, `choices`), resolved as a site's settings are.
 #' @param time The step-start times of the record, POSIXct in UTC.
-#' @param calibration The calibration window: two date-times, or two row numbers.
+#' @param calibration The calibration window: two date-times, or two row numbers, or a list of
+#'   such pairs (blocks, scored together).
 #' @param quality The flow's quality code at each step, or `NULL`.
 #' @return A list: `mask` (a [calibration_mask()] result), `peak_tolerance` (a list for
 #'   [register_data()], or `NULL`), `decisions` (a list for [register_data()]) and `overrides`
@@ -681,7 +756,8 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
   .check(inherits(time, "POSIXct") && !anyNA(time), "time must be POSIXct step-start times")
   .check(is.null(quality) || length(quality) == length(time),
          "quality must give one code a step, or be NULL")
-  .check(length(calibration) == 2L, "calibration must be two date-times or two row numbers")
+  .check(length(calibration) == 2L || (is.list(calibration) && all(lengths(calibration) == 2L)),
+         "calibration must be two date-times or two row numbers, or a list of such pairs")
   if (length(s$mask_quality) && is.null(quality)) {
     stop("mask_quality needs a quality column in the flow file, and there is none.",
          call. = FALSE)
@@ -689,8 +765,7 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
   in_calibration <- if (is.numeric(calibration)) {
     seq_along(time) >= calibration[1] & seq_along(time) <= calibration[2]
   } else {
-    time >= as.POSIXct(calibration[1], tz = "UTC") &
-      time <= as.POSIXct(calibration[2], tz = "UTC")
+    .in_window(time, calibration)
   }
   periods <- rbind(s$mask_periods, s$calibration_inputs$mask, s$rating_mask)
   mask <- calibration_mask(time, periods = periods, quality = quality,
@@ -738,7 +813,9 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
 
 #' @export
 print.pdm_site_settings <- function(x, ...) {
-  window <- function(w) paste(w, collapse = " to ")
+  window <- function(w) {
+    paste(vapply(w, function(p) paste(p, collapse = " to "), ""), collapse = "; ")
+  }
   cat("Settings for calibrating ", x$name, if (x$gauge != "not given") paste0(" (", x$gauge, ")"),
       ", from ", basename(x$file), "\n", sep = "")
   cat("  Area:         ", x$area_km2, " km2; data every ", x$step_hours, " hours\n", sep = "")
@@ -760,8 +837,8 @@ print.pdm_site_settings <- function(x, ...) {
     cat("  Rain gauges:  ", paste(names(x$rain_gauges), collapse = ", "), "\n", sep = "")
   }
   if (x$snow) cat("  Snow:          PACK, temperature from ", x$temperature, "\n", sep = "")
-  cat("  Calibration:  ", window(x$calibration), "\n", sep = "")
-  cat("  Validation:   ", window(x$validation), "\n", sep = "")
+  cat("  Calibration:  ", window(.site_window_pairs(x, "calibration")), "\n", sep = "")
+  cat("  Validation:   ", window(.site_window_pairs(x, "validation")), "\n", sep = "")
   cat("  Effort:       ", x$effort, "\n", sep = "")
   cat("  Calibration:  ", x$calibration_mode, switch(x$calibration_mode,
       auto = " (the search proposes the candidate)",

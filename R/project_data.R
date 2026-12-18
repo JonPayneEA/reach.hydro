@@ -97,9 +97,45 @@
   ))
 }
 
-# A window is c(start, end) as row numbers, or as times when the forcing has a time column.
+# A window is c(start, end) as row numbers, or as times when the forcing has a time column. It may
+# also be a list of such pairs, blocks that are scored together, such as two years to calibrate on,
+# then one to validate on, then two more to calibrate on. A single pair gives the card it always
+# gave; several give the span from the first block's start to the last block's end, and the blocks
+# themselves, which every row count, mask and score reads (.window_rows()).
 .resolve_window <- function(window, forcing, name) {
   if (is.null(window)) return(NULL)
+  if (.is_block_list(window)) {
+    .check(length(window) >= 1L, paste(name, "must hold at least one block"))
+    blocks <- lapply(seq_along(window), function(i) {
+      .resolve_block(window[[i]], forcing, sprintf("%s block %d", name, i))
+    })
+    if (length(blocks) == 1L) return(blocks[[1L]])
+    first <- vapply(blocks, `[[`, 1L, "first_row")
+    last <- vapply(blocks, `[[`, 1L, "last_row")
+    blocks <- blocks[order(first)]
+    first <- sort(first)
+    last <- vapply(blocks, `[[`, 1L, "last_row")
+    .check(all(first[-1L] > last[-length(last)]),
+           paste(name, "blocks must not overlap each other"))
+    out <- list(first_row = first[1L], last_row = last[length(last)])
+    if ("time" %in% names(forcing)) {
+      out$start <- blocks[[1L]]$start
+      out$end <- blocks[[length(blocks)]]$end
+    }
+    out$blocks <- blocks
+    return(out)
+  }
+  .resolve_block(window, forcing, name)
+}
+
+# A list of pairs, not one pair: every element of the list has two values. A pair read from YAML
+# is a list of two single values, so it is not one.
+.is_block_list <- function(window) {
+  is.list(window) && length(window) > 0L && all(lengths(window) == 2L)
+}
+
+.resolve_block <- function(window, forcing, name) {
+  window <- unlist(window)
   .check(length(window) == 2L, paste(name, "must be c(start, end)"))
   if (is.numeric(window)) {
     rows <- as.integer(window)
@@ -120,8 +156,13 @@
   out
 }
 
-# The row numbers a registered window covers.
-.window_rows <- function(window) seq.int(window$first_row, window$last_row)
+# The row numbers a registered window covers: its blocks when it has them, else its span.
+.window_rows <- function(window) {
+  if (length(window$blocks)) {
+    return(unlist(lapply(window$blocks, function(b) seq.int(b$first_row, b$last_row))))
+  }
+  seq.int(window$first_row, window$last_row)
+}
 
 # Stores a series: copies a file, writes a data frame, or references a path.
 # Either way the MD5 is recorded, so any later change to the stored file is detected. With

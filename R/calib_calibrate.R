@@ -119,7 +119,8 @@ calibrate_site <- function(settings) {
                          folder))
   }
   do.call(calibrate_project, c(
-    list(project, forcing, flow, area, s$calibration, s$validation,
+    list(project, forcing, flow, area, .site_window_arg(s, "calibration"),
+         .site_window_arg(s, "validation"),
          structure = start, stages = stages,
          recommend = plan$recommend, overrides = overrides, starts = plan$starts,
          seed = 1L, control = list(maxit = plan$budget), method = "dds", cores = s$cores,
@@ -304,8 +305,8 @@ calibrate_site <- function(settings) {
   if (!file.exists(file.path(project, .marker))) {
     start_calibration_project(project, s$name, as.character(s$gauge %||% ""),
                               "PDM calibration", s$area_km2, s$owner, s$steward)
-    do.call(register_data, c(list(project, forcing, flow, calibration = s$calibration,
-                                  validation = s$validation),
+    do.call(register_data, c(list(project, forcing, flow, calibration = .site_window_arg(s, "calibration"),
+                                  validation = .site_window_arg(s, "validation")),
                              registration))
     select_structure(project, start, paste("The standard preset at the data's step, to start",
                                            "calibration by hand (calibration_mode: manual)."))

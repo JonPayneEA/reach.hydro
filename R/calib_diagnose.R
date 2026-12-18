@@ -148,8 +148,7 @@ diagnose_site <- function(settings) {
   fc <- NULL
   if (plan$forecast) {
     say("   Forecasting the validation years")
-    rows <- which(forcing$time >= as.POSIXct(validation[1], tz = "UTC") &
-                    forcing$time <= as.POSIXct(validation[2], tz = "UTC"))
+    rows <- which(.in_window(forcing$time, .site_window_pairs(s, "validation")))
     fc <- compare_forecasts(list(calibrated = model), forcing, flow, leads_h = c(1, 3, 6, 12),
                             horizon_h = 12, every_h = 6, window = rows,
                             ar = list(ea = ar_ea_default()))
@@ -187,8 +186,7 @@ diagnose_site <- function(settings) {
   # ---- Floods and warnings -----------------------------------------------------------------
 
   say("   Floods and warnings: thresholds, lead time, annual maxima, seasons")
-  in_val <- forcing$time >= as.POSIXct(validation[1], tz = "UTC") &
-    forcing$time <= as.POSIXct(validation[2], tz = "UTC")
+  in_val <- .in_window(forcing$time, .site_window_pairs(s, "validation"))
   after_warm <- forcing$time >= as.POSIXct(calibration[1], tz = "UTC")
   # The model's flow over the whole record, from a half-full soil store, as the checks below
   # use.

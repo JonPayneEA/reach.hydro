@@ -68,8 +68,7 @@ input_uncertainty <- function(settings) {
   scoring <- .calib_scoring(s, d)
   cal_mask <- scoring$mask
   peak_tolerance <- scoring$peak_tolerance
-  in_val <- forcing$time >= as.POSIXct(validation[1], tz = "UTC") &
-    forcing$time <= as.POSIXct(validation[2], tz = "UTC")
+  in_val <- .in_window(forcing$time, .site_window_pairs(s, "validation"))
 
   say("6. How errors in the rain and evaporation carry into the flow")
   state0 <- initial_state(model, 0.5)

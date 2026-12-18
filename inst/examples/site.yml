@@ -56,6 +56,15 @@ data:
 # leave at least a year before the calibration window for the model to warm up.
 calibration: ["2010-10-01", "2019-09-30 23:45"]   # [first step, last step] the model is fitted on
 validation: ["2019-10-01", "2024-09-30 23:45"]    # [first step, last step] kept back to test the fit
+#
+# Either may instead be a list of blocks, such as two years to calibrate on, one to check, two more
+# to calibrate on and one more to check. Use whole water years, start with a calibration block, and
+# let no block share a step with another. The model runs through the whole record in one go, so
+# a check block starts from the state the calibration left it in. Floods that straddle a boundary
+# belong to neither window. Keep a last block for checking if the model will forecast ahead of
+# its data.
+# calibration: [["2010-10-01", "2012-09-30 23:45"], ["2013-10-01", "2015-09-30 23:45"]]
+# validation:  [["2012-10-01", "2013-09-30 23:45"], ["2015-10-01", "2016-09-30 23:45"]]
 
 # ---- 2. Optional: change these once you have a first result -----------------------------
 

@@ -120,9 +120,8 @@ postprocess_site <- function(settings, postproc = NULL) {
   simulated <- run_pdm(model, forcing[c("rain", "pet")], initial_state(model, 0.5))$output$q_m3s
   observed <- ifelse(keep, flow, NA_real_)
   errors <- observed - simulated
-  within <- function(w) time >= as.POSIXct(w[1], tz = "UTC") & time <= as.POSIXct(w[2], tz = "UTC")
-  in_cal <- within(s$calibration)
-  in_val <- within(s$validation)
+  in_cal <- .in_window(time, .site_window_pairs(s, "calibration"))
+  in_val <- .in_window(time, .site_window_pairs(s, "validation"))
 
   floods <- .pp_floods(file.path(s$output, "3_checks", "tables", "events.csv"), time, flow)
   floods$window <- ifelse(in_cal[floods$start] & in_cal[floods$end], "calibration",

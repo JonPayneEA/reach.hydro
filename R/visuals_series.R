@@ -123,7 +123,9 @@ project_series <- function(project, entry = NULL, compare = NULL) {
   }
   other <- if (is.null(compare)) NULL else .workbench_node(entries, compare)
   windows <- Filter(Negate(is.null), lapply(card[c("calibration", "validation")], function(w) {
-    if (is.null(w)) NULL else c(w$first_row, w$last_row)
+    if (is.null(w)) NULL else if (length(w$blocks)) {
+      lapply(w$blocks, function(b) c(b$first_row, b$last_row))
+    } else c(w$first_row, w$last_row)
   }))
   thresholds <- if (length(card$thresholds)) {
     stats::setNames(vapply(card$thresholds, function(t) t$flow_m3s, numeric(1)),
@@ -176,12 +178,14 @@ print.pdm_series <- function(x, ...) {
   if (is.null(windows)) return(list())
   .check(is.list(windows) && !is.null(names(windows)) && all(nzchar(names(windows))),
          "windows must be a named list of pairs")
-  lapply(windows, function(w) {
+  pair <- function(w) {
     .check(length(w) == 2L, "each window must be a pair: first and last")
     rows <- .series_rows_of(w, time, n)
     .check(rows[1] <= rows[2], "a window must not end before it starts")
     rows
-  })
+  }
+  # A window may be a list of pairs, blocks scored together.
+  lapply(windows, function(w) if (is.list(w)) lapply(w, pair) else pair(w))
 }
 
 # Row numbers of a pair given as rows or times.
@@ -203,6 +207,7 @@ print.pdm_series <- function(x, ...) {
     .check(period %in% names(x$windows),
            paste("No window", period, "; windows are", paste(names(x$windows), collapse = ", ")))
     w <- x$windows[[period]]
+    if (is.list(w)) return(sort(unique(unlist(lapply(w, function(b) seq.int(b[1], b[2]))))))
     return(seq.int(w[1], w[2]))
   }
   .check(length(period) == 2L, "period must be a window name or a pair")
@@ -274,16 +279,18 @@ print.pdm_series <- function(x, ...) {
 }
 
 .series_bands <- function(x, rows, xv) {
-  bands <- lapply(names(x$windows), function(name) {
-    w <- x$windows[[name]]
-    lo <- max(w[1], rows[1])
-    hi <- min(w[2], rows[length(rows)])
-    if (lo > hi) return(NULL)
+  bands <- unlist(lapply(names(x$windows), function(name) {
     role <- if (name %in% names(.band_alpha)) name else "calibration"
-    data.frame(panel = 1L, xmin = xv[lo - rows[1] + 1L], xmax = xv[hi - rows[1] + 1L],
-               label = paste(toupper(substring(name, 1, 1)), substring(name, 2), sep = ""),
-               fill = grDevices::adjustcolor(.pdm_roles[[role]], .band_alpha[[role]]))
-  })
+    lapply(if (is.list(x$windows[[name]])) x$windows[[name]] else list(x$windows[[name]]),
+           function(w) {
+      first <- which(rows >= w[1] & rows <= w[2])
+      if (!length(first)) return(NULL)
+      data.frame(panel = 1L, xmin = xv[first[1L]], xmax = xv[first[length(first)]],
+                 label = paste(toupper(substring(name, 1, 1)), substring(name, 2), sep = ""),
+                 fill = grDevices::adjustcolor(.pdm_roles[[role]], .band_alpha[[role]]))
+    })
+  }), recursive = FALSE)
+  if (is.null(bands)) bands <- list()
   bands <- c(.response_bands(x, rows, xv), bands)
   out <- do.call(rbind, bands)
   if (is.null(out) || !nrow(out)) NULL else out
