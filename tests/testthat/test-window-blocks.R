@@ -138,3 +138,59 @@ test_that("a series plots a window of blocks as its blocks", {
   expect_identical(sum(bands$label == "Calibration"), 2L)
   expect_identical(sum(bands$label == "Validation"), 1L)
 })
+
+# ---- The starting state at each validation block ------------------------------------------
+
+state_river <- function() {
+  river <- synthetic_catchment(years = 4, dt = 1, seed = 5, area_km2 = 60,
+                               error = list(sd = 0.02, memory_h = 24))
+  model <- pdm_from_config(river$truth)
+  forcing <- river$forcing
+  list(river = river, model = model, forcing = forcing,
+       simulated = run_pdm(model, forcing[c("rain", "pet")],
+                           initial_state(model, 0.5))$output$q_m3s)
+}
+
+test_that("each run of validation steps is a block", {
+  in_val <- rep(c(FALSE, TRUE, FALSE, TRUE), c(10, 5, 3, 7))
+  expect_identical(.state_blocks(in_val), data.frame(first = c(11L, 19L), steps = c(5L, 7L)))
+  expect_identical(nrow(.state_blocks(rep(FALSE, 4))), 0L)
+})
+
+test_that("a cold start costs most at the start of a block and settles", {
+  x <- state_river()
+  n <- length(x$simulated)
+  in_val <- seq_len(n) > 2 * 8760 & seq_len(n) <= 3 * 8760
+  r <- .calib_state_recovery(x$model, x$forcing, x$river$observed, x$simulated, in_val, dt = 1)
+  expect_identical(nrow(r$table), 1L)
+  # The carried run is the run the cold one is compared with, so the model is the same: the
+  # cold start's extra error is largest in the first bin and shrinks.
+  g <- r$runs[[1]]$gap
+  expect_gt(g[1], g[length(g)])
+  expect_identical(r$table$days_scored, 120)
+  # With a state that is carried from a run on the same rain, the carried error stays small.
+  expect_lt(r$table$carried_error_first_bin, r$table$cold_error_first_bin)
+  # A block too short for two bins is left out.
+  short <- seq_len(n) > 100 & seq_len(n) <= 120
+  expect_null(.calib_state_recovery(x$model, x$forcing, x$river$observed, x$simulated, short,
+                                    dt = 1))
+})
+
+test_that("the notes and the figure come from the table", {
+  x <- state_river()
+  n <- length(x$simulated)
+  in_val <- (seq_len(n) > 8760 & seq_len(n) <= 2 * 8760) |
+    (seq_len(n) > 3 * 8760 & seq_len(n) <= 4 * 8760)
+  r <- .calib_state_recovery(x$model, x$forcing, x$river$observed, x$simulated, in_val, dt = 1)
+  expect_identical(nrow(r$table), 2L)
+  notes <- paste(.calib_state_recovery_notes(r, warm_days = 365), collapse = "\n")
+  expect_match(notes, "The starting state", fixed = TRUE)
+  expect_match(notes, "warm-up", fixed = TRUE)
+  file <- tempfile(fileext = ".png")
+  .calib_png(file, function() .calib_state_recovery_plot(r), width = 800, height = 800)
+  expect_true(file.exists(file))
+  # A block that never settles is said to point to a slow store.
+  r$table$settled <- FALSE
+  r$table$settles_after_days <- NA_real_
+  expect_match(paste(.calib_state_recovery_notes(r, NA_real_), collapse = " "), "slow store")
+})

@@ -53,7 +53,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'multizone.R' 'gauge_response.R' 'report_decisions.R' 'well_level.R' 'camels.R'
     'site_settings.R' 'rain_settings.R' 'run_catchment.R' 'postproc_runs.R' 'calibration_inputs.R' 'calibration_mask.R'
     'review.R' 'catchment.R' 'catchment_settings.R' 'rating_settings.R' 'rating_review.R' 'calib_common.R' 'module_output.R'
-    'calib_check_plots.R' 'calib_checks.R' 'calib_calibrate.R' 'calib_diagnose.R' 'calib_uncertainty.R'
+    'calib_check_plots.R' 'calib_checks.R' 'calib_calibrate.R' 'calib_state_recovery.R' 'calib_diagnose.R' 'calib_uncertainty.R'
     'postproc_settings.R' 'postproc_core.R' 'postprocess_site.R'
     'postproc_diagnostics.R' 'catchment_aggregation.R' 'feh_descriptors.R'
     'feh_stations.R' 'feh_provenance.R' 'feh_coefficients.R' 'feh_estimate.R' 'feh_qmed.R' 'feh_urban.R' 'feh_nrfa.R' 'feh_pooling.R' 'feh_plots.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
