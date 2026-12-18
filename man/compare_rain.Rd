@@ -47,13 +47,13 @@ asks; the rating checks use reach.rate. Both are needed only when the settings c
 }
 \examples{
 # A made-up catchment, ready to run, with a gauge whose clock is wrong.
-settings_file <- new_rain_site(file.path(tempdir(), "practice_rain"), practice = TRUE)
-x <- compare_rain(settings_file, report = FALSE)
+folder <- new_catchment(file.path(tempdir(), "practice_rain"), practice = TRUE)
+x <- compare_rain(file.path(folder, "rain.yml"), report = FALSE)
 x
 x$ranking[, c("rain", "place", "response_r", "lag_h")]
 x$clocks[, c("gauge", "verdict")]
 }
 \seealso{
-\code{\link[=new_rain_site]{new_rain_site()}}, \code{\link[=read_rain_settings]{read_rain_settings()}}, \code{\link[=read_calibration_inputs]{read_calibration_inputs()}},
+\code{\link[=new_catchment]{new_catchment()}}, \code{\link[=read_rain_settings]{read_rain_settings()}}, \code{\link[=read_calibration_inputs]{read_calibration_inputs()}},
 \code{\link[=read_plot_notes]{read_plot_notes()}}
 }

@@ -9,14 +9,14 @@
 # Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
-# Inputs:       The practice site of new_site(practice = TRUE), in a temporary folder
+# Inputs:       The practice site of helper-practice-site.R, in a temporary folder
 # Outputs:      None
 # Dependencies: testthat, yaml
 # ============================================================ #
 
 practice_site <- function() {
   folder <- file.path(tempfile("calib-"), "Practice")
-  suppressMessages(new_site(folder, practice = TRUE))
+  new_practice_site(folder)
   folder
 }
 

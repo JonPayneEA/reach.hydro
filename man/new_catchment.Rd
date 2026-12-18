@@ -52,6 +52,5 @@ folder <- new_catchment(file.path(tempdir(), "My_River"))
 list.files(folder, recursive = TRUE)
 }
 \seealso{
-\code{\link[=compare_rain]{compare_rain()}}, \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=new_rain_site]{new_rain_site()}} and \code{\link[=new_site]{new_site()}}, the older
-constructors that write one settings file each
+\code{\link[=compare_rain]{compare_rain()}}, \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=run_catchment]{run_catchment()}}
 }

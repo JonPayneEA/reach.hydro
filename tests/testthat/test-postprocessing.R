@@ -8,7 +8,7 @@
 # Author:       reach.hydro contributors
 # Created:      2026-12-06
 # Tier:         1
-# Inputs:       inst/examples/postproc.yml; the practice site of new_site(practice = TRUE)
+# Inputs:       inst/examples/postproc.yml; the practice site of helper-practice-site.R
 # Outputs:      None
 # Dependencies: testthat, yaml
 # ============================================================ #
@@ -334,7 +334,7 @@ test_that("postprocess_site() writes 7_postprocessing", {
   skip_if_not_installed("reach.postproc")
   folder <- file.path(tempfile("postproc-"), "Practice")
   on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)
-  suppressMessages(file <- new_site(folder, practice = TRUE))
+  file <- new_practice_site(folder)
   s <- read_site_settings(file)
   s$stop_after_checks <- FALSE
   # Not yet calibrated: the module names the function to run.

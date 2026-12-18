@@ -218,7 +218,7 @@ test_that("with stop_after_checks false a sound record goes straight on, and not
 })
 
 test_that("check_record() hands on what stops a calibration and what is only noted", {
-  file <- new_site(file.path(tempdir(), "checks_limits"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "checks_limits"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   settings <- read_site_settings(file)
   settings$check_min_floods <- 100000
@@ -233,7 +233,7 @@ test_that("check_record() hands on what stops a calibration and what is only not
 })
 
 test_that("the check limits have defaults and are checked", {
-  file <- new_site(file.path(tempdir(), "checks_limits_settings"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "checks_limits_settings"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   s <- read_site_settings(file)
   expect_identical(c(s$check_max_missing_pct, s$check_min_floods, s$check_max_set_aside_pct),
@@ -245,7 +245,7 @@ test_that("the check limits have defaults and are checked", {
 })
 
 test_that("the flow quality codes have reach.io defaults and are checked", {
-  file <- new_site(file.path(tempdir(), "flow_codes_settings"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "flow_codes_settings"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   s <- read_site_settings(file)
   expect_identical(s$flow_good_codes, c("Good", "1"))
@@ -278,7 +278,7 @@ test_that("set-aside reasons are counted by screen reason", {
 })
 
 test_that("the rain codes have defaults, are checked, and flagged rain sets floods aside", {
-  file <- new_site(file.path(tempdir(), "checks_rain_flags"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "checks_rain_flags"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   s <- read_site_settings(file)
   expect_identical(s$rain_good_codes, c("Good", "1"))
@@ -316,7 +316,7 @@ test_that("the rain codes have defaults, are checked, and flagged rain sets floo
 })
 
 test_that("a record with no rain codes says the rain screen was not applied", {
-  file <- new_site(file.path(tempdir(), "checks_no_rain_codes"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "checks_no_rain_codes"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   out <- suppressMessages(check_record(read_site_settings(file)))
   expect_false(out$handoff$rain_quality_codes$screen_applied)
@@ -333,7 +333,7 @@ test_that("flagged rain outside every flood is counted separately", {
 })
 
 test_that("the record checks report flagged floods and draw them when the flow has codes", {
-  file <- new_site(file.path(tempdir(), "checks_flags"), practice = TRUE)
+  file <- new_practice_site(file.path(tempdir(), "checks_flags"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
   flow_file <- file.path(dirname(file), "data", "flow.csv")
   d <- data.table::fread(flow_file)

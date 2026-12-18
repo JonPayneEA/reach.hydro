@@ -48,12 +48,12 @@
 #'   `pdm_radar_layouts`.
 #' @examples
 #' # A made-up catchment, ready to run, with a gauge whose clock is wrong.
-#' settings_file <- new_rain_site(file.path(tempdir(), "practice_rain"), practice = TRUE)
-#' x <- compare_rain(settings_file, report = FALSE)
+#' folder <- new_catchment(file.path(tempdir(), "practice_rain"), practice = TRUE)
+#' x <- compare_rain(file.path(folder, "rain.yml"), report = FALSE)
 #' x
 #' x$ranking[, c("rain", "place", "response_r", "lag_h")]
 #' x$clocks[, c("gauge", "verdict")]
-#' @seealso [new_rain_site()], [read_rain_settings()], [read_calibration_inputs()],
+#' @seealso [new_catchment()], [read_rain_settings()], [read_calibration_inputs()],
 #'   [read_plot_notes()]
 #' @export
 compare_rain <- function(settings, report = TRUE) {

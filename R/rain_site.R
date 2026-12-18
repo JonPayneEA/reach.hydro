@@ -1,6 +1,6 @@
 # ============================================================ #
 # Tool:         rain_site
-# Description:  A folder for comparing a catchment's rain: the settings, rain.yml, and a data
+# Description:  The rain part of a catchment's folder: the settings, rain.yml, and a data
 #               folder; or, for practice, a made-up catchment ready to run, with a gauge whose
 #               clock is wrong for the comparison to find
 # Flode Module: standalone; target reach.forcing
@@ -12,68 +12,7 @@
 # Dependencies: stats, utils
 # ============================================================ #
 
-#' Set up a folder for comparing a catchment's rain
-#'
-#' Makes the folder [compare_rain()] works in: a settings file, `rain.yml`, from the template,
-#' and a `data` folder for the files it names, with a note saying what each should hold.
-#' Nothing is read or checked until the data are in place. Existing files are never
-#' overwritten.
-#'
-#' With `practice = TRUE` the folder is ready to run at once: two years of hourly rain, PET and
-#' flow from [synthetic_catchment()] over a 60 km2 square catchment, four rain gauges with
-#' their positions (three inside the catchment, one 2 km outside), the boundary, and the
-#' settings filled in to build the Thiessen, equal, inverse-distance and multiquadric
-#' averages. Each gauge catches the catchment's rain with its own error, and two carry faults,
-#' on purpose, for the comparison's checks to find: Hill Farm keeps a clock three hours late,
-#' and Church Green's funnel is blocked from October to December 2011, so it records no rain
-#' then. The data are made up, so the folder can be shared and run anywhere.
-#'
-#' The comparison writes to `1_rain` in the folder, the rain module of a catchment's folder
-#' (see [new_catchment()]).
-#'
-#' ```r
-#' library(reach.hydro)
-#' settings_file <- new_rain_site("Practice rain", practice = TRUE)
-#' x <- compare_rain(settings_file)
-#' x
-#' ```
-#'
-#' @param folder The folder to set up; made if it does not exist.
-#' @param practice `TRUE` for made-up data and settings, ready to run.
-#' @return The path of the settings file, invisibly.
-#' @seealso [new_catchment()], which makes `site.yml` too, for the whole catchment's folder;
-#'   [compare_rain()]
-#' @section Superseded:
-#'   `new_catchment()` writes the same `rain.yml` and data folder, and the other modules' files
-#'   beside them. `new_rain_site()` stays for now and says so once a session; it will go in a
-#'   later release.
-#' @export
-#' @examples
-#' settings_file <- new_rain_site(file.path(tempdir(), "my_catchment"))
-#' list.files(dirname(settings_file), recursive = TRUE)
-new_rain_site <- function(folder, practice = FALSE) {
-  .check(is.character(folder) && length(folder) == 1 && nzchar(folder),
-         "folder must be the path of one folder")
-  .check(isTRUE(practice) || isFALSE(practice), "practice must be TRUE or FALSE")
-  .superseded("new_rain_site", paste("It writes rain.yml and the data folder, which new_catchment()",
-                                     "writes with every other module's file; it will go in a",
-                                     "later release."))
-  made <- .write_rain_site(folder, practice)
-  if (length(made$kept)) {
-    message("Kept as they were (new_rain_site() never overwrites): ",
-            paste(basename(made$kept), collapse = ", "))
-  }
-  message("Set up ", normalizePath(folder), ". Next:\n",
-          if (!practice) {
-            paste0("  1. Put the data in ", file.path(folder, "data"),
-                   " (README.txt there says what).\n",
-                   "  2. Fill in section 1 of ", made$file, ".\n")
-          },
-          "  x <- compare_rain(\"", made$file, "\")")
-  invisible(made$file)
-}
-
-# rain.yml and the data folder, for new_rain_site() and new_catchment(): the settings file's
+# rain.yml and the data folder, for new_catchment(): the settings file's
 # path, and the files kept because they were there already.
 .write_rain_site <- function(folder, practice) {
   data_dir <- file.path(folder, "data")
@@ -118,7 +57,7 @@ new_rain_site <- function(folder, practice = FALSE) {
       template <- c(template[seq_len(at - 1)], fill[[key]],
                     template[setdiff(seq(at + 1, length(template)), drop)])
     }
-    template <- c("# Practice settings, made by new_rain_site(practice = TRUE): ready to run.",
+    template <- c("# Practice settings, made by new_catchment(practice = TRUE): ready to run.",
                   "# The data are made up. On purpose, Hill Farm's clock is three hours late and",
                   "# Church Green's funnel is blocked from October to December 2011.",
                   template, "", "# The averages built (the default is all that the inputs allow).",

@@ -19,8 +19,8 @@ can be run again. There are five:
 | File | Drives | Read by | Made by |
 |---|---|---|---|
 | `rating.yml` | the rating's review: is the flow record sound? | [read_rating_settings()] | [new_catchment()] |
-| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [read_rain_settings()] | [new_catchment()] or [new_rain_site()] |
-| `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] or [new_site()] |
+| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [read_rain_settings()] | [new_catchment()] |
+| `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] |
 | `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | [new_catchment()] |
 | `basin.yml` | one basin's calibration in a batch | [calibrate_batch()], basin by basin | a copy of the template, or [camels_batch_folders()] |
 
@@ -52,8 +52,7 @@ It takes about five minutes.
    folder: one folder for the catchment, in which each module writes a numbered folder of its
    own (`1_rain` for the rain comparison) and `index.md` says what has been run.
    It takes `practice = TRUE` for made-up data that is ready to run, and settings by name
-   (`new_catchment("My_River", area_km2 = 42)`). `new_rain_site()` and `new_site()` are the
-   older constructors, one settings file each, and are superseded.
+   (`new_catchment("My_River", area_km2 = 42)`).
 2. **Fill in section 1.** Each template opens with the few keys every catchment needs. The rest
    have defaults; leave them until a first result says otherwise.
 3. **Read the file into R.** The reader checks every key and fills in each default. It makes

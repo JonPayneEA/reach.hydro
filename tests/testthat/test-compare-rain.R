@@ -102,24 +102,12 @@ test_that("a run on two gauges that read alike", {
   expect_true(file.exists(file.path(dirname(out), "index.md")))
 })
 
-# Guards: an empty folder set up, and nothing overwritten
-test_that("a rain site set up", {
-  folder <- tempfile("rain-new-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  f <- suppressMessages(new_rain_site(folder))
-  expect_identical(basename(f), "rain.yml")
-  expect_true(file.exists(file.path(folder, "data", "README.txt")))
-  writeLines("mine", f)
-  expect_message(new_rain_site(folder), "never overwrites")
-  expect_identical(readLines(f), "mine")
-})
-
 # Guards: the practice catchment runs, and its two faults are found. Regression: the hand-off
 # said "a excess" for a balance with too much flow.
 test_that("the practice catchment's faults are found", {
   folder <- tempfile("rain-practice-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  f <- suppressMessages(new_rain_site(folder, practice = TRUE))
+  f <- file.path(suppressMessages(new_catchment(folder, practice = TRUE)), "rain.yml")
   utils::capture.output(x <- suppressWarnings(compare_rain(f, report = FALSE)))
   # Hill Farm is stamped three hours late, all year.
   hill <- x$clocks[x$clocks$gauge == "hill_farm", ]
