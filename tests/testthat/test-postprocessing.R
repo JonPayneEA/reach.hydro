@@ -584,3 +584,42 @@ test_that("every internal helper the error correction calls exists", {
   missing <- wanted[!vapply(wanted, exists, NA, envir = ns, inherits = FALSE)]
   expect_identical(missing, character(0))
 })
+
+# Guards: the recommended set refitted to both windows' floods
+test_that("a fitted set is refitted to the calibration and validation floods together", {
+  skip_if_not_installed("reach.postproc")
+  rp <- asNamespace("reach.postproc")
+  set.seed(11)
+  n_fl <- 30
+  starts <- seq(1, by = 100, length.out = n_fl)
+  errors <- rep(NA_real_, 100 * n_fl)
+  for (i in seq_len(n_fl)) {
+    r <- starts[i]:(starts[i] + 59)
+    errors[r] <- as.numeric(stats::arima.sim(list(ar = 0.7), 60, sd = 0.2))
+  }
+  floods <- data.frame(start = starts, end = starts + 59, complete = TRUE)
+  cal <- floods[1:20, ]
+  val <- floods[21:30, ]
+  pp <- list(order = 3, ma_order = 1)
+  crit <- .pp_criteria(60)
+  both <- .pp_refit_both(rp, pp, "fitted", errors, cal, val, 60, crit)
+  expect_identical(both$floods, 30L)
+  expect_length(both$a, 3)
+  expect_identical(both$b, numeric())
+  expect_true(both$used)
+  expect_match(both$note, "Refitted to 30 floods")
+  arma <- .pp_refit_both(rp, pp, "arma", errors, cal, val, 60, crit)
+  expect_length(arma$b, 1)
+  # Sets not fitted to the site, and no recommendation, have nothing to refit.
+  expect_null(.pp_refit_both(rp, pp, "default", errors, cal, val, 60, crit))
+  expect_null(.pp_refit_both(rp, pp, NA_character_, errors, cal, val, 60, crit))
+  # Incomplete floods are left out.
+  val$complete[1:4] <- FALSE
+  expect_identical(.pp_refit_both(rp, pp, "fitted", errors, cal, val, 60, crit)$floods, 26L)
+})
+
+test_that("refit_on_both is a switch, on by default", {
+  expect_true(read_postproc_settings(template())$refit_on_both)
+  expect_false(read_postproc_settings(postproc_file("refit_on_both: false"))$refit_on_both)
+  expect_error(read_postproc_settings(postproc_file("refit_on_both: maybe")), "refit_on_both")
+})

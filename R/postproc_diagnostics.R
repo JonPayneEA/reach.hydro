@@ -35,6 +35,38 @@
   }, error = function(e) sub("\\.$", "", conditionMessage(e)))
 }
 
+# The recommended set refitted to the complete floods of the calibration and validation windows
+# together, for sign-off. The set is chosen and scored on a fit that has not seen the validation
+# window; this gives the coefficients more floods behind them. Only a fitted set (fitted, arma)
+# is refitted. The refit is kept only if it passes the same checks; otherwise the set as scored
+# stands. Returns NULL when there is nothing to refit, else list(used, a, b, floods, passed, note).
+.pp_refit_both <- function(rp, pp, name, errors, cal_floods, val_floods, step_min, crit) {
+  if (is.na(name) || !name %in% c("fitted", "arma")) return(NULL)
+  both <- rbind(cal_floods[cal_floods$complete, c("start", "end")],
+                val_floods[val_floods$complete, c("start", "end")])
+  segments <- lapply(seq_len(nrow(both)), function(i) errors[both$start[i]:both$end[i]])
+  fit <- .pp_refit(rp, pp, name, numeric(), numeric(), segments)
+  if (is.character(fit)) {
+    return(list(used = FALSE, floods = nrow(both),
+                note = sprintf("The refit to %d floods failed (%s), so the set as scored stands.",
+                               nrow(both), fit)))
+  }
+  set <- rp$ar_parameters(fit$a)
+  checked <- rp$assess(set, time_step_minutes = step_min,
+                       maximum_decay_time = crit$maximum_decay_time,
+                       minimum_useful_decay_time = crit$minimum_useful_decay_time)
+  invertible <- !length(fit$b) || rp$ma_invertibility(fit$b)$invertible
+  passed <- checked@passed && invertible
+  list(used = passed, a = fit$a, b = fit$b, floods = nrow(both), passed = passed,
+       note = if (passed) {
+         sprintf("Refitted to %d floods, calibration and validation together, and it passes the checks.",
+                 nrow(both))
+       } else {
+         sprintf("The refit to %d floods fails the checks (%s), so the set as scored stands.",
+                 nrow(both), if (!invertible) "the MA part is not invertible" else checked@summary)
+       })
+}
+
 # The correction lead steps ahead from some errors with a set's coefficients, the innovations
 # recovered from the same errors when the set has an MA part.
 .pp_correct_with <- function(rp, errors, a, b, lead) {
