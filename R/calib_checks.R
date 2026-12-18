@@ -60,8 +60,10 @@
 #' @export
 #' @examples
 #' \donttest{
-#' file <- new_site(file.path(tempdir(), "checks_example"), practice = TRUE)
-#' checks <- check_record(file)
+#' folder <- new_catchment(file.path(tempdir(), "checks_example"), practice = TRUE,
+#'                       effort = "quick", stop_after_checks = FALSE)
+#' compare_rain(folder)      # the rain the site modules use
+#' checks <- check_record(folder)
 #' checks$wb$record
 #' }
 check_record <- function(settings) {

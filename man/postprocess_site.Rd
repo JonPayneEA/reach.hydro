@@ -63,11 +63,11 @@ naming the function to run, when \verb{3_checks} or \verb{4_calibration} has not
 \examples{
 \donttest{
 if (requireNamespace("reach.postproc", quietly = TRUE)) {
-  file <- new_site(file.path(tempdir(), "postprocessing_example"), practice = TRUE)
-  settings <- read_site_settings(file)
-  settings$stop_after_checks <- FALSE
-  settings$effort <- "quick"
-  calibrate_site(settings)
+  folder <- new_catchment(file.path(tempdir(), "postprocessing_example"), practice = TRUE,
+                          effort = "quick", stop_after_checks = FALSE)
+  compare_rain(folder)      # the rain the site modules use
+  calibrate_site(folder)
+  settings <- read_site_settings(file.path(folder, "site.yml"))
   corrected <- postprocess_site(settings)
   corrected$sets
 }

@@ -40,11 +40,10 @@
 #' @export
 #' @examples
 #' \donttest{
-#' file <- new_site(file.path(tempdir(), "calibration_example"), practice = TRUE)
-#' settings <- read_site_settings(file)
-#' settings$stop_after_checks <- FALSE
-#' settings$effort <- "quick"
-#' calibration <- calibrate_site(settings)
+#' folder <- new_catchment(file.path(tempdir(), "calibration_example"), practice = TRUE,
+#'                       effort = "quick", stop_after_checks = FALSE)
+#' compare_rain(folder)      # the rain the site modules use
+#' calibration <- calibrate_site(folder)
 #' calibration$result$validation_score
 #' }
 calibrate_site <- function(settings) {
