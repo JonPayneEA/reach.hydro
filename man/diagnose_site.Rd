@@ -14,8 +14,9 @@ with \code{\link[=read_site_settings]{read_site_settings()}}.}
 A \code{pdm_site_diagnostics} list, invisibly: \code{settings}, \code{series}
 (\code{\link[=project_series]{project_series()}}), \code{checks} (\code{\link[=calibration_checks]{calibration_checks()}}), \code{simulated} (the model's flow
 from a half-full soil store, on the forcing's steps), \code{thresholds} (the scores at each),
-\code{lead_times}, \code{annual_maxima}, \code{seasons}, \code{sensitivity}, \code{forecast} and \code{comparison}
-(each \code{NULL} when not run), \code{handoff} and \code{folder}.
+\code{lead_times}, \code{annual_maxima}, \code{seasons}, \code{sensitivity}, \code{forecast}, \code{comparison} and
+\code{state_recovery} (what a cold start costs at the start of each validation block, and how
+many days it takes to settle), each \code{NULL} when not run, \code{handoff} and \code{folder}.
 }
 \description{
 The third calibration module, \verb{5_diagnostics}, on the model in \verb{4_calibration}. In the
@@ -26,7 +27,9 @@ thorough: which parameters the record determines, and how well the model forecas
 thorough, dry years against wet and the parameters over time. Then floods and warnings:
 hits, misses and false alarms at the warning thresholds (stand-ins at half QMED and QMED
 when none are given), the notice a forecast gives, the annual maxima against the highest
-gauged flow, the seasons, and the model's recessions against the river's. With the
+gauged flow, the seasons, and the model's recessions against the river's. Then the starting
+state: each validation block restarted cold against the state the run carried in, and the days
+the difference takes to settle, which tests the warm-up the calibration was given. With the
 CAMELS-GB bulk results, the site among similar catchments; with \code{previous_project} or
 \code{pdm_for_pcs_inp}, every model on the same rain.
 }

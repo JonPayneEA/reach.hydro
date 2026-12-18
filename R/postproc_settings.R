@@ -20,6 +20,7 @@
     lead_times_h = c(1, 2, 3, 4, 5, 6), horizon_days = 3, extra_lead_times_h = NULL,
     forecast_run_steps_h = NULL, forecast_run_after_peak_h = NULL, key_lead_h = 2, lower_limit = 0,
     candidates = c("default", "family", "fitted", "arma"), order = 3, ma_order = 1,
+    refit_on_both = TRUE,
     propwet = NULL, dplbar = NULL, dpsbar = NULL, urbext = NULL,
     boxcox_lambda = 0.3, warning_thresholds_m3s = NULL,
     et_ar = TRUE, et_ar_window_h = 3, et_ar_trigger_mm = 5, regime_sets = TRUE)
@@ -137,6 +138,7 @@ read_postproc_settings <- function(x) {
   }
   number("order", function(x) x %in% c(2, 3), "2 or 3, the AR orders IMFS takes")
   number("ma_order", function(x) x %in% c(1, 2), "1 or 2, the ARMA set's MA order")
+  flag("refit_on_both")
   number("boxcox_lambda", function(x) x >= 0 && x <= 1,
          "a power from 0 (the natural log) to 1, as FEWS takes it")
   thresholds <- unlist(s$warning_thresholds_m3s)

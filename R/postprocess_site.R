@@ -120,9 +120,8 @@ postprocess_site <- function(settings, postproc = NULL) {
   simulated <- run_pdm(model, forcing[c("rain", "pet")], initial_state(model, 0.5))$output$q_m3s
   observed <- ifelse(keep, flow, NA_real_)
   errors <- observed - simulated
-  within <- function(w) time >= as.POSIXct(w[1], tz = "UTC") & time <= as.POSIXct(w[2], tz = "UTC")
-  in_cal <- within(s$calibration)
-  in_val <- within(s$validation)
+  in_cal <- .in_window(time, .site_window_pairs(s, "calibration"))
+  in_val <- .in_window(time, .site_window_pairs(s, "validation"))
 
   floods <- .pp_floods(file.path(s$output, "3_checks", "tables", "events.csv"), time, flow)
   floods$window <- ifelse(in_cal[floods$start] & in_cal[floods$end], "calibration",
@@ -279,6 +278,16 @@ postprocess_site <- function(settings, postproc = NULL) {
   } else {
     list(set = NA_character_, reason = "No flood in the validation window to judge the sets on.")
   }
+  refit <- if (isTRUE(pp$refit_on_both) && !is.na(recommendation$set)) {
+    .pp_refit_both(rp, pp, recommendation$set, errors, cal_floods, val_floods, step_min, crit)
+  }
+  # The coefficients put forward for sign-off: the refit when it passes, else the set as scored.
+  sign_a <- if (isTRUE(refit$used)) refit$a else if (!is.na(recommendation$set)) {
+    unname(sets[[recommendation$set]]@coefficients)
+  }
+  sign_b <- if (isTRUE(refit$used)) refit$b else if (!is.na(recommendation$set)) {
+    ma[[recommendation$set]]
+  }
   data.table::fwrite(set_table, out("candidate_sets.csv"))
   roots_out <- do.call(rbind, lapply(names(sets), function(n) {
     r <- as.data.frame(root_tables[[n]])
@@ -349,6 +358,15 @@ postprocess_site <- function(settings, postproc = NULL) {
              "(the EA default over the family, the family over the fitted, an AR set over the",
              "ARMA set); none when none beats no updating."), "",
        sprintf("- Recommended: %s. %s", rec_label, recommendation$reason),
+       if (!is.null(refit)) {
+         c(paste0("- For sign-off: ", refit$note),
+           if (isTRUE(refit$used)) {
+             sprintf("  Coefficients a = (%s)%s.", paste(signif(refit$a, 4), collapse = ", "),
+                     if (length(refit$b)) {
+                       sprintf(", b = (%s)", paste(signif(refit$b, 4), collapse = ", "))
+                     } else "")
+           })
+       },
        "- For sign-off: nothing is adopted until it is signed off.",
        if (!normal) {
          "- For testing only: work the sets out again at 15 minutes before they go live."
@@ -671,11 +689,17 @@ postprocess_site <- function(settings, postproc = NULL) {
            left_out = if (length(dropped)) dropped,
            recommendation = list(
              set = if (is.na(rec)) NULL else rec,
-             coefficients = if (!is.na(rec)) as.list(sets[[rec]]@coefficients),
-             ma_coefficients = if (!is.na(rec) && length(ma[[rec]])) {
+             coefficients = if (!is.na(rec)) as.list(sign_a),
+             ma_coefficients = if (!is.na(rec) && length(sign_b)) {
+               as.list(stats::setNames(sign_b, paste0("b_", seq_along(sign_b))))
+             },
+             fews = if (!is.na(rec)) .pp_fews_parameters(sign_a, sign_b),
+             scored_coefficients = if (!is.na(rec)) as.list(unname(sets[[rec]]@coefficients)),
+             scored_ma_coefficients = if (!is.na(rec) && length(ma[[rec]])) {
                as.list(stats::setNames(ma[[rec]], paste0("b_", seq_along(ma[[rec]]))))
              },
-             fews = if (!is.na(rec)) .pp_fews_parameters(sets[[rec]]@coefficients, ma[[rec]]),
+             refit = if (!is.null(refit)) list(
+               used = isTRUE(refit$used), floods = refit$floods, note = refit$note),
              reason = recommendation$reason,
              rule = paste("lowest mean absolute error over the validation floods at the key",
                           "lead time, of the sets that pass; a simpler set within 2% wins, an AR",

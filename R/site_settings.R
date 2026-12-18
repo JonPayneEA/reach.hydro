@@ -138,7 +138,9 @@
 #'   made in R are checked too).
 #' @return A list of class `pdm_site_settings`: `name`, `gauge`, `area_km2`, `step_hours`,
 #'   `flow`, `pet`, `rain` (a named list; the first calibrates), `snow`, `temperature`,
-#'   `calibration`, `validation`, `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
+#'   `calibration`, `validation` (each the pair from the first start to the last end, and
+#'   `calibration_blocks` and `validation_blocks`, the pairs in time order when a window is
+#'   given as blocks, else `NULL`), `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
 #'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
@@ -227,6 +229,31 @@ read_site_settings <- function(x) {
       return(NULL)
     }
     as.character(w)
+  }
+  # A window given as one pair, or as a list of pairs, blocks scored together, such as
+  # [["2010-10-01", "2012-09-30"], ["2013-10-01", "2015-09-30"]]. Returns list(span, blocks):
+  # span is the pair from the first start to the last end, which the modules that need one
+  # pair read; blocks is NULL for one pair, else the pairs in time order.
+  ck$windows <- function(w, what) {
+    if (is.list(w) && length(w) > 0 && all(lengths(w) == 2L)) {
+      pairs <- lapply(seq_along(w), function(i) {
+        ck$window(unlist(w[[i]]), sprintf("%s block %d", what, i))
+      })
+      if (any(vapply(pairs, is.null, TRUE))) return(NULL)
+      if (length(pairs) == 1L) return(list(span = pairs[[1L]], blocks = NULL))
+      start <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 1L), tz = "UTC"))
+      end <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 2L), tz = "UTC"))
+      pairs <- pairs[order(start)]
+      start <- sort(start)
+      end <- as.numeric(as.POSIXct(vapply(pairs, `[`, "", 2L), tz = "UTC"))
+      if (any(start[-1L] <= end[-length(end)])) {
+        ck$fail("The ", what, " blocks must not overlap each other.")
+        return(NULL)
+      }
+      return(list(span = c(pairs[[1L]][1L], pairs[[length(pairs)]][2L]), blocks = pairs))
+    }
+    one <- ck$window(w, what)
+    if (is.null(one)) NULL else list(span = one, blocks = NULL)
   }
   ck
 }
@@ -342,26 +369,73 @@ read_site_settings <- function(x) {
   }
   s$snow <- isTRUE(s$snow)
   s$temperature <- if (s$snow) existing(s$temperature, "a temperature file for snow (temperature)")
-  s$calibration <- window(s$calibration, "calibration")
-  s$validation <- window(s$validation, "validation")
-  if (!is.null(s$calibration) && !is.null(s$validation) &&
-      as.POSIXct(s$validation[1], tz = "UTC") <= as.POSIXct(s$calibration[2], tz = "UTC")) {
-    fail("validation must start after calibration ends: the model is checked on years it ",
-         "has not seen.")
+  # Settings already read keep their blocks beside the span, and are checked from the blocks.
+  cal <- ck$windows(s$calibration_blocks %||% s$calibration, "calibration")
+  val <- ck$windows(s$validation_blocks %||% s$validation, "validation")
+  s$calibration <- cal$span
+  s$validation <- val$span
+  s$calibration_blocks <- cal$blocks
+  s$validation_blocks <- val$blocks
+  if (!is.null(cal) && !is.null(val)) {
+    cal_pairs <- .site_window_pairs(s, "calibration")
+    val_pairs <- .site_window_pairs(s, "validation")
+    utc <- function(x) as.POSIXct(x, tz = "UTC")
+    if (is.null(cal$blocks) && is.null(val$blocks)) {
+      if (utc(val$span[1]) <= utc(cal$span[2])) {
+        fail("validation must start after calibration ends: the model is checked on years it ",
+             "has not seen.")
+      }
+    } else {
+      # With blocks, the windows may interleave, but never share a step, and the model must have
+      # calibration data before it is checked: the first block is a calibration block.
+      shared <- any(vapply(cal_pairs, function(a) {
+        any(vapply(val_pairs, function(b) utc(a[1]) <= utc(b[2]) && utc(b[1]) <= utc(a[2]), TRUE))
+      }, TRUE))
+      if (shared) {
+        fail("A calibration block and a validation block overlap: the model is checked on years ",
+             "it has not seen.")
+      } else if (utc(val$span[1]) < utc(cal$span[1])) {
+        fail("The first block must be a calibration block: validation starts before calibration ",
+             "does, so the model has not been fitted to anything when it is first checked.")
+      }
+    }
   }
   # The calibration and validation windows against the period the rain was judged over.
   if (!is.null(inputs) && length(inputs$period) == 2 && !is.null(s$calibration) &&
       !is.null(s$validation)) {
     judged <- as.POSIXct(inputs$period, tz = "UTC")
-    used <- as.POSIXct(c(s$calibration[1], s$validation[2]), tz = "UTC")
+    span <- as.POSIXct(c(s$calibration, s$validation), tz = "UTC")
+    used <- c(min(span), max(span))
     if (used[1] < judged[1] || used[2] >= judged[2]) {
       s$calibration_inputs$warnings <- c(s$calibration_inputs$warnings, sprintf(paste(
         "The rain comparison judged %s to %s; calibration and validation run %s to %s, so",
         "part of them uses rain it did not judge."), inputs$period[1], inputs$period[2],
-        s$calibration[1], s$validation[2]))
+        format(used[1], "%Y-%m-%d %H:%M"), format(used[2], "%Y-%m-%d %H:%M")))
     }
   }
   s
+}
+
+# A site's window, calibration or validation, as a list of pairs: its blocks, or its one pair.
+.site_window_pairs <- function(s, which) {
+  blocks <- s[[paste0(which, "_blocks")]]
+  if (length(blocks)) blocks else if (is.null(s[[which]])) list() else list(s[[which]])
+}
+
+# The same as an argument for register_data() and scoring_inputs(): one pair, or the list of pairs.
+.site_window_arg <- function(s, which) {
+  pairs <- .site_window_pairs(s, which)
+  if (length(pairs) <= 1L) s[[which]] else pairs
+}
+
+# The steps of a time axis inside a window given as one pair or as a list of pairs.
+.in_window <- function(time, w) {
+  pairs <- if (is.list(w)) w else list(w)
+  out <- rep(FALSE, length(time))
+  for (p in pairs) {
+    out <- out | (time >= as.POSIXct(p[1], tz = "UTC") & time <= as.POSIXct(p[2], tz = "UTC"))
+  }
+  out
 }
 
 # Where the results go, the limits the run stops at, the quality codes, how the search runs,
@@ -650,7 +724,8 @@ read_site_settings <- function(x) {
 #'   `peak_tolerance`, `peak_tolerance_cap`, `rating_band`, `mask_periods`, `mask_quality`,
 #'   `rainfall_factor`, `choices`), resolved as a site's settings are.
 #' @param time The step-start times of the record, POSIXct in UTC.
-#' @param calibration The calibration window: two date-times, or two row numbers.
+#' @param calibration The calibration window: two date-times, or two row numbers, or a list of
+#'   such pairs (blocks, scored together).
 #' @param quality The flow's quality code at each step, or `NULL`.
 #' @return A list: `mask` (a [calibration_mask()] result), `peak_tolerance` (a list for
 #'   [register_data()], or `NULL`), `decisions` (a list for [register_data()]) and `overrides`
@@ -681,7 +756,8 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
   .check(inherits(time, "POSIXct") && !anyNA(time), "time must be POSIXct step-start times")
   .check(is.null(quality) || length(quality) == length(time),
          "quality must give one code a step, or be NULL")
-  .check(length(calibration) == 2L, "calibration must be two date-times or two row numbers")
+  .check(length(calibration) == 2L || (is.list(calibration) && all(lengths(calibration) == 2L)),
+         "calibration must be two date-times or two row numbers, or a list of such pairs")
   if (length(s$mask_quality) && is.null(quality)) {
     stop("mask_quality needs a quality column in the flow file, and there is none.",
          call. = FALSE)
@@ -689,8 +765,7 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
   in_calibration <- if (is.numeric(calibration)) {
     seq_along(time) >= calibration[1] & seq_along(time) <= calibration[2]
   } else {
-    time >= as.POSIXct(calibration[1], tz = "UTC") &
-      time <= as.POSIXct(calibration[2], tz = "UTC")
+    .in_window(time, calibration)
   }
   periods <- rbind(s$mask_periods, s$calibration_inputs$mask, s$rating_mask)
   mask <- calibration_mask(time, periods = periods, quality = quality,
@@ -738,7 +813,9 @@ scoring_inputs <- function(settings, time, calibration, quality = NULL) {
 
 #' @export
 print.pdm_site_settings <- function(x, ...) {
-  window <- function(w) paste(w, collapse = " to ")
+  window <- function(w) {
+    paste(vapply(w, function(p) paste(p, collapse = " to "), ""), collapse = "; ")
+  }
   cat("Settings for calibrating ", x$name, if (x$gauge != "not given") paste0(" (", x$gauge, ")"),
       ", from ", basename(x$file), "\n", sep = "")
   cat("  Area:         ", x$area_km2, " km2; data every ", x$step_hours, " hours\n", sep = "")
@@ -760,8 +837,8 @@ print.pdm_site_settings <- function(x, ...) {
     cat("  Rain gauges:  ", paste(names(x$rain_gauges), collapse = ", "), "\n", sep = "")
   }
   if (x$snow) cat("  Snow:          PACK, temperature from ", x$temperature, "\n", sep = "")
-  cat("  Calibration:  ", window(x$calibration), "\n", sep = "")
-  cat("  Validation:   ", window(x$validation), "\n", sep = "")
+  cat("  Calibration:  ", window(.site_window_pairs(x, "calibration")), "\n", sep = "")
+  cat("  Validation:   ", window(.site_window_pairs(x, "validation")), "\n", sep = "")
   cat("  Effort:       ", x$effort, "\n", sep = "")
   cat("  Calibration:  ", x$calibration_mode, switch(x$calibration_mode,
       auto = " (the search proposes the candidate)",
@@ -805,134 +882,4 @@ print.pdm_site_settings <- function(x, ...) {
     "  Checks the data, then calibrates.\n"
   })
   invisible(x)
-}
-
-#' Set up a folder for calibrating one site
-#'
-#' Makes the folder the starter script works in: a settings file, `site.yml`, and a `data`
-#' folder for the CSV files it names, with a note in it saying what each file should hold.
-#' Nothing is read or checked until the data are in place, so there are no errors to begin
-#' with. Existing files are never overwritten.
-#'
-#' With `practice = TRUE` the folder is ready to run at once: six years of hourly rain,
-#' potential evaporation and flow from [synthetic_catchment()], two single rain gauges, and the
-#' settings filled in. The river's true model is known, and written to `data/truth.csv`, so a
-#' trainee can see how close the calibration comes. The data carry the faults real data
-#' carry, on purpose: gauge error in the flow, a rating that reads 15% low above the highest
-#' gauged flow, and one rain gauge whose clock is an hour slow. The checks should find them.
-#'
-#' ```r
-#' library(reach.hydro)
-#' settings_file <- new_site("Practice", practice = TRUE)
-#' settings <- read_site_settings(settings_file)
-#' settings$stop_after_checks <- FALSE
-#' source(system.file("scripts", "calibrate_site.R", package = "reach.hydro"))
-#' ```
-#'
-#' @param folder The folder to set up; made if it does not exist.
-#' @param practice `TRUE` for made-up data and settings, ready to run.
-#' @return The path of the settings file, invisibly.
-#' @section Superseded:
-#'   [new_catchment()] is the front door: it makes the folder every module works in, and
-#'   [run_catchment()] runs them. `new_site()` stays for now and says so once a session; it
-#'   will go in a later release.
-#' @export
-#' @examples
-#' settings_file <- new_site(file.path(tempdir(), "my_site"))
-#' list.files(dirname(settings_file), recursive = TRUE)
-new_site <- function(folder, practice = FALSE) {
-  .check(is.character(folder) && length(folder) == 1 && nzchar(folder),
-         "folder must be the path of one folder")
-  .check(isTRUE(practice) || isFALSE(practice), "practice must be TRUE or FALSE")
-  .superseded("new_site", paste("Use it for the self-contained six-year practice site of the",
-                                "single-module examples; start a real catchment with",
-                                "new_catchment()."))
-  data_dir <- file.path(folder, "data")
-  dir.create(data_dir, recursive = TRUE, showWarnings = FALSE)
-  settings_file <- file.path(folder, "site.yml")
-  kept <- character(0)
-  write_new <- function(path, lines) {
-    if (file.exists(path)) {
-      kept <<- c(kept, path)
-    } else {
-      writeLines(lines, path)
-    }
-  }
-  template <- readLines(system.file("examples", "site.yml", package = "reach.hydro"), warn = FALSE)
-  if (practice) {
-    river <- synthetic_catchment(
-      years = 6, dt = 1, seed = 1, area_km2 = 60, highest_gauged_m3s = 25,
-      storms = data.frame(time = c("2013-01-10", "2015-12-05"), depth_mm = c(90, 110),
-                          duration_h = c(36, 30)))
-    stamp <- format(river$forcing$time, "%Y-%m-%d %H:%M:%S", tz = "UTC")
-    series <- function(name, value) {
-      write_new(file.path(data_dir, name),
-                c("time,value", paste(stamp, format(round(value, 4), trim = TRUE), sep = ",")))
-    }
-    series("flow.csv", river$observed)
-    series("pet.csv", river$forcing$pet)
-    series("rain.csv", river$forcing$rain)
-    # Two gauges, each catching the catchment rain with its own error; gauge B's clock is an
-    # hour slow, so its rain arrives an hour late.
-    set.seed(2)
-    rain <- river$forcing$rain
-    series("gauge_a.csv", rain * stats::rlnorm(length(rain), 0, 0.2))
-    series("gauge_b.csv", c(0, utils::head(rain, -1)) * stats::rlnorm(length(rain), 0, 0.2))
-    paths <- calibration_bounds(river$truth)$path
-    write_new(file.path(data_dir, "truth.csv"),
-              c("parameter,value",
-                paste(paths, vapply(paths, function(p) {
-                  format(signif(as.numeric(.path_get(river$truth, p)), 4))
-                }, ""), sep = ",")))
-    # Each line of the example that starts with a key gets the practice value.
-    fill <- c(
-      "  name:" = "  name: Practice Brook          # made-up data from synthetic_catchment()",
-      "  gauge:" = "  gauge: \"PRACTICE\"",
-      "  area_km2:" = "  area_km2: 60                  # catchment area in square kilometres",
-      "  step_hours:" = "  step_hours: 1                 # hourly data",
-      "  # rain_gauges:" = "  rain_gauges:",
-      "  #   Gauge A:" = "    Gauge A: gauge_a.csv",
-      "  #   Gauge B:" = "    Gauge B: gauge_b.csv",
-      "calibration:" = "calibration: [\"2011-10-01\", \"2014-09-30 23:00\"]",
-      "validation:" = "validation: [\"2014-10-01\", \"2016-09-28 23:00\"]",
-      "highest_gauged_m3s:" = "highest_gauged_m3s: 25          # the highest flow ever gauged")
-    for (key in names(fill)) {
-      at <- which(startsWith(template, key))
-      .check(length(at) == 1, paste("The example settings have changed; cannot fill:", key))
-      template[at] <- fill[[key]]
-    }
-    template <- c("# Practice settings, made by new_site(practice = TRUE): ready to run.",
-                  "# data/truth.csv holds the true parameters, to compare with the calibration.",
-                  template)
-  } else {
-    write_new(file.path(data_dir, "README.txt"), c(
-      "Put the site's data here, as CSV files, then fill in section 1 of ../site.yml.",
-      "",
-      "Each file has two columns: a date-time and a value, with a header row, such as",
-      "  time,value",
-      "  2010-10-01 00:00:00,0.2",
-      "Times in UTC, at the start of each step. reach.hydro finds the columns and the date format.",
-      "",
-      "  flow.csv   river flow, m3/s",
-      "  pet.csv    potential evaporation, mm per step",
-      "  rain.csv   catchment rain, mm per step (several files may be named in site.yml)",
-      "",
-      "Optional: single rain gauges (mm per step), a temperature file for snow (deg C).",
-      "The names are up to you: site.yml says which file is which."))
-  }
-  write_new(settings_file, template)
-  if (length(kept)) {
-    message("Kept as they were (new_site() never overwrites): ",
-            paste(basename(kept), collapse = ", "))
-  }
-  message("Set up ", normalizePath(folder), ". Next:\n",
-          if (practice) {
-            paste0("  settings <- read_site_settings(\"", settings_file, "\")\n")
-          } else {
-            paste0("  1. Put the CSV files in ", data_dir, " (README.txt there says what).\n",
-                   "  2. Fill in section 1 of ", settings_file, ".\n",
-                   "  3. settings <- read_site_settings(\"", settings_file, "\")\n")
-          },
-          "  source(system.file(\"scripts\", \"calibrate_site.R\", package = \"reach.hydro\"))")
-  invisible(settings_file)
 }

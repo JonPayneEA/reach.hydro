@@ -24,7 +24,9 @@
 #' thorough, dry years against wet and the parameters over time. Then floods and warnings:
 #' hits, misses and false alarms at the warning thresholds (stand-ins at half QMED and QMED
 #' when none are given), the notice a forecast gives, the annual maxima against the highest
-#' gauged flow, the seasons, and the model's recessions against the river's. With the
+#' gauged flow, the seasons, and the model's recessions against the river's. Then the starting
+#' state: each validation block restarted cold against the state the run carried in, and the days
+#' the difference takes to settle, which tests the warm-up the calibration was given. With the
 #' CAMELS-GB bulk results, the site among similar catchments; with `previous_project` or
 #' `pdm_for_pcs_inp`, every model on the same rain.
 #'
@@ -35,8 +37,9 @@
 #' @return A `pdm_site_diagnostics` list, invisibly: `settings`, `series`
 #'   ([project_series()]), `checks` ([calibration_checks()]), `simulated` (the model's flow
 #'   from a half-full soil store, on the forcing's steps), `thresholds` (the scores at each),
-#'   `lead_times`, `annual_maxima`, `seasons`, `sensitivity`, `forecast` and `comparison`
-#'   (each `NULL` when not run), `handoff` and `folder`.
+#'   `lead_times`, `annual_maxima`, `seasons`, `sensitivity`, `forecast`, `comparison` and
+#'   `state_recovery` (what a cold start costs at the start of each validation block, and how
+#'   many days it takes to settle), each `NULL` when not run, `handoff` and `folder`.
 #' @seealso [calibrate_site()], [input_uncertainty()], [calibration_checks()]
 #' @export
 #' @examples
@@ -148,8 +151,7 @@ diagnose_site <- function(settings) {
   fc <- NULL
   if (plan$forecast) {
     say("   Forecasting the validation years")
-    rows <- which(forcing$time >= as.POSIXct(validation[1], tz = "UTC") &
-                    forcing$time <= as.POSIXct(validation[2], tz = "UTC"))
+    rows <- which(.in_window(forcing$time, .site_window_pairs(s, "validation")))
     fc <- compare_forecasts(list(calibrated = model), forcing, flow, leads_h = c(1, 3, 6, 12),
                             horizon_h = 12, every_h = 6, window = rows,
                             ar = list(ea = ar_ea_default()))
@@ -187,8 +189,7 @@ diagnose_site <- function(settings) {
   # ---- Floods and warnings -----------------------------------------------------------------
 
   say("   Floods and warnings: thresholds, lead time, annual maxima, seasons")
-  in_val <- forcing$time >= as.POSIXct(validation[1], tz = "UTC") &
-    forcing$time <= as.POSIXct(validation[2], tz = "UTC")
+  in_val <- .in_window(forcing$time, .site_window_pairs(s, "validation"))
   after_warm <- forcing$time >= as.POSIXct(calibration[1], tz = "UTC")
   # The model's flow over the whole record, from a half-full soil store, as the checks below
   # use.
@@ -385,6 +386,21 @@ diagnose_site <- function(settings) {
   report$plot("seasonal_flows.png", "Flow through the year, validation years")
   report$plot("recessions_model.png", "Recessions, river and model")
 
+  # ---- The starting state ------------------------------------------------------------------
+
+  say("   The starting state at each validation block")
+  recovery <- tryCatch(
+    .calib_state_recovery(model, forcing, flow, simulated, in_val, dt),
+    error = function(e) NULL)
+  if (!is.null(recovery)) {
+    data.table::fwrite(recovery$table, out("state_recovery.csv"))
+    .calib_png(out("state_recovery.png"), function() .calib_state_recovery_plot(recovery),
+               width = 1500, height = if (nrow(recovery$table) >= 2L) 1500 else 1000)
+    warm_days <- sum(forcing$time < as.POSIXct(calibration[1], tz = "UTC")) * dt / 24
+    note(.calib_state_recovery_notes(recovery, warm_days))
+    report$plot("state_recovery.png", "The starting state at each validation block")
+  }
+
   # ---- Among similar catchments ------------------------------------------------------------
 
   if (!is.null(s$regional_results)) {
@@ -509,13 +525,17 @@ diagnose_site <- function(settings) {
          seasons_volume_bias_pct = as.list(stats::setNames(seasons$volume_bias_pct,
                                                            seasons$season)),
          recession_slope = list(river = recessions$slope, model = recessions_model$slope),
-         floods_file = "tables/largest_floods.csv"),
+         floods_file = "tables/largest_floods.csv",
+         state_recovery = if (!is.null(recovery)) list(
+           file = "tables/state_recovery.csv",
+           settles_after_days = as.list(stats::setNames(recovery$table$settles_after_days,
+                                                        recovery$table$start)))),
     report, title, read = "4_calibration")
   say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
   invisible(structure(list(settings = s, series = series, checks = checks,
                            simulated = simulated, thresholds = threshold_scores,
                            lead_times = lead_times, annual_maxima = maxima, seasons = seasons,
-                           sensitivity = sens, forecast = fc, comparison = cmp,
+                           sensitivity = sens, forecast = fc, comparison = cmp, state_recovery = recovery,
                            handoff = handoff, folder = folder),
                       class = "pdm_site_diagnostics"))
 }

@@ -60,17 +60,6 @@
   stats::setNames(unname(tools::md5sum(files[have])), modules[have])
 }
 
-# Says once a session that an entry point is superseded, and by what. A message, not a
-# warning: the function still does what it did.
-.superseded_seen <- new.env(parent = emptyenv())
-.superseded <- function(old, advice) {
-  if (!isTRUE(.superseded_seen[[old]])) {
-    .superseded_seen[[old]] <- TRUE
-    message(old, "() is superseded by new_catchment(). ", advice)
-  }
-  invisible()
-}
-
 #' Set up a catchment's folder
 #'
 #' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml`
@@ -107,8 +96,7 @@
 #'   `area_km2`, `step_hours`, `period`, `calibration`, `validation`, `effort`,
 #'   `flood_response` and any other setting. Saves editing the files for the usual ones.
 #' @return The folder, invisibly.
-#' @seealso [compare_rain()], [catchment_status()], [new_rain_site()] and [new_site()], the older
-#'   constructors that write one settings file each
+#' @seealso [compare_rain()], [catchment_status()], [run_catchment()]
 #' @export
 #' @examples
 #' folder <- new_catchment(file.path(tempdir(), "My_River"))
@@ -157,7 +145,7 @@ new_catchment <- function(folder, practice = FALSE, ...) {
 
 # site.yml for a catchment folder: the short template (the settings most people set), with the
 # rain taken from 1_rain rather than a file; for practice, filled in for the practice catchment
-# of new_rain_site(). The full list, each with its comment, is inst/examples/site.yml.
+# of the rain part. The full list, each with its comment, is inst/examples/site.yml.
 .catchment_site_yml <- function(practice) {
   template <- readLines(system.file("examples", "site_short.yml", package = "reach.hydro"),
                         warn = FALSE)

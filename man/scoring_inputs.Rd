@@ -13,7 +13,8 @@ scoring_inputs(settings, time, calibration, quality = NULL)
 
 \item{time}{The step-start times of the record, POSIXct in UTC.}
 
-\item{calibration}{The calibration window: two date-times, or two row numbers.}
+\item{calibration}{The calibration window: two date-times, or two row numbers, or a list of
+such pairs (blocks, scored together).}
 
 \item{quality}{The flow's quality code at each step, or \code{NULL}.}
 }

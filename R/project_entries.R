@@ -78,7 +78,9 @@
 #'   times when the forcing has a time column. Rows before the calibration window are
 #'   warm-up. `validation` may be `NULL` until it is needed. `test` is an optional final
 #'   window, scored once by `test_candidate()` after every choice is made, and by nothing
-#'   else; the three windows must not overlap.
+#'   else; the three windows must not overlap. `calibration` and `validation` may also be a
+#'   list of such pairs, blocks scored together: they may interleave, and the model runs through
+#'   the whole record, so a block starts from the state the one before left it in.
 #' @param headline Score used to rank runs: one of `nse`, `log_nse`, `kge`, `rmse`,
 #'   `log_rmse`, `abs_volume_error`, or a threshold score written as `metric:name`, such as
 #'   `csi:Flood Warning`, where metric is `pod`, `far`, `csi`, `pod_step`, `far_step`,
@@ -670,7 +672,8 @@ test_candidate <- function(project, reasoning) {
   if (length(hits)) hits[[length(hits)]] else NULL
 }
 
-# Calibration, validation and test windows must be disjoint, pairwise.
+# Calibration, validation and test windows must be disjoint, pairwise, row by row: a window of
+# blocks may sit between another's blocks.
 .check_no_overlap <- function(windows) {
   windows <- Filter(Negate(is.null), windows)
   if (length(windows) < 2L) return(invisible(TRUE))
@@ -678,8 +681,12 @@ test_candidate <- function(project, reasoning) {
   for (k in seq_len(ncol(pairs))) {
     a <- windows[[pairs[1L, k]]]
     b <- windows[[pairs[2L, k]]]
-    .check(a$last_row < b$first_row || b$last_row < a$first_row,
-           paste(pairs[2L, k], "must not overlap", pairs[1L, k]))
+    apart <- if (length(a$blocks) || length(b$blocks)) {
+      !length(intersect(.window_rows(a), .window_rows(b)))
+    } else {
+      a$last_row < b$first_row || b$last_row < a$first_row
+    }
+    .check(apart, paste(pairs[2L, k], "must not overlap", pairs[1L, k]))
   }
   invisible(TRUE)
 }

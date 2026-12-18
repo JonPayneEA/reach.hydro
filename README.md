@@ -199,12 +199,11 @@ years of made-up hourly data with four rain gauges and the rating data, with fau
 (a gauge whose clock is three hours late, a blocked funnel, and gaugings that sit up to 12%
 above the rating at high stage). `run_catchment("Practice", proceed = TRUE)` runs the whole chain.
 
-The older route, a settings file and a script (`new_site()`, `source(system.file("scripts",
-"calibrate_site.R", package = "reach.hydro"))`), still works for one site on its own; the
-calibration functions' examples use it.
 
 `read_site_settings()` reports every problem in the file at once. Any setting can be changed
-in R before running, such as `settings$effort <- "quick"`. The script calls four functions,
+before running, with `set_catchment("My_River", effort = "quick")`, or in R on the settings read
+from `site.yml`. The starter script (`calibrate_site.R`, in the package's `scripts` folder; `run_catchment()`
+does the same and more) calls four functions,
 each writing a module beside `site.yml`: `check_record()` (`3_checks`), `calibrate_site()`
 (`4_calibration`), `diagnose_site()` (`5_diagnostics`) and `input_uncertainty()`
 (`6_uncertainty`). Each can be run alone, and the script leaves their results in the session

@@ -187,7 +187,9 @@ vector of observed flow, m3/s, aligned with \code{forcing}. Missing values are a
 times when the forcing has a time column. Rows before the calibration window are
 warm-up. \code{validation} may be \code{NULL} until it is needed. \code{test} is an optional final
 window, scored once by \code{test_candidate()} after every choice is made, and by nothing
-else; the three windows must not overlap.}
+else; the three windows must not overlap. \code{calibration} and \code{validation} may also be a
+list of such pairs, blocks scored together: they may interleave, and the model runs through
+the whole record, so a block starts from the state the one before left it in.}
 
 \item{headline}{Score used to rank runs: one of \code{nse}, \code{log_nse}, \code{kge}, \code{rmse},
 \code{log_rmse}, \code{abs_volume_error}, or a threshold score written as \code{metric:name}, such as

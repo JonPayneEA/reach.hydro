@@ -79,7 +79,7 @@
 # the settings and the flow's quality codes, as calibrate_batch() builds them for each basin.
 .calib_scoring <- function(s, d) {
   flow_quality <- attr(d$raw$flow, "quality")
-  scoring_inputs(s, d$grid$time, s$calibration,
+  scoring_inputs(s, d$grid$time, .site_window_arg(s, "calibration"),
                  quality = if (!is.null(flow_quality)) {
                    flow_quality[match(d$grid$time, d$raw$flow$time)]
                  })
@@ -219,7 +219,12 @@
 
 # The settings a module ran with, as site.yml names them, for settings_used.yml.
 .calib_settings_used <- function(s) {
-  .settings_for_yaml(unclass(s)[intersect(names(.site_keys), names(s))])
+  used <- unclass(s)[intersect(names(.site_keys), names(s))]
+  # A window of blocks is written as its blocks, not as the span they sit in.
+  for (w in c("calibration", "validation")) {
+    if (length(s[[paste0(w, "_blocks")]])) used[[w]] <- s[[paste0(w, "_blocks")]]
+  }
+  .settings_for_yaml(used)
 }
 
 # A module's last files: handoff.yml (its record, with the checksums of the hand-offs it read,

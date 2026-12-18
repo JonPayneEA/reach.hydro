@@ -36,10 +36,17 @@ forecast_runs:
 # model's time to peak), fitted (fitted to the calibration floods), arma (an ARMA set fitted to
 # the same floods). order is the AR order of the fitted and ARMA sets; ma_order the ARMA set's
 # MA order. Within 2% the simpler set wins, in that order: an AR set over the ARMA set.
+# The sets are fitted to the calibration floods and scored on the validation floods, so the
+# score is honest. refit_on_both then refits the recommended set, if it is a fitted one, to the
+# calibration and validation floods together, for sign-off: more floods behind the
+# coefficients, and the same checks again. The benchmark in inst/scripts/arma_fit_window_benchmark.R
+# found the window made no measurable difference to skill, so this costs nothing. false signs
+# off the coefficients as scored.
 sets:
   candidates: [default, family, fitted, arma]
   order: 3
   ma_order: 1
+  refit_on_both: true
 
 # FEH catchment descriptors, to check the model's time to peak against the FEH's; null leaves
 # the check out.

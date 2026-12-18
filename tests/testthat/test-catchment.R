@@ -148,14 +148,3 @@ test_that("a catchment's site.yml takes its rain from 1_rain beside it", {
   expect_null(given$calibration_inputs)
   expect_identical(basename(given$rain[[1]]), "gauge_mill_lane.csv")
 })
-
-test_that("the older constructors say once a session that new_catchment() supersedes them", {
-  rm(list = ls(reach.hydro:::.superseded_seen), envir = reach.hydro:::.superseded_seen)
-  folder <- file.path(tempdir(), "old_front_door")
-  expect_message(new_rain_site(folder), "superseded by new_catchment")
-  # The second call is quiet about it, and the function still works.
-  msgs <- testthat::capture_messages(new_rain_site(folder))
-  expect_false(any(grepl("superseded", msgs)))
-  expect_message(new_site(file.path(tempdir(), "old_front_door_site")), "superseded by new_catchment")
-  expect_true(file.exists(file.path(folder, "rain.yml")))
-})
