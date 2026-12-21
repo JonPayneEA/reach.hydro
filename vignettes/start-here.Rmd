@@ -92,6 +92,36 @@ third year and the last held back for checking. Nine scored years come out as tw
 check, two to fit, one to check, two more and one more. It says what the split leaves out of
 balance, such as too few floods in validation, or the largest floods all in one window.
 
+Why not one block of calibration and one of validation? Both layouts are allowed, and they answer
+different questions.
+
+```{r, echo = FALSE, eval = TRUE, out.width = "100%"}
+knitr::include_graphics("start-here/validation_methods.png")
+```
+
+**A. One calibration block, then one validation block.** It is the standard split-sample test and
+the easiest to defend. Nothing from the validation years informs the fit, so it is a true test of
+forecasting forward in time. Its weakness is that everything rests on one period. A quiet run of
+years can pass a poor model and a wet run can fail a good one. If the largest floods sit in the
+calibration block, validation has little to test the high flows on, as in the figure. A trend, such
+as land-use change or a rating shift, falls wholly on one side and looks like model failure. And
+calibration never sees the most recent years, which are usually the ones that matter.
+
+**B. Alternating windows.** Both sets sample wet, dry, early and late years, so the verdict depends
+less on which years were held out. Validation gives several tests rather than one, so you can see
+whether skill is steady or driven by a single year, and a steady fall in skill across the windows
+points to drift in the catchment or the data. Calibration sees the whole record, and the largest
+floods can be placed in validation on purpose. The costs are real. Validation years sit between
+calibration years, so the test is milder than a forward one. State is carried across each boundary,
+which flatters a validation year slightly (the starting-state check in `diagnose_site()` measures
+how much). Years next to a join are not fully independent, calibration has fewer unbroken years for
+slow stores, and a reviewer used to a simple before-and-after split will ask for an explanation.
+
+On a record of about 15 years, use B for the working calibration and refit on both sets at the end,
+which `postprocess_site()` does by default. Keep A as a final forward check when the record is long
+enough. If the catchment is changing, put the last two or three years in validation under B, so a
+forward test sits inside it.
+
 ## 5. Calibrate
 
 ```{r}
