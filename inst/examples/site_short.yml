@@ -24,6 +24,7 @@ data:
 # leave at least a year before the calibration window for the model to warm up.
 calibration: ["2010-10-01", "2019-09-30 23:45"]   # [first step, last step] the model is fitted on
 validation: ["2019-10-01", "2024-09-30 23:45"]    # [first step, last step] kept back to test the fit
+# Either may be a list of blocks: [["2010-10-01", "2012-09-30 23:45"], ["2013-10-01", "2015-09-30 23:45"]]
 
 # ---- 2. How the run goes -----------------------------------------------------------------
 

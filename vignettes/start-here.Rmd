@@ -88,8 +88,11 @@ catchment_status("My_River")
 
 Read `4_calibration/report.html`, and its flood section in particular. Start with
 `effort = "quick"` (about 20 minutes on 15-minute data), and rerun on `"standard"` once it
-makes sense: `set_catchment("My_River", effort = "standard")` then `run_catchment()` again.
-Only what the change reaches is rerun.
+makes sense: `set_catchment("My_River", effort = "standard")`, then run the module yourself,
+`calibrate_site("My_River")`. `run_catchment()` does not notice a changed setting: it reruns a
+module only when it has not run, or when an earlier module it reads has been run again since.
+So after you rerun `calibrate_site()`, `catchment_status()` shows `5_diagnostics` and the modules
+after it as out of date, and `run_catchment()` reruns them.
 
 ## 5. Change anything else
 

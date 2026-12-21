@@ -27,7 +27,9 @@ library(reach.hydro)
 
 # Fill these in. Flow is in m3/s; PET and rain in mm per step. A step of 0.25 is 15 minutes.
 # Calibrate on the earlier years and keep the later ones back: use whole water years, and leave
-# a year before the calibration window for the model to warm up.
+# a year before the calibration window for the model to warm up. Either window may be a list of
+# blocks, such as calibration = list(c("2016-10-01", "2018-09-30 23:45"), c("2019-10-01",
+# "2021-09-30 23:45")) with a validation block between them; start with a calibration block.
 new_catchment(
   "My_River",                                       # made if it is not there
   name        = "My River at My Gauge",
