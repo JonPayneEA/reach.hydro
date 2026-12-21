@@ -427,7 +427,7 @@ test_that("the walkthrough and the getting-started script parse and call functio
                                 "input_uncertainty", "postprocess_site", "read_site_settings",
                                 "pdm_presets", "pdm_from_config", "synthetic_catchment",
                                 "run_pdm", "initial_state", "pdm_scorecard", "pdm_series",
-                                "calibration_bounds", "calibrate_pdm"))
+                                "calibration_bounds", "calibrate_pdm", "suggest_windows"))
     expect_true(all(mine %in% exports), info = basename(f))
   }
   # The walkthrough runs the modules in the order the pipeline does.

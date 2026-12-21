@@ -106,6 +106,19 @@ look("3_checks")
 # fit it, and the cause is in the data: rain, flow or area. Then the flood table, which is the
 # list of floods the flood-response objective scores.
 
+# ---- 4b. The windows: suggest_windows() -----------------------------------------------------------
+
+# Which years to calibrate on and which to keep back is a decision worth making from the record,
+# and the checks have just read it. suggest_windows() proposes whole water years: a warm-up, the
+# first two years to calibrate on, and every third year and the last held back for checking, so
+# nine scored years come out as two to fit, one to check, two to fit, one to check, two more, one
+# more. It also says what the split leaves unbalanced (floods in each window, the largest floods
+# all in one, one window much wetter than the other). It changes nothing unless you say so.
+# The practice record is under two years, so it is split by time instead and says so; a real
+# record of six or more whole years gets blocks. To use a suggestion: suggest_windows(folder,
+# write = TRUE). purpose = "water_resources" holds back the driest and wettest years instead.
+suggest_windows(folder)
+
 # ---- 5. The calibration: 4_calibration ----------------------------------------------------------
 
 # Chooses a structure on the record, then searches in stages: the water balance and slow stores

@@ -78,7 +78,21 @@ There are three stops, and each prints what the module found and what to read:
    the flood-response objective will fit. A record that fails the checks (too much flow
    missing, too few floods, more flow than rain) stops here whatever you say.
 
-## 4. Calibrate
+## 4. Choose the windows
+
+The dates you gave in step 1 were a guess. Once the checks have run, ask the record:
+
+```{r}
+suggest_windows("My_River")                  # shows the proposal; changes nothing
+suggest_windows("My_River", write = TRUE)    # writes it into site.yml
+```
+
+It proposes whole water years: a warm-up, then the first two years to calibrate on, with every
+third year and the last held back for checking. Nine scored years come out as two to fit, one to
+check, two to fit, one to check, two more and one more. It says what the split leaves out of
+balance, such as too few floods in validation, or the largest floods all in one window.
+
+## 5. Calibrate
 
 ```{r}
 set_catchment("My_River", stop_after_checks = FALSE)
@@ -94,7 +108,7 @@ module only when it has not run, or when an earlier module it reads has been run
 So after you rerun `calibrate_site()`, `catchment_status()` shows `5_diagnostics` and the modules
 after it as out of date, and `run_catchment()` reruns them.
 
-## 5. Change anything else
+## 6. Change anything else
 
 `site.yml` and `rain.yml` hold the settings most people set. The rest take defaults and are
 listed, each with its comment, in
