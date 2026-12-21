@@ -411,3 +411,30 @@ test_that("the rain comparison says how sure its order is and what to calibrate 
   expect_true(any(grepl('exists("rating_uncertainty", envir = asNamespace("reach.rate")', code,
                         fixed = TRUE)))
 })
+
+test_that("the walkthrough and the getting-started script parse and call functions that exist", {
+  files <- c(system.file("examples", "practice_walkthrough.R", package = "reach.hydro"),
+             system.file("scripts", "getting_started.R", package = "reach.hydro"))
+  expect_true(all(nzchar(files)))
+  exports <- getNamespaceExports("reach.hydro")
+  for (f in files) {
+    code <- parse(f, keep.source = FALSE)
+    called <- unique(all.names(code, functions = TRUE, unique = TRUE))
+    # Every reach.hydro function the script names is one the package exports.
+    mine <- intersect(called, c("new_catchment", "set_catchment", "run_catchment",
+                                "catchment_status", "compare_rain", "review_rating",
+                                "check_record", "calibrate_site", "diagnose_site",
+                                "input_uncertainty", "postprocess_site", "read_site_settings",
+                                "pdm_presets", "pdm_from_config", "synthetic_catchment",
+                                "run_pdm", "initial_state", "pdm_scorecard", "pdm_series",
+                                "calibration_bounds", "calibrate_pdm"))
+    expect_true(all(mine %in% exports), info = basename(f))
+  }
+  # The walkthrough runs the modules in the order the pipeline does.
+  text <- paste(readLines(files[1]), collapse = "\n")
+  at <- vapply(c("compare_rain(folder)", "review_rating(folder)", "check_record(folder)",
+                 "calibrate_site(folder)", "diagnose_site(folder)", "input_uncertainty(folder)",
+                 "postprocess_site(folder)"), function(x) regexpr(x, text, fixed = TRUE)[[1]], 1L)
+  expect_false(is.unsorted(at))
+  expect_true(all(at > 0))
+})
