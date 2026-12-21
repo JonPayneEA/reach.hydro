@@ -220,6 +220,36 @@ test_that("find_events merges the events of one flood by default", {
   expect_error(do.call(find_events, c(args, trough = 2)), "trough")
 })
 
+# ---- Flow windows that start at the foot of the rise -----------------------------------------
+
+test_that("a flow window that starts up the rising limb is moved back to its foot", {
+  flow <- c(rep(1, 20), 1 + 10 * sin(seq(0, pi / 2, length.out = 12))^2, 11 - seq(1, 30) / 3,
+            rep(1, 10))
+  rows <- cbind(rain_start = 18L, rain_end = 25L, flow_start = 28L, flow_end = 55L)
+  out <- .extend_foot(rows, flow, 500L)
+  expect_equal(unname(out[1, "flow_start"]), 21L)
+  expect_equal(unname(out[1, "flow_end"]), 55L)
+  # already at the foot: unchanged
+  at_foot <- cbind(rain_start = 18L, rain_end = 25L, flow_start = 21L, flow_end = 55L)
+  expect_equal(unname(.extend_foot(at_foot, flow, 500L)[1, "flow_start"]), 21L)
+  # bounded by the previous event's window, and by max_steps
+  two <- rbind(cbind(rain_start = 1L, rain_end = 3L, flow_start = 2L, flow_end = 24L),
+               cbind(rain_start = 18L, rain_end = 25L, flow_start = 28L, flow_end = 55L))
+  expect_gt(.extend_foot(two, flow, 500L)[2, "flow_start"], 24L)
+  expect_equal(unname(.extend_foot(rows, flow, 3L)[1, "flow_start"]), 25L)
+})
+
+test_that("foot = FALSE gives the published starts, and the foot never moves a start later", {
+  river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
+  args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
+  published <- do.call(find_events, c(args, foot = FALSE))
+  moved <- do.call(find_events, args)
+  expect_equal(nrow(published), nrow(moved))
+  expect_true(all(moved$flow_start <= published$flow_start))
+  expect_equal(moved$flow_end, published$flow_end)
+  expect_error(do.call(find_events, c(args, foot = "yes")), "foot")
+})
+
 # ---- Flow windows that run down the recession ------------------------------------------------
 
 test_that("a flow window that ends high on the recession is extended down it", {
@@ -251,8 +281,8 @@ test_that("a window already near its start level, or bounded by the next event, 
 test_that("recession = NULL gives the published windows and a rise ends the walk", {
   river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
   args <- list(river$forcing$rain, river$observed, river$forcing$time, dt = 1)
-  published <- do.call(find_events, c(args, recession = list(NULL)))
-  extended <- do.call(find_events, args)
+  published <- do.call(find_events, c(args, recession = list(NULL), foot = FALSE))
+  extended <- do.call(find_events, c(args, foot = FALSE))
   expect_null(attr(published, "recession"))
   expect_equal(attr(extended, "recession"), 0.1)
   expect_identical(published$flow_start, extended$flow_start)

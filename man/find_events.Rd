@@ -16,7 +16,8 @@ find_events(
   separation = 3,
   trough = 2/3,
   recession = 0.1,
-  max_rain_gap_h = NULL
+  max_rain_gap_h = NULL,
+  foot = TRUE
 )
 }
 \arguments{
@@ -69,7 +70,15 @@ the one with the most rain is kept, from its first to its last wet step. Rain in
 bursts is no longer counted against the event, so its \code{rain_mm} falls and its runoff ratio
 rises: \code{rain_trimmed_mm} says by how much. Useful values are near the response time. \code{NULL},
 the default, leaves the windows as DMCA-ESR and the merge made them.}
+
+\item{foot}{Move each flow window's start back to the foot of its rise. DMCA-ESR can start a
+window well up the rising limb, so the baseflow line begins on the rise and cuts under the
+peak, and the rise falls outside the event. With \code{TRUE} (the default) the start walks back
+while the flow keeps falling going back, to the lowest flow before it climbs again (a climb of
+more than 5 per cent over the lowest so far ends the walk), without running into the previous
+event or back by more than \code{max_response_h}. \code{FALSE} leaves the published windows as they are.}
 }
+
 \value{
 A data frame with one row per event: \code{event}, the first and last rows of its rain
 window (\code{rain_start}, \code{rain_end}) and flow window (\code{flow_start}, \code{flow_end}), their times
