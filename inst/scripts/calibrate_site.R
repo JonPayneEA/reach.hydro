@@ -59,7 +59,8 @@
 #                        against their limits, the largest floods' peaks and timing, and, with
 #                        effort standard or thorough, which parameters the record determines
 #                        and how well the model forecasts. Then floods and warnings, the
-#                        seasons, the recessions, and similar catchments
+#                        seasons, the recessions, how long the starting state matters at
+#                        each validation block, and similar catchments
 #   input_uncertainty()  6_uncertainty: how far the flow moves when the rain or the
 #                        evaporation is 10% out; a band of flows from storm-by-storm rain
 #                        errors; with effort thorough, a band from parameter uncertainty

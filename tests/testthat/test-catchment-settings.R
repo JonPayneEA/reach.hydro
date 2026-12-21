@@ -200,3 +200,21 @@ test_that("site.yml is read by the shared reader: a key anywhere, and none twice
   writeLines(c(orig, "efort: quick"), file)
   expect_error(read_site_settings(file), "does not know: efort. Check the spelling against site.yml")
 })
+
+test_that("set_catchment() writes a window of blocks, and read_site_settings() reads it back", {
+  expect_identical(.yml_value(list(c("2016-10-01", "2018-09-30"), c("2019-10-01", "2021-09-30"))),
+                   "[[\"2016-10-01\", \"2018-09-30\"], [\"2019-10-01\", \"2021-09-30\"]]")
+  expect_identical(.yml_value(c("a", "b")), "[\"a\", \"b\"]")
+  expect_error(.yml_value(list(list("a", "b"))), "list of vectors")
+  folder <- file.path(withr::local_tempdir(), "river")
+  suppressMessages(new_catchment(folder))
+  set_catchment(folder,
+                calibration = list(c("2010-10-01", "2012-09-30 23:00"),
+                                   c("2013-10-01", "2015-09-30 23:00")),
+                validation = list(c("2012-10-01", "2013-09-30 23:00"),
+                                  c("2015-10-01", "2016-09-30 23:00")))
+  site <- yaml::read_yaml(file.path(folder, "site.yml"))
+  expect_length(site$calibration, 2L)
+  expect_equal(unlist(site$calibration[[2]]), c("2013-10-01", "2015-09-30 23:00"))
+  expect_length(site$validation, 2L)
+})

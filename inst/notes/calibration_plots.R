@@ -89,6 +89,18 @@
 #   or a changed catchment would do it; calibrate on the years after the change. The test in
 #   the report has little power over ten years, so trust a clear slope in the plot over its p.
 
+# HOW TO READ state_recovery.png
+# Top: the first validation block, observed flow with the model's state carried in from the
+# calibration (blue) and the same model restarted cold at the block's first step (orange).
+# Middle: how much worse the cold start is, as a share of the block's mean flow, in 3-day bins,
+# one line a validation block and a bold median; the dotted line is 10%. Bottom (two blocks or
+# more): the carried state's own error in the first 3 days of each block, in time order.
+# Good: the cold start catches up within days to a few weeks, and the carried state's error at
+#   block entry stays small and flat across the blocks. That much warm-up is enough.
+# Worry if: a block never settles (the slow store, usually groundwater, needs longer than the
+#   window, so give the calibration more warm-up), or the error at block entry climbs from block
+#   to block (the model drifts: a volume bias or a store that gains or loses water).
+
 # HOW TO READ recessions.png
 # Each point is a day in a dry spell: across, the flow that day; up, how fast it was falling.
 # Both axes are logarithmic. The bold line is fitted through the binned points; the reference

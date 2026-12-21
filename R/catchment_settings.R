@@ -78,12 +78,18 @@ set_catchment <- function(folder, ...) {
 # NULL and NA as null.
 .yml_value <- function(x) {
   if (is.null(x) || (length(x) == 1 && is.na(x))) return("null")
-  .check(is.atomic(x), "A setting set here must be a number, text, TRUE or FALSE, or a vector of them")
   one <- function(v) {
     if (is.logical(v)) tolower(as.character(v))
     else if (is.numeric(v)) format(v, digits = 15, trim = TRUE)
     else paste0("\"", gsub("\"", "\\\\\"", as.character(v)), "\"")
   }
+  # A list of vectors, such as a window of blocks: list(c("2010-10-01", "2012-09-30"), ...)
+  if (is.list(x)) {
+    .check(all(vapply(x, is.atomic, TRUE)),
+           "A setting set here must be a number, text, TRUE or FALSE, a vector of them, or a list of vectors")
+    return(paste0("[", paste(vapply(x, function(v) .yml_value(I(v)), ""), collapse = ", "), "]"))
+  }
+  .check(is.atomic(x), "A setting set here must be a number, text, TRUE or FALSE, a vector of them, or a list of vectors")
   if (length(x) == 1 && !inherits(x, "AsIs")) return(one(x))
   paste0("[", paste(vapply(x, one, ""), collapse = ", "), "]")
 }
