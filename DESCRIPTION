@@ -20,7 +20,7 @@ Imports: S7 (>= 0.2.0), checkmate, collapse, data.table (>= 1.15.0), yaml (>= 2.
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
     nanoparquet, knitr, markdown, shiny, ncdf4, ggplot2, sf, reach.postproc (>= 0.13.0),
-    reach.io, remotes, rmarkdown
+    reach.io, reach.uq, remotes, rmarkdown
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Roxygen: list(markdown = TRUE)
@@ -47,7 +47,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'water_balance.R' 'balance_diagnosis.R' 'rating_follow_up.R' 'radar_by_season.R'
     'season_factor_test.R' 'clock_check.R' 'drop_one_gauge.R' 'flow_quality.R'
     'pet_check.R' 'rain_ranking.R' 'rain_checks.R' 'rain_influence.R' 'rain_diagnosis.R'
-    'rain_inputs.R' 'rain_averages.R' 'rain_radar.R' 'rain_rating.R' 'rain_stage_data.R'
+    'rain_inputs.R' 'rain_averages.R' 'rain_radar.R' 'rain_rating.R' 'rain_uq.R' 'rain_stage_data.R'
     'rain_stage_checks.R' 'rain_stage_decide.R' 'rain_stage_report.R' 'compare_rain.R'
     'rain_site.R' 'progress.R' 'flow_markers.R' 'pdm_inp.R' 'compare_calibrations.R'
     'multizone.R' 'gauge_response.R' 'report_decisions.R' 'well_level.R' 'camels.R'
