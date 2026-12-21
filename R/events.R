@@ -152,6 +152,12 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 #'   falling, up to the flow at that level, the next event or `max_response_h`, and stopping where
 #'   the flow rises again by more than 5 per cent. The default is 0.1. `NULL` leaves the published
 #'   windows as they are.
+#' @param foot Move each flow window's start back to the foot of its rise. DMCA-ESR can start a
+#'   window well up the rising limb, so the baseflow line begins on the rise and cuts under the
+#'   peak, and the rise falls outside the event. With `TRUE` (the default) the start walks back
+#'   while the flow keeps falling going back, to the lowest flow before it climbs again (a climb of
+#'   more than 5 per cent over the lowest so far ends the walk), without running into the previous
+#'   event or back by more than `max_response_h`. `FALSE` leaves the published windows as they are.
 #' @param max_rain_gap_h Cut each event's rain window down to its main burst. A merged flood's
 #'   rain window runs from its first burst to its last, so it can hold long dry spells, or a trickle
 #'   of rain that did not drive the flow. With a number of hours here, the window's bursts (runs of
@@ -185,7 +191,7 @@ response_time_dmca <- function(rain, flow, dt = 1, max_response_h = 150) {
 find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
                         max_response_h = 150, area_km2 = NULL, independent = TRUE,
                         separation = 3, trough = 2 / 3, recession = 0.1,
-                        max_rain_gap_h = NULL) {
+                        max_rain_gap_h = NULL, foot = TRUE) {
   rain_min <- rain_min %||% (0.2 * dt^-0.5)
   .check(.scalar(rain_min, 0, strict = TRUE), "rain_min must be a positive intensity, mm/h")
   .check(is.null(time) || length(time) == length(rain), "time must match rain in length")
@@ -196,6 +202,7 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   .check(.scalar(trough, 0, 1), "trough must lie between 0 and 1")
   .check(is.null(max_rain_gap_h) || .scalar(max_rain_gap_h, 0),
          "max_rain_gap_h must be a nonnegative number of hours, or NULL")
+  .check(isTRUE(foot) || isFALSE(foot), "foot must be TRUE or FALSE")
   .check(is.null(recession) || .scalar(recession, 0, 1),
          "recession must lie between 0 and 1, or be NULL for the published flow windows")
   h_max <- .dmca_h_max(rain, flow, dt, max_response_h)
@@ -222,6 +229,9 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
   }
   if (!is.null(recession) && nrow(rows)) {
     rows <- .extend_recession(rows, flow, recession, ceiling(max_response_h / dt))
+  }
+  if (foot && nrow(rows)) {
+    rows <- .extend_foot(rows, flow, ceiling(max_response_h / dt))
   }
   trimmed_mm <- rep(0, nrow(rows))
   if (!is.null(max_rain_gap_h) && nrow(rows)) {
@@ -339,6 +349,40 @@ find_events <- function(rain, flow, time = NULL, dt = 1, rain_min = NULL,
       }
     }
     rows[e, "flow_end"] <- best
+  }
+  rows
+}
+
+# Moves each flow window's start back to the foot of its rise. DMCA-ESR starts a flow window
+# where the flow fluctuation turns positive, which can be well up the rising limb, so the baseflow
+# line begins on the rise, cuts under the peak, and the rise itself falls outside the event (and
+# can trip the small-rise screen). Here the start walks back while the flow keeps falling going
+# back, to the lowest flow before it climbs again (a climb of more than 5 per cent over the lowest
+# so far ends the walk, and small wobbles are tolerated). It never runs into the previous event's
+# windows, nor back by more than `max_steps`. A window already at a foot is left alone.
+.extend_foot <- function(rows, flow, max_steps) {
+  rows <- rows[order(rows[, "flow_start"]), , drop = FALSE]
+  q <- flow
+  q[!is.finite(q)] <- NA_real_
+  for (e in seq_len(nrow(rows))) {
+    a <- rows[e, "flow_start"]
+    if (is.na(q[a])) next
+    limit <- if (e > 1L) max(rows[e - 1L, c("flow_end", "rain_end")]) + 1L else 1L
+    limit <- max(limit, a - max_steps, 1L)
+    low <- q[a]
+    best <- a
+    j <- a
+    while (j > limit) {
+      j <- j - 1L
+      if (is.na(q[j])) break
+      if (q[j] < low) {
+        low <- q[j]
+        best <- j
+      } else if (q[j] > 1.05 * low) {
+        break
+      }
+    }
+    rows[e, "flow_start"] <- best
   }
   rows
 }

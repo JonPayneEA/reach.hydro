@@ -30,6 +30,8 @@ library(reach.hydro)
 # a year before the calibration window for the model to warm up. Either window may be a list of
 # blocks, such as calibration = list(c("2016-10-01", "2018-09-30 23:45"), c("2019-10-01",
 # "2021-09-30 23:45")) with a validation block between them; start with a calibration block.
+# Once the rain is in place (section 3) and the checks have run, suggest_windows("My_River")
+# proposes the windows from the record, and suggest_windows("My_River", write = TRUE) uses them.
 new_catchment(
   "My_River",                                       # made if it is not there
   name        = "My River at My Gauge",

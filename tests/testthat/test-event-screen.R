@@ -54,7 +54,7 @@ test_that("each flag is raised and only the excluded ones drop an event", {
 test_that("the events objective uses the screen", {
   d <- screen_data(base = 1)
   scored <- .event_objective(NULL, d$forcing$rain, d$flow, 48, 1, area_km2 = 20,
-                             screen = list(min_rise = 0.5))
+                             screen = list(min_rise = 0.7))
   everything <- .event_objective(NULL, d$forcing$rain, d$flow, 48, 1, area_km2 = 20,
                                  screen = NULL)
   expect_lt(scored$found, everything$found)
