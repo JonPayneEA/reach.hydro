@@ -8,7 +8,7 @@ How the repositories, scripts, settings files and outputs fit together, as they 
 Each package keeps to its own stage:
 
 - fetching sits in reach.io;
-- checking sits in Databricks and reach.validate;
+- checking sits in Databricks and reach.io;
 - ratings sit in reach.rate;
 - the rain comparison and the model sit in reach.hydro.
 

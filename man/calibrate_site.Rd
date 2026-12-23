@@ -30,8 +30,14 @@ calibration mask and the peak tolerance from \code{\link[=scoring_inputs]{scorin
 It needs \verb{3_checks}. When that is missing, or out of date because \verb{1_rain} or \verb{2_rating}
 has been run again since, it runs \code{\link[=check_record]{check_record()}} first. While \code{stop_after_checks} is true
 in the settings, as in a new \code{site.yml}, it stops there: read the checks, then set it to
-false. A project already in \verb{4_calibration} is reused; to calibrate afresh, delete it or
-set \verb{output:} to a new folder.
+false.
+
+A project already in \verb{4_calibration} is reused only if it holds the same data: the same rain,
+PET and flow, catchment area, windows, mask, peak tolerance and thresholds. If any of these
+has changed, the project is renamed \verb{project_outdated_<time>}, its log and any trials by hand
+kept whole, and the calibration starts afresh; the report and \code{handoff.yml} say what changed.
+Other settings, such as \code{effort}, do not set it aside: to calibrate afresh for those, delete
+the project or set \verb{output:} to a new folder.
 }
 \examples{
 \donttest{

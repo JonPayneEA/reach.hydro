@@ -59,7 +59,7 @@
     limiting <- character(0)
   }
   # Where the flow's quality codes fall, by flow band and by water year: read, never set, as
-  # quality control belongs to reach.validate. Flags gathered at the peaks matter most, as the
+  # quality control belongs to reach.io. Flags gathered at the peaks matter most, as the
   # peaks are what a flood model is fitted to.
   flow_codes <- attr(raw$flow, "quality")
   flow_qc <- flow_quality(grid$time, flow,

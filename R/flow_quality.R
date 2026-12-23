@@ -3,7 +3,7 @@
 # Description:  Where a flow record's quality codes fall: by flow band, from low flow to the
 #               peaks, and by water year; with a verdict on whether the flags gather at the
 #               peaks, where a flood model is fitted, or in some years. The codes are read,
-#               never set: quality control belongs to reach.validate
+#               never set: quality control belongs to reach.io
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-11-29

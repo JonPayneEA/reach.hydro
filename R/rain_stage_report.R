@@ -268,7 +268,7 @@
        if (!is.null(downloads)) {
          report_text("Readings flagged Missing are gaps. Other flags (Suspect, Estimated,",
                      "Unchecked) are kept and only counted here: quality control belongs",
-                     "upstream, in reach.validate.")
+                     "upstream, in reach.io.")
        },
        if (!is.null(gauge_table$km_outside) && all(gauge_table$km_outside > 0)) {
          alert(sprintf(paste("Every gauge lies outside the catchment, %.1f to %.1f km",

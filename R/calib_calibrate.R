@@ -27,8 +27,14 @@
 #' It needs `3_checks`. When that is missing, or out of date because `1_rain` or `2_rating`
 #' has been run again since, it runs [check_record()] first. While `stop_after_checks` is true
 #' in the settings, as in a new `site.yml`, it stops there: read the checks, then set it to
-#' false. A project already in `4_calibration` is reused; to calibrate afresh, delete it or
-#' set `output:` to a new folder.
+#' false.
+#'
+#' A project already in `4_calibration` is reused only if it holds the same data: the same rain,
+#' PET and flow, catchment area, windows, mask, peak tolerance and thresholds. If any of these
+#' has changed, the project is renamed `project_outdated_<time>`, its log and any trials by hand
+#' kept whole, and the calibration starts afresh; the report and `handoff.yml` say what changed.
+#' Other settings, such as `effort`, do not set it aside: to calibrate afresh for those, delete
+#' the project or set `output:` to a new folder.
 #'
 #' @inheritParams check_record
 #' @return A `pdm_site_calibration` list, invisibly: `settings`, `project` (its folder),
@@ -88,11 +94,6 @@ calibrate_site <- function(settings) {
   start$dt <- dt
   start$area_km2 <- area
   stages <- .calib_stages(s, overrides, plan, dt)
-  if (dir.exists(project)) {
-    say("   A project from an earlier run is already in %s: reusing it. Delete it, or change",
-        project)
-    say("   'output' in the settings, for a fresh calibration.")
-  }
   # What calibration leaves out, and how it scores the peaks (dev/calibration-mask-design.md): the
   # flows known to be wrong, never the high ones; and, where the forecasts need true flow, the
   # rating's band. Both are registered with the data, so every search in the project scores
@@ -114,9 +115,18 @@ calibrate_site <- function(settings) {
                        decisions = scoring$decisions, wettest_years = 0,
                        thresholds = s$thresholds, highest_gauged_m3s = s$highest_gauged_m3s,
                        reasoning = paste("calibrate_site(), settings", basename(s$file)))
+  # A project calibrated on other data, or scored otherwise, is not this record's calibration.
+  aside <- .calib_set_aside(s, project, forcing, flow, registration)
+  if (!is.null(aside)) {
+    note("## The earlier calibration was set aside", "", .calib_aside_text(aside), "")
+  } else if (dir.exists(project)) {
+    say("   A project from an earlier run is already in %s, on the same data: reusing it.",
+        project)
+    say("   Delete it, or change 'output' in the settings, for a fresh calibration.")
+  }
   if (s$calibration_mode == "manual" && !.calib_has_candidate(project)) {
     return(.calib_manual(s, project, forcing, flow, start, registration, report, title,
-                         folder))
+                         folder, aside))
   }
   do.call(calibrate_project, c(
     list(project, forcing, flow, area, .site_window_arg(s, "calibration"),
@@ -155,6 +165,7 @@ calibrate_site <- function(settings) {
          effort = s$effort,
          masked_share = cal_mask$share,
          peak_tolerance = s$peak_tolerance_reason,
+         set_aside = aside,
          for_review = as.list(to_review$item),
          inp = if (wrote_inp) basename(inp)),
     report, title, read = "3_checks")
@@ -289,6 +300,66 @@ calibrate_site <- function(settings) {
     "  inside its own window.")
 }
 
+# What differs between the data a project was calibrated on and the data this run would
+# register, in words; none if they are the same. The new data are registered in a temporary
+# project, so both sides are written, summarised and read back by the same code.
+.calib_changes <- function(s, project, forcing, flow, registration) {
+  entries <- .read_entries(.project_path(project))
+  old <- .latest(entries, "data_registered")
+  if (is.null(old)) return(character(0))
+  trial <- tempfile("registration-")
+  on.exit(unlink(trial, recursive = TRUE), add = TRUE)
+  start_calibration_project(trial, s$name, as.character(s$gauge %||% ""), "Comparison",
+                            s$area_km2, s$owner, s$steward)
+  do.call(register_data, c(list(trial, forcing, flow,
+                                calibration = .site_window_arg(s, "calibration"),
+                                validation = .site_window_arg(s, "validation")),
+                           registration))
+  new <- .registration(.read_entries(.project_path(trial)))
+  # Scorecard fields only one side has came with another version of the package, not the data.
+  card <- intersect(names(old$scorecard), names(new$scorecard))
+  differs <- card[!vapply(card, function(k) {
+    isTRUE(all.equal(old$scorecard[[k]], new$scorecard[[k]], tolerance = 1e-9))
+  }, logical(1))]
+  names_for <- c(calibration = "calibration window", warmup_rows = "calibration window",
+                 validation = "validation window", thresholds = "thresholds", mask = "mask",
+                 peak_tolerance = "peak tolerance",
+                 highest_gauged_m3s = "highest gauged flow")
+  unique(c(
+    if (!identical(old$data$forcing$md5, new$data$forcing$md5)) "rain or PET",
+    if (!identical(old$data$observed$md5, new$data$observed$md5)) "flow",
+    if (!isTRUE(all.equal(.project_info(entries)$area_km2, as.numeric(s$area_km2)))) {
+      "catchment area"
+    },
+    ifelse(differs %in% names(names_for), names_for[differs], "scoring settings")))
+}
+
+# Moves a project calibrated on other data out of the way, log and all, with the module's old
+# hand-off, so nothing reads that calibration as this record's while the new one runs. Returns
+# the new name and what changed, or NULL when there is no project or nothing changed.
+.calib_set_aside <- function(s, project, forcing, flow, registration) {
+  if (!file.exists(file.path(project, .marker))) return(NULL)
+  changed <- .calib_changes(s, project, forcing, flow, registration)
+  if (!length(changed)) return(NULL)
+  moved <- paste0(project, "_outdated_", format(Sys.time(), "%Y%m%dT%H%M%S"))
+  .check(!file.exists(moved) && file.rename(project, moved),
+         paste("The data have changed, but the old project cannot be moved aside:", project))
+  handoff <- file.path(dirname(project), "handoff.yml")
+  if (file.exists(handoff)) {
+    .check(file.rename(handoff, file.path(moved, "handoff.yml")),
+           paste("Cannot move the old hand-off:", handoff))
+  }
+  aside <- list(project = basename(moved), changed = as.list(changed))
+  .calib_say("   %s", .calib_aside_text(aside))
+  aside
+}
+
+.calib_aside_text <- function(aside) {
+  sprintf(paste("Changed since the last calibration: %s. That calibration is kept, with its",
+                "log, in %s; this one starts afresh."),
+          paste(unlist(aside$changed), collapse = ", "), aside$project)
+}
+
 # Whether a calibration project exists in the folder and has a candidate.
 .calib_has_candidate <- function(project) {
   file.exists(file.path(project, .marker)) &&
@@ -297,9 +368,10 @@ calibrate_site <- function(settings) {
 
 # calibration_mode: manual, before a candidate exists. The project started, the data registered
 # as the search would register them and the starting structure selected, then 4_calibration
-# written to say so: ready for calibration_app(). A project already started is left as it is.
+# written to say so: ready for calibration_app(). A project already started on the same data is
+# left as it is; `aside` is what .calib_set_aside() moved, if anything.
 .calib_manual <- function(s, project, forcing, flow, start, registration, report, title,
-                          folder) {
+                          folder, aside = NULL) {
   say <- .calib_say
   note <- report$note
   if (!file.exists(file.path(project, .marker))) {
@@ -334,7 +406,7 @@ calibrate_site <- function(settings) {
     sprintf("registered for calibration by hand; %d trials, no candidate yet", trials),
     list(project = "project", calibration_mode = "manual", candidate = NULL,
          trials = trials, masked_share = registration$mask$share,
-         peak_tolerance = s$peak_tolerance_reason),
+         peak_tolerance = s$peak_tolerance_reason, set_aside = aside),
     report, title, read = "3_checks")
   invisible(structure(list(settings = s, project = project, result = NULL, model = NULL,
                            config = NULL, mask = registration$mask,
