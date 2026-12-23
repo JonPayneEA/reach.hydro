@@ -133,11 +133,6 @@ camels_forcing <- function(table, rain = c("rain_mm", "rain_gradgb_mm"), pet = "
   )
 }
 
-# 1 October 00:00 UTC of each year from `from` to `to`.
-.water_year_starts <- function(from, to) {
-  as.POSIXct(sprintf("%d-10-01", seq.int(from, to)), tz = "UTC")
-}
-
 #' Warm-up, calibration, validation and test windows in water years
 #'
 #' Splits a record into four runs of whole water years (1 October to 30 September), oldest
@@ -171,7 +166,7 @@ camels_windows <- function(time, warmup_years = 1, validation_years = 5, test_ye
   first <- min(time)
   last <- max(time)
   year <- function(x) as.integer(format(x, "%Y", tz = "UTC"))
-  starts <- .water_year_starts(year(first) - 1L, year(last) + 1L)
+  starts <- reach.utils::water_year_seq(year(first) - 1L, year(last) + 1L)
   starts <- starts[starts > first & starts <= last + 3600]
   .check(length(starts) >= 1L, "The record does not span the start of a water year")
   # starts[k]: the k-th 1 October inside the record. The calibration starts at the

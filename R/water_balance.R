@@ -52,7 +52,7 @@
 #' @param observed Observed flow, m3/s, aligned with `forcing`.
 #' @param area_km2 Catchment area.
 #' @param water_year_start Month the water year starts: 10 (October) in the UK; 1 for calendar
-#'   years. Each year is named by the year it ends in, so with 1 a calendar year is named by
+#'   years. A water year is named by both its years, such as `2023/24`; a calendar year by
 #'   itself.
 #' @param min_complete Least share of a year's flow that must be present to judge the year.
 #' @param tolerance How far a year's runoff ratio may stand from the median of the years, as a
@@ -97,17 +97,14 @@ water_balance <- function(forcing, observed, area_km2, water_year_start = 10,
   dt <- as.numeric(stats::median(diff(time)), units = "hours")
   to_mm <- dt * 3.6 / area_km2
   ok <- is.finite(observed) & is.finite(forcing$rain) & is.finite(forcing$pet)
-  month <- as.integer(format(time, "%m"))
-  # Named by the year it ends in: a water year starting in October 2022 ends in 2023; a
-  # calendar year ends in the year it starts.
-  year <- as.integer(format(time, "%Y")) + (water_year_start > 1 & month >= water_year_start)
+  year <- reach.utils::water_year(time, water_year_start)
   # A year is complete when its present steps cover a whole year, so a part year at either end
   # of the record is reported but not judged against whole ones.
   full_year <- 8766 / dt
   years <- do.call(rbind, lapply(sort(unique(year)), function(y) {
     k <- year == y
-    .balance_row(as.character(y), forcing$rain[k], forcing$pet[k], observed[k], ok[k], to_mm,
-                 full_year)
+    .balance_row(.year_name(y, water_year_start), forcing$rain[k], forcing$pet[k], observed[k],
+                 ok[k], to_mm, full_year)
   }))
   record <- .balance_row("record", forcing$rain, forcing$pet, observed, ok, to_mm,
                          length(observed))
@@ -185,7 +182,7 @@ water_balance <- function(forcing, observed, area_km2, water_year_start = 10,
   c(
     if (nzchar(x$record$flags)) paste("Whole record:", x$record$flags),
     if (nrow(judged)) {
-      paste0(if (x$water_year_start == 1) "Year " else "Water year ending ", judged$period, ": ",
+      paste0(if (x$water_year_start == 1) "Year " else "Water year ", judged$period, ": ",
              judged$flags)
     }
   )
@@ -271,7 +268,8 @@ autoplot.pdm_water_balance <- function(object, type = c("budyko", "years", "doub
     if (any(flagged)) .layer(k[flagged], y$runoff_ratio[flagged], "Flagged year",
                              .pdm_roles[["flag"]], geom = "point", lwd = 3)
   )
-  list(series = series, log = "", xlab = "Water year ending", ylab = "Ratio",
+  list(series = series, log = "", ylab = "Ratio",
+       xlab = if (x$water_year_start == 1) "Year" else "Water year",
        hlines = data.frame(panel = 1L, y = 1, label = "limit", colour = .pdm_roles[["threshold"]]),
        title = "The water balance year by year", xlim = c(0.6, nrow(y) + 0.4),
        xticks = list(at = k, labels = y$period),

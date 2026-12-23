@@ -204,11 +204,3 @@
   ifelse(base > 0, pmax(base, 0)^(1 / lambda), 0)
 }
 
-# ---- Water years (item 11) -----------------------------------------------------------------
-
-# The water year, October to September, as "2019-20".
-.pp_water_year <- function(time) {
-  y <- as.integer(format(time, "%Y", tz = "UTC"))
-  start <- ifelse(as.integer(format(time, "%m", tz = "UTC")) >= 10, y, y - 1L)
-  sprintf("%d-%02d", start, (start + 1L) %% 100L)
-}

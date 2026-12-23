@@ -40,9 +40,9 @@
 
 # HOW TO READ rain_by_year.png
 # One row per rain series: its rain each year (calendar or water year, as year_start_month
-# sets; each named by the year it ends in) against the median of all the series that year, as a
-# departure in per cent, one symbol per year, joined across the years. Series whose departure
-# swings by more than 5 points between years are named in red.
+# sets; a water year is named by both its years, such as 2023/24) against the median of all the
+# series that year, as a departure in per cent, one symbol per year, joined across the years.
+# Series whose departure swings by more than 5 points between years are named in red.
 # Good: each series' symbols close together, whatever their distance from zero (a steady
 #   difference is a matter of scale, which the water balance then judges).
 # Worry if: one series' symbols sit far apart: it read high or low in some years only. A gauge

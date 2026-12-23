@@ -13,14 +13,6 @@
 # Dependencies: none beyond base R
 # ============================================================ #
 
-# The UK water year runs from 1 October to 30 September: October 2012 to September 2013 is
-# "2012-13".
-.water_year <- function(time) {
-  lt <- as.POSIXlt(time, tz = "UTC")
-  first <- lt$year + 1900L - (lt$mon < 9L)
-  sprintf("%d-%02d", first, (first + 1L) %% 100L)
-}
-
 #' Wettest water years
 #'
 #' Ranks the water years (1 October to 30 September) of a record by their highest observed
@@ -60,12 +52,13 @@ wettest_years <- function(time, observed, n = 2, rows = seq_along(observed), min
   .check(length(time) > 1L, "wettest_years needs at least two times")
   step_h <- as.numeric(time[2L] - time[1L], units = "hours")
   rows <- sort(unique(as.integer(rows)))
-  year <- .water_year(time[rows])
+  year <- reach.utils::water_year(time[rows])
   # One row per water year: its span within rows, how much of it is observed, and its peak.
   table <- do.call(rbind, lapply(split(rows, year), function(r) {
     q <- observed[r]
     seen <- sum(is.finite(q))
-    data.frame(water_year = .water_year(time[r[1L]]), first_row = min(r), last_row = max(r),
+    data.frame(water_year = .year_name(reach.utils::water_year(time[r[1L]])),
+               first_row = min(r), last_row = max(r),
                start = .format_time(time[min(r)]), end = .format_time(time[max(r)]),
                peak_m3s = if (seen) max(q, na.rm = TRUE) else NA_real_,
                observed_h = seen * step_h)

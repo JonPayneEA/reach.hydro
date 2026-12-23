@@ -54,8 +54,7 @@
   big <- use & e$rain_mm >= min_rain_mm
   # Water years (October to September): the ratio is seasonal, so a part year would lean the
   # median. The first and last years of the record are the ones likely to be part years.
-  month <- as.integer(format(time, "%m"))
-  year <- as.integer(format(time, "%Y")) + (month >= 10L)
+  year <- reach.utils::water_year(time)
   span <- range(year)
   med <- tapply(e$runoff_ratio[big], year[big], stats::median)
   n <- tapply(e$runoff_ratio[big], year[big], length)
@@ -69,7 +68,9 @@
                    main = "Each flood's runoff ratio through the record")
     graphics::abline(h = 1, lty = 2, col = "grey40")
     if (length(med)) {
-      graphics::lines(as.POSIXct(paste0(names(med), "-04-01"), tz = "UTC"), med, lwd = 2,
+      # Each median is drawn at the middle of its water year, 1 April of the year it ends in.
+      middle <- as.POSIXct(paste0(as.integer(names(med)) + 1L, "-04-01"), tz = "UTC")
+      graphics::lines(middle, med, lwd = 2,
                       col = "#B03A2E", type = "b", pch = 15)
     }
     graphics::legend("topright", bty = "n", cex = 0.8,

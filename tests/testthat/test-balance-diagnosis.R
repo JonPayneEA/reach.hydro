@@ -161,6 +161,18 @@ test_that("a lasting change is dated and matched to a rating revision", {
   expect_match(d$suspects$evidence[d$suspects$suspect == "rating"], "revised 1 time")
 })
 
+# Guards: a change after water year 2020/21, which ends in September 2021, is matched to the
+# revisions of 2021 and 2022, as one after calendar year 2021 is.
+test_that("a change after a water year is matched to the revisions about its end", {
+  rec <- list(revisions = as.POSIXct(c("2020-06-01", "2021-10-01", "2022-03-01", "2023-01-01"),
+                                     tz = "UTC"))
+  for (after in c("2020/21", "2021")) {
+    s <- .suspect_change(list(after_year = after, message = "a change"), rec, TRUE, "")
+    expect_match(paste(s$evidence, collapse = " "), "revised then (2021-10-01, 2022-03-01)",
+                 fixed = TRUE)
+  }
+})
+
 test_that("bad inputs are refused", {
   floods <- make_floods()
   expect_error(balance_diagnosis(days, as_flow(1), list(rain), pet, 100, floods), "named list")

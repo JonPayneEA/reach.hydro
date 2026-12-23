@@ -41,13 +41,13 @@
 #' @param quality The quality code at each step, as text.
 #' @param good The codes that mean the flow is good.
 #' @param missing The codes that mean the flow is missing.
-#' @param water_year_start The month the water years start in.
+#' @param water_year_start The month the water years start in; 1 for calendar years.
 #' @param peak_share,year_share,few The shares the verdict turns on, as above.
 #' @return A `pdm_flow_quality` list: `verdict`, `why`, `share` (the record's flagged share),
 #'   `by_band` (`band`, `from_m3s`, `steps`, `flagged`, `share` and one column per code),
-#'   `by_year` (`water_year`, `steps`, `flagged`, `share`) and `record` (`time`, `flow`, `flagged`
-#'   and `missing` at each step, for the record plot). `plot()` and `autoplot()` draw it: see
-#'   [plot.pdm_flow_quality()].
+#'   `by_year` (`water_year`, such as `2023/24`, `steps`, `flagged`, `share`) and `record`
+#'   (`time`, `flow`, `flagged` and `missing` at each step, for the record plot). `plot()` and
+#'   `autoplot()` draw it: see [plot.pdm_flow_quality()].
 #' @examples
 #' time <- seq(as.POSIXct("2020-10-01", tz = "UTC"), by = "hour", length.out = 24 * 365)
 #' set.seed(1)
@@ -88,13 +88,12 @@ flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing"
     row
   }))
   by_band$from_m3s[1] <- 0
-  month <- as.integer(format(time, "%m", tz = "UTC"))
-  year <- as.integer(format(time, "%Y", tz = "UTC"))
-  water_year <- year + (month >= water_year_start) - (water_year_start == 1)
+  water_year <- reach.utils::water_year(time, water_year_start)
   years <- sort(unique(water_year[counted]))
   by_year <- do.call(rbind, lapply(years, function(y) {
     k <- counted & water_year == y
-    data.frame(water_year = y, steps = sum(k), flagged = sum(k & flagged),
+    data.frame(water_year = .year_name(y, water_year_start), steps = sum(k),
+               flagged = sum(k & flagged),
                share = sum(k & flagged) / sum(k))
   }))
   share <- sum(flagged) / sum(counted)
@@ -115,7 +114,7 @@ flow_quality <- function(time, flow, quality, good = "Good", missing = "Missing"
       "record: the flows a flood model is fitted to are those the gauge doubts most. Check",
       "them before calibrating, or leave them out with mask_quality."), 100 * peaks, 100 * share),
     "flags gather in some years" = sprintf(paste(
-      "%.0f%% of water year %d is flagged, against %.0f%% of the record: a gauge fault or a",
+      "%.0f%% of water year %s is flagged, against %.0f%% of the record: a gauge fault or a",
       "rating then."), 100 * worst$share, worst$water_year, 100 * share),
     "flags are few" = sprintf("%.1f%% of the record is flagged.", 100 * share),
     "flags spread through the record" = sprintf(paste(

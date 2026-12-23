@@ -93,8 +93,7 @@ suggest_windows <- function(settings, purpose = c("floods", "water_resources"),
   label <- function(t) format(t, "%Y-%m-%d %H:%M", tz = "UTC")
   stamp <- function(t) sub(" 00:00$", "", label(t))
   starts <- function(y) as.POSIXct(sprintf("%d-10-01", y), tz = "UTC")
-  lt <- as.POSIXlt(time, tz = "UTC")
-  year <- lt$year + 1900L - (lt$mon < 9L)
+  year <- reach.utils::water_year(time)
   first_year <- min(year)
   last_year <- max(year)
   years <- do.call(rbind, lapply(seq(first_year, last_year), function(y) {
@@ -109,7 +108,7 @@ suggest_windows <- function(settings, purpose = c("floods", "water_resources"),
     rain_seen <- if (length(seen)) sum(rain[seen], na.rm = TRUE) else NA_real_
     in_year <- if (is.null(floods)) NULL else which(floods$peak_time >= starts(y) &
                                                       floods$peak_time < starts(y + 1L))
-    data.frame(water_year = sprintf("%d-%02d", y, (y + 1L) %% 100L), first = y, whole = whole,
+    data.frame(water_year = .year_name(y), first = y, whole = whole,
                missing_pct = round(missing, 1), usable = whole && missing <= max_missing_pct,
                rain_mm = round(rain_mm), runoff_ratio = round(runoff_mm / rain_seen, 2),
                floods = if (is.null(floods)) NA_integer_ else length(in_year),

@@ -218,7 +218,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
     return(c(out, list(.blk_note("No times were given, so water years are not reported."))))
   }
   per_year <- 365.25 * 24 / dt
-  wy <- .water_year(time)
+  wy <- .year_name(reach.utils::water_year(time))
   have <- tapply(fin, wy, sum)
   peak <- tapply(observed, wy, function(x) if (any(is.finite(x))) max(x, na.rm = TRUE) else NA)
   years <- data.frame(water_year = names(have), observed_share = as.numeric(have) / per_year,

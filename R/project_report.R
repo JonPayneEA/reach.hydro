@@ -716,7 +716,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     obs <- series$observed_m3s[rows]
     sim <- series$simulated_m3s[rows]
     time <- if ("time" %in% names(series)) .parse_time(series$time[rows]) else rows
-    .blk_fig(paste0("hydrograph-wettest-", y$water_year),
+    .blk_fig(paste0("hydrograph-wettest-", gsub("/", "-", y$water_year, fixed = TRUE)),
              function() .plot_hydrograph(time, obs, sim),
              paste("Observed and simulated flow in held-back water year", y$water_year,
                    "(scored once, by the test), linear and log scale"), height = 6)

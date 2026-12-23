@@ -71,8 +71,9 @@ the scoring runs start the same way.}
 \value{
 \code{split_sample_test()}: a \code{pdm_split_sample} list with \code{scores} (each calibration,
 on its own years and on the other years, \code{masked} and \code{raw} in \code{scoring}), \code{parameters}
-and \code{years}. \code{parameter_drift()}: a \code{pdm_parameter_drift} list with \code{parameters} (one row
-per period) and \code{scores}, \code{masked} and \code{raw} in \code{scoring}.
+and \code{years}, each numbered by the year it starts in. \code{parameter_drift()}: a
+\code{pdm_parameter_drift} list with \code{parameters} (one row per period, with the water years it
+runs \code{from} and \code{to}, such as \code{2010/11}) and \code{scores}, \code{masked} and \code{raw} in \code{scoring}.
 }
 \description{
 A calibration fitted to one climate can fail in another. These calibrate the same model on

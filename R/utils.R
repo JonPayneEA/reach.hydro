@@ -72,3 +72,9 @@
     NULL
   }
 }
+
+# A year as a person reads it: "2023/24" for a water year, "2023" for a calendar year. `year` is
+# the year it starts in, as reach.utils::water_year() gives.
+.year_name <- function(year, start_month = 10) {
+  if (start_month == 1) as.character(year) else reach.utils::water_year_label(year)
+}

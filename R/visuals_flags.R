@@ -90,12 +90,14 @@ autoplot.pdm_flow_quality <- function(object, type = c("band", "year", "record")
 
 .spec_flag_year <- function(x) {
   y <- x$by_year
-  list(series = rbind(.layer(y$water_year, 100 * y$share, "Flagged share",
+  k <- seq_len(nrow(y))
+  list(series = rbind(.layer(k, 100 * y$share, "Flagged share",
                              .pdm_roles[["flag"]], lwd = 1.5),
-                      .layer(y$water_year, 100 * y$share, "", .pdm_roles[["flag"]],
+                      .layer(k, 100 * y$share, "", .pdm_roles[["flag"]],
                              geom = "point")),
        hlines = data.frame(panel = 1L, y = 100 * x$share, label = "Whole record",
                            colour = .pdm_roles[["reference"]]),
+       xticks = list(at = k, labels = y$water_year), xlim = c(0.7, nrow(y) + 0.3),
        ylim = c(0, max(2, 1.1 * max(100 * y$share, 100 * x$share, na.rm = TRUE))),
        log = "", xlab = "Water year", ylab = "Steps flagged (%)",
        title = "Flagged flow by water year", subtitle = x$verdict, legend = "Flagged share")

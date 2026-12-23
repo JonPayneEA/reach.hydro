@@ -15,7 +15,8 @@ annual_maxima(flow, dates, water_year_start = 10L)
 (October, consistent with UK hydrological practice).}
 }
 \value{
-A \code{data.table} with columns \code{water_year} (integer) and \code{annual_max}.
+A \code{data.table} with columns \code{water_year} (integer, the year it starts in) and
+\code{annual_max}.
 }
 \description{
 Extracts the maximum flow value for each water year from a dated flow series.

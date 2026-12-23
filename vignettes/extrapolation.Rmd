@@ -56,7 +56,7 @@ the observed numbers deserve less trust.
 `synthetic_catchment()` builds a river with a known answer: rain from a stochastic generator,
 a PDM with chosen parameters, and a gauge that records the flow with persistent error and an
 extrapolated rating. Here, ten water years of daily data for a 60 km2 catchment, with two
-large storms added in 2013-14 and 2018-19. The station's highest check gauging is 11 m3/s;
+large storms added in 2013/14 and 2018/19. The station's highest check gauging is 11 m3/s;
 above it, the rating records flows low, by 15 per cent at twice that flow.
 
 ```{r data}
