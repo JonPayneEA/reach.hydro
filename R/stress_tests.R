@@ -14,16 +14,10 @@
 # Dependencies: data.table
 # ============================================================ #
 
-# The water year of each time: October to September, named by the year it ends.
-.water_year_end <- function(time) {
-  lt <- as.POSIXlt(time, tz = "UTC")
-  lt$year + 1900L + (lt$mon >= 9L)
-}
-
 # Water years with at least `min_share` of their steps observed, with their rain totals.
 .usable_years <- function(forcing, observed, min_share = 0.9) {
   .check("time" %in% names(forcing), "The stress tests need a time column in forcing")
-  wy <- .water_year_end(forcing$time)
+  wy <- reach.utils::water_year(forcing$time)
   years <- sort(unique(wy))
   steps <- tabulate(match(wy, years))
   full <- max(steps)
@@ -32,6 +26,9 @@
   ok <- steps >= 0.95 * full & obs_share >= min_share
   data.frame(water_year = years[ok], rain_mm = rain[ok])
 }
+
+# Water years, given by the years they start in, as "2010/11 to 2012/13".
+.year_span <- function(from, to) paste(.year_name(from), "to", .year_name(to))
 
 # Observed flow blank outside the given water years.
 .only_years <- function(observed, wy, years) {
@@ -99,8 +96,9 @@
 #' @param ... Passed to [calibrate_pdm()].
 #' @return `split_sample_test()`: a `pdm_split_sample` list with `scores` (each calibration,
 #'   on its own years and on the other years, `masked` and `raw` in `scoring`), `parameters`
-#'   and `years`. `parameter_drift()`: a `pdm_parameter_drift` list with `parameters` (one row
-#'   per period) and `scores`, `masked` and `raw` in `scoring`.
+#'   and `years`, each numbered by the year it starts in. `parameter_drift()`: a
+#'   `pdm_parameter_drift` list with `parameters` (one row per period, with the water years it
+#'   runs `from` and `to`, such as `2010/11`) and `scores`, `masked` and `raw` in `scoring`.
 #' @examples
 #' rain <- synthetic_rain("2010-10-01", years = 4, dt = 1, seed = 2)
 #' cfg <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
@@ -134,7 +132,7 @@ split_sample_test <- function(config, forcing, observed, lower, upper,
     list(early = years$water_year[seq_len(half)],
          late = years$water_year[seq.int(half + 1L, nrow(years))])
   }
-  wy <- .water_year_end(forcing$time)
+  wy <- reach.utils::water_year(forcing$time)
   fits <- lapply(names(groups), function(g) {
     calibrate_pdm(config, forcing, .only_years(observed, wy, groups[[g]]), lower, upper,
                   log_offset = log_offset, start = start, start_flow = .first_flow_of(observed),
@@ -180,7 +178,7 @@ parameter_drift <- function(config, forcing, observed, lower, upper, periods = 3
   years <- .usable_years(forcing, observed, min_share)$water_year
   .check(length(years) >= periods, "Fewer complete water years than periods")
   block <- cut(seq_along(years), periods, labels = FALSE)
-  wy <- .water_year_end(forcing$time)
+  wy <- reach.utils::water_year(forcing$time)
   rows <- lapply(seq_len(periods), function(p) {
     yrs <- years[block == p]
     obs <- .only_years(observed, wy, yrs)
@@ -189,9 +187,11 @@ parameter_drift <- function(config, forcing, observed, lower, upper, periods = 3
                          baseflow_fraction = baseflow_fraction, soil_fraction = soil_fraction,
                          mask = mask, band = band, ...)
     sim <- .run_flow(fit$model, forcing, begin(fit$model), "q_m3s")
-    list(parameters = data.frame(period = p, from = min(yrs), to = max(yrs),
+    from <- .year_name(min(yrs))
+    to <- .year_name(max(yrs))
+    list(parameters = data.frame(period = p, from = from, to = to,
                                  t(fit$parameters)),
-         scores = data.frame(period = p, from = min(yrs), to = max(yrs),
+         scores = data.frame(period = p, from = from, to = to,
                              .stress_rows(sim, obs, log_offset, mask, band)))
   })
   params <- do.call(rbind, lapply(rows, `[[`, "parameters"))
@@ -209,7 +209,7 @@ parameter_drift <- function(config, forcing, observed, lower, upper, periods = 3
 print.pdm_split_sample <- function(x, ...) {
   cat(sprintf("Split-sample test (%s): %s\n", x$split,
               paste(sprintf("%s %s", names(x$years),
-                            vapply(x$years, function(y) paste(range(y), collapse = "-"),
+                            vapply(x$years, function(y) .year_span(min(y), max(y)),
                                    character(1))), collapse = ", ")))
   print(x$scores, digits = 3, row.names = FALSE)
   invisible(x)
@@ -249,7 +249,7 @@ autoplot.pdm_parameter_drift <- function(object, ...) {
   }))
   list(series = series, ylim = c(0, 1), xlab = "Period",
        xticks = list(at = x$parameters$period,
-                     labels = paste0(x$parameters$from, "-", x$parameters$to)),
+                     labels = paste(x$parameters$from, "to", x$parameters$to)),
        ylab = "Place in the search range (0 lower bound, 1 upper)",
        title = "Parameters calibrated period by period",
        subtitle = "Flat lines: determined by the data; steady slopes: something changed")

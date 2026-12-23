@@ -134,7 +134,7 @@
 .pp_yearly <- function(rp, pp, floods, errors, time, dt, step_min, crit, out) {
   complete <- floods[floods$complete, , drop = FALSE]
   if (!nrow(complete)) return(NULL)
-  year <- .pp_water_year(time[complete$peak])
+  year <- .year_name(reach.utils::water_year(time[complete$peak]))
   rows <- lapply(sort(unique(year)), function(y) {
     f <- complete[year == y, , drop = FALSE]
     segments <- lapply(seq_len(nrow(f)), function(i) errors[f$start[i]:f$end[i]])

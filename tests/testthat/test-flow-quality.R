@@ -24,7 +24,8 @@ test_that("flags at the peaks are found, by hand counts", {
 })
 
 test_that("flags in one water year are found; gaps are not counted", {
-  # 2000 hours from 20 August 2021, 08:00: 1000 hours in water year 2021, 1000 in 2022.
+  # 2000 hours from 20 August 2021, 08:00: 1000 hours in water year 2020/21, 1000 in
+  # 2021/22.
   t <- seq(as.POSIXct("2021-08-20 08:00", tz = "UTC"), by = "hour", length.out = 2000)
   flow <- as.numeric(rep(c(1:500, 500:1), 2))
   quality <- rep("Good", 2000)
@@ -35,13 +36,13 @@ test_that("flags in one water year are found; gaps are not counted", {
   quality[1991:2000] <- "Missing"
   flow[1981:1990] <- NA
   fq <- flow_quality(t, flow, quality)
-  expect_identical(fq$by_year$water_year, c(2021L, 2022L))
+  expect_identical(fq$by_year$water_year, c("2020/21", "2021/22"))
   expect_identical(fq$by_year$steps, c(1000L, 980L))
   expect_identical(fq$by_year$flagged, c(0L, 300L))
-  # 2022: 300 / 980 = 30.6%, at least 20% and at least twice the record's 300 / 1980 = 15.2%.
+  # 2021/22: 300 / 980 = 30.6%, at least 20% and at least twice the record's 300 / 1980 = 15.2%.
   expect_equal(fq$share, 300 / 1980)
   expect_identical(fq$verdict, "flags gather in some years")
-  expect_match(fq$why, "31% of water year 2022")
+  expect_match(fq$why, "31% of water year 2021/22")
 })
 
 test_that("few flags, flags spread, and no codes", {

@@ -688,8 +688,12 @@ fc_range <- function(diagnosis) {
 .suspect_change <- function(change, rec, judged, gap_text) {
   changed <- !is.null(change$message)
   change_ev <- if (changed) {
-    near <- rec$revisions[format(rec$revisions, "%Y", tz = "UTC") %in%
-                            c(change$after_year, as.character(as.integer(change$after_year) + 1))]
+    # The calendar year the last year before the change ends in, and the next: "2020/21" ends in
+    # 2021, a calendar year in itself.
+    ends <- as.integer(substr(change$after_year, 1, 4)) +
+      grepl("/", change$after_year, fixed = TRUE)
+    revised <- as.integer(format(rec$revisions, "%Y", tz = "UTC"))
+    near <- rec$revisions[revised %in% c(ends, ends + 1L)]
     c(change$message,
       if (length(near)) {
         sprintf("the applied rating was revised then (%s)",

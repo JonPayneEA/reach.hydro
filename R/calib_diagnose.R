@@ -281,11 +281,11 @@ diagnose_site <- function(settings) {
   }
 
   # Annual maxima: the largest flow of each complete water year, observed and modelled.
-  wy <- as.integer(format(forcing$time, "%Y")) + (as.integer(format(forcing$time, "%m")) >= 10)
+  wy <- reach.utils::water_year(forcing$time)
   maxima <- do.call(rbind, lapply(unique(wy[after_warm]), function(y) {
     k <- which(wy == y & after_warm)
     if (mean(is.finite(flow[k])) < 0.9 || length(k) < 0.9 * 8760 / dt) return(NULL)
-    data.frame(water_year = y, observed = max(flow[k], na.rm = TRUE),
+    data.frame(water_year = .year_name(y), observed = max(flow[k], na.rm = TRUE),
                modelled = max(simulated[k], na.rm = TRUE),
                date = format(forcing$time[k][which.max(flow[k])], "%d %b %Y"))
   }))

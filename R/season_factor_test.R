@@ -78,14 +78,14 @@ test_season_factors <- function(pairs, water_year_start = 10, tolerance = 0.1, s
     pairs$gauge_mm > 0 & pairs$radar_mm > 0
   p <- pairs[ok, c("date", "gauge_mm", "radar_mm"), drop = FALSE]
   p$month <- as.integer(format(p$date, "%m"))
-  year <- as.integer(format(p$date, "%Y"))
-  p$water_year <- year + (p$month >= water_year_start) - (water_year_start == 1)
+  p$water_year <- reach.utils::water_year(p$date, water_year_start)
   first <- if (nrow(p)) min(p$water_year) else 0L
   p$fold <- ifelse((p$water_year - first) %% 2 == 0, "A", "B")
 
   folds <- do.call(rbind, lapply(c("A", "B"), function(f) {
     wy <- sort(unique(p$water_year[p$fold == f]))
-    data.frame(fold = f, water_years = if (length(wy)) paste(wy, collapse = ", ") else "none",
+    named <- if (length(wy)) paste(.year_name(wy, water_year_start), collapse = ", ") else "none"
+    data.frame(fold = f, water_years = named,
                days = sum(p$fold == f))
   }))
   score <- function(set, factor) {

@@ -120,8 +120,7 @@ flow_markers <- function(observed, dt, time = NULL, markers = c("QMED", "Q1", "Q
     year <- floor((seq_along(observed) - 1) / per_year)
   } else {
     .check(length(time) == length(observed), "time must be as long as observed")
-    t <- as.POSIXlt(time, tz = "UTC")
-    year <- t$year + 1900 + (t$mon >= 9)
+    year <- reach.utils::water_year(time)
   }
   counts <- tapply(is.finite(observed), year, sum)
   full <- names(counts)[counts >= complete * per_year]

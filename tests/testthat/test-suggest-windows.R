@@ -67,8 +67,8 @@ test_that("years with too much flow missing are left out and named", {
   yr4 <- which(as.POSIXlt(r$time)$year + 1900L - (as.POSIXlt(r$time)$mon < 9L) == 2013L)
   r$flow[yr4] <- NA
   p <- plan_of(r)
-  expect_identical(p$years$role[p$years$water_year == "2013-14"], "")
-  expect_match(paste(p$notes, collapse = " "), "Left out.*2013-14")
+  expect_identical(p$years$role[p$years$water_year == "2013/14"], "")
+  expect_match(paste(p$notes, collapse = " "), "Left out.*2013/14")
   # The blocks do not join across the gap.
   expect_true(all(vapply(c(p$calibration, p$validation), function(b) {
     !(b[1] <= "2013-10-01" & b[2] >= "2014-09-30")
@@ -80,7 +80,7 @@ test_that("a lead-in before the first whole year counts as warm-up", {
   r2$time <- r2$time - 183 * 86400
   p <- plan_of(r2, warmup = 0.5)
   # No warm-up year is taken: the 183 days before the first whole year are enough.
-  expect_identical(p$years$role[p$years$water_year == "2010-11"], "calibration")
+  expect_identical(p$years$role[p$years$water_year == "2010/11"], "calibration")
 })
 
 test_that("a record too short for whole years is split by time, with a warning", {

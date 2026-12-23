@@ -21,7 +21,8 @@ test_that("water_balance totals a sound record and flags nothing", {
   d <- balance_record()
   wb <- water_balance(d$forcing, d$flow, 20)
   expect_s3_class(wb, "pdm_water_balance")
-  expect_equal(wb$years$period, as.character(2019:2024))
+  expect_equal(wb$years$period,
+               c("2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24"))
   expect_equal(sum(wb$years$rain_mm), sum(d$forcing$rain), tolerance = 1e-9)
   expect_equal(wb$record$flow_mm, sum(d$flow) * 3.6 / 20, tolerance = 1e-9)
   expect_equal(wb$record$runoff_ratio, wb$record$flow_mm / wb$record$rain_mm)
@@ -36,9 +37,9 @@ test_that("one bad year is flagged on its own", {
   k <- in_year(d$forcing$time, 2021)
   d$forcing$rain[k] <- d$forcing$rain[k] * 0.45
   wb <- water_balance(d$forcing, d$flow, 20)
-  expect_match(wb$years$flags[wb$years$period == "2021"], "flow above rain")
-  expect_match(wb$years$flags[wb$years$period == "2021"], "apart from other years")
-  expect_true(all(!nzchar(wb$years$flags[wb$years$period != "2021"])))
+  expect_match(wb$years$flags[wb$years$period == "2020/21"], "flow above rain")
+  expect_match(wb$years$flags[wb$years$period == "2020/21"], "apart from other years")
+  expect_true(all(!nzchar(wb$years$flags[wb$years$period != "2020/21"])))
   expect_null(wb$change$message)
   expect_output(print(wb), "CHECK")
 })
@@ -49,9 +50,9 @@ test_that("a lasting change in the runoff ratio is found", {
   late <- d$forcing$time >= as.POSIXct("2021-10-01", tz = "UTC")
   d$flow[late] <- d$flow[late] * 1.5
   wb <- water_balance(d$forcing, d$flow, 20)
-  expect_equal(wb$change$after_year, "2021")
+  expect_equal(wb$change$after_year, "2020/21")
   expect_gt(wb$change$change, 0.25)
-  expect_true(any(grepl("changes after water year 2021", wb$flags)))
+  expect_true(any(grepl("changes after water year 2020/21", wb$flags)))
 })
 
 # Guards: missing flow leaves rain out too, so a gap is not a dry year; part years are not judged
@@ -60,12 +61,12 @@ test_that("gaps and part years are handled", {
   k <- which(in_year(d$forcing$time, 2020))
   d$flow[k[1:2000]] <- NA
   wb <- water_balance(d$forcing, d$flow, 20)
-  y <- wb$years[wb$years$period == "2020", ]
+  y <- wb$years[wb$years$period == "2019/20", ]
   expect_lt(y$complete, 0.9)
   expect_equal(y$flags, "incomplete")
   whole <- balance_record(years = 4)
   full <- water_balance(whole$forcing, whole$flow, 20)
-  ratio <- full$years$runoff_ratio[full$years$period == "2020"]
+  ratio <- full$years$runoff_ratio[full$years$period == "2019/20"]
   expect_equal(y$runoff_ratio, ratio, tolerance = 0.15)
   part <- water_balance(d$forcing[-(1:3000), ], d$flow[-(1:3000)], 20)
   expect_equal(part$years$flags[1], "incomplete")
@@ -104,6 +105,8 @@ test_that("calendar years are named by themselves", {
   in_2020 <- format(d$forcing$time, "%Y") == "2020"
   expect_equal(wb$years$rain_mm[wb$years$period == "2020"], sum(d$forcing$rain[in_2020]),
                tolerance = 1e-9)
-  # Water years are named by the year they end in, as before.
-  expect_equal(water_balance(d$forcing, d$flow, 20)$years$period, as.character(2019:2024))
+  # Water years are named by both their years. The first runs from October 2018 to September
+  # 2019; the sixth, from October 2023, is the last.
+  expect_equal(water_balance(d$forcing, d$flow, 20)$years$period,
+               c("2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24"))
 })

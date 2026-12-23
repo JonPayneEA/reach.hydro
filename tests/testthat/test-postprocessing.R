@@ -263,12 +263,6 @@ test_that("the Box-Cox transformation and its inverse", {
   expect_true(is.na(.pp_boxcox(-1, 0.5)))
 })
 
-# Guards: water years run from October (item 11)
-test_that("water years run October to September", {
-  t <- as.POSIXct(c("2019-09-30 23:00", "2019-10-01 00:00", "1999-12-25 12:00"), tz = "UTC")
-  expect_identical(.pp_water_year(t), c("2018-19", "2019-20", "1999-00"))
-})
-
 # Guards: the hand-off as FEWS' parameters block
 test_that("the recommended set is written as FEWS' parameters block", {
   f <- .pp_fews_parameters(c(a_1 = 1.8, a_2 = -0.9), 0.3)

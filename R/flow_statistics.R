@@ -116,7 +116,8 @@ flow_duration_curve <- function(flow, n_bins = 100L, na.rm = TRUE) {
 #' @param water_year_start Integer month that starts the water year. Default 10
 #'                         (October, consistent with UK hydrological practice).
 #'
-#' @return A `data.table` with columns `water_year` (integer) and `annual_max`.
+#' @return A `data.table` with columns `water_year` (integer, the year it starts in) and
+#'   `annual_max`.
 #'
 #' @export
 annual_maxima <- function(flow, dates, water_year_start = 10L) {
@@ -129,11 +130,7 @@ annual_maxima <- function(flow, dates, water_year_start = 10L) {
     stop("annual_maxima: `flow` and `dates` must be the same length.", call. = FALSE)
 
   dt <- data.table::data.table(flow = flow, date = as.Date(dates))
-  dt[, month := data.table::month(date)]
-  dt[, year  := data.table::year(date)]
-  dt[, water_year := data.table::fifelse(
-    month >= water_year_start, year, year - 1L
-  )]
+  dt[, water_year := reach.utils::water_year(date, water_year_start)]
   dt[!is.na(flow), .(annual_max = max(flow)), by = water_year][
     order(water_year)
   ]
@@ -355,11 +352,7 @@ q_n_day <- function(flow, n = 7L, type = c("min", "max"),
     stop("q_n_day: `flow` and `dates` must be the same length.", call. = FALSE)
 
   dt <- data.table::data.table(roll = roll, date = as.Date(dates))
-  dt[, month      := data.table::month(date)]
-  dt[, year       := data.table::year(date)]
-  dt[, water_year := data.table::fifelse(
-    month >= as.integer(water_year_start), year, year - 1L
-  )]
+  dt[, water_year := reach.utils::water_year(date, water_year_start)]
   dt[!is.na(roll), .(q_n_day = fun(roll, na.rm = TRUE)), by = water_year][
     order(water_year)
   ]
