@@ -94,8 +94,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     .rpt_signoff(entries),
     .rpt_appendix(entries, candidate)
   )
-  file <- .render_report(blocks, output, paste("Calibration report:", info$id), svg = svg,
-                         pdf = pdf)
+  file <- write_report(blocks, output, paste("Calibration report:", info$id), svg = svg,
+                       pdf = pdf)
   logger::log_info("Report written to {file}")
   invisible(file)
 }
@@ -144,8 +144,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   } else {
     "Integrity holds and the calibration is signed off."
   }
-  list(.blk_h("Summary"), .blk_alert(verdict, !failed), .blk_table(facts),
-       .blk_note("Each line is read from the log; the sections below give the evidence."))
+  list(report_heading("Summary"), report_alert(verdict, !failed), report_table(facts),
+       report_note("Each line is read from the log; the sections below give the evidence."))
 }
 
 # The flood-response record of the automatic calibration the candidate's parameters came from.
@@ -171,12 +171,12 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
               paste(custodians, collapse = ", "), entries[[1L]]$timestamp,
               entries[[length(entries)]]$timestamp)
   )
-  c(list(.blk_h(paste("Calibration report:", info$id), 1L),
-         .blk_p(paste("Generated from the calibration log on", .timestamp(),
-                      "by reach.hydro", as.character(utils::packageVersion("reach.hydro")),
-                      "- rebuild it rather than editing it."))),
-    if (nzchar(info$description %||% "")) list(.blk_p(info$description)),
-    list(.blk_table(table)))
+  c(list(report_heading(paste("Calibration report:", info$id), 1L),
+         report_text(paste("Generated from the calibration log on", .timestamp(),
+                           "by reach.hydro", as.character(utils::packageVersion("reach.hydro")),
+                           "- rebuild it rather than editing it."))),
+    if (nzchar(info$description %||% "")) list(report_text(info$description)),
+    list(report_table(table)))
 }
 
 # a unless it is NULL, then b. Used throughout the package for optional fields and defaults.
@@ -192,9 +192,9 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     sprintf("All %d integrity checks passed%s.", nrow(checks),
             if (rerun) ", including reruns of every logged run" else " (runs not repeated)")
   }
-  c(list(.blk_h("Integrity"), .blk_alert(message, !nrow(failed))),
-    if (nrow(failed)) list(.blk_table(failed, "Failed checks")),
-    list(.blk_p(paste(
+  c(list(report_heading("Integrity"), report_alert(message, !nrow(failed))),
+    if (nrow(failed)) list(report_table(failed, "Failed checks")),
+    list(report_text(paste(
       "Each entry holds the checksum of the one before it, every data file is checked",
       "against the checksum taken when it was registered, and every run records a checksum",
       "of its output. An edit, deletion or insertion, a changed file, or a run that no",
@@ -206,7 +206,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # whole record with the windows shaded.
 .rpt_data <- function(path, entries) {
   regs <- Filter(function(e) e$type == "data_registered", entries)
-  out <- list(.blk_h("Data"))
+  out <- list(report_heading("Data"))
   for (r in regs) {
     s <- r$summary
     card <- r$scorecard
@@ -233,28 +233,28 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                 sprintf("%.3g m3/s", s$observed_mean_m3s), sprintf("%.3g m3/s", s$observed_max_m3s))
     )
     out <- c(out, list(
-      .blk_h(paste("Registration", r$id, "by", r$author$name, "on",
-                   substr(r$timestamp, 1, 10)), 3L),
-      .blk_table(files, "Files"), .blk_table(quality, "Quality"),
-      .blk_table(windows, paste0("Scoring windows. Headline metric: ", card$headline,
-                                 ". The soil store starts at ", card$soil_fraction,
-                                 " of capacity."))
+      report_heading(paste("Registration", r$id, "by", r$author$name, "on",
+                           substr(r$timestamp, 1, 10)), 3L),
+      report_table(files, "Files"), report_table(quality, "Quality"),
+      report_table(windows, paste0("Scoring windows. Headline metric: ", card$headline,
+                                   ". The soil store starts at ", card$soil_fraction,
+                                   " of capacity."))
     ))
     if (length(r$preparation)) {
       prep <- do.call(rbind, lapply(r$preparation, as.data.frame))
-      out <- c(out, list(.blk_table(prep, paste(
+      out <- c(out, list(report_table(prep, paste(
         "Preparation: what was done to the series before registration, as noted by the",
         "preparation functions."
       ))))
     }
     out <- c(out, .rpt_held(r))
     if (length(card$thresholds)) {
-      out <- c(out, list(.blk_table(.threshold_definitions(card), paste0(
+      out <- c(out, list(report_table(.threshold_definitions(card), paste0(
         "Thresholds. Events matched within ", card$events$tolerance_h, " h; exceedances less ",
         "than ", card$events$gap_h, " h apart are one event."
       ))))
     }
-    if (nzchar(r$reasoning %||% "")) out <- c(out, list(.blk_p(r$reasoning)))
+    if (nzchar(r$reasoning %||% "")) out <- c(out, list(report_text(r$reasoning)))
   }
   latest <- .latest(entries, "data_registered")
   if (!is.null(latest)) {
@@ -263,7 +263,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       caption <- paste("Observed flow, with the calibration (blue) and validation (orange)",
                        "windows; held-back wettest years in grey")
       draw <- function() .plot_record(data, latest$scorecard)
-      out <- c(out, list(.blk_fig("observed", draw, caption, height = 3.2)))
+      out <- c(out, list(report_figure("observed", draw, caption, height = 3.2)))
     }
   }
   out
@@ -276,17 +276,18 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   table <- structure_comparison(path)
   headline <- attr(table, "headline")
   list(
-    .blk_h("Structure comparison"),
-    .blk_p(paste0(
+    report_heading("Structure comparison"),
+    report_text(paste0(
       "Comparison ", attr(table, "comparison"), ": each structure was calibrated alike and is ",
       "ranked by its ", headline, " on the validation window, which no calibration saw. ",
       "The change from calibration to validation shows whether extra parameters earned ",
       "their place."
     )),
-    .blk_table(as.data.frame(table), "Structures, best first"),
-    .blk_fig("structures", function() .plot_structures(table, headline),
-             paste("Calibration (open) and validation (filled)", headline, "for each structure"),
-             height = 0.45 * nrow(table) + 1.2)
+    report_table(as.data.frame(table), "Structures, best first"),
+    report_figure("structures", function() .plot_structures(table, headline),
+                  paste("Calibration (open) and validation (filled)", headline,
+                        "for each structure"),
+                  height = 0.45 * nrow(table) + 1.2)
   )
 }
 
@@ -337,12 +338,13 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # Every structure selection, with its configuration and reasoning.
 .rpt_structure <- function(entries) {
   structures <- Filter(function(e) e$type == "structure_selected", entries)
-  out <- list(.blk_h("Model structure"))
+  out <- list(report_heading("Model structure"))
   for (s in structures) {
     table <- .structure_table(s$configuration)
     out <- c(out, list(
-      .blk_h(paste("Entry", s$id, "by", s$author$name, "on", substr(s$timestamp, 1, 10)), 3L),
-      .blk_table(table), .blk_p(s$reasoning)
+      report_heading(paste("Entry", s$id, "by", s$author$name, "on",
+                           substr(s$timestamp, 1, 10)), 3L),
+      report_table(table), report_text(s$reasoning)
     ))
   }
   out
@@ -353,7 +355,9 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # results of each automatic calibration and the notes.
 .rpt_path <- function(entries, candidate) {
   nodes <- Filter(function(e) e$type %in% .model_entry_types, entries)
-  if (!length(nodes)) return(list(.blk_h("Calibration path"), .blk_p("No runs logged yet.")))
+  if (!length(nodes)) {
+    return(list(report_heading("Calibration path"), report_text("No runs logged yet.")))
+  }
   headline <- .latest(entries, "data_registered")$scorecard$headline
   run_row <- function(e) {
     changes <- if (e$type == "auto_calibration") .bounds_text(e) else .changes_text(e$changes)
@@ -369,23 +373,24 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   data.table::setnames(runs, "headline", headline)
   notes <- Filter(function(e) e$type == "note", entries)
   out <- list(
-    .blk_h("Calibration path"),
-    .blk_fig("path", function() .plot_path(nodes, headline, candidate),
-             paste("Every run by its", headline, "on the calibration window. Lines join each",
-                   "run to its parent; colour shows the verdict; the ring marks the candidate.")),
-    .blk_table(runs, "Every run, in order")
+    report_heading("Calibration path"),
+    report_figure("path", function() .plot_path(nodes, headline, candidate),
+                  paste("Every run by its", headline, "on the calibration window. Lines join each",
+                        "run to its parent; colour shows the verdict; the ring marks the",
+                        "candidate.")),
+    report_table(runs, "Every run, in order")
   )
   for (a in Filter(function(e) e$type == "auto_calibration", nodes)) {
     starts <- as.data.frame(lapply(a$start_results, unlist))
     stage <- if (is.null(a$stage)) "" else paste0(" (stage ", a$stage, ")")
-    out <- c(out, list(.blk_table(starts, paste0("Automatic calibration ", a$id, stage, ": ",
-                                                 a$objective_name %||% a$objective, " with ",
-                                                 a$starts, " start(s)"))))
+    out <- c(out, list(report_table(starts, paste0("Automatic calibration ", a$id, stage, ": ",
+                                                   a$objective_name %||% a$objective, " with ",
+                                                   a$starts, " start(s)"))))
     if (!is.null(a$pareto)) out <- c(out, .rpt_pareto(a))
     if (!is.null(a$flood_response)) out <- c(out, .rpt_flood(a))
   }
   if (length(notes)) {
-    out <- c(out, list(.blk_h("Notes", 3L), .blk_list(vapply(notes, function(n) {
+    out <- c(out, list(report_heading("Notes", 3L), report_list(vapply(notes, function(n) {
       paste0(n$id, " (", n$author$name, ", ", substr(n$timestamp, 1, 10), "): ", n$text,
              if (!is.null(n$refers_to)) paste0(" [about entry ", n$refers_to, "]") else "")
     }, character(1)))))
@@ -440,8 +445,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                   drop = FALSE]
   left <- tab[tab$quality_status == "excluded", c("event_id", "exclusion_reason"), drop = FALSE]
   out <- list(
-    .blk_h(paste0("Flood response of ", a$id), 3L),
-    .blk_p(paste0(
+    report_heading(paste0("Flood response of ", a$id), 3L),
+    report_text(paste0(
       "Events are classed by ", gsub("_", " ", b$method), " (", b$source, "). ",
       if (isTRUE(b$warning_classes)) {
         "The classes are warning thresholds."
@@ -451,26 +456,27 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       if (!is.null(b$note) && nzchar(b$note)) paste0(" ", b$note, ".") else "",
       " Loss form ", r$settings$loss_form, "; component profile ", r$settings$profile, "."
     )),
-    .blk_table(by_class, "Events and weight by class, requested and effective"),
-    .blk_fig(paste0("flood-classes-", a$id), function() .draw_flood_classes(tab, cw),
-             paste0("Scored events of ", a$id, " by class, and each class's share of the events ",
-                    "and of the weight."), height = 3.6),
-    .blk_note(paste("Small floods are many and large floods are few. The weights raise the large",
-                    "ones, so a class holds more of the objective than of the events.")),
-    .blk_table(parts, "Components of the loss: weight and fixed scale"),
-    .blk_note(paste("Each component is divided by its fixed scale before it is weighted, so the",
-                    "components are on one footing and a loss cannot shrink by moving its scale."))
+    report_table(by_class, "Events and weight by class, requested and effective"),
+    report_figure(paste0("flood-classes-", a$id), function() .draw_flood_classes(tab, cw),
+                  paste0("Scored events of ", a$id, " by class, and each class's share of the ",
+                         "events and of the weight."), height = 3.6),
+    report_note(paste("Small floods are many and large floods are few. The weights raise the large",
+                      "ones, so a class holds more of the objective than of the events.")),
+    report_table(parts, "Components of the loss: weight and fixed scale"),
+    report_note(paste("Each component is divided by its fixed scale before it is weighted, so the",
+                      "components are on one footing and a loss cannot shrink by moving its",
+                      "scale."))
   )
   out <- c(out, .rpt_flood_results(a))
   if (nrow(shown) && is.null(r$events)) {
-    out <- c(out, list(.blk_table(shown, "Events scored, with their weights")))
+    out <- c(out, list(report_table(shown, "Events scored, with their weights")))
   }
-  if (nrow(left)) out <- c(out, list(.blk_table(left, "Events left out, and why")))
+  if (nrow(left)) out <- c(out, list(report_table(left, "Events left out, and why")))
   if (isTRUE(cw$influence_warn)) {
-    out <- c(out, list(.blk_alert(sprintf(paste("One event carries %.0f%% of the objective, above",
-                                                "the %.0f%% warning level."),
-                                          100 * cw$max_weight, 100 * r$settings$influence_warn),
-                                  FALSE)))
+    out <- c(out, list(report_alert(sprintf(paste("One event carries %.0f%% of the objective,",
+                                                  "above the %.0f%% warning level."),
+                                            100 * cw$max_weight, 100 * r$settings$influence_warn),
+                                    FALSE)))
   }
   c(out, .rpt_constraint(a$constraint))
 }
@@ -481,8 +487,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 .rpt_flood_results <- function(a) {
   r <- a$flood_response
   if (is.null(r$events)) {
-    return(list(.blk_note(paste("This log predates the per-event results, so how the model did",
-                                "on each event is not shown; rerun the calibration to get it."))))
+    return(list(report_note(paste("This log predates the per-event results, so how the model did",
+                                  "on each event is not shown; rerun the calibration to get it."))))
   }
   merged <- .flood_merged(a)
   scored <- merged[merged$quality_status != "excluded", , drop = FALSE]
@@ -492,22 +498,23 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                                 "contribution", "note"), names(scored)), drop = FALSE]
   flags <- .rpt_flood_flags(a)
   out <- list(
-    if (is.null(flags)) .blk_alert("No flood-response flags raised.", TRUE)
-    else .blk_table(flags, "Flood-response flags: prompts to look, not verdicts"),
-    .blk_table(shown, "Events scored, heaviest contribution first", max_rows = 20L,
-               csv = paste0("flood-events-", a$id), digits = 3L),
-    .blk_note(paste("Contribution is the event's share of the composite loss; the shares add up",
-                    "to the calibration's score. A response ratio of 1 is a perfect rise, and",
-                    "timing is simulated peak minus observed peak, in hours."))
+    if (is.null(flags)) report_alert("No flood-response flags raised.", TRUE)
+    else report_table(flags, "Flood-response flags: prompts to look, not verdicts"),
+    report_table(shown, "Events scored, heaviest contribution first", max_rows = 20L,
+                 csv = paste0("flood-events-", a$id), digits = 3L),
+    report_note(paste("Contribution is the event's share of the composite loss; the shares add up",
+                      "to the calibration's score. A response ratio of 1 is a perfect rise, and",
+                      "timing is simulated peak minus observed peak, in hours."))
   )
   if (any(scored$contribution > 0, na.rm = TRUE)) {
     x <- list(events = merged, catalogue = r)
     out <- c(out, list(
-      .blk_fig(paste0("flood-contributions-", a$id), function() .draw_flood_contributions(x, 30L),
-               paste0("The events that add most to the flood-response loss of ", a$id,
-                      ", stacked by component."), height = 4.2),
-      .blk_note(paste("A tall bar is an event the objective leans on. If a few bars dominate,",
-                      "the fit is being decided by those events."))
+      report_figure(paste0("flood-contributions-", a$id),
+                    function() .draw_flood_contributions(x, 30L),
+                    paste0("The events that add most to the flood-response loss of ", a$id,
+                           ", stacked by component."), height = 4.2),
+      report_note(paste("A tall bar is an event the objective leans on. If a few bars dominate,",
+                        "the fit is being decided by those events."))
     ))
   }
   out
@@ -517,7 +524,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   if (is.null(k)) {
     return(NULL)
   }
-  list(.blk_p(sprintf(paste(
+  list(report_text(sprintf(paste(
     "Constrained refinement. Limits against the fit before the flood stages: a rise in 1 - NSE",
     "of at most %.3g and an absolute volume bias of at most %.1f%%. The fit has a rise of %.3g",
     "(reference loss %.3g) and a volume bias of %.2f%% (reference %.2f%%): %s."),
@@ -534,19 +541,19 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   front <- cbind(chosen = ifelse(seq_len(nrow(front)) %in% a$pareto$chosen_row, "yes", ""),
                  front)
   choice <- .pareto_choice_text(a$pareto$choice)
-  out <- list(.blk_fig(paste0("pareto_", a$id),
-                       function() .draw_base(.spec_pareto_pairs(x, x$objectives)),
-                       paste0("Pareto front of automatic calibration ", a$id,
-                              ". The logged run is ", choice, ", drawn as the compromise.")))
+  out <- list(report_figure(paste0("pareto_", a$id),
+                            function() .draw_base(.spec_pareto_pairs(x, x$objectives)),
+                            paste0("Pareto front of automatic calibration ", a$id,
+                                   ". The logged run is ", choice, ", drawn as the compromise.")))
   if (!is.null(x$validation)) {
-    out <- c(out, list(.blk_fig(
+    out <- c(out, list(report_figure(
       paste0("pareto_check_", a$id),
       function() .draw_base(.spec_pareto_validation(x, x$objectives)),
       paste0("The front of ", a$id, " on its check period, rows ", x$validation_rows[1], " to ",
              x$validation_rows[2], ", which the search never saw.")
     )))
   }
-  c(out, list(.blk_table(front, paste0("The ", nrow(front), " sets on the front of ", a$id))))
+  c(out, list(report_table(front, paste0("The ", nrow(front), " sets on the front of ", a$id))))
 }
 
 # "the compromise", "the best set on abs_bias" or "the best under weights nse_loss 1, ...".
@@ -589,9 +596,9 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # The candidate: its scores on every window side by side, hydrographs and flow-duration curves
 # for each window scored, and the threshold section if thresholds are registered.
 .rpt_candidate <- function(path, entries, candidate, validation, validated) {
-  out <- list(.blk_h("Candidate"))
-  if (is.null(candidate)) return(c(out, list(.blk_p("No candidate proposed yet."))))
-  out <- c(out, list(.blk_p(paste0(
+  out <- list(report_heading("Candidate"))
+  if (is.null(candidate)) return(c(out, list(report_text("No candidate proposed yet."))))
+  out <- c(out, list(report_text(paste0(
     "Entry ", candidate$id, " proposes the parameters of entry ", candidate$entry, " (",
     candidate$author$name, ", ", substr(candidate$timestamp, 1, 10), "): ", candidate$reasoning
   ))))
@@ -603,30 +610,30 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                        calibration = vapply(candidate$scores[core], .num_or_na, numeric(1)))
   if (validated) {
     scores$validation <- vapply(validation$validation_scores[core], .num_or_na, numeric(1))
-    out <- c(out, list(.blk_p(paste0("Validated in entry ", validation$id, " (",
-                                     validation$author$name, "): ", validation$reasoning))))
+    out <- c(out, list(report_text(paste0("Validated in entry ", validation$id, " (",
+                                          validation$author$name, "): ", validation$reasoning))))
   } else {
-    out <- c(out, list(.blk_alert("The candidate has not been validated.", FALSE)))
+    out <- c(out, list(report_alert("The candidate has not been validated.", FALSE)))
   }
   test <- .candidate_test(entries, candidate)
   if (!is.null(test)) {
     scores <- .test_columns(scores, test)
-    out <- c(out, list(.blk_p(paste0(
+    out <- c(out, list(report_text(paste0(
       "Tested once, after every choice was made, in entry ", test$id, " (", test$author$name,
       "): ", test$reasoning
     ))))
   } else if (.has_test(card)) {
-    out <- c(out, list(.blk_p(paste(
+    out <- c(out, list(report_text(paste(
       "A test window or held-back years are registered but have not been scored. They are",
       "scored once, by test_candidate(), after the structure and parameters are final."
     ))))
   }
   scores <- .score_changes(scores)
-  out <- c(out, list(.blk_table(scores, "Scorecard"),
-                     .blk_note(paste("A change is the later window minus the calibration window.",
-                                     "Read it against the direction of the score: where higher is",
-                                     "better, a negative change is a loss of skill on data the",
-                                     "calibration did not fit."))))
+  out <- c(out, list(report_table(scores, "Scorecard"),
+                     report_note(paste("A change is the later window minus the calibration window.",
+                                       "Read it against the direction of the score: where higher",
+                                       "is better, a negative change is a loss of skill on data",
+                                       "the calibration did not fit."))))
   if (!is.null(test$wettest)) out <- c(out, .rpt_wettest(test$wettest, card))
   if (length(card$thresholds)) {
     out <- c(out, .rpt_thresholds(card, candidate$scores,
@@ -664,7 +671,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   events <- .flood_merged(a)
   ok <- events[events$quality_status == "ok", , drop = FALSE]
   n <- nrow(series)
-  heading <- list(.blk_h("Flood events on the calibration window", 3L))
+  heading <- list(report_heading("Flood events on the calibration window", 3L))
   for (first in unique(c(1L, card$calibration$first_row))) {
     obs <- series$observed_m3s[first:n]
     fits <- nrow(ok) > 0L && max(ok$volume_window_end_index, na.rm = TRUE) <= length(obs) &&
@@ -672,17 +679,18 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     if (fits) {
       x <- list(events = events, observed = obs, simulated = series$simulated_m3s[first:n])
       return(c(heading, list(
-        .blk_fig("flood-events", function() .draw_flood_events(x, NULL),
-                 paste("Observed and simulated flow around four of the events the flood-response",
-                       "objective scored: the largest flood, the one adding most to the loss, one",
-                       "the model missed if any, and the median flood."), height = 7),
-        .blk_note(paste("Dots mark the observed and simulated peaks. The darker band is the shape",
-                        "window, the lighter band the window in which the simulated peak is",
-                        "looked for."))
+        report_figure("flood-events", function() .draw_flood_events(x, NULL),
+                      paste("Observed and simulated flow around four of the events the",
+                            "flood-response objective scored: the largest flood, the one adding",
+                            "most to the loss, one the model missed if any, and the median flood."),
+                      height = 7),
+        report_note(paste("Dots mark the observed and simulated peaks. The darker band is the",
+                          "shape window, the lighter band the window in which the simulated peak",
+                          "is looked for."))
       )))
     }
   }
-  c(heading, list(.blk_note(paste(
+  c(heading, list(report_note(paste(
     "The events are not drawn: the logged catalogue does not line up with the stored series,",
     "which happens when the calibration read a different slice of the record."))))
 }
@@ -694,16 +702,16 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   sim <- series$simulated_m3s[rows]
   time <- if ("time" %in% names(series)) .parse_time(series$time[rows]) else rows
   list(
-    .blk_h(paste(tools::toTitleCase(w), "window"), 3L),
-    .blk_fig(paste0("hydrograph-", w), function() .plot_hydrograph(time, obs, sim),
-             paste("Observed and simulated flow over the", w, "window, linear and log scale"),
-             height = 6),
-    .blk_fig(paste0("fdc-", w), function() .plot_fdc_scatter(obs, sim),
-             paste("Flow-duration curves and simulated against observed flow,", w, "window"),
-             height = 3.8),
-    .blk_note(paste("Points on the diagonal of the scatter, and curves that lie on each other,",
-                    "mean the model matches the record. A curve that sits low at the left shows",
-                    "peaks that are too small."))
+    report_heading(paste(tools::toTitleCase(w), "window"), 3L),
+    report_figure(paste0("hydrograph-", w), function() .plot_hydrograph(time, obs, sim),
+                  paste("Observed and simulated flow over the", w, "window, linear and log scale"),
+                  height = 6),
+    report_figure(paste0("fdc-", w), function() .plot_fdc_scatter(obs, sim),
+                  paste("Flow-duration curves and simulated against observed flow,", w, "window"),
+                  height = 3.8),
+    report_note(paste("Points on the diagonal of the scatter, and curves that lie on each other,",
+                      "mean the model matches the record. A curve that sits low at the left shows",
+                      "peaks that are too small."))
   )
 }
 
@@ -716,12 +724,12 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     obs <- series$observed_m3s[rows]
     sim <- series$simulated_m3s[rows]
     time <- if ("time" %in% names(series)) .parse_time(series$time[rows]) else rows
-    .blk_fig(paste0("hydrograph-wettest-", gsub("/", "-", y$water_year, fixed = TRUE)),
-             function() .plot_hydrograph(time, obs, sim),
-             paste("Observed and simulated flow in held-back water year", y$water_year,
-                   "(scored once, by the test), linear and log scale"), height = 6)
+    report_figure(paste0("hydrograph-wettest-", gsub("/", "-", y$water_year, fixed = TRUE)),
+                  function() .plot_hydrograph(time, obs, sim),
+                  paste("Observed and simulated flow in held-back water year", y$water_year,
+                        "(scored once, by the test), linear and log scale"), height = 6)
   }
-  c(list(.blk_h("Held-back wettest years", 3L)), lapply(.held_years(card), figure))
+  c(list(report_heading("Held-back wettest years", 3L)), lapply(.held_years(card), figure))
 }
 
 # The ten largest usable events of the record, whichever window they fall in, each with its rain,
@@ -748,14 +756,14 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                    table)
   }
   list(
-    .blk_h("Largest events", 3L),
-    .blk_table(table, paste(
+    report_heading("Largest events", 3L),
+    report_table(table, paste(
       "The", nrow(ev), "largest events of the record by observed peak, in any window. A",
       "negative peak error is a peak too low; a negative timing error, a peak too early."
     )),
-    .blk_fig("top-events", function() .draw_base(spec),
-             paste("The", nrow(ev), "largest events: observed flow (dots), the candidate (line)",
-                   "and rain (bars)"), height = 2.3 * ceiling(nrow(ev) / 2) + 0.8)
+    report_figure("top-events", function() .draw_base(spec),
+                  paste("The", nrow(ev), "largest events: observed flow (dots), the candidate",
+                        "(line) and rain (bars)"), height = 2.3 * ceiling(nrow(ev) / 2) + 0.8)
   )
 }
 
@@ -821,7 +829,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       period = vapply(years, function(y) paste(y$start, "to", y$end), ""),
       peak_m3s = vapply(years, function(y) y$peak_m3s, 0)
     )
-    out <- c(out, list(.blk_table(table, paste(
+    out <- c(out, list(report_table(table, paste(
       "Held-back wettest years. No calibration, trial or validation scores them; the test",
       "scores them once, as a check on floods larger than those the model was fitted to."
     ))))
@@ -835,7 +843,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
       share_above = sprintf("%.2f%%", 100 * vapply(windows, function(w) w$share_above, 0)),
       highest_m3s = vapply(windows, function(w) w$highest_m3s, 0), row.names = NULL
     )
-    out <- c(out, list(.blk_table(table, sprintf(paste(
+    out <- c(out, list(report_table(table, sprintf(paste(
       "Observed flow above the highest gauged flow, %.4g m3/s. Above it the rating is",
       "extrapolated, so those flows are uncertain in size, though not in order."
     ), check$highest_gauged_m3s))))
@@ -864,7 +872,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     paste("No equally good sets were recorded with the candidate's calibration (a manual",
           "trial or a structure comparison keeps none), so the range is the candidate alone.")
   }
-  list(.blk_table(table, paste(
+  list(report_table(table, paste(
     "Peaks in the held-back wettest years, m3/s.", spread,
     "A wide range means the calibration cannot pin down floods of this size."
   )))
@@ -901,19 +909,19 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                  if (!is.null(test)) .threshold_table(card, test, "test"))
   table <- table[order(match(table$threshold, table$threshold)), ]
   list(
-    .blk_h("Threshold crossings", 3L),
-    .blk_p(paste(
+    report_heading("Threshold crossings", 3L),
+    report_text(paste(
       "Event scores count each episode above a threshold once, and match a simulated",
       "crossing to an observed one within the tolerance. Crossing and peak timing errors are",
       "simulated minus observed, so positive means late. Step scores (csi_step, ets_step)",
       "count every time step and penalise small timing errors twice."
     )),
-    .blk_table(table, "Threshold scores"),
-    .blk_fig("performance", function() .plot_performance(table),
-             paste("Performance diagram: probability of detection against success ratio",
-                   "(1 - false alarm ratio). Curves are critical success index; dashed lines",
-                   "are frequency bias. Best is top right."),
-             width = 5.5, height = 5.5)
+    report_table(table, "Threshold scores"),
+    report_figure("performance", function() .plot_performance(table),
+                  paste("Performance diagram: probability of detection against success ratio",
+                        "(1 - false alarm ratio). Curves are critical success index; dashed lines",
+                        "are frequency bias. Best is top right."),
+                  width = 5.5, height = 5.5)
   )
 }
 
@@ -937,17 +945,17 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   })
   names(curves) <- params
   list(
-    .blk_h("Parameter sensitivity"),
-    .blk_p(paste(
+    report_heading("Parameter sensitivity"),
+    report_text(paste(
       "Each parameter of the candidate is varied alone, from", 1 - range, "to", 1 + range,
       "times its value, and the", headline, "is scored on the calibration window. A sharp",
       "peak at 1 means the data determine the parameter well; a flat line means they do not,",
       "and its value rests on judgement or prior knowledge. All panels share one scale;",
       "triangles mark values below it, and gaps are invalid parameter values."
     )),
-    .blk_fig("sensitivity", function() .plot_sensitivity(curves, factors, headline),
-             paste("Sensitivity of the", headline, "to each parameter"),
-             height = 2.2 * ceiling(length(curves) / 4))
+    report_figure("sensitivity", function() .plot_sensitivity(curves, factors, headline),
+                  paste("Sensitivity of the", headline, "to each parameter"),
+                  height = 2.2 * ceiling(length(curves) / 4))
   )
 }
 
@@ -975,8 +983,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # Every sign-off and reopen, with the checklist, statement or reason.
 .rpt_signoff <- function(entries) {
   decisions <- Filter(function(e) e$type %in% c("sign_off", "reopen"), entries)
-  out <- list(.blk_h("Sign-off"))
-  if (!length(decisions)) return(c(out, list(.blk_p("Not yet signed off."))))
+  out <- list(report_heading("Sign-off"))
+  if (!length(decisions)) return(c(out, list(report_text("Not yet signed off."))))
   decision_row <- function(e) {
     data.table::data.table(
       entry = e$id, action = gsub("_", " ", e$type), by = e$author$name,
@@ -986,7 +994,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     )
   }
   table <- data.table::rbindlist(lapply(decisions, decision_row))
-  c(out, list(.blk_table(table)))
+  c(out, list(report_table(table)))
 }
 
 # What the report was built with, and the checksum chain's two ends, so a later reader can tell
@@ -1000,8 +1008,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
               R.version.string, R.version$platform, as.character(length(entries)),
               entries[[1L]]$.md5, entries[[length(entries)]]$.md5)
   )
-  list(.blk_h("Provenance", 3L), .blk_table(table),
-       .blk_note("The first and last checksums identify the log this report was built from."))
+  list(report_heading("Provenance", 3L), report_table(table),
+       report_note("The first and last checksums identify the log this report was built from."))
 }
 
 # The signed-off (or candidate) configuration as YAML, and a table of every entry.
@@ -1016,13 +1024,14 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     )
   }
   table <- data.table::rbindlist(lapply(entries, entry_row))
-  c(list(.blk_h("Appendix")),
+  c(list(report_heading("Appendix")),
     .rpt_provenance(entries),
     if (!is.null(config)) list(
-      .blk_h(if (!is.null(final)) "Signed-off configuration" else "Candidate configuration", 3L),
-      .blk_code(yaml::as.yaml(.yaml_ready(config)))
+      report_heading(paste(if (!is.null(final)) "Signed-off" else "Candidate",
+                           "configuration"), 3L),
+      report_code(yaml::as.yaml(.yaml_ready(config)), "yaml")
     ),
-    list(.blk_h("Entries", 3L), .blk_table(table)))
+    list(report_heading("Entries", 3L), report_table(table)))
 }
 
 # ---- Plots -------------------------------------------------------------------------------

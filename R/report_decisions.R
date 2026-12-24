@@ -65,21 +65,21 @@
   final <- list(stages = vapply(stages, function(e) as.character(e$stage), character(1)),
                 candidate = candidate)
   list(
-    .blk_h("How the structure was chosen"),
-    .blk_p(paste(
+    report_heading("How the structure was chosen"),
+    report_text(paste(
       "One component at a time, each chosen by calibrating every option alike and comparing them",
       "on the validation window, which no calibration saw. An option with a parameter at a",
       "bound of its search is set aside; options within the tie tolerance of the best are",
       "equally good, and among those the one the step started from is kept, since the record",
       "cannot justify a change."
     )),
-    .blk_fig("decisions", function() .plot_decisions(steps, final),
-             paste("The structure decisions, top to bottom. Each row is one step, with every",
-                   "option's", steps[[1]]$headline, "on validation. Filled: chosen. Outlined in",
-                   "blue: equally good. Grey: set aside with a parameter at a bound. A dot marks",
-                   "the option the step started from."),
-             width = 10, height = 1.7 * length(steps) + 2.2),
-    .blk_list(vapply(steps, function(s) {
+    report_figure("decisions", function() .plot_decisions(steps, final),
+                  paste("The structure decisions, top to bottom. Each row is one step, with every",
+                        "option's", steps[[1]]$headline, "on validation. Filled: chosen. Outlined",
+                        "in blue: equally good. Grey: set aside with a parameter at a bound. A dot",
+                        "marks the option the step started from."),
+                  width = 10, height = 1.7 * length(steps) + 2.2),
+    report_list(vapply(steps, function(s) {
       sprintf("%s: %s. %s", .component_label(s$component), s$choice, s$reason)
     }, character(1)))
   )
@@ -236,13 +236,13 @@
     seconds_a_run = signif(totals$per_run_s, 3)
   )
   list(
-    .blk_h("Run totals"),
-    .blk_p(paste(
+    report_heading("Run totals"),
+    report_text(paste(
       "Model runs and elapsed time for each part of the work. A structure step counts every",
       "option it calibrated; model runs include the finite-difference gradient runs.",
       "Elapsed time is the span of the part's entries in the log, so it is wall-clock time and",
       "shrinks with more cores; the seconds a run divide it by the runs."
     )),
-    .blk_table(shown, "Model runs and time")
+    report_table(shown, "Model runs and time")
   )
 }

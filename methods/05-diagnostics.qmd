@@ -546,7 +546,7 @@ The report opens with one line giving the site, the settings file, the effort, t
 
 Each plot note under an image is not written by the module's code. It is read from the `HOW TO READ` comments in `inst/notes/calibration_plots.R`, so the report and the note cannot disagree. Where a note gives a number as a guide, such as a fall of 0.1 between windows, no code tests it. The settings that do set a limit (the 20 per cent band, the 24-hour gap, the 12-hour horizon, `edge`) are labelled in the sections they belong to.
 
-Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/calib_common.R` (`.calib_report`, `.calib_finish`); `R/report_blocks.R` (`read_plot_notes`, `write_report`); `inst/notes/calibration_plots.R`.
+Evidence: `R/calib_diagnose.R` (`diagnose_site`); `R/calib_common.R` (`.calib_report`, `.calib_finish`); `reach.utils/R/report_blocks.R` (`read_plot_notes`, `write_report`); `inst/notes/calibration_plots.R`.
 
 ### The opening list and the validation plots
 

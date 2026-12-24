@@ -560,7 +560,7 @@ The run wrote `r n_plots` plots, `r n_tables` tables and `r n_series` series fil
 
 Under each plot the report prints a short note, written once for each plot in `inst/notes/rain_comparison_plots.R`, with a `Good:` line and a `Worry if:` line. The notes below follow those lines and add what the practice run shows. Where the module's wording sets a limit, the limit is stated and labelled. Where it sets none, none is invented here.
 
-Evidence: `R/rain_stage_report.R` (`.rain_stage_report`, `plot_blocks`), `R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `inst/notes/rain_comparison_plots.R`.
+Evidence: `R/rain_stage_report.R` (`.rain_stage_report`, `plot_blocks`), `reach.utils/R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `inst/notes/rain_comparison_plots.R`.
 
 ### The title, the headline and the first alerts
 

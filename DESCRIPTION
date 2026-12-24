@@ -16,7 +16,7 @@ BugReports: https://github.com/JonPayneEA/reach.hydro/issues
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: S7 (>= 0.2.0), checkmate, collapse, data.table (>= 1.15.0), yaml (>= 2.3.0),
-        logger (>= 0.3.0), parallel, reach.utils, stats, tools, utils
+        logger (>= 0.3.0), parallel, reach.utils (>= 0.2.0), stats, tools, utils
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
     nanoparquet, knitr, markdown, shiny, ncdf4, ggplot2, sf, reach.postproc (>= 0.13.0),
@@ -35,7 +35,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'sensitivity_global.R' 'forecast_compare.R' 'stress_tests.R' 'bayes.R'
     'ensemble_scores.R' 'cpp11.R' 'engine.R' 'initial_flow.R' 'scorecard.R'
     'thresholds.R' 'structures.R' 'project_log.R' 'project_data.R' 'project_entries.R'
-    'project_read.R' 'report_render.R' 'report_blocks.R' 'project_report.R' 'run_log.R'
+    'project_read.R' 'project_report.R' 'run_log.R'
     'app.R' 'app_server.R' 'app_pareto.R' 'app_events.R' 'compare_structures.R'
     'batch.R' 'response_time.R' 'hindcast.R' 'coarse.R' 'staged.R' 'extrapolation.R'
     'synthetic_rain.R' 'synthetic_catchment.R' 'synthetic_basins.R' 'events.R'

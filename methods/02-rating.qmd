@@ -628,7 +628,7 @@ q_tables <- length(list.files(file.path(qdir, "tables"), pattern = "[.]csv$"))
 
 The run wrote `r q_plots` plot and `r q_tables` tables into `2_rating/`, beside `report.html`, `report.md`, `summary.md`, `handoff.yml` (@sec-rating-handoff), `settings_used.yml`, `series/candidate_flow.csv` and the `candidate_rating/` folder. `report.html` holds everything. `report.md` holds the same text. `summary.md` holds the headline alert, the follow-up table and the candidate's band sentence. In `report.html` an alert is a coloured line, green when no action is needed and red otherwise. In the Markdown files it is a bold quotation. The plot's reading note is written once, in `inst/notes/rain_comparison_plots.R`, and has a `Good:` line and a `Worry if:` line. This section follows those lines and adds what the practice run shows.
 
-Evidence: `R/rating_review.R` (`.rating_report_blocks`, `.rating_core`, `.rating_finish`), `R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `inst/notes/rain_comparison_plots.R`.
+Evidence: `R/rating_review.R` (`.rating_report_blocks`, `.rating_core`, `.rating_finish`), `reach.utils/R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `inst/notes/rain_comparison_plots.R`.
 
 ### The headline and the follow-up table
 

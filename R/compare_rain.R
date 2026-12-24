@@ -54,7 +54,7 @@
 #' x$ranking[, c("rain", "place", "response_r", "lag_h")]
 #' x$clocks[, c("gauge", "verdict")]
 #' @seealso [new_catchment()], [read_rain_settings()], [read_calibration_inputs()],
-#'   [read_plot_notes()]
+#'   [reach.utils::read_plot_notes()]
 #' @export
 compare_rain <- function(settings, report = TRUE) {
   .check(isTRUE(report) || isFALSE(report), "report must be TRUE or FALSE")
