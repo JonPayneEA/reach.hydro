@@ -81,10 +81,10 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   }
   sum_md5 <- if (file.exists(csv)) unname(tools::md5sum(csv)) else NA_character_
   blocks <- c(
-    list(.blk_h(paste("Events report:", name), 1L),
-         .blk_p(paste("Generated on", .timestamp(), "by reach.hydro",
-                      as.character(utils::packageVersion("reach.hydro")),
-                      "- rebuild it rather than editing it."))),
+    list(report_heading(paste("Events report:", name), 1L),
+         report_text(paste("Generated on", .timestamp(), "by reach.hydro",
+                           as.character(utils::packageVersion("reach.hydro")),
+                           "- rebuild it rather than editing it."))),
     .er_summary(found, cat, table, observed, time, dt, sum_md5, accepted_by, accepted_on),
     .er_fitness(observed, time, dt, quality),
     if (inherits(cat, "flood_catalogue")) {
@@ -96,14 +96,14 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
         if (isTRUE(sweep)) .er_sweep(found$screened, rain, observed, warmup, dt, area_km2, time,
                                      flood_settings, qmed))
     },
-    list(.blk_h("Acceptance"), .blk_table(data.frame(
+    list(report_heading("Acceptance"), report_table(data.frame(
       item = c("Accepted by", "Accepted on", "Catalogue checksum (md5)"),
       value = c(accepted_by %||% "not recorded", accepted_on %||% "not recorded",
                 sum_md5 %||% "no catalogue")
-    )), .blk_note(paste("The checksum is of catalogue.csv. A calibration can cite it to show which",
-                        "events it was fitted to.")))
+    )), report_note(paste("The checksum is of catalogue.csv. A calibration can cite it to show",
+                          "which events it was fitted to.")))
   )
-  file <- .render_report(blocks, output, paste("Events report:", name), svg = svg, pdf = pdf)
+  file <- write_report(blocks, output, paste("Events report:", name), svg = svg, pdf = pdf)
   logger::log_info("Events report written to {file}")
   out <- file
   attr(out, "catalogue") <- table
@@ -153,9 +153,9 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   add("Set aside by the screen", as.character(if (is.null(ev)) 0L else sum(!ev$use)))
   if (!inherits(cat, "flood_catalogue")) {
     add("Catalogue", "none: no event could be scored")
-    return(list(.blk_h("Summary"),
-                .blk_alert(paste("No event could be scored:", conditionMessage(cat)), FALSE),
-                .blk_table(facts)))
+    return(list(report_heading("Summary"),
+                report_alert(paste("No event could be scored:", conditionMessage(cat)), FALSE),
+                report_table(facts)))
   }
   scored <- table[table$status == "ok", ]
   b <- cat$boundaries
@@ -166,14 +166,14 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   add("Classes by", paste0(gsub("_", " ", b$method), " (", b$source, ")"))
   add("Classes mean", if (isTRUE(b$warning_classes)) "warning thresholds you supplied" else
         "flood magnitude, not warning performance")
-  c(list(.blk_h("Summary"),
-         .blk_alert(sprintf("%d of %d catalogue entries scored.", nrow(scored), nrow(table)),
-                    nrow(scored) >= 5L),
-         .blk_table(facts)),
-    if (nrow(scored) < 5L) list(.blk_note(paste("Fewer than five events are scored: the weights",
-                                                "rest on very little."))),
+  c(list(report_heading("Summary"),
+         report_alert(sprintf("%d of %d catalogue entries scored.", nrow(scored), nrow(table)),
+                      nrow(scored) >= 5L),
+         report_table(facts)),
+    if (nrow(scored) < 5L) list(report_note(paste("Fewer than five events are scored: the weights",
+                                                  "rest on very little."))),
     .er_class_notes(scored),
-    if (!is.null(b$note) && nzchar(b$note)) list(.blk_note(paste0(b$note, "."))))
+    if (!is.null(b$note) && nzchar(b$note)) list(report_note(paste0(b$note, "."))))
 }
 
 # What the class split says in words: an empty class, or one class holding nearly every event,
@@ -182,12 +182,12 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   counts <- table(factor(scored$event_class, names(.flood_class_cols)))
   out <- list()
   if (any(counts == 0L)) {
-    out <- c(out, list(.blk_note(paste0("No scored event is in the ",
-                                        paste(names(counts)[counts == 0L], collapse = " or "),
-                                        " class; its weight is shared among the others."))))
+    out <- c(out, list(report_note(paste0("No scored event is in the ",
+                                          paste(names(counts)[counts == 0L], collapse = " or "),
+                                          " class; its weight is shared among the others."))))
   }
   if (sum(counts) > 0L && max(counts) / sum(counts) > 0.9) {
-    out <- c(out, list(.blk_alert(sprintf(paste(
+    out <- c(out, list(report_alert(sprintf(paste(
       "%.0f%% of the scored events fall in the %s class. The classes barely separate the floods;",
       "check the class boundaries and the length of the record."),
       100 * max(counts) / sum(counts), names(counts)[which.max(counts)]), FALSE)))
@@ -206,16 +206,16 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
     value = c(sprintf("%.1f%%", 100 * mean(!fin)), sprintf("%.0f h", run(!fin) * dt),
               sprintf("%.0f h", flat_steps * dt))
   )
-  out <- list(.blk_h("The record"), .blk_table(facts),
-              .blk_note(paste("A long flat run is usually a gauge fault, not a steady river, and",
-                              "a long gap can hide a flood.")))
+  out <- list(report_heading("The record"), report_table(facts),
+              report_note(paste("A long flat run is usually a gauge fault, not a steady river, and",
+                                "a long gap can hide a flood.")))
   if (!is.null(quality)) {
     codes <- as.data.frame(table(code = quality, useNA = "ifany"), responseName = "steps")
     codes$share <- round(codes$steps / length(quality), 4L)
-    out <- c(out, list(.blk_table(codes, "Flow quality codes")))
+    out <- c(out, list(report_table(codes, "Flow quality codes")))
   }
   if (is.null(time)) {
-    return(c(out, list(.blk_note("No times were given, so water years are not reported."))))
+    return(c(out, list(report_note("No times were given, so water years are not reported."))))
   }
   per_year <- 365.25 * 24 / dt
   wy <- .year_name(reach.utils::water_year(time))
@@ -227,18 +227,18 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   years$complete <- years$observed_share >= 0.9
   n_ok <- sum(years$complete)
   c(out, list(
-    .blk_fig("er-years", function() .draw_er_years(years),
-             "Annual maximum flow by water year; hatched bars are incomplete years.",
-             height = 3.4),
-    .blk_note(sprintf(paste("%d complete water years (at least 90%% observed).%s"), n_ok,
-                      if (n_ok < 2L) {
+    report_figure("er-years", function() .draw_er_years(years),
+                  "Annual maximum flow by water year; hatched bars are incomplete years.",
+                  height = 3.4),
+    report_note(sprintf(paste("%d complete water years (at least 90%% observed).%s"), n_ok,
+                        if (n_ok < 2L) {
                         " QMED cannot be estimated, so the classes use the event quantiles."
-                      } else if (n_ok < 10L) {
+                        } else if (n_ok < 10L) {
                         " QMED from fewer than ten years is uncertain."
-                      } else {
+                        } else {
                         ""
-                      })),
-    .blk_table(years, "Water years", max_rows = 25L, csv = "water-years", digits = 3L)))
+                        })),
+    report_table(years, "Water years", max_rows = 25L, csv = "water-years", digits = 3L)))
 }
 
 .draw_er_years <- function(years) {
@@ -257,30 +257,30 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   shown <- table[order(-ifelse(is.na(table$event_weight), 0, table$event_weight),
                        -table$observed_peak), setdiff(names(table), c("peak_row",
                                                                      "parent_event_id"))]
-  list(.blk_h("The catalogue"),
-       .blk_table(shown, "Every event found, heaviest weight first", max_rows = 20L,
-                  csv = "events", digits = 3L),
-       .blk_note(paste("Weight is the event's share of a flood-response objective. Excluded",
-                       "events carry the reason they were left out. The whole table is in",
-                       "catalogue.csv.")))
+  list(report_heading("The catalogue"),
+       report_table(shown, "Every event found, heaviest weight first", max_rows = 20L,
+                    csv = "events", digits = 3L),
+       report_note(paste("Weight is the event's share of a flood-response objective. Excluded",
+                         "events carry the reason they were left out. The whole table is in",
+                         "catalogue.csv.")))
 }
 
 # Why events were set aside: each screen flag and how many events it caught.
 .er_reasons <- function(screened) {
   flags <- unlist(strsplit(screened$flags[nzchar(screened$flags)], "; ", fixed = TRUE))
-  out <- list(.blk_h("Why events were set aside"))
+  out <- list(report_heading("Why events were set aside"))
   if (!length(flags)) {
-    return(c(out, list(.blk_alert("The screen set no event aside.", TRUE))))
+    return(c(out, list(report_alert("The screen set no event aside.", TRUE))))
   }
   counts <- sort(table(flags), decreasing = TRUE)
   tab <- data.frame(reason = names(counts), events = as.integer(counts))
   c(out, list(
-    .blk_fig("er-reasons", function() .draw_er_reasons(tab),
-             "Events by the reason the screen flagged them; an event can carry several.",
-             height = 3.2),
-    .blk_table(tab, "Reasons"),
-    .blk_note(paste("If one reason dominates, look at the data behind it: a run of flagged rain",
-                    "or flow can remove a wet year."))))
+    report_figure("er-reasons", function() .draw_er_reasons(tab),
+                  "Events by the reason the screen flagged them; an event can carry several.",
+                  height = 3.2),
+    report_table(tab, "Reasons"),
+    report_note(paste("If one reason dominates, look at the data behind it: a run of flagged rain",
+                      "or flow can remove a wet year."))))
 }
 
 .draw_er_reasons <- function(tab) {
@@ -322,14 +322,15 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
                          sprintf("Excluded: %s", ev$flags[e])
                        }
                      }, ""))
-  list(.blk_h("Every event, drawn"),
-       .blk_fig("er-gallery", function() .draw_er_gallery(info, ev, rain, observed, time),
-                paste("The largest scored events and the largest excluded ones. Rain hangs from",
-                      "the top, flow is the black line, the grey line is the baseflow the event",
-                      "rises from, and the dot is the observed peak (hollow if excluded)."),
-                height = max(3, 1.9 * ceiling(nrow(info) / 3L))),
-       .blk_note(paste("Look for a merged double peak, a baseline that sits on a previous flood,",
-                       "and a flood set aside for a reason that looks wrong.")))
+  list(report_heading("Every event, drawn"),
+       report_figure("er-gallery", function() .draw_er_gallery(info, ev, rain, observed, time),
+                     paste("The largest scored events and the largest excluded ones. Rain hangs",
+                           "from the top, flow is the black line, the grey line is the baseflow",
+                           "the event rises from, and the dot is the observed peak (hollow if",
+                           "excluded)."),
+                     height = max(3, 1.9 * ceiling(nrow(info) / 3L))),
+       report_note(paste("Look for a merged double peak, a baseline that sits on a previous flood,",
+                         "and a flood set aside for a reason that looks wrong.")))
 }
 
 .draw_er_gallery <- function(info, ev, rain, observed, time) {
@@ -364,13 +365,14 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 # The classes and weights, from the catalogue's own table.
 .er_classes <- function(cat) {
   tab <- cat$table
-  list(.blk_h("Classes and weights"),
-       .blk_fig("er-classes", function() .draw_flood_classes(tab, cat$weights),
-                "Scored events by class, and each class's share of the events and of the weight.",
-                height = 3.6),
-       .blk_note(paste("Small floods are many and large floods are few. The weights raise the",
-                       "large ones, so a class holds more of the objective than of the events.")),
-       .blk_table(data.frame(
+  list(report_heading("Classes and weights"),
+       report_figure("er-classes", function() .draw_flood_classes(tab, cat$weights),
+                     paste("Scored events by class, and each class's share of the events and of",
+                           "the weight."),
+                     height = 3.6),
+       report_note(paste("Small floods are many and large floods are few. The weights raise the",
+                         "large ones, so a class holds more of the objective than of the events.")),
+       report_table(data.frame(
          class = names(.flood_class_cols), events = unlist(cat$weights$counts),
          requested = unlist(cat$weights$requested), effective = unlist(cat$weights$effective)
        ), "Events and weight by class, requested and effective"))
@@ -383,13 +385,13 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
     return(NULL)
   }
   month <- if (!is.null(time)) as.POSIXlt(time[ok$peak_row], tz = "UTC")$mon + 1L
-  list(.blk_h("Season and size"),
-       .blk_fig("er-season", function() .draw_er_season(ok, month),
-                "Scored events by month of the peak, and peak against rise coloured by class.",
-                height = 3.6),
-       .blk_note(paste("Events bunched into a few months mean the fit will be decided by that",
-                       "season. A rise far below its peak means the flood rose from a high",
-                       "baseline.")))
+  list(report_heading("Season and size"),
+       report_figure("er-season", function() .draw_er_season(ok, month),
+                     "Scored events by month of the peak, and peak against rise coloured by class.",
+                     height = 3.6),
+       report_note(paste("Events bunched into a few months mean the fit will be decided by that",
+                         "season. A rise far below its peak means the flood rose from a high",
+                         "baseline.")))
 }
 
 .draw_er_season <- function(ok, month) {
@@ -442,11 +444,11 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
               c(list(setting = ch[[1L]], value = ch[[2L]]), run(ch[[3L]]))
             }))
   tab <- do.call(rbind, lapply(rows, as.data.frame, stringsAsFactors = FALSE))
-  list(.blk_h("How the catalogue moves with its settings"),
-       .blk_table(tab, "Each setting changed on its own, the rest as reported", digits = 3L),
-       .blk_note(paste("If a small change reshuffles the classes or drops many events, the",
-                       "objective rests on a fragile catalogue. Steady counts mean the events",
-                       "do not depend on these choices.")))
+  list(report_heading("How the catalogue moves with its settings"),
+       report_table(tab, "Each setting changed on its own, the rest as reported", digits = 3L),
+       report_note(paste("If a small change reshuffles the classes or drops many events, the",
+                         "objective rests on a fragile catalogue. Steady counts mean the events",
+                         "do not depend on these choices.")))
 }
 
 .er_sweep_row <- function(cat) {

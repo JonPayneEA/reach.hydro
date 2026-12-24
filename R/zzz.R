@@ -15,7 +15,11 @@
 # registered when the namespace loads, or they are silently ignored.
 .onLoad <- function(libname, pkgname) S7::methods_register()
 
-# Package-level imports for roxygen: all of S7, and data.table() for building tables.
+# Package-level imports for roxygen: all of S7, data.table() for building tables, and the
+# blocks the reports are built from.
 #' @import S7
 #' @importFrom data.table data.table
+#' @importFrom reach.utils in_summary read_plot_notes report_alert report_code report_figure
+#' @importFrom reach.utils report_heading report_image report_list report_note report_table
+#' @importFrom reach.utils report_text write_report
 NULL

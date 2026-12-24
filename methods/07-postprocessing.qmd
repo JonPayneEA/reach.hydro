@@ -800,7 +800,7 @@ knitr::include_graphics(rp_img("poc_et_ar.png"))
 
 : Tables behind the proof of concept {#tbl-pp-rep-d}
 
-Evidence: `R/postprocess_site.R` (`postprocess_site`: the `note()` blocks, `report$plot()` calls and `fwrite()` calls; `.pp_draw_roots`, `.pp_draw_leads`, `.pp_draw_contributions`, `.pp_draw_structure`, `.pp_draw_timing`, `.pp_draw_et_ar`); `R/postproc_runs.R` (`.pp_runs_table`, `.pp_draw_runs`); `R/postproc_diagnostics.R` (`.pp_warnings`, `.pp_band`, `.pp_rain_errors`, `.pp_runs_need`); `R/report_blocks.R` (`report_alert`, not called by this module).
+Evidence: `R/postprocess_site.R` (`postprocess_site`: the `note()` blocks, `report$plot()` calls and `fwrite()` calls; `.pp_draw_roots`, `.pp_draw_leads`, `.pp_draw_contributions`, `.pp_draw_structure`, `.pp_draw_timing`, `.pp_draw_et_ar`); `R/postproc_runs.R` (`.pp_runs_table`, `.pp_draw_runs`); `R/postproc_diagnostics.R` (`.pp_warnings`, `.pp_band`, `.pp_rain_errors`, `.pp_runs_need`); `reach.utils/R/report_blocks.R` (`report_alert`, not called by this module).
 
 ## The handoff
 

@@ -27,11 +27,6 @@ er_record <- function(years = 2, seed = 7) {
   list(time = time, rain = rain, observed = obs)
 }
 
-test_that("whole numbers print as they are, not in scientific notation", {
-  expect_equal(.cell_text(c(1228, 34990, NA)), c("1228", "34990", ""))
-  expect_equal(.cell_text(c(0.12345, 2)), c("0.1235", "2"))
-})
-
 test_that("the events report writes the report, the catalogue and its checksum", {
   d <- er_record()
   out <- file.path(tempfile("er"))

@@ -11,20 +11,6 @@
 # Dependencies: testthat
 # ============================================================ #
 
-# Guards: the embedded-image encoder matches RFC 4648 test vectors
-test_that("base64 encoding matches the standard", {
-  expect_equal(.base64(charToRaw("Man")), "TWFu")
-  expect_equal(.base64(charToRaw("Ma")), "TWE=")
-  expect_equal(.base64(charToRaw("M")), "TQ==")
-  expect_equal(.base64(raw(0)), "")
-  expect_equal(.base64(as.raw(0:255))[1], paste0(
-    "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BB",
-    "QkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5fYGFiY2RlZmdoaWprbG1ub3BxcnN0dXZ3eHl6e3x9fn+AgYKD",
-    "hIWGh4iJiouMjY6PkJGSk5SVlpeYmZqbnJ2en6ChoqOkpaanqKmqq6ytrq+wsbKztLW2t7i5uru8vb6/wMHCw8TF",
-    "xsfIycrLzM3Oz9DR0tPU1dbX2Nna29zd3t/g4eLj5OXm5+jp6uvs7e7v8PHy8/T19vf4+fr7/P3+/w=="
-  ))
-})
-
 # Guards: a report on an unfinished project still renders and says what is missing
 test_that("an early report says what is missing and embeds its figures", {
   p <- new_project()
@@ -150,31 +136,4 @@ test_that("the scorecard carries the change from the calibration window", {
   expect_false("test_change" %in% names(s))
   s <- .score_changes(data.frame(score = "a", calibration = 1, validation = 2, test = 4))
   expect_equal(s$test_change, 3)
-})
-
-# Guards: a long table is cut, says so, and the whole of it is written beside the report
-test_that("a long table is cut with a note and written in full as a CSV", {
-  out <- file.path(tempfile("rep"))
-  dir.create(out)
-  big <- data.frame(id = 1:30, value = seq(0.123456, 3, length.out = 30))
-  blocks <- list(.blk_h("Big", 1L), .blk_h("One", 2L), .blk_h("Two", 2L),
-                 .blk_table(big, "Rows", max_rows = 5L, csv = "rows", digits = 2L),
-                 .blk_note("Read it so."))
-  file <- .render_report(blocks, out, "Big", svg = TRUE)
-  html <- paste(readLines(file, warn = FALSE), collapse = "\n")
-  expect_match(html, "The first 5 of 30 rows are shown; the whole table is in tables/rows.csv",
-               fixed = TRUE)
-  expect_match(html, "<p class=\"note\">Read it so.</p>", fixed = TRUE)
-  expect_equal(nrow(utils::read.csv(file.path(out, "tables", "rows.csv"))), 30L)
-  expect_match(html, "<td class=\"num\">0.12</td>", fixed = TRUE)
-  expect_false(grepl("<td class=\"num\">6</td>", html, fixed = TRUE))
-})
-
-# Guards: heading anchors are unique, and no PDF engine is a warning, not an error
-test_that("heading anchors are unique and a missing PDF engine only warns", {
-  expect_equal(.slugs(c("Data", "Data", "A & B!", "")), c("data", "data-2", "a-b", "section"))
-  skip_if(requireNamespace("pagedown", quietly = TRUE))
-  f <- tempfile(fileext = ".html")
-  writeLines("<html></html>", f)
-  expect_false(suppressMessages(.report_pdf(f)))
 })

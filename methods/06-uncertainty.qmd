@@ -483,7 +483,7 @@ knitr::include_graphics(file.path("_reportsite", "site", "6_uncertainty", "plots
 
 At the `thorough` effort the report grows by one more plot, `parameter_uncertainty_band.png`, and one more table, `parameter_posterior.csv`. The practice run is at `quick`, so neither exists here; both are explained with a worked example in @sec-unc-bayes and @tbl-unc-ex-post.
 
-Evidence: `R/calib_uncertainty.R` (`input_uncertainty`: the `note()` blocks and `report$plot()` calls); `R/report_blocks.R` (`report_alert`, not called by this module); `inst/notes/calibration_plots.R` ("HOW TO READ rain_error_band.png").
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`: the `note()` blocks and `report$plot()` calls); `reach.utils/R/report_blocks.R` (`report_alert`, not called by this module); `inst/notes/calibration_plots.R` ("HOW TO READ rain_error_band.png").
 
 ## The handoff {#sec-unc-handoff}
 
