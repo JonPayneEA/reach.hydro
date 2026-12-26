@@ -28,11 +28,11 @@
 #' to the entry searched it over, on a log scale where it was searched on one. A lower bound of
 #' zero, such as no time delay, is a natural limit rather than an imposed one, and is not flagged.
 #'
-#' **The largest events.** Events are found with [find_events()] from the registered rain and
+#' **The largest events.** Events are found with [reach.forcing::find_events()] from the registered rain and
 #' observed flow and scored with [event_scores()]. In each window (calibration, validation, the
 #' held-back wettest years, and any outside them), the `top` largest by observed peak are
 #' summarised: median peak error, median timing error, the share of peaks within 20% of the
-#' observed, and median event NSE. Events are first screened with [screen_events()]; those it
+#' observed, and median event NSE. Events are first screened with [reach.forcing::screen_events()]; those it
 #' leaves out are kept in `events` with their flags, but not summarised.
 #'
 #' @param project A calibration project folder.
@@ -41,8 +41,8 @@
 #' @param top Largest events summarised in each window.
 #' @param edge Distance from a bound, as a share of the searched range, within which a parameter
 #'   counts as at the bound.
-#' @param rain_min,max_response_h Passed to [find_events()].
-#' @param screen Settings for [screen_events()], with the project's highest gauged flow unless
+#' @param rain_min,max_response_h Passed to [reach.forcing::find_events()].
+#' @param screen Settings for [reach.forcing::screen_events()], with the project's highest gauged flow unless
 #'   they name one; `NULL` summarises every event.
 #'
 #' @return A `pdm_calibration_checks` list of three data frames and the response times; printing it
@@ -66,7 +66,7 @@
 #' checks$parameters[!is.na(checks$parameters$at_bound), ]
 #' checks$summary
 #' }
-#' @seealso [find_events()], [event_scores()], [pdm_stages()]
+#' @seealso [reach.forcing::find_events()], [event_scores()], [pdm_stages()]
 #' @export
 calibration_checks <- function(project, entry = NULL, top = 20L, edge = 0.01, rain_min = NULL,
                                max_response_h = 150, screen = list()) {

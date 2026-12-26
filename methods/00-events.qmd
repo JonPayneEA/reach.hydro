@@ -41,7 +41,7 @@ The method has two parts. The first is the response time `Tr`: the typical lag b
 
 The chapter is shared because five modules use the result, and each used to describe it in a paragraph of its own. Module 3 owns the call that makes the floods table the later modules read. Module 4 scores a model on the events. Module 5 compares the model's response time with the river's. This chapter owns the method; the modules own what they decide with it.
 
-Evidence: `R/events.R` (`response_time_dmca`, `find_events`); `src/dmca.cpp`; `src/pdm_core.c` (`pdm_dmca_rho`, `pdm_find_events`, `pdm_event_summary`); `vignettes/floods.Rmd`.
+Evidence: `reach.forcing/R/events.R` (`response_time_dmca`, `find_events`); `reach.forcing/src/events_core.c` (`rf_dmca_rho`, `rf_find_events`, `rf_event_summary`); `vignettes/floods.Rmd`.
 
 ## The idea in plain language {#sec-events-idea}
 
@@ -64,7 +64,7 @@ knitr::include_graphics(.f)
 
 Two things are worth keeping in mind before the detail. First, `Tr` is a timescale of the fast response, not a time to peak. On constructed records it recovers the centre of mass of a symmetric response, and falls short of one with a long tail. Use it to compare like with like: one catchment's river against its model, or catchments with each other. Second, the method sees every burst of rain that moves the flow, small ones included. A year of hourly data gives dozens of events. Screening, in module 3, decides which of them are trusted.
 
-Evidence: `R/events.R`, the help pages of `response_time_dmca()` and `find_events()`; `vignettes/floods.Rmd`, the section "Finding the events".
+Evidence: `reach.forcing/R/events.R`, the help pages of `response_time_dmca()` and `find_events()`; `vignettes/floods.Rmd`, the section "Finding the events".
 
 ## Settings keys {#sec-events-keys}
 
@@ -90,7 +90,7 @@ tier1("^find_events")
 tier1("^(event_scores|batch_events|pdm_response_time|fixed in code|options)")
 ```
 
-Evidence: `R/events.R` (`response_time_dmca`, `find_events`, `event_scores`, `batch_events`); `R/response_time.R` (`pdm_response_time`); `R/rain_settings.R`; `R/site_settings.R`.
+Evidence: `reach.forcing/R/events.R` (`response_time_dmca`, `find_events`); `R/events.R` (`event_scores`, `batch_events`); `R/response_time.R` (`pdm_response_time`); `R/rain_settings.R`; `R/site_settings.R`.
 
 ## The method {#sec-events-method}
 
@@ -116,15 +116,15 @@ $$T_r = \Delta t \cdot \arg\min_h \rho(h), \qquad \text{window} = 2\,\arg\min_h 
 
 The search runs to $h_{max} = \min(\lfloor m / \Delta t \rfloor,\ \lfloor (n-2)/2 \rfloor)$, where $m$ is `max_response_h` and $n$ the number of steps. Rain and flow may be in any units, because $\rho$ does not depend on scale. The curve and the response time are returned together, so a reviewer can see how sharp the minimum is.
 
-Evidence: `R/events.R`, `response_time_dmca()`, `.dmca_h_max()`, `.dmca_response()`, `.dmca_rho_r()`; `src/pdm_core.c`, `pdm_dmca_rho()`; `tests/testthat/test-events.R`, "response_time_dmca recovers the lag of a symmetric response", "the compiled DMCA search matches the R reference".
+Evidence: `reach.forcing/R/events.R`, `response_time_dmca()`, `.dmca_h_max()`, `.dmca_response()`, `.dmca_rho_r()`; `reach.forcing/src/events_core.c`, `rf_dmca_rho()`; `reach.forcing/tests/testthat/test-events.R`, "response_time_dmca recovers the lag of a symmetric response", "the compiled DMCA search matches the R reference".
 
 **[Decision]** The search limit `max_response_h` is 150 hours. The code says it follows the published example for hourly data. It was set by the package authors and has not been tuned on real catchments. A slower catchment than 150 hours needs it raised, and the function warns when the minimum sits at the limit. If the limit is raised, the search costs more and the response time of a flashy catchment is unchanged. A catchment whose true response is longer than the limit never shows its minimum, so the limit decides whether the answer exists.
 
-Evidence: `R/events.R`, `response_time_dmca()` roxygen (`max_response_h`); `tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
+Evidence: `reach.forcing/R/events.R`, `response_time_dmca()` roxygen (`max_response_h`); `reach.forcing/tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
 
 **[Not traced to a published source]** The C core and the R reference compute the same curve. The core accumulates in long double and the tests compare the two to $10^{-12}$. `options(reach.hydro.engine = "r")` switches to the reference. The help page of `find_events()` reports a check against the authors' reference code, run in Octave, on three synthetic records: identical response times and identical event windows. That check is the package's own and the authors of this book did not repeat it.
 
-Evidence: `R/events.R`, `find_events()` roxygen (the check against the authors' reference code); `NEWS.md`, the entry for 0.9.1; `tests/testthat/test-events.R`, "the C core matches the R reference event for event".
+Evidence: `reach.forcing/R/events.R`, `find_events()` roxygen (the check against the authors' reference code); `NEWS.md`, the entry for 0.9.1; `tests/testthat/test-events.R`, "the C core matches the R reference event for event".
 
 ### Step 2: fluctuations at the response time, and the cores {#sec-events-cores}
 
@@ -136,11 +136,11 @@ where $r_{min}$ is `rain_min`.
 
 The code comment gives this as Eq. 1 of Giani et al. (2022), and the repository gives no other source for the number. Flow fluctuations are zeroed only below $10^{-15}$ of the total accumulated flow, which is rounding. An event's core is a run of steps where both fluctuations are non-zero. Two consecutive steps where either is zero end the run, since one such step can be the change of sign at the centre of mass.
 
-Evidence: `R/events.R`, `.event_fluctuations()`, `.event_cores()`; `src/pdm_core.c`, `event_cores()`.
+Evidence: `reach.forcing/R/events.R`, `.event_fluctuations()`, `.event_cores()`; `reach.forcing/src/events_core.c`, `event_cores()`.
 
 **[Not traced to a published source]** The default `rain_min` is 0.2 mm an hour at an hourly step, scaled by the step to the power minus one half: 0.04 mm an hour for daily data and 0.4 for 15-minute data. The code says this follows the guidance of Giani et al. (2022) for British catchments, who found results insensitive between about 0.1 and 1 mm an hour at the hourly scale. The authors of this book did not check that. The worked example below varies it.
 
-Evidence: `R/events.R`, `find_events()` (`rain_min`).
+Evidence: `reach.forcing/R/events.R`, `find_events()` (`rain_min`).
 
 ### Step 3: moving the edges, and what is dropped {#sec-events-edges}
 
@@ -151,7 +151,7 @@ Evidence: `R/events.R`, `find_events()` (`rain_min`).
 3. An event is dropped if its rain window does not start by its end, has no dry step either side (rain at or below `rain_min` before the start and after the end), or runs off the record. It is dropped if its flow window does not end after it starts, does not start on a rising step and end on a falling one, or leads its rain.
 4. Events whose rain windows or flow windows overlap the next one are merged into one spanning all of them. The reference code takes the end of the last; this is the one deliberate difference the package records. None of the three reference records had overlapping events, so the difference was not exercised there.
 
-Evidence: `R/events.R`, `.dmca_esr()`, `.rain_ends()`, `.rain_starts()`, `.flow_ends()`, `.flow_starts()`, `.merge_overlaps()`; `tests/testthat/test-events.R`, "find_events finds known storms", "overlapping events merge".
+Evidence: `reach.forcing/R/events.R`, `.dmca_esr()`, `.rain_ends()`, `.rain_starts()`, `.flow_ends()`, `.flow_starts()`, `.merge_overlaps()`; `reach.forcing/tests/testthat/test-events.R`, "find_events finds known storms", "overlapping events merge".
 
 ### Step 4: one event per flood, the independence rule {#sec-events-independent}
 
@@ -167,7 +167,7 @@ A joined flood spans all its parts, its largest peak stands, and its rain, peak 
 
 **[Decision]** The values 3 response times and 2/3 were fixed by the package authors. No tuning on real data is recorded. If `separation` rises, more events join into long floods. If `trough` falls, a deeper dip is needed before two peaks count as separate. The consequence is that the count of floods, and so the set module 4 can fit and module 3 can count against its minimum, moves with these two numbers.
 
-Evidence: `R/events.R`, `.independent_rows()`; `tests/testthat/test-events.R`, "independent events merge the fragments of one flood", "find_events merges the events of one flood by default".
+Evidence: `reach.forcing/R/events.R`, `.independent_rows()`; `reach.forcing/tests/testthat/test-events.R`, "independent events merge the fragments of one flood"; `tests/testthat/test-events.R`, "find_events merges the events of one flood by default".
 
 ### Step 5: flow windows that run down the recession {#sec-events-recession}
 
@@ -175,13 +175,13 @@ Evidence: `R/events.R`, `.independent_rows()`; `tests/testthat/test-events.R`, "
 
 **[Decision]** The 0.1 and the 5 per cent were set by the package authors. `NEWS.md` reports the effect on five years of synthetic hourly data (events ending above a quarter of their rise fell from 13 to 5 per cent). It records no tuning on real records. If `recession` is raised, windows run longer, quick flow and runoff ratios rise, and the windows of neighbouring events come closer to touching.
 
-Evidence: `R/events.R`, `.extend_recession()`; `NEWS.md`, the entry "Flow windows now run down the recession"; `tests/testthat/test-events.R`, "a flow window that ends high on the recession is extended down it".
+Evidence: `reach.forcing/R/events.R`, `.extend_recession()`; `NEWS.md`, the entry "Flow windows now run down the recession"; `reach.forcing/tests/testthat/test-events.R`, "a flow window that ends high on the recession is extended down it".
 
 ### Step 6: trimming the rain window {#sec-events-trim}
 
 **[Not traced to a published source]** A merged flood's rain window runs from its first burst to its last and can hold days of dry time. With `max_rain_gap_h` set, the window's bursts (runs of steps above `rain_min`, joined across dry gaps of that many hours or fewer) are found and only the one with most rain is kept, from its first to its last wet step. Rain in the others stops counting against the event, so `rain_mm` falls and the runoff ratio rises; `rain_trimmed_mm` says by how much. The default is `NULL`: off. Module 1 exposes it as `event_max_rain_gap_h`; modules 3 and 4 do not use it.
 
-Evidence: `R/events.R`, `.trim_rain_gaps()`; `tests/testthat/test-events.R`, "max_rain_gap_h shortens merged rain windows and reports the rain it cut".
+Evidence: `reach.forcing/R/events.R`, `.trim_rain_gaps()`; `tests/testthat/test-events.R`, "max_rain_gap_h shortens merged rain windows and reports the rain it cut".
 
 ### Step 7: the table, the baseflow line and the volumes {#sec-events-table}
 
@@ -191,7 +191,7 @@ $$\text{depth (mm)} = \sum \text{flow} \times \frac{3.6\,\Delta t}{A},$$
 
 with flow in m3/s, $\Delta t$ in hours and $A$ in km2. `flow_mm` sums the flow over the flow window. `quickflow_mm` sums the flow above the baseflow line over the same window, and `runoff_ratio` is quick flow over `rain_mm`, the rain in the rain window. Missing rain counts as zero. Missing flow is left out of the sums. `peak_flow` and `peak_row` are the largest flow in the flow window. `rain_wet_h` is the hours in the rain window above `rain_min` and `rain_gap_h` its longest dry run.
 
-Evidence: `R/events.R`, `.event_table()`, `.event_totals_r()`, `.baseflow_line()`, `.rain_wetness()`; `src/pdm_core.c`, `pdm_event_summary()`.
+Evidence: `reach.forcing/R/events.R`, `.event_table()`, `.event_totals_r()`, `.baseflow_line()`, `.rain_wetness()`; `reach.forcing/src/events_core.c`, `rf_event_summary()`.
 
 ### Step 8: scoring a model on each event {#sec-events-scores}
 
@@ -238,13 +238,13 @@ Every pipeline call is `find_events()` with the catchment's own rain and flow an
 | Module 5, diagnostics | `calibration_checks()` through `.basin_events()` | `rain_min`, `max_response_h`; `independent = TRUE` | Events scored on the candidate by window; the response time of the observed and of the simulated flow. |
 | Module 7, postprocessing | `postprocess_site()` reads `3_checks/tables/events.csv` | none | The floods the error-correction sets are fitted to and scored on. It does not call `find_events()`. |
 
-Evidence: `R/rain_checks.R`, `.rain_events()`; `R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
+Evidence: `R/rain_checks.R`, `.rain_events()`; `R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `reach.forcing/R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
 
 ### Event screening that feeds modules 1, 3 and 4 {#sec-events-screen}
 
 **[Not traced to a published source]** `screen_events()` flags events a hydrologist would not trust: `small_rise` (the peak rises less than `min_rise`, 0.2, times the baseflow beneath it), `quickflow_above_rain` (runoff ratio above 1), `gaps` (more than 10 per cent of the flow window missing), `flagged_peak`, `flagged_rise` and `flagged_rain` (quality codes; they fire only when codes are given) and `above_gauging` (flagged, kept). Every test works on flow above the baseflow line. Module 3 owns the rule set and its limits (@sec-checks-screen). Module 1 excludes only `small_rise` and `gaps`. Module 4's events objective screens with the defaults and no quality codes. Where a table that already has a `use` column is given, the screen is not run again.
 
-Evidence: `R/event_screen.R`, `screen_events()`; `R/rain_checks.R`, `.rain_events()`; `R/event_objective.R`, `.event_windows()`; `tests/testthat/test-event-screen.R`.
+Evidence: `reach.forcing/R/event_screen.R`, `screen_events()`; `R/rain_checks.R`, `.rain_events()`; `R/event_objective.R`, `.event_windows()`; `reach.forcing/tests/testthat/test-event-screen.R`.
 
 ### The events objective and the response time {#sec-events-objective}
 
@@ -765,7 +765,7 @@ The list in full, with the evidence in the code:
 - **Says nothing.** Missing values and infinite values count as zero in both cumulative series. Rain windows that would run off either end of the record are discarded. A series with a long gap, a block of zeros or a stuck gauge gives a distorted curve and no message.
 - **Consequences in other modules.** Module 3 stops the run when fewer than `check_min_floods` (10) floods are kept after screening. Module 4's events objective stops when no event lies wholly after the warm-up with two observed flows, when none peaks at the floor an `event_share` names, or when the chosen events have no variation in observed flow. It returns a score of 10^30 when the simulation is not finite on the event rows. `event_scores()` gives `NA` for an event with fewer than two usable steps.
 
-Evidence: `R/events.R`, `.dmca_h_max()`, `.dmca_response()`, `find_events()`; `R/event_objective.R`, `.event_terms()`, `.event_windows()`; `R/calib_checks.R`; `tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
+Evidence: `reach.forcing/R/events.R`, `.dmca_h_max()`, `.dmca_response()`, `find_events()`; `R/event_objective.R`, `.event_terms()`, `.event_windows()`; `R/calib_checks.R`; `reach.forcing/tests/testthat/test-events.R`, "response_time_dmca warns at the search limit and checks its input".
 
 ## The handoff {#sec-events-handoff}
 
@@ -792,7 +792,7 @@ The complete record gives `r floods_before` flood and the record with a gap give
 
 **Gaps in the flow bend the response time with no warning, and the pipeline does not guard it.** The help page of `response_time_dmca()` says so, but `check_record()` lets a record with up to 25 per cent missing flow through to `find_events()`, and the example above shows the response time and the event count moving. The expected behaviour is a warning, or a response time found on the complete steps.
 
-Evidence: `R/events.R`, `.independent_rows()`, `.zero_missing()`; `R/calib_checks.R`, `check_record()`; `R/site_settings.R` (`check_max_missing_pct`).
+Evidence: `reach.forcing/R/events.R`, `.independent_rows()`, `.zero_missing()`; `R/calib_checks.R`, `check_record()`; `R/site_settings.R` (`check_max_missing_pct`).
 
 ## References {#sec-events-refs}
 

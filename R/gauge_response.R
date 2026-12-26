@@ -16,7 +16,7 @@
 #' **Why not the slow response.** Baseflow answers to the rain of many storms over days or
 #' weeks, and over such spans the gauges' totals converge: a correlation of gauge rain with
 #' baseflow comes out much the same for every gauge, whichever drives it. Long-term drift
-#' between gauges is a matter for the double-mass curve of [water_balance()].
+#' between gauges is a matter for the double-mass curve of [reach.forcing::water_balance()].
 #'
 #' **Flood by flood.** For each of the `floods` largest events found on the catchment rain, by
 #' peak flow, each gauge's rain is
@@ -54,7 +54,7 @@
 #' @param floods How many of the largest events, by peak flow, to judge flood by flood; `NULL`
 #'   for every event.
 #' @param dry_mm Event rain at the other gauges above which a near-empty gauge counts as dry.
-#' @param events Events from [find_events()], if already found on the same record.
+#' @param events Events from [reach.forcing::find_events()], if already found on the same record.
 #' @return A `pdm_gauge_response` list: `summary`, one row per gauge as described above;
 #'   `events`, one row per event with its winner and each gauge's rain (mm) and correlation;
 #'   `correlation`, the cross-correlations by gauge, part and lag, for [plot()].
@@ -67,7 +67,7 @@
 #' gauges <- data.frame(a = river$forcing$rain * stats::rlnorm(nrow(river$forcing), 0, 0.3),
 #'                      b = river$forcing$rain * stats::rlnorm(nrow(river$forcing), 0, 0.6))
 #' gauge_response(gauges, river$observed, river$forcing$time, area_km2 = river$truth$area_km2)
-#' @seealso [find_events()], [water_balance()]
+#' @seealso [reach.forcing::find_events()], [reach.forcing::water_balance()]
 #' @export
 gauge_response <- function(gauges, flow, time = NULL, dt = 1, rain = NULL, area_km2 = NULL,
                            max_lag_h = 48, lead_h = 6, floods = 20, dry_mm = 5,

@@ -37,10 +37,10 @@
 #' @param area_km2 Optional catchment area, km2.
 #' @param output Folder to write to; created if needed.
 #' @param name A name for the record, used in the title.
-#' @param screen A list of arguments for [screen_events()], such as `min_rise`.
+#' @param screen A list of arguments for [reach.forcing::screen_events()], such as `min_rise`.
 #' @param flood_settings Settings of the flood-response catalogue, as in [calibrate_pdm()].
 #' @param quality,rain_quality Optional quality codes of the flow and of the rain, as text, one
-#'   per step. They are passed to [screen_events()] and summarised in the report.
+#'   per step. They are passed to [reach.forcing::screen_events()] and summarised in the report.
 #' @param qmed Optional QMED, m3/s, for the classes; see [calibrate_pdm()].
 #' @param warmup Steps at the start that are not scored.
 #' @param gallery How many events to draw: the largest scored ones and the largest excluded.
@@ -50,7 +50,7 @@
 #' @param svg,pdf As in [build_report()].
 #' @return The path of `report.html`, invisibly, with the catalogue table as attribute
 #'   `"catalogue"`.
-#' @seealso [find_events()], [screen_events()], [flood_diagnostics()], [build_report()]
+#' @seealso [reach.forcing::find_events()], [reach.forcing::screen_events()], [flood_diagnostics()], [build_report()]
 #' @export
 events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
                           output = "events-report", name = "Observed record", screen = list(),

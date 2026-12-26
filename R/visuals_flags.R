@@ -14,7 +14,7 @@
 
 #' Plot the quality codes of a flow record
 #'
-#' Draws the result of [flow_quality()]:
+#' Draws the result of [reach.forcing::flow_quality()]:
 #'
 #' | `type` | Shows |
 #' |---|---|
@@ -24,18 +24,18 @@
 #'
 #' The `band` plot is the one to read first. Flags that rise towards the peaks matter most, as
 #' the peaks are what a flood model is fitted to, and a flood whose peak or rise is flagged is set
-#' aside ([screen_events()]). The `year` plot shows a gauge fault or a rating change as a year that
+#' aside ([reach.forcing::screen_events()]). The `year` plot shows a gauge fault or a rating change as a year that
 #' stands out.
 #'
 #' The `record` plot shows what is behind a set-aside flood. Give `events` (from
-#' [screen_events()]) and `event`, the row of the flood, to see it with `pad_h` hours either side,
+#' [reach.forcing::screen_events()]) and `event`, the row of the flood, to see it with `pad_h` hours either side,
 #' its window shaded and its rise darker. Or give `from` and `to`. With neither, the whole record
 #' is drawn.
 #'
-#' @param x A `pdm_flow_quality` from [flow_quality()].
+#' @param x A `pdm_flow_quality` from [reach.forcing::flow_quality()].
 #' @param object The same, for `autoplot()`.
 #' @param type One of the plots above.
-#' @param events For the record plot: events from [find_events()] or [screen_events()], for the
+#' @param events For the record plot: events from [reach.forcing::find_events()] or [reach.forcing::screen_events()], for the
 #'   same flow series, to shade a flood.
 #' @param event The row of `events` to show.
 #' @param from,to For the record plot: the times to show, POSIXct or text such as
@@ -47,9 +47,9 @@
 #' time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = "hour", length.out = 24 * 400)
 #' flow <- 2 + 3 * pmax(0, sin(seq_along(time) / 90)) ^ 4
 #' code <- ifelse(flow > 4.5 & seq_along(time) %% 2 == 0, "Estimated", "Good")
-#' fq <- flow_quality(time, flow, code)
+#' fq <- reach.forcing::flow_quality(time, flow, code)
 #' plot(fq, "band")
-#' @seealso [flow_quality()], [screen_events()], [pdm_colours()]
+#' @seealso [reach.forcing::flow_quality()], [reach.forcing::screen_events()], [pdm_colours()]
 #' @export
 plot.pdm_flow_quality <- function(x, type = c("band", "year", "record"), events = NULL,
                                   event = NULL, from = NULL, to = NULL, pad_h = 48, ...) {

@@ -179,15 +179,14 @@ Every function returns 0 on success, 1 for invalid input and 2 for a numerical f
 message in the buffer. On failure the state array is left unchanged. The core holds no global
 state, so separate runs can execute in parallel threads.
 
-# Finding events from other languages
+# Events from other languages
 
-The event functions of [Many catchments](large-sample.html#events-across-a-sample) live in the same library:
-`pdm_dmca_rho()` for the response-time curve, `pdm_find_events()` for the events,
-`pdm_event_summary()` for their totals and baseflow line, and `pdm_event_scores()` for a
-model's scores on each event. They take only arrays of doubles and 64-bit integers, so no
-structures are needed. `tools/core/events_example.py` finds the events of a golden record from
-Python with the standard library alone, and checks them against the expected file. Positions
-are 0-based at the interface, where R's are 1-based.
+Finding events is in `reach.forcing`'s own core, `src/events_core.c`, which other languages can call
+in the same way: its `tools/events_example.py` does so from Python with the standard library alone.
+`pdm_event_scores()`, in this core, gives a model's scores on each event (see
+[Many catchments](large-sample.html#events-across-a-sample)). It takes only arrays of doubles and
+64-bit integers, so no structures are needed. Positions are 0-based at the interface, where R's
+are 1-based.
 
 # Calling the core from C, Scala, Julia and others
 
@@ -195,6 +194,9 @@ Any language with a C foreign function interface can do the same. From the JVM, 
 use the Foreign Function and Memory API (standard from Java 22) or JNA; Julia uses `ccall`.
 `tools/core/README.md` gives build commands for Linux, macOS and Windows, the structure sizes
 for each language, and how to check a new binding against the golden files.
+
+**Interface version 4** took out the functions that find events (`pdm_dmca_rho()`,
+`pdm_find_events()` and `pdm_event_summary()`), now in `reach.forcing`.
 
 **Interface version 3** added the groundwater extension. `pdm_params` ends with a
 `pdm_extension` block (`enabled`, then `ku`, `dbu`, `alpha_b`, `ca`, `fa`, `smax_b`, `ys`, `hw`;

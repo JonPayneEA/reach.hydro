@@ -141,12 +141,12 @@ every trial's parameters and that number are kept, and returned as \code{trials}
 projects use it to record the headline score of each trial, from which the equally good
 parameter sets are drawn.}
 
-\item{events}{With \code{objective = "events"}, the events to score, from \code{\link[=find_events]{find_events()}}; by
+\item{events}{With \code{objective = "events"}, the events to score, from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}; by
 default they are found from \code{forcing$rain} and \code{observed}. Only events whose flow window
 lies wholly after the warm-up count, and of those the largest \code{event_share} by observed
 peak. The objective is \code{w_nse} times (1 - pooled event NSE) plus \code{w_peak} times the mean
 absolute peak error plus \code{w_timing} times the mean absolute timing error divided by the
-response time (see \code{\link[=find_events]{find_events()}}), with weights from \code{event_weights}. The pooled event NSE
+response time (see \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}), with weights from \code{event_weights}. The pooled event NSE
 sums squared errors over every chosen window and divides by the squared deviations from
 each window's own mean flow, so long recessions between events do not count. The timing
 term changes in steps, so use \code{method = "dds"} or \code{"nelder_mead"}.}
@@ -159,7 +159,7 @@ flow floor, so that every event whose observed peak reaches it is scored: a mark
 \code{c(peak = 12.5)} for a flow in m3/s. In a project, the name of a registered threshold, or
 a multiple of one such as \code{"0.5QMED"}, uses its registered flow.}
 
-\item{event_screen}{Settings for \code{\link[=screen_events]{screen_events()}}, which leaves out events with a rise lost
+\item{event_screen}{Settings for \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, which leaves out events with a rise lost
 in the baseflow, more quick flow than rain, or gaps; \code{NULL} scores every event.}
 
 \item{cores}{Number of R processes to run the starts in, side by side: the starts are

@@ -18,6 +18,7 @@
 if (requireNamespace("pkgload", quietly = TRUE) && file.exists("DESCRIPTION")) {
   pkgload::load_all(".", quiet = TRUE)
 } else {
+  library(reach.forcing)
   library(reach.hydro)
 }
 out_dir <- file.path("inst", "golden")

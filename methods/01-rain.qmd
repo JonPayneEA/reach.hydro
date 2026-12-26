@@ -238,7 +238,7 @@ Every series (the averages, each gauge, and any `other_rain_files`) is compared 
 
 **[Not traced to a published source]** The code cites DMCA-ESR (Giani et al. 2021, 2022) in `find_events()`, and the comparison with the papers was not made, because they were not available to the authors. What the code does: overlapping events merge into one spanning all of them, which `find_events()` documents as a difference from the reference code. By default (`event_independent: true`) neighbouring events of one flood are merged by the UK peaks rule, so a flood is counted once. The response time search is capped by `event_max_response_h` (150 hours, which the code says follows the published example for hourly data). The code reports a check against the authors' reference code on three synthetic records, with identical response times and event windows.
 
-Evidence: `R/events.R` (`find_events`, `response_time_dmca`), `R/rain_checks.R` (`.rain_events`).
+Evidence: `reach.forcing/R/events.R` (`find_events`, `response_time_dmca`), `R/rain_checks.R` (`.rain_events`).
 
 Each series is then scored on twelve measures, nine where lower is better and three where higher is better.
 
@@ -263,7 +263,7 @@ Each series is then scored on twelve measures, nine where lower is better and th
 
 **[Decision]** `missed_share` is 0.25 and `missed_min_mm` is 2, set by the contributors and not tuned on real data in the repository. If `missed_share` rose, more events would count as missed and a quiet series would rank lower. Scaling to the median total stops a series that reads high winning on that alone.
 
-Evidence: `R/rain_checks.R` (`.rain_balance`, `.rain_double_mass`, `.rain_event_scores`, `.rain_year_departure`), `R/gauge_response.R` (`gauge_response`), `R/water_balance.R` (`water_balance`), `tests/testthat/test-rain-checks.R` ("the water balance of each series", "the double-mass bend", "the events missed"), `tests/testthat/test-compare-rain.R` ("the practice catchment's faults are found").
+Evidence: `R/rain_checks.R` (`.rain_balance`, `.rain_double_mass`, `.rain_event_scores`, `.rain_year_departure`), `R/gauge_response.R` (`gauge_response`), `reach.forcing/R/water_balance.R` (`water_balance`), `tests/testthat/test-rain-checks.R` ("the water balance of each series", "the double-mass bend", "the events missed"), `tests/testthat/test-compare-rain.R` ("the practice catchment's faults are found").
 
 **[Not traced to a published source]** Each measure ranks the series, ties taking the mean rank, and the overall rank is the mean of the twelve ranks. A missing value ranks last. The year-to-year swing of a series against the median is reported as a warning and is not ranked.
 
@@ -632,7 +632,7 @@ When the module searches for gauges, it also draws `nearby_gauges.png`: the catc
 
 The flow's quality codes follow, under their own heading, with an alert that is green when the flags are few or absent. The practice flow file gives no quality codes, so the alert says so. When codes exist the report adds a table by flow band and one by water year. Read the band table first: flags gathered at the peaks matter most, because a flood model is fitted to the peaks. The module reads these codes and never sets them. If a temperature file is given, a further heading compares the PET with Oudin's estimate, with a green or red alert and a month-by-month table. Oudin's formula is rough, so only a wide departure counts.
 
-Evidence: `R/rain_stage_report.R` (the data block), `R/rain_stage_checks.R` (the `gauge_map.png` block), `R/rain_stage_data.R` (`nearby_gauges.png`, `gauge_downloads.csv`), `R/flow_quality.R`, `R/pet_check.R`, `inst/notes/rain_comparison_plots.R` (`gauge_map.png`, `nearby_gauges.png`).
+Evidence: `R/rain_stage_report.R` (the data block), `R/rain_stage_checks.R` (the `gauge_map.png` block), `R/rain_stage_data.R` (`nearby_gauges.png`, `gauge_downloads.csv`), `reach.forcing/R/flow_quality.R`, `R/pet_check.R`, `inst/notes/rain_comparison_plots.R` (`gauge_map.png`, `nearby_gauges.png`).
 
 ### The catchment averages
 

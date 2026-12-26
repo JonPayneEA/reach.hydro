@@ -14,7 +14,7 @@ A list: \code{events} (a DMCA-style table), \code{rain} (mm per step), \code{flo
 Twenty-five days of hourly data holding one DMCA-style episode with two separate flood responses
 (about 6 and 3.5 m3/s, each after its own burst of rain), one internal subpeak between them,
 and a long recession. The DMCA episode is written by hand (it is not the output of
-\code{\link[=find_events]{find_events()}}) so that the example is exact and quick.
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}) so that the example is exact and quick.
 }
 \examples{
 d <- example_response_series()

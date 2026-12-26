@@ -38,7 +38,7 @@
 #' at 15-minute steps the rate of fall is mostly noise). A step counts when the flow falls,
 #' no rain above `rain_tol` fell in it, and at least `dry_h` hours have passed since the last
 #' rain, so that the surface stores have drained; by default three response times of the
-#' catchment ([response_time_dmca()]), or `aggregate_h` where none can be found. Runs of
+#' catchment ([reach.forcing::response_time_dmca()]), or `aggregate_h` where none can be found. Runs of
 #' falling steps shorter than `min_steps` are left out, and the first `skip_steps` of each run.
 #' `months` keeps only recessions in those months: evaporation steepens summer recessions, so
 #' winter ones show the store more cleanly.
@@ -108,7 +108,7 @@
 #' r$slope
 #' r$stores
 #' plot_recession(r)
-#' @seealso [plot_recession()], [power_routing()], [find_events()]
+#' @seealso [plot_recession()], [power_routing()], [reach.forcing::find_events()]
 #' @export
 recession_analysis <- function(flow, rain = NULL, dt = 1, time = NULL, aggregate_h = 24,
                                dry_h = NULL, rain_tol = 0.1, min_steps = 3L, skip_steps = 1L,

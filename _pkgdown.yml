@@ -281,7 +281,7 @@ reference:
   desc: Read hydrometric exports, align them, convert units, fill gaps and check the result; each step is noted and recorded in the calibration log.
   contents:
   - check_inputs
-  - water_balance
+  - plot.pdm_water_balance
   - balance_diagnosis
   - rating_follow_up
   - radar_by_season
@@ -289,7 +289,6 @@ reference:
   - test_season_factors
   - clock_check
   - gauge_influence
-  - flow_quality
   - plot.pdm_flow_quality
   - pet_check
   - oudin_pet
@@ -391,10 +390,8 @@ reference:
   - approved_configurations
   - pdm_fingerprint
 - title: Events
-  desc: Rainfall-runoff events and response time from the records alone, and model scores event by event.
+  desc: Model scores event by event, and responses within events. reach.forcing finds the events.
   contents:
-  - find_events
-  - response_time_dmca
   - split_responses
   - response_config
   - score_responses
@@ -402,7 +399,6 @@ reference:
   - example_response_series
   - event_scores
   - batch_events
-  - screen_events
   - gauge_response
   - event_states
 - title: Catchment rainfall

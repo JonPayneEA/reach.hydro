@@ -28,11 +28,11 @@
 )
 }
 \arguments{
-\item{x}{A \code{pdm_flow_quality} from \code{\link[=flow_quality]{flow_quality()}}.}
+\item{x}{A \code{pdm_flow_quality} from \code{\link[reach.forcing:flow_quality]{reach.forcing::flow_quality()}}.}
 
 \item{type}{One of the plots above.}
 
-\item{events}{For the record plot: events from \code{\link[=find_events]{find_events()}} or \code{\link[=screen_events]{screen_events()}}, for the
+\item{events}{For the record plot: events from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} or \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, for the
 same flow series, to shade a flood.}
 
 \item{event}{The row of \code{events} to show.}
@@ -50,7 +50,7 @@ same flow series, to shade a flood.}
 \code{plot()}: \code{x}, invisibly. \code{autoplot()}: a ggplot.
 }
 \description{
-Draws the result of \code{\link[=flow_quality]{flow_quality()}}:
+Draws the result of \code{\link[reach.forcing:flow_quality]{reach.forcing::flow_quality()}}:
 }
 \details{
 \tabular{ll}{
@@ -63,11 +63,11 @@ Draws the result of \code{\link[=flow_quality]{flow_quality()}}:
 
 The \code{band} plot is the one to read first. Flags that rise towards the peaks matter most, as
 the peaks are what a flood model is fitted to, and a flood whose peak or rise is flagged is set
-aside (\code{\link[=screen_events]{screen_events()}}). The \code{year} plot shows a gauge fault or a rating change as a year that
+aside (\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}). The \code{year} plot shows a gauge fault or a rating change as a year that
 stands out.
 
 The \code{record} plot shows what is behind a set-aside flood. Give \code{events} (from
-\code{\link[=screen_events]{screen_events()}}) and \code{event}, the row of the flood, to see it with \code{pad_h} hours either side,
+\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}) and \code{event}, the row of the flood, to see it with \code{pad_h} hours either side,
 its window shaded and its rise darker. Or give \code{from} and \code{to}. With neither, the whole record
 is drawn.
 }
@@ -75,9 +75,9 @@ is drawn.
 time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = "hour", length.out = 24 * 400)
 flow <- 2 + 3 * pmax(0, sin(seq_along(time) / 90)) ^ 4
 code <- ifelse(flow > 4.5 & seq_along(time) \%\% 2 == 0, "Estimated", "Good")
-fq <- flow_quality(time, flow, code)
+fq <- reach.forcing::flow_quality(time, flow, code)
 plot(fq, "band")
 }
 \seealso{
-\code{\link[=flow_quality]{flow_quality()}}, \code{\link[=screen_events]{screen_events()}}, \code{\link[=pdm_colours]{pdm_colours()}}
+\code{\link[reach.forcing:flow_quality]{reach.forcing::flow_quality()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, \code{\link[=pdm_colours]{pdm_colours()}}
 }

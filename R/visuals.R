@@ -48,7 +48,7 @@
 #' | `threshold` | reddish purple | dashed lines at warning thresholds |
 #' | `flag` | vermillion | markers on anything flagged |
 #' | `reference` | grey | guide lines |
-#' | `flagged_peak`, `flagged_rise`, `flagged_rain`, `gap`, `quickflow_above_rain`, `small_rise` | vermillion, orange, sky blue, grey, reddish purple, bluish green | a flood set aside, by the reason ([screen_events()]), and missing flow |
+#' | `flagged_peak`, `flagged_rise`, `flagged_rain`, `gap`, `quickflow_above_rain`, `small_rise` | vermillion, orange, sky blue, grey, reddish purple, bluish green | a flood set aside, by the reason ([reach.forcing::screen_events()]), and missing flow |
 #'
 #' Use `pdm_colours()` in your own figures so they match. `pdm_palette()` gives colours in a
 #' fixed order for plots with several series of equal standing, such as methods or catchments.

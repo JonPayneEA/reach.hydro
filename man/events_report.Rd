@@ -41,12 +41,12 @@ events_report(
 
 \item{name}{A name for the record, used in the title.}
 
-\item{screen}{A list of arguments for \code{\link[=screen_events]{screen_events()}}, such as \code{min_rise}.}
+\item{screen}{A list of arguments for \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, such as \code{min_rise}.}
 
 \item{flood_settings}{Settings of the flood-response catalogue, as in \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
 
 \item{quality, rain_quality}{Optional quality codes of the flow and of the rain, as text, one
-per step. They are passed to \code{\link[=screen_events]{screen_events()}} and summarised in the report.}
+per step. They are passed to \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}} and summarised in the report.}
 
 \item{qmed}{Optional QMED, m3/s, for the classes; see \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
 
@@ -83,5 +83,5 @@ The report scores no model. A class is a warning class only where thresholds wer
 describe flood magnitude, and the report says so.
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=screen_events]{screen_events()}}, \code{\link[=flood_diagnostics]{flood_diagnostics()}}, \code{\link[=build_report]{build_report()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, \code{\link[=flood_diagnostics]{flood_diagnostics()}}, \code{\link[=build_report]{build_report()}}
 }

@@ -9,7 +9,7 @@ batch_events(output, rain_min = NULL, max_response_h = 150)
 \arguments{
 \item{output}{A batch output folder.}
 
-\item{rain_min, max_response_h}{Passed to \code{\link[=find_events]{find_events()}}.}
+\item{rain_min, max_response_h}{Passed to \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}.}
 }
 \value{
 A list of two data frames. \code{events}: one row per event in every basin with a
@@ -27,5 +27,5 @@ the observed and from the simulated flow, which shows whether the model responds
 or too slow.
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=event_scores]{event_scores()}}, \code{\link[=batch_results]{batch_results()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=event_scores]{event_scores()}}, \code{\link[=batch_results]{batch_results()}}
 }

@@ -33,8 +33,8 @@ balance_diagnosis(
 
 \item{area_km2}{Catchment area, km2.}
 
-\item{floods}{The events, from \code{\link[=find_events]{find_events()}} with \code{area_km2} (and, usually,
-\code{\link[=screen_events]{screen_events()}}): it needs \code{rain_start}, \code{rain_end}, \code{peak_row}, \code{peak_flow} and
+\item{floods}{The events, from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} with \code{area_km2} (and, usually,
+\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}): it needs \code{rain_start}, \code{rain_end}, \code{peak_row}, \code{peak_flow} and
 \code{quickflow_mm}.}
 
 \item{reference}{The rain series the balance is worked out for: its name or position.}
@@ -81,14 +81,14 @@ range) and the rain evidence allows (\code{fc_rain_low}, \code{fc_rain_high}), f
 \code{\link[=fc_range]{fc_range()}}; and the catchment area on which the flow would fit Fu's range
 (\code{area_low_km2}, \code{area_high_km2}, beside the \code{area_km2} given), as a boundary
 drawn wrong or groundwater crossing it would move it.}
-\item{years}{The reference series' years, from \code{\link[=water_balance]{water_balance()}}, with the gap.}
+\item{years}{The reference series' years, from \code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}, with the gap.}
 \item{series}{Each rain series' mean year over the steps every series covers.}
 \item{floods}{Each event's peak, rain, quick flow, runoff ratio, season and whether it
 peaked above the top of the rating.}
 \item{flood_summary}{The events' rank correlation with peak (a description, not
 evidence), the share with more quick flow than rain, the summer and winter medians,
 and how far the events above the top sit from the relation of those below.}
-\item{change}{The lasting change of runoff ratio from \code{\link[=water_balance]{water_balance()}}.}
+\item{change}{The lasting change of runoff ratio from \code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}.}
 \item{record}{What the record check found, where given.}
 }
 }
@@ -133,14 +133,14 @@ rain <- synthetic_rain("2019-10-01", years = 4, dt = 1, seed = 4)
 forcing <- data.frame(time = rain$time, rain = rain$rain, pet = rain$pet)
 config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 flow <- run_pdm(pdm_from_config(config), forcing)$output$q_m3s
-events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 # The model's own flow from the same rain, so the balance closes and nothing is suspected.
 balance_diagnosis(rain$time, flow, list(gauges = rain$rain), rain$pet, 20, events)
 # Most of the flow lost, as to an aquifer draining out of the catchment: a slow loss.
 less <- 0.4 * flow
 balance_diagnosis(rain$time, less, list(gauges = rain$rain), rain$pet, 20,
-                  find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
+                  reach.forcing::find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
 }
 \seealso{
-\code{\link[=water_balance]{water_balance()}}, \code{\link[=find_events]{find_events()}}
+\code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}, \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}
 }

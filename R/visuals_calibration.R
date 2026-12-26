@@ -23,12 +23,12 @@
 
 #' Plot a table of events
 #'
-#' Event tables from [find_events()], [screen_events()], [event_scores()] and the `events` of
+#' Event tables from [reach.forcing::find_events()], [reach.forcing::screen_events()], [event_scores()] and the `events` of
 #' [calibration_checks()] draw three standard plots:
 #'
 #' | `type` | Shows | Needs |
 #' |---|---|---|
-#' | `balance` | each event's rain against its quick flow, runoff-ratio lines | [find_events()] |
+#' | `balance` | each event's rain against its quick flow, runoff-ratio lines | [reach.forcing::find_events()] |
 #' | `peaks` | simulated against observed peak, with 1:1 and a 20% band | [event_scores()] |
 #' | `timing` | the timing error of each peak against its size | [event_scores()] |
 #'
@@ -36,7 +36,7 @@
 #' can shed no more quick flow than the rain that fell, so a point above the runoff-ratio line
 #' of `max_ratio` means the rain record missed that storm, the area is wrong, or the flow is.
 #' Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
-#' events ([screen_events()]) are drawn hollow, in the colour of the reason that set them aside
+#' events ([reach.forcing::screen_events()]) are drawn hollow, in the colour of the reason that set them aside
 #' (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
 #' [pdm_colours()]); when the table has a `period` column (from [calibration_checks()]), the
 #' others are coloured by window.
@@ -50,10 +50,10 @@
 #' rain <- synthetic_rain("2021-01-01", years = 1, dt = 1, seed = 2)
 #' config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 #' flow <- run_pdm(pdm_from_config(config), rain[c("rain", "pet")])$output$q_m3s
-#' events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+#' events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 #' plot(events)
 #' plot(event_scores(events, flow * 0.9, flow), type = "peaks")
-#' @seealso [find_events()], [calibration_checks()], [pdm_colours()]
+#' @seealso [reach.forcing::find_events()], [calibration_checks()], [pdm_colours()]
 #' @export
 plot.pdm_events <- function(x, type = c("balance", "peaks", "timing"), max_ratio = 1, ...) {
   .draw_base(.events_spec(x, match.arg(type), max_ratio))

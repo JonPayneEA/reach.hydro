@@ -43,7 +43,7 @@ for every event.}
 
 \item{dry_mm}{Event rain at the other gauges above which a near-empty gauge counts as dry.}
 
-\item{events}{Events from \code{\link[=find_events]{find_events()}}, if already found on the same record.}
+\item{events}{Events from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, if already found on the same record.}
 }
 \value{
 A \code{pdm_gauge_response} list: \code{summary}, one row per gauge as described above;
@@ -64,7 +64,7 @@ correlation, \code{r} its value.
 \strong{Why not the slow response.} Baseflow answers to the rain of many storms over days or
 weeks, and over such spans the gauges' totals converge: a correlation of gauge rain with
 baseflow comes out much the same for every gauge, whichever drives it. Long-term drift
-between gauges is a matter for the double-mass curve of \code{\link[=water_balance]{water_balance()}}.
+between gauges is a matter for the double-mass curve of \code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}.
 
 \strong{Flood by flood.} For each of the \code{floods} largest events found on the catchment rain, by
 peak flow, each gauge's rain is
@@ -101,5 +101,5 @@ correlation and spectral analyses to the regional study of a large karst aquifer
 (Charente, France). Journal of Hydrology, 205, 217-231. doi:10.1016/S0022-1694(97)00155-8
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=water_balance]{water_balance()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}
 }

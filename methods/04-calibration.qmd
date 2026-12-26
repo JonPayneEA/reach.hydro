@@ -204,7 +204,7 @@ with `event_weights` $= (1, 0.5, 0.5)$ by default. The weights are not normalise
 
 **Time delay.** The parameter `td` (a delay on the rain, in hours) is not in the default bounds. The staged route's events stage searches it from 0 to `td_max`.
 
-Evidence: `R/event_objective.R`; `R/events.R` (`find_events`); `R/event_screen.R`; `tests/testthat/test-event-calibration.R` ("the events objective scores the truth as perfect", "calibrate_pdm fits the time delay on events").
+Evidence: `R/event_objective.R`; `reach.forcing/R/events.R` (`find_events`); `reach.forcing/R/event_screen.R`; `tests/testthat/test-event-calibration.R` ("the events objective scores the truth as perfect", "calibrate_pdm fits the time delay on events").
 
 ## Method 4: the calibration mask and the peak band {#sec-cal-mask}
 
@@ -241,7 +241,7 @@ The site settings `forecast_use` and `peak_tolerance` choose whether a band is u
 
 **[Decision]** The default thresholds (25 per cent of the rise, 0 per cent of the rain) were fixed by the authors. No tuning on real data is recorded.
 
-Evidence: `R/calibration_mask.R` (`calibration_mask`, `peak_band`, `tolerate`); `R/event_screen.R` (`screen_events`); `R/calib_checks.R` (`check_record`); `R/calib_calibrate.R` (`scoring_inputs`); `tests/testthat/test-calibration-mask.R`, `test-mask-routes.R`, `test-event-screen.R` ("a flagged peak sets the event aside, and nothing is flagged without codes").
+Evidence: `R/calibration_mask.R` (`calibration_mask`, `peak_band`, `tolerate`); `reach.forcing/R/event_screen.R` (`screen_events`); `R/calib_checks.R` (`check_record`); `R/calib_calibrate.R` (`scoring_inputs`); `tests/testthat/test-calibration-mask.R`, `test-mask-routes.R`, `test-event-screen.R` ("a flagged peak sets the event aside, and nothing is flagged without codes").
 
 ## Method 5: staged calibration {#sec-cal-staged}
 

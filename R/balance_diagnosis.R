@@ -55,8 +55,8 @@
 #' @param rain A named list (or data frame) of rain series, mm per step, each one value a step.
 #' @param pet Potential evaporation, mm per step.
 #' @param area_km2 Catchment area, km2.
-#' @param floods The events, from [find_events()] with `area_km2` (and, usually,
-#'   [screen_events()]): it needs `rain_start`, `rain_end`, `peak_row`, `peak_flow` and
+#' @param floods The events, from [reach.forcing::find_events()] with `area_km2` (and, usually,
+#'   [reach.forcing::screen_events()]): it needs `rain_start`, `rain_end`, `peak_row`, `peak_flow` and
 #'   `quickflow_mm`.
 #' @param reference The rain series the balance is worked out for: its name or position.
 #' @param water_year_start Month the years start in; 1 for calendar years.
@@ -92,14 +92,14 @@
 #'       [fc_range()]; and the catchment area on which the flow would fit Fu's range
 #'       (`area_low_km2`, `area_high_km2`, beside the `area_km2` given), as a boundary
 #'       drawn wrong or groundwater crossing it would move it.}
-#'     \item{years}{The reference series' years, from [water_balance()], with the gap.}
+#'     \item{years}{The reference series' years, from [reach.forcing::water_balance()], with the gap.}
 #'     \item{series}{Each rain series' mean year over the steps every series covers.}
 #'     \item{floods}{Each event's peak, rain, quick flow, runoff ratio, season and whether it
 #'       peaked above the top of the rating.}
 #'     \item{flood_summary}{The events' rank correlation with peak (a description, not
 #'       evidence), the share with more quick flow than rain, the summer and winter medians,
 #'       and how far the events above the top sit from the relation of those below.}
-#'     \item{change}{The lasting change of runoff ratio from [water_balance()].}
+#'     \item{change}{The lasting change of runoff ratio from [reach.forcing::water_balance()].}
 #'     \item{record}{What the record check found, where given.}
 #'   }
 #' @examples
@@ -107,14 +107,14 @@
 #' forcing <- data.frame(time = rain$time, rain = rain$rain, pet = rain$pet)
 #' config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 #' flow <- run_pdm(pdm_from_config(config), forcing)$output$q_m3s
-#' events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+#' events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 #' # The model's own flow from the same rain, so the balance closes and nothing is suspected.
 #' balance_diagnosis(rain$time, flow, list(gauges = rain$rain), rain$pet, 20, events)
 #' # Most of the flow lost, as to an aquifer draining out of the catchment: a slow loss.
 #' less <- 0.4 * flow
 #' balance_diagnosis(rain$time, less, list(gauges = rain$rain), rain$pet, 20,
-#'                   find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
-#' @seealso [water_balance()], [find_events()]
+#'                   reach.forcing::find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
+#' @seealso [reach.forcing::water_balance()], [reach.forcing::find_events()]
 #' @export
 balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference = 1L,
                               water_year_start = 10, undercatch = 0.05, record_check = NULL,

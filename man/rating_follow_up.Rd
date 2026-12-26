@@ -82,7 +82,7 @@ rain <- synthetic_rain("2019-10-01", years = 4, dt = 1, seed = 4)
 forcing <- data.frame(time = rain$time, rain = rain$rain, pet = rain$pet)
 config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 flow <- run_pdm(pdm_from_config(config), forcing)$output$q_m3s
-events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 d <- balance_diagnosis(rain$time, flow, list(gauges = rain$rain), rain$pet, 20, events)
 # Gaugings 12\% above the top limb of the rating in force, 15 of them: fit a candidate.
 limbs <- data.frame(limb = 1:2, lower_level = c(0, 1), upper_level = c(1, 3),

@@ -14,7 +14,7 @@ run_events(model, forcing, saved, which = NULL)
 
 \item{forcing}{Forcing as for \code{\link[=run_pdm]{run_pdm()}}.}
 
-\item{events}{Events from \code{\link[=find_events]{find_events()}} on the same record.}
+\item{events}{Events from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} on the same record.}
 
 \item{state}{Starting state of the full run; by default \code{\link[=initial_state]{initial_state()}}.}
 
@@ -73,12 +73,12 @@ forcing <- data.frame(rain = ifelse(runif(n) < 0.05, rgamma(n, 0.7, scale = 5), 
                       pet = 0.05)
 model <- pdm_model(area_km2 = 20)
 flow <- run_pdm(model, forcing)$output$q_m3s
-events <- find_events(forcing$rain, flow, dt = 1)
+events <- reach.forcing::find_events(forcing$rain, flow, dt = 1)
 saved <- event_states(model, forcing, events)
 faster <- pdm_model(area_km2 = 20, surface = FlodeCascadeRouting(k1 = 1, k2 = 2))
 reruns <- run_events(faster, forcing, saved, which = 1:3)
 lengths(lapply(reruns, `[[`, "q_m3s"))
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=event_scores]{event_scores()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=event_scores]{event_scores()}}
 }

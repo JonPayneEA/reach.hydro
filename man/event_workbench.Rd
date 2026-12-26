@@ -35,7 +35,7 @@ the latest model entry if there is none.}
 
 \item{window}{Window the events' peaks must lie in: \code{calibration}, \code{validation} or \code{all}.}
 
-\item{screen}{Settings for \code{\link[=screen_events]{screen_events()}}; \code{NULL} keeps every event.}
+\item{screen}{Settings for \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}; \code{NULL} keeps every event.}
 
 \item{wb}{A workbench from \code{event_workbench()}.}
 
@@ -62,7 +62,7 @@ invisibly.
 \description{
 A hydrologist calibrating by eye looks at the largest floods, changes a parameter, and looks
 again. \code{event_workbench()} sets that up for a calibration project: it finds the events in the
-registered record with \code{\link[=find_events]{find_events()}}, screens them with \code{\link[=screen_events]{screen_events()}}, and keeps the
+registered record with \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, screens them with \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, and keeps the
 \code{n} largest in the chosen window. \code{workbench_try()} reruns those events with some parameters
 changed and scores each one; \code{plot_workbench()} draws them side by side, before and after.
 The Events tab of \code{\link[=calibration_app]{calibration_app()}} puts the same on sliders, and saves a setting you
@@ -85,5 +85,5 @@ faster$scores
 }
 }
 \seealso{
-\code{\link[=calibration_app]{calibration_app()}}, \code{\link[=event_states]{event_states()}}, \code{\link[=screen_events]{screen_events()}}, \code{\link[=log_trial]{log_trial()}}
+\code{\link[=calibration_app]{calibration_app()}}, \code{\link[=event_states]{event_states()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, \code{\link[=log_trial]{log_trial()}}
 }

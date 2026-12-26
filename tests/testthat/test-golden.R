@@ -306,10 +306,8 @@ test_that(
       ec <- cases[i, ]
       series <- golden_read(paste0(ec$case, "_events_series.csv"))
       want <- golden_read(paste0(ec$case, "_events_expected.csv"))
-      rho <- golden_read(paste0(ec$case, "_events_rho.csv"))$rho
-      base <- golden_read(paste0(ec$case, "_events_baseflow.csv"))$baseflow_m3s
       for (engine in c("auto", "r")) {
-        old <- options(reach.hydro.engine = engine)
+        old <- options(reach.hydro.engine = engine, reach.forcing.engine = engine)
         ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                           max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
                           independent = FALSE, recession = NULL, foot = FALSE)
@@ -319,10 +317,6 @@ test_that(
         for (p in c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")) {
           expect_identical(as.numeric(ev[[p]]) - 1, as.numeric(want[[p]]), label = label)
         }
-        golden_agree(attr(ev, "response")$curve$rho, rho, paste(label, "rho"))
-        expect_identical(is.na(attr(ev, "baseflow")), is.na(base), label = label)
-        golden_agree(attr(ev, "baseflow")[!is.na(base)], base[!is.na(base)],
-                     paste(label, "baseflow"))
         for (col in c("rain_mm", "peak_flow", "flow_mm", "quickflow_mm", "runoff_ratio")) {
           golden_agree(ev[[col]], want[[col]], paste(label, col))
         }

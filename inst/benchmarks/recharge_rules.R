@@ -21,6 +21,8 @@
 # should follow the quick flow; standard and demand recharge fill groundwater from the soil
 # store, between events as well as during them.
 
+library(reach.forcing)
+
 library(reach.hydro)
 
 recharges <- list(

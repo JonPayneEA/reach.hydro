@@ -141,7 +141,7 @@
 #'                      y = c(1500, 1500, 5200, 8500, 8500))
 #' gauge_rain <- rbind(c(1, 2, 4, 1, 2), c(0, 0, 0, 0, 0), c(3, 1, 2, 2, 1))
 #' merge_rainfall(gauges, gauge_rain, grid, mask, method = "multiquadric", c = 3000)$rain
-#' @seealso [find_events()], [calibration_checks()]
+#' @seealso [reach.forcing::find_events()], [calibration_checks()]
 #' @export
 merge_rainfall <- function(gauges, gauge_rain, grid, mask, radar = NULL,
                            method = c("multiquadric", "conditional", "thiessen", "idw",

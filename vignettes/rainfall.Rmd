@@ -293,10 +293,10 @@ whole catchment, so it can say which rainfall series is closer to the truth, eve
 truth to hand:
 
 - **Event runoff ratios.** For each storm, the quick flow divided by the rain (from
-  [`find_events()`](../reference/find_events.html)). With good rain they vary smoothly with how
+  `find_events()`). With good rain they vary smoothly with how
   wet the catchment was. With bad rain they scatter, and some are impossible: more water out
   than fell, or a large flood from little rain.
-  [`screen_events()`](../reference/screen_events.html) flags the impossible ones.
+  `screen_events()` flags the impossible ones.
 - **Calibration.** Calibrate the model once with each rainfall series, and compare the
   validation scores and the acceptance checks
   ([`calibration_checks()`](../reference/calibration_checks.html)). The series the model fits

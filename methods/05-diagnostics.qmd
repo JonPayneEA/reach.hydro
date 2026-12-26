@@ -362,7 +362,7 @@ par(op)
 ```
 
 
-Evidence: `R/recession.R` (`recession_analysis`, `.aggregate_series`, `.recession_points`, `.recession_fit`, `.recession_ci`); `R/events.R` (`response_time_dmca`); `tests/testthat/test-recession.R`; `inst/benchmarks/recession_stores.R` is cited in the code and was not run.
+Evidence: `R/recession.R` (`recession_analysis`, `.aggregate_series`, `.recession_points`, `.recession_fit`, `.recession_ci`); `reach.forcing/R/events.R` (`response_time_dmca`); `tests/testthat/test-recession.R`; `inst/benchmarks/recession_stores.R` is cited in the code and was not run.
 
 ## Stress tests {#sec-diag-stress}
 
@@ -489,7 +489,7 @@ c(runoff_ratio = wb$record$runoff_ratio, loss_over_pet = wb$record$loss_over_pet
 
 The balance `r bd$gap$kind` and `fc_range()` says `r fc_range(bd)$decision`, so the factor stays at 1.
 
-Evidence: `R/water_balance.R`; `R/balance_diagnosis.R`; `R/rain_stage_decide.R`; `tests/testthat/test-water-balance.R`; `tests/testthat/test-balance-diagnosis.R`.
+Evidence: `reach.forcing/R/water_balance.R`; `R/balance_diagnosis.R`; `R/rain_stage_decide.R`; `reach.forcing/tests/testthat/test-water-balance.R`; `tests/testthat/test-balance-diagnosis.R`.
 
 ## Flood responses {#sec-diag-responses}
 
