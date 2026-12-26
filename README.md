@@ -228,7 +228,7 @@ Propose the best run as the candidate, then run `calibrate_site()` again to vali
 How the rain comparison, its hand-off and the site calibration fit together, with the review
 loop and what is planned, is drawn in [dev/rain-to-calibration-flow.md](dev/rain-to-calibration-flow.md).
 
-`inst/scripts/compare_rain.R` builds catchment rainfall from the rain gauges several ways
+`compare_rain()`, in `reach.forcing`, builds catchment rainfall from the rain gauges several ways
 (Thiessen weights, equal weights, multiquadric), sets every series against one flow record,
 from the data alone, and ranks them: the water balance, double-mass curves, how closely the
 river follows each series and at what lag, and storms each missed. It also says how many
@@ -240,10 +240,10 @@ template beside your data, fill in the area, the time step, the files and the bo
 run the script from that folder:
 
 ```r
-file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), "rain.yml")
+file.copy(system.file("examples", "rain.yml", package = "reach.forcing"), "rain.yml")
 file.edit("rain.yml")
-rain_settings <- read_rain_settings("rain.yml")   # checked; change any of them in R
-source(system.file("scripts", "compare_rain.R", package = "reach.hydro"))
+rain_settings <- reach.forcing::read_rain_settings("rain.yml")   # checked; change any of them in R
+source(system.file("scripts", "compare_rain.R", package = "reach.forcing"))
 ```
 
 To look at H19 on its own first, `inst/scripts/check_h19.R` checks a folder's layouts and plots

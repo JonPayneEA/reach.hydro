@@ -40,7 +40,7 @@
 #' \dontrun{
 #' review_calibration("My_River/4_calibration/project")
 #' }
-#' @seealso [review_batch()], [fc_range()], [register_data()]
+#' @seealso [review_batch()], [reach.forcing::fc_range()], [register_data()]
 #' @export
 review_calibration <- function(project, drop = 0.1) {
   .check(.scalar(drop, 0), "drop must be a number, 0 or more")

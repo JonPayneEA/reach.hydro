@@ -34,5 +34,5 @@ s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach
 s$candidate_rating
 }
 \seealso{
-\code{\link[=review_rating]{review_rating()}}, \code{\link[=read_rain_settings]{read_rain_settings()}}
+\code{\link[=review_rating]{review_rating()}}, \code{\link[reach.forcing:read_rain_settings]{reach.forcing::read_rain_settings()}}
 }

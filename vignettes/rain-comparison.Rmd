@@ -53,7 +53,7 @@ inverse-distance and the multiquadric). For a real catchment, `new_catchment()` 
 ## Running the comparison
 
 ```{r run, results = "hide", message = FALSE, warning = FALSE}
-x <- compare_rain(folder)
+x <- reach.forcing::compare_rain(folder)
 ```
 
 `compare_rain()` takes the catchment's folder, or its `rain.yml`, and writes the catchment's
@@ -198,7 +198,7 @@ error to start from, the warnings, and the periods calibration should leave out 
 gives none of its own; a `site.yml` elsewhere names the folder (`rain_comparison:`):
 
 ```{r handoff}
-names(read_calibration_inputs(x$folder)$rain)
+names(reach.forcing::read_calibration_inputs(x$folder)$rain)
 ```
 
 ## For a real catchment
@@ -211,5 +211,5 @@ names(read_calibration_inputs(x$folder)$rain)
    on what good looks like and what should worry you.
 
 `compare_rain(report = FALSE)` skips the plots and the report, for a batch or a quick look.
-The script `inst/scripts/compare_rain.R` does the same from RStudio, reading `rain.yml` and
+The script `inst/scripts/compare_rain.R` in `reach.forcing` does the same from RStudio, reading `rain.yml` and
 calling `compare_rain()`.

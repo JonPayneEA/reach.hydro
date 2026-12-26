@@ -35,7 +35,7 @@ test_that("site settings: choices auto takes the comparison's factor, a setting 
   folder <- tempfile("rain_comparison")
   dir.create(file.path(folder, "catchment_rain"), recursive = TRUE)
   file.create(file.path(folder, "catchment_rain", "thiessen.csv"))
-  write_calibration_inputs(
+  reach.forcing::write_calibration_inputs(
     file.path(folder, "calibration_inputs.yml"), c(thiessen = "catchment_rain/thiessen.csv"),
     period = c("2010-10-01", "2018-10-01"), step_hours = 0.25,
     rainfall_factor = list(decision = "searched", range = c(0.85, 1), reason = "a deficit",

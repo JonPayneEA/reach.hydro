@@ -19,7 +19,7 @@ can be run again. There are five:
 | File | Drives | Read by | Made by |
 |---|---|---|---|
 | `rating.yml` | the rating's review: is the flow record sound? | [read_rating_settings()] | [new_catchment()] |
-| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [read_rain_settings()] | [new_catchment()] |
+| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [reach.forcing::read_rain_settings()] | [new_catchment()] |
 | `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] |
 | `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | [new_catchment()] |
 | `basin.yml` | one basin's calibration in a batch | [calibrate_batch()], basin by basin | a copy of the template, or [camels_batch_folders()] |
@@ -27,8 +27,9 @@ can be run again. There are five:
 Each has a template in the package, with a comment on every key:
 
 ```{r templates, eval = FALSE}
-system.file("examples", c("rating.yml", "rain.yml", "site.yml", "postproc.yml", "basin.yml"),
+system.file("examples", c("rating.yml", "site.yml", "postproc.yml", "basin.yml"),
             package = "reach.hydro")
+system.file("examples", "rain.yml", package = "reach.forcing")
 ```
 
 This article shows how the files are read, how they connect, and what each key does. The
@@ -36,7 +37,7 @@ script `system.file("examples", "settings_files.R", package = "reach.hydro")` go
 block in RStudio and commented throughout. On the practice catchment of
 `new_catchment(practice = TRUE)`, it:
 
-1. reviews the rating with [review_rating()] and compares the rain with [compare_rain()];
+1. reviews the rating with [review_rating()] and compares the rain with [reach.forcing::compare_rain()];
 2. calibrates the catchment as a site, one call a module: [check_record()], then
    [calibrate_site()], [diagnose_site()] and [input_uncertainty()], and corrects its errors
    for forecasting with [postprocess_site()], when reach.postproc is installed;
@@ -74,7 +75,7 @@ The practice catchment from [Comparing catchment rain](rain-comparison.html) ser
 ```{r rain}
 folder <- file.path(tempdir(), "settings_practice")
 rain_file <- file.path(new_catchment(folder, practice = TRUE), "rain.yml")
-rain <- read_rain_settings(rain_file)
+rain <- reach.forcing::read_rain_settings(rain_file)
 rain
 ```
 
@@ -91,7 +92,7 @@ run. A key the reader does not know is refused by name:
 ```{r unknown, error = TRUE}
 misspelt <- file.path(tempdir(), "misspelt.yml")
 writeLines(c("catchment:", "  area_km2: 60", "  grid_spaceing_m: 250"), misspelt)
-read_rain_settings(misspelt)
+reach.forcing::read_rain_settings(misspelt)
 ```
 
 `site.yml` does the same, inside `site:` and `data:` too. Without the check, `effrot: quick`
@@ -105,13 +106,13 @@ Change the list, then pass it back. It is checked again, as a file would be:
 
 ```{r change, error = TRUE}
 rain$lta_correction <- "sometimes"
-read_rain_settings(rain)
+reach.forcing::read_rain_settings(rain)
 ```
 
 ```{r change-ok}
 rain$lta_correction <- "none"
 rain$drop_one_gauge <- FALSE      # quicker, for this article
-rain <- read_rain_settings(rain)
+rain <- reach.forcing::read_rain_settings(rain)
 ```
 
 Each module function takes the settings so changed, the file, or the catchment's folder:
@@ -125,7 +126,7 @@ says so, and the changes made in R are lost. Change the file or the list, not bo
 The comparison writes its decision to `handoff.yml` in its output folder, `1_rain` by default:
 
 ```{r compare, results = "hide", message = FALSE}
-x <- compare_rain(rain, report = FALSE)
+x <- reach.forcing::compare_rain(rain, report = FALSE)
 ```
 
 ```{r handoff}
@@ -231,7 +232,7 @@ decisions <- function(z) {
 decisions(from_site)
 
 basin <- list(choices = "auto",
-              calibration_inputs = read_calibration_inputs(file.path(folder, "1_rain")))
+              calibration_inputs = reach.forcing::read_calibration_inputs(file.path(folder, "1_rain")))
 from_basin <- scoring_inputs(basin, flow$time, site$calibration)
 identical(decisions(from_site), decisions(from_basin))
 ```
@@ -271,7 +272,7 @@ reach.hydro 0.74.0, and then reviews the rating into `2_rating` itself, with a m
 
 Two settings stop a first run early, on purpose. An empty `gauge_ids` lists the gauges near
 the catchment, with a map. `radar_scan_only: true` lists the radar files' layouts.
-[compare_rain()] then returns that list rather than a comparison.
+[reach.forcing::compare_rain()] then returns that list rather than a comparison.
 
 ### rating.yml
 

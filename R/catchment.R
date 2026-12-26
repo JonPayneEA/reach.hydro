@@ -11,33 +11,12 @@
 # Dependencies: none
 # ============================================================ #
 
-# The rain comparison's downloads and radar extracts, kept between runs so a second run is quick.
-.rain_cache_files <- c("gauge_downloads.csv", "radar_extract.csv", "radar_extract_files.txt",
-                       "radar_cells.rds", "radar_merge.csv", "radar_merge_key.txt",
-                       "radar_ked.csv", "radar_ked_key.txt")
 
-# Where a file of the rain comparison's goes in its output folder: the cache to cache/, every
-# other CSV to tables/, every PNG to plots/, the rest at the top. The subfolder is made when
-# missing. A cache file left at the top by reach.hydro 0.71 or earlier is moved into cache/, so an
-# old folder keeps its downloads and extracts.
-.rain_out <- function(folder, name) {
-  sub <- ifelse(name %in% .rain_cache_files, "cache",
-                ifelse(grepl("\\.csv$", name), "tables",
-                       ifelse(grepl("\\.png$", name), "plots", "")))
-  path <- ifelse(nzchar(sub), file.path(folder, sub, name), file.path(folder, name))
-  for (d in unique(dirname(path[nzchar(sub)]))) {
-    dir.create(d, recursive = TRUE, showWarnings = FALSE)
-  }
-  old <- file.path(folder, name)
-  move <- sub == "cache" & file.exists(old) & !file.exists(path)
-  if (any(move)) file.rename(old[move], path[move])
-  path
-}
 
 #' Set up a catchment's folder
 #'
 #' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml` for
-#' the rain comparison ([compare_rain()], the `1_rain` module), `rating.yml` for the rating's
+#' the rain comparison ([reach.forcing::compare_rain()], the `1_rain` module), `rating.yml` for the rating's
 #' review ([review_rating()], `2_rating`), `site.yml` for the calibration ([check_record()],
 #' [calibrate_site()], [diagnose_site()] and [input_uncertainty()], `3_checks` to
 #' `6_uncertainty`), and `postproc.yml` for the error correction ([postprocess_site()],
@@ -70,7 +49,7 @@
 #'   `area_km2`, `step_hours`, `period`, `calibration`, `validation`, `effort`,
 #'   `flood_response` and any other setting. Saves editing the files for the usual ones.
 #' @return The folder, invisibly.
-#' @seealso [compare_rain()], [reach.utils::catchment_status()]; `flode::run_catchment()` runs the
+#' @seealso [reach.forcing::compare_rain()], [reach.utils::catchment_status()]; `flode::run_catchment()` runs the
 #'   modules in order
 #' @export
 #' @examples

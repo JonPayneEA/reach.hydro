@@ -76,7 +76,7 @@ test_that("set_catchment() writes each setting into the right file, in place", {
   expect_true(site$stop_after_checks)
   # Both files still read as settings (area, step and the rest are valid keys).
   expect_no_error(reach.utils::read_flat_yaml(
-    file.path(folder, "rain.yml"), names(reach.hydro:::.rain_defaults()), "rain.yml"))
+    file.path(folder, "rain.yml"), reach.forcing::rain_setting_names(), "rain.yml"))
 })
 
 test_that("set_catchment() replaces a block value and refuses a misspelt setting", {
@@ -111,11 +111,11 @@ test_that("new_catchment() takes settings in the one call, and a file left reada
 
 test_that("the short rain.yml holds only known settings, with the defaults of the full file", {
   short <- reach.utils::read_flat_yaml(
-    system.file("examples", "rain_short.yml", package = "reach.hydro"),
-    names(reach.hydro:::.rain_defaults()), "rain.yml")
+    system.file("examples", "rain_short.yml", package = "reach.forcing"),
+    reach.forcing::rain_setting_names(), "rain.yml")
   full <- reach.utils::read_flat_yaml(
-    system.file("examples", "rain.yml", package = "reach.hydro"),
-    names(reach.hydro:::.rain_defaults()), "rain.yml")
+    system.file("examples", "rain.yml", package = "reach.forcing"),
+    reach.forcing::rain_setting_names(), "rain.yml")
   expect_true(all(names(short) %in% names(full)))
   expect_lt(length(short), length(full) / 2)
   for (k in setdiff(names(short), "gauge_ids")) expect_identical(short[[k]], full[[k]], info = k)
@@ -127,7 +127,7 @@ test_that("new_catchment() writes the short rain.yml, and set_catchment() reache
   lines <- readLines(file.path(folder, "rain.yml"))
   expect_lt(length(lines), 60)
   set_catchment(folder, grid_spacing_m = 250, rain_methods = c("thiessen", "idw"))
-  s <- reach.hydro::read_rain_settings(file.path(folder, "rain.yml"))
+  s <- reach.forcing::read_rain_settings(file.path(folder, "rain.yml"))
   expect_equal(s$grid_spacing_m, 250)
   expect_equal(s$rain_methods, c("thiessen", "idw"))
 })

@@ -43,7 +43,7 @@ the project or set \verb{output:} to a new folder.
 \donttest{
 folder <- new_catchment(file.path(tempdir(), "calibration_example"), practice = TRUE,
                       effort = "quick", stop_after_checks = FALSE)
-compare_rain(folder)      # the rain the site modules use
+reach.forcing::compare_rain(folder)      # the rain the site modules use
 calibration <- calibrate_site(folder)
 calibration$result$validation_score
 }

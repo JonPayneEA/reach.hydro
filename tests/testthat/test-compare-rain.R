@@ -1,6 +1,6 @@
 # ============================================================ #
 # Tool:         test_compare_rain
-# Description:  compare_rain(settings): the stages' interface, the early returns, and one run
+# Description:  compare_rain(settings): the early returns, and one run
 #               on a synthetic site whose answer is known by construction
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
@@ -28,11 +28,11 @@ twin_gauge_site <- function(env = parent.frame()) {
   write(rain$rain, "g2.csv")
   write(flow, "flow.csv")
   write(rain$pet, "pet.csv")
-  file.copy(system.file("examples", "rain.yml", package = "reach.hydro"), file.path(folder, "rain.yml"))
+  file.copy(system.file("examples", "rain.yml", package = "reach.forcing"), file.path(folder, "rain.yml"))
   yml <- readLines(file.path(folder, "rain.yml"))
   yml <- sub("^  area_km2: null ", "  area_km2: 30 ", yml)
   writeLines(yml, file.path(folder, "rain.yml"))
-  s <- read_rain_settings(file.path(folder, "rain.yml"))
+  s <- reach.forcing::read_rain_settings(file.path(folder, "rain.yml"))
   s$step_hours <- 1
   s$gauge_source <- "files"
   s["catchment_boundary"] <- list(NULL)
@@ -46,31 +46,22 @@ twin_gauge_site <- function(env = parent.frame()) {
   list(folder = folder, settings = s)
 }
 
-# Guards: each stage is given only names that exist by then
-test_that("the stages' names in and out line up", {
-  known <- c(names(.rain_defaults()), "rain_settings", "report")
-  for (s in c("data", "checks", "decide", "report", "settings_used")) {
-    expect_true(all(.rain_stage_inputs[[s]] %in% known), info = s)
-    known <- union(known, .rain_stage_outputs[[s]])
-  }
-})
-
 # Guards: the gauge search and the radar scan end the run with their list, not R
 test_that("an early end returns its list", {
   site <- twin_gauge_site()
   local_mocked_bindings(.rain_stage_data = function(ctx) {
     structure(list(message = "Choose the gauges."), class = "pdm_gauge_search")
-  })
-  x <- compare_rain(site$settings)
+  }, .package = "reach.forcing")
+  x <- reach.forcing::compare_rain(site$settings)
   expect_s3_class(x, "pdm_gauge_search")
   expect_output(print(x), "Choose the gauges.")
-  expect_error(compare_rain(site$settings, report = NA), "report must be TRUE or FALSE")
+  expect_error(reach.forcing::compare_rain(site$settings, report = NA), "report must be TRUE or FALSE")
 })
 
 # Guards: a run end to end, its object and its files
 test_that("a run on two gauges that read alike", {
   site <- twin_gauge_site()
-  utils::capture.output(x <- suppressWarnings(compare_rain(site$settings, report = FALSE)))
+  utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(site$settings, report = FALSE)))
   expect_s3_class(x, "pdm_rain_comparison")
   # Thiessen at 0.5 and 0.5, and equal, over two gauges reading the same rain: both are that
   # rain, step for step.
@@ -92,7 +83,7 @@ test_that("a run on two gauges that read alike", {
   expect_length(list.files(out, "\\.csv$"), 0)
   expect_false(file.exists(file.path(out, "report.html")))
   expect_length(list.files(out, "\\.png$", recursive = TRUE), 0)
-  expect_identical(names(read_calibration_inputs(out)$rain), x$handoff$series)
+  expect_identical(names(reach.forcing::read_calibration_inputs(out)$rain), x$handoff$series)
   expect_output(print(x), "Recommended for calibration")
   # The output folder is 1_rain, by default, so the catchment's index says the module ran.
   expect_identical(basename(out), "1_rain")
@@ -108,7 +99,7 @@ test_that("the practice catchment's faults are found", {
   folder <- tempfile("rain-practice-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   f <- file.path(suppressMessages(new_catchment(folder, practice = TRUE)), "rain.yml")
-  utils::capture.output(x <- suppressWarnings(compare_rain(f, report = FALSE)))
+  utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(f, report = FALSE)))
   # Hill Farm is stamped three hours late, all year.
   hill <- x$clocks[x$clocks$gauge == "hill_farm", ]
   expect_identical(hill$verdict, "out all year")
@@ -160,7 +151,7 @@ fake_rating_handoff <- function(folder, share = 0.8) {
 test_that("the rain module reads the rating module's hand-off", {
   site <- twin_gauge_site()
   fake_rating_handoff(site$folder)
-  utils::capture.output(x <- suppressWarnings(compare_rain(site$settings, report = FALSE)))
+  utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(site$settings, report = FALSE)))
   # The top limb 12% off with 15 gaugings: a candidate, as the rating module said.
   expect_identical(x$follow_up$verdict, "fit a candidate rating")
   expect_true(any(grepl("^limb 2", x$follow_up$findings$finding)))
@@ -170,7 +161,7 @@ test_that("the rain module reads the rating module's hand-off", {
   expect_identical(both$flow, c("archived", "candidate rating"))
   expect_identical(both$kind, c("not assessed", "not assessed"))
   # The mask and the band go on to calibration.
-  h <- read_calibration_inputs(x$folder)
+  h <- reach.forcing::read_calibration_inputs(x$folder)
   expect_true("flow off the applied rating" %in% h$mask$reason)
   expect_identical(h$rating_band$q, c(1, 10))
   expect_identical(h$rating_band_source, "by hand")
@@ -190,16 +181,16 @@ test_that("rain.yml's rating settings are refused, naming rating.yml", {
   s <- site$settings
   s$stage_file <- "stage.csv"
   s$candidate_boot <- 0
-  err <- tryCatch(read_rain_settings(s), error = conditionMessage)
+  err <- tryCatch(reach.forcing::read_rain_settings(s), error = conditionMessage)
   expect_match(err, "belong in rating.yml")
   expect_match(err, "stage_file, candidate_boot")
-  expect_error(compare_rain(s, report = FALSE), "belong in rating.yml")
+  expect_error(reach.forcing::compare_rain(s, report = FALSE), "belong in rating.yml")
   expect_false(dir.exists(file.path(site$folder, "2_rating")))
 })
 
 # ---- Random numbers -------------------------------------------------------------------------
 
-test_that("the seeded steps leave a session with no random state without one", {
+test_that("the practice data leave a session with no random state without one", {
   name <- ".Random.seed"
   old <- if (exists(name, envir = globalenv())) get(name, envir = globalenv())
   on.exit(if (!is.null(old)) assign(name, old, envir = globalenv()))
@@ -207,15 +198,5 @@ test_that("the seeded steps leave a session with no random state without one", {
 
   rm(list = name, envir = globalenv())
   .rain_practice_data()
-  expect_false(exists(name, envir = globalenv()))
-
-  measures <- data.frame(rain = c("a", "b", "c"), rain_mm_per_year = c(700, 800, 900),
-                         lag_h = c(1, 2, 3))
-  for (m in setdiff(.rain_better_low, c("total_apart_pct", "lag_apart_h"))) {
-    measures[[m]] <- c(1, 2, 3)
-  }
-  for (m in .rain_better_high) measures[[m]] <- c(3, 2, 1)
-  redraw <- function(k) list(missed_pct = c(1, 2, 3), ratio_spread = c(1, 2, 3))
-  .rain_rank(measures, data.frame(), 5L, redraw, draws = 5L)
   expect_false(exists(name, envir = globalenv()))
 })

@@ -21,7 +21,8 @@
 #'
 #' Two arguments stand for pairs: `period = c(from, to)` sets `period_from` and `period_to`
 #' in `rain.yml`. A setting's name is the one in the files, listed with their defaults in
-#' `system.file("examples", "site.yml", package = "reach.hydro")` and `rain.yml` beside it.
+#' `system.file("examples", "site.yml", package = "reach.hydro")` and
+#' `system.file("examples", "rain.yml", package = "reach.forcing")`.
 #' A name in neither is refused. Values are checked when a module reads the file, as always.
 #'
 #' [new_catchment()] takes the same arguments, to set a catchment up in one call.
@@ -51,7 +52,7 @@ set_catchment <- function(folder, ...) {
     args$period <- NULL
     args <- c(args, list(period_from = as.character(p[1]), period_to = as.character(p[2])))
   }
-  rain_keys <- names(.rain_defaults())
+  rain_keys <- rain_setting_names()
   site_keys <- names(.site_keys)
   unknown <- setdiff(names(args), c(rain_keys, site_keys))
   .check(!length(unknown), paste0(

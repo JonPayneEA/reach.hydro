@@ -17,46 +17,17 @@ fake_rain_module <- function(catchment, headline = "thiessen recommended; 0 warn
   module <- file.path(catchment, "1_rain")
   dir.create(file.path(module, "series"), recursive = TRUE, showWarnings = FALSE)
   writeLines(c("time,value", "2010-10-01 00:00:00,0"), file.path(module, "series", "thiessen.csv"))
-  write_calibration_inputs(file.path(module, "handoff.yml"), c(thiessen = "series/thiessen.csv"),
+  reach.forcing::write_calibration_inputs(file.path(module, "handoff.yml"), c(thiessen = "series/thiessen.csv"),
                            period = c("2010-10-01", "2012-10-01"), step_hours = 1,
                            module = module_record("1_rain", headline, "reach.hydro"))
   module
 }
 
-test_that("the rain module's files go to tables/, plots/, cache/ or the top", {
-  folder <- tempfile("module-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  names <- c("rain_ranking.csv", "gauge_map.png", "gauge_downloads.csv", "radar_cells.rds",
-             "radar_merge_key.txt", "handoff.yml", "report.html")
-  # By the rule: a cache file to cache/, whatever its extension; any other CSV to tables/; a
-  # PNG to plots/; the rest at the top.
-  expect_identical(.rain_out(folder, names),
-                   file.path(folder, c("tables/rain_ranking.csv", "plots/gauge_map.png",
-                                       "cache/gauge_downloads.csv", "cache/radar_cells.rds",
-                                       "cache/radar_merge_key.txt", "handoff.yml",
-                                       "report.html")))
-  expect_true(all(dir.exists(file.path(folder, c("tables", "plots", "cache")))))
-})
-
-test_that("a cache file left at the top by an older run moves into cache/", {
-  folder <- tempfile("module-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  dir.create(folder)
-  writeLines("kept", file.path(folder, "radar_extract.csv"))
-  path <- .rain_out(folder, "radar_extract.csv")
-  expect_identical(readLines(path), "kept")
-  expect_false(file.exists(file.path(folder, "radar_extract.csv")))
-  # A cache file already in cache/ is never overwritten by one left at the top.
-  writeLines("stale", file.path(folder, "radar_extract.csv"))
-  .rain_out(folder, "radar_extract.csv")
-  expect_identical(readLines(path), "kept")
-})
-
 test_that("the hand-off is read as handoff.yml, or as calibration_inputs.yml in an old folder", {
   folder <- tempfile("catchment-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
   module <- fake_rain_module(folder)
-  ci <- read_calibration_inputs(module)
+  ci <- reach.forcing::read_calibration_inputs(module)
   expect_identical(basename(ci$file), "handoff.yml")
   expect_identical(ci$module$name, "1_rain")
   expect_identical(ci$rain$thiessen, file.path(normalizePath(module), "series", "thiessen.csv"))
@@ -65,13 +36,13 @@ test_that("the hand-off is read as handoff.yml, or as calibration_inputs.yml in 
   on.exit(unlink(old, recursive = TRUE), add = TRUE)
   dir.create(file.path(old, "catchment_rain"), recursive = TRUE)
   file.create(file.path(old, "catchment_rain", "thiessen.csv"))
-  write_calibration_inputs(file.path(old, "calibration_inputs.yml"),
+  reach.forcing::write_calibration_inputs(file.path(old, "calibration_inputs.yml"),
                            c(thiessen = "catchment_rain/thiessen.csv"),
                            period = c("2010-10-01", "2012-10-01"), step_hours = 1)
-  ci_old <- read_calibration_inputs(old)
+  ci_old <- reach.forcing::read_calibration_inputs(old)
   expect_identical(basename(ci_old$file), "calibration_inputs.yml")
   expect_null(ci_old$module)
-  expect_error(read_calibration_inputs(tempdir()), "No handoff.yml at")
+  expect_error(reach.forcing::read_calibration_inputs(tempdir()), "No handoff.yml at")
 })
 
 test_that("new_catchment() sets up the settings and the data, and never overwrites", {
@@ -80,7 +51,7 @@ test_that("new_catchment() sets up the settings and the data, and never overwrit
   expect_message(new_catchment(folder), "compare_rain")
   expect_true(all(file.exists(file.path(folder, c("rain.yml", "site.yml", "data/README.txt")))))
   # rain.yml writes to the rain module; site.yml gives no rain, so it takes 1_rain's.
-  expect_identical(read_rain_settings(folder)$output_folder,
+  expect_identical(reach.forcing::read_rain_settings(folder)$output_folder,
                    file.path(normalizePath(folder), "1_rain"))
   site <- yaml::read_yaml(file.path(folder, "site.yml"))
   expect_null(site$data$rain)

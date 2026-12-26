@@ -153,7 +153,7 @@
 }
 
 # A file's place in a module's folder: tables to tables/, plots to plots/, the rest at the top.
-.calib_out <- function(folder, name) .rain_out(folder, name)
+.calib_out <- function(folder, name) module_file(folder, name)
 
 # Report blocks from Markdown lines, as the starter script wrote its summary: "## " and "### "
 # headings, "- " and numbered items (an indented line continues one), paragraphs between blank

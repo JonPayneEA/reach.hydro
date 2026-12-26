@@ -221,7 +221,7 @@ basin_comparison <- function(root, scale = 1, step_hours = 1,
   data.table::fwrite(data.frame(time = format(time, "%Y-%m-%d %H:%M"),
                                 value = scale * forcing$rain),
                      file.path(rc, "catchment_rain", "thiessen.csv"))
-  write_calibration_inputs(file.path(rc, "calibration_inputs.yml"),
+  reach.forcing::write_calibration_inputs(file.path(rc, "calibration_inputs.yml"),
                            c(thiessen = "catchment_rain/thiessen.csv"),
                            period = period, step_hours = step_hours,
                            warnings = "Gauge A's clock: logged in local time.",

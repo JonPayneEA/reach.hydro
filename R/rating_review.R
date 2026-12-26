@@ -32,7 +32,7 @@
 #' `2_rating/handoff.yml` holds what the later modules read: the record check's findings, the
 #' gaugings against the rating, the highest flow gauged, the candidate's band as shares of the
 #' flow (for calibration's peak tolerance), the flow off the curve (to leave out of
-#' calibration), and the verdict. [compare_rain()] reads it for its water balance, and
+#' calibration), and the verdict. [reach.forcing::compare_rain()] reads it for its water balance, and
 #' calibration for the band and the mask.
 #'
 #' A candidate rating is evidence for the team who own the rating, never a replacement: a water
@@ -44,10 +44,10 @@
 #'   tables and the hand-off only.
 #' @return A `pdm_rating_review` list: `settings`, `record_check` (reach.rate's, or `NULL`),
 #'   `record_skip` (why the record was not checked, or `NULL`), `gaugings_vs_rating`,
-#'   `in_force`, `follow_up` ([rating_follow_up()]), `candidate` (reach.rate's fitted rating,
+#'   `in_force`, `follow_up` ([reach.forcing::rating_follow_up()]), `candidate` (reach.rate's fitted rating,
 #'   or `NULL`), `candidate_skip`, `band_curve`, `handoff` (what `handoff.yml` holds) and
 #'   `folder`.
-#' @seealso [read_rating_settings()], [rating_follow_up()], [compare_rain()],
+#' @seealso [read_rating_settings()], [reach.forcing::rating_follow_up()], [reach.forcing::compare_rain()],
 #'   [reach.utils::catchment_status()]
 #' @export
 #' @examples
@@ -103,12 +103,12 @@ review_rating <- function(settings, report = TRUE) {
   here <- function(f) file.path(data_folder, f)
   png_of <- function(name, draw, width = 1600, height = 900) {
     if (!report) return(invisible())
-    grDevices::png(.rain_out(output_folder, name), width = width, height = height, res = 150)
+    grDevices::png(module_file(output_folder, name), width = width, height = height, res = 150)
     on.exit(grDevices::dev.off())
     draw()
   }
   # The plots are drawn afresh, or not at all: none is left from an earlier run.
-  unlink(.rain_out(output_folder, c("record_curves.png", "candidate_band.png")))
+  unlink(module_file(output_folder, c("record_curves.png", "candidate_band.png")))
   stage_path <- NULL
 
   # The flow record checked with reach.rate, where stage is given: read from stage_file, or
@@ -195,7 +195,7 @@ review_rating <- function(settings, report = TRUE) {
         gaugings_vs_rating$rating <- in_force
         data.table::fwrite(compared$gaugings[, c("observation_time", "stage_m", "discharge_cms",
                                      "discharge_predicted_cms", "residual_pct", "within_tol")],
-               .rain_out(output_folder, "gaugings_vs_rating.csv"))
+               module_file(output_folder, "gaugings_vs_rating.csv"))
       }
     }
 
@@ -219,10 +219,10 @@ review_rating <- function(settings, report = TRUE) {
     if (!is.null(record_check)) {
       checks <- as.data.frame(reach.rate::assessment_checks(record_check$assessment))
       data.table::fwrite(checks[, c("check_id", "status", "message")],
-             .rain_out(output_folder, "record_checks.csv"))
-      data.table::fwrite(record_check$periods, .rain_out(output_folder, "record_periods.csv"))
-      data.table::fwrite(record_check$revisions, .rain_out(output_folder, "record_revisions.csv"))
-      data.table::fwrite(record_check$off_curve, .rain_out(output_folder, "record_off_curve.csv"))
+             module_file(output_folder, "record_checks.csv"))
+      data.table::fwrite(record_check$periods, module_file(output_folder, "record_periods.csv"))
+      data.table::fwrite(record_check$revisions, module_file(output_folder, "record_revisions.csv"))
+      data.table::fwrite(record_check$off_curve, module_file(output_folder, "record_off_curve.csv"))
 
       # HOW TO READ record_curves.png: inst/notes/rain_comparison_plots.R
       if (nrow(record_check$periods) > 1 || nrow(record_check$off_curve) > 0) {
@@ -394,7 +394,7 @@ review_rating <- function(settings, report = TRUE) {
                                   gaugings = gaugings_vs_rating, band = band)
     say("  rating, with the candidate's band: %s", follow_up$verdict)
   }
-  data.table::fwrite(follow_up$findings, .rain_out(output_folder, "rating_follow_up.csv"))
+  data.table::fwrite(follow_up$findings, module_file(output_folder, "rating_follow_up.csv"))
 
   # HOW TO READ candidate_band.png: inst/notes/rain_comparison_plots.R
   if (!is.null(band_curve)) png_of("candidate_band.png", function() {
@@ -497,7 +497,7 @@ review_rating <- function(settings, report = TRUE) {
   })
   rc <- core$record_check
   record <- if (!is.null(rc)) {
-    r <- unclass(.diagnosis_record(rc))
+    r <- unclass(record_summary(rc))
     r$revisions <- as.list(stamp(r$revisions))
     r$revision_kinds <- as.list(as.character(r$revision_kinds))
     r$dry_rise_months <- as.list(r$dry_rise_months)
@@ -528,7 +528,7 @@ review_rating <- function(settings, report = TRUE) {
                      },
                      if (!is.null(rc)) {
                        sprintf("; %.1f%% of the flow off the curve",
-                               100 * .diagnosis_record(rc)$off_curve_share)
+                               100 * record_summary(rc)$off_curve_share)
                      })
   c(module_handoff("2_rating", headline, "review_rating()", "reach.hydro",
                    dirname(s$output_folder), read),
@@ -567,92 +567,14 @@ review_rating <- function(settings, report = TRUE) {
     warnings = as.list(warnings)))
 }
 
-# 2_rating/handoff.yml read back for the rain module: the record summary (a
-# pdm_record_summary, which balance_diagnosis() and rating_follow_up() take for the record
-# check), the gaugings' limbs, the candidate's band against the rating in force (rebuilt from
-# candidate_band.csv over the gauged stages), its flow on `time`, the stage on `time`, and the
-# rest as the file has it. A series at a shorter step than `time`'s (`step_hours`) is
-# averaged over each step, NA where any of its values is. NULL when there is no hand-off.
-.rating_read_handoff <- function(folder, time = NULL, step_hours = NULL) {
-  file <- file.path(folder, "handoff.yml")
-  if (!file.exists(file)) return(NULL)
-  h <- yaml::read_yaml(file)
-  record <- NULL
-  if (!is.null(h$record)) {
-    r <- unclass(.diagnosis_record(NULL))
-    for (k in names(r)) {
-      v <- h$record[[k]]
-      if (is.null(v) || !length(v)) next
-      r[[k]] <- switch(k,
-                       revisions = as.POSIXct(unlist(v), tz = "UTC", format = "%Y-%m-%d %H:%M"),
-                       revision_kinds = , dry_rise_months = , winter_rise_months =
-                         as.character(unlist(v)),
-                       bankfull_peaks = , unknown_periods = as.integer(v),
-                       as.numeric(v))
-    }
-    record <- structure(r, class = "pdm_record_summary")
-  }
-  limbs <- if (length(h$gaugings_vs_rating)) {
-    do.call(rbind, lapply(h$gaugings_vs_rating, function(r) {
-      as.data.frame(lapply(r, function(v) if (is.null(v)) NA else v), stringsAsFactors = FALSE)
-    }))
-  }
-  band <- NULL
-  band_file <- h$candidate$band_file
-  if (!is.null(band_file) && file.exists(file.path(folder, band_file)) && !is.null(h$gauged)) {
-    b <- as.data.frame(data.table::fread(file.path(folder, band_file)))
-    if (!is.null(b$in_force_cms)) {
-      within <- b$stage_m >= h$gauged$lowest_stage_m & b$stage_m <= h$gauged$highest_stage_m
-      band <- data.frame(stage_m = b$stage_m, weight = b$steps * b$in_force_cms,
-                         in_force_cms = b$in_force_cms, lower_cms = b$lower_cms,
-                         upper_cms = b$upper_cms)[within, ]
-    }
-  }
-  on_time <- function(path) {
-    if (is.null(time) || is.null(path) || !file.exists(path)) return(NULL)
-    x <- read_hydro_series(path)
-    if (is.null(step_hours) || isTRUE(all.equal(step_hours, h$step_hours))) {
-      return(x$value[match(as.numeric(time), as.numeric(x$time))])
-    }
-    bucket <- floor(as.numeric(x$time) / (step_hours * 3600))
-    per_step <- round(step_hours / h$step_hours)
-    means <- tapply(x$value, bucket, function(v) {
-      if (length(v) == per_step && !anyNA(v)) mean(v) else NA_real_
-    })
-    at <- match(floor(as.numeric(time) / (step_hours * 3600)), as.numeric(names(means)))
-    as.numeric(means[at])
-  }
-  list(handoff = h,
-       file = file,
-       record = record,
-       limbs = limbs,
-       band = band,
-       band_share = if (length(h$candidate$band_share)) as.numeric(unlist(h$candidate$band_share)),
-       candidate_flow = on_time(if (!is.null(h$candidate$flow_file)) {
-         file.path(folder, h$candidate$flow_file)
-       }),
-       stage = on_time(h$stage),
-       mask = if (length(h$mask)) {
-         data.frame(from = vapply(h$mask, function(m) as.character(m$from), ""),
-                    to = vapply(h$mask, function(m) as.character(m$to), ""),
-                    reason = vapply(h$mask, function(m) as.character(m$reason), ""))
-       },
-       rating_band = if (length(h$rating_band$q)) {
-         data.frame(q = as.numeric(unlist(h$rating_band$q)),
-                    lower = as.numeric(unlist(h$rating_band$lower)),
-                    upper = as.numeric(unlist(h$rating_band$upper)))
-       },
-       rating_band_source = h$rating_band$source,
-       follow_up = h$follow_up)
-}
 
 # The rating review's report blocks.
 .rating_report_blocks <- function(core, s, handoff) {
   list2env(core, environment())
-  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "reach.hydro")
+  notes_file <- system.file("notes", "rain_comparison_plots.R", package = "reach.forcing")
   notes <- if (nzchar(notes_file)) read_plot_notes(notes_file) else list()
   plot_blocks <- function(file, caption) {
-    path <- .rain_out(s$output_folder, file)
+    path <- module_file(s$output_folder, file)
     if (!file.exists(path)) return(list())
     note <- notes[[file]]
     c(list(report_image(path, caption)),

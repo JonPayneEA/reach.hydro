@@ -28,13 +28,6 @@
     gauging_group = NULL)
 }
 
-# The rating's keys rain.yml took until 0.74.0; read_rain_settings() refuses them, naming
-# rating.yml.
-.rating_keys_in_rain <- c("stage_file", "flow_station_wiski", "top_stage_m", "bankfull_stage_m",
-                          "stage_uncertainty_m", "gaugings_file", "gauging_station_id",
-                          "ratings_file", "rating_station_id", "dry_hours", "dry_rain_mm",
-                          "candidate_rating", "candidate_boot", "gauging_uncertainty",
-                          "gauging_group")
 
 #' Read the settings for reviewing a rating
 #'
@@ -56,7 +49,7 @@
 #' @return A flat list of class `pdm_rating_settings`, one element a setting. A setting left
 #'   empty is `NULL`. The attributes `file` and `mtime` say where the settings came from and
 #'   when that file was last changed.
-#' @seealso [review_rating()], [read_rain_settings()]
+#' @seealso [review_rating()], [reach.forcing::read_rain_settings()]
 #' @export
 #' @examples
 #' s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach.hydro"))

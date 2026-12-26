@@ -115,7 +115,7 @@ listed, each with its comment, in
 
 ```{r}
 system.file("examples", "site.yml", package = "reach.hydro")
-system.file("examples", "rain.yml", package = "reach.hydro")
+system.file("examples", "rain.yml", package = "reach.forcing")
 ```
 
 Change one by name: `set_catchment("My_River", check_min_floods = 5, grid_spacing_m = 250)`.

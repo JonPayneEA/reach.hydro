@@ -730,7 +730,7 @@ knitr::kable(rvw[, c("level", "item", "setting")], row.names = FALSE)
 
 `r sum(rvw$item == "the rain comparison")` of the review rows repeat one item name, "the rain comparison", because each is one warning from module 1 or module 2 copied over. The other is the rainfall factor, which ended at the lower end of its search range (`r formatC(cand$configuration$fc, digits = 6, format = "f")` against a search from 1). The recorded rows are the rainfall factor, the peak tolerance, the mask and the choices mode, with the reason for each.
 
-Evidence: `R/calib_calibrate.R` (`calibrate_site`, the `fwrite` calls); `R/review.R` (`review_calibration`); `R/site_settings.R` (`scoring_inputs`); `R/rain_ranking.R` (the mask reason).
+Evidence: `R/calib_calibrate.R` (`calibrate_site`, the `fwrite` calls); `R/review.R` (`review_calibration`); `R/site_settings.R` (`scoring_inputs`); `reach.forcing/R/rain_ranking.R` (the mask reason).
 
 ### The PDM for PCs file
 

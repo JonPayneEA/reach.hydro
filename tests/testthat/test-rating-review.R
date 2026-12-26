@@ -29,21 +29,12 @@ test_that("the rating template holds the defaults, key for key", {
   expect_output(print(s), "Rating settings from .*rating.yml")
 })
 
-test_that("rain.yml no longer takes the rating's settings: rating.yml does", {
-  raw <- yaml::read_yaml(system.file("examples", "rain.yml", package = "reach.hydro"))
-  given <- unlist(lapply(raw, function(g) if (is.list(g)) names(g)))
-  expect_length(intersect(given, .rating_keys_in_rain), 0)
-  # Every key rain.yml refuses is one rating.yml takes, and rain.yml takes none of them.
-  expect_true(all(.rating_keys_in_rain %in% names(.rating_defaults())))
-  expect_length(intersect(.rating_keys_in_rain, names(.rain_defaults())), 0)
-  # A rain.yml file that gives one, in a group or at the top, is told where it goes.
-  folder <- tempfile("rain-")
-  dir.create(folder)
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  template <- readLines(system.file("examples", "rain.yml", package = "reach.hydro"))
-  writeLines(c(template, "top_stage_m: 1.2"), file.path(folder, "rain.yml"))
-  expect_error(read_rain_settings(file.path(folder, "rain.yml")),
-               "move top_stage_m there")
+test_that("rain.yml refuses the settings that belong to the rating, naming rating.yml", {
+  s <- reach.forcing::read_rain_settings(
+    system.file("examples", "rain.yml", package = "reach.forcing"))
+  s$top_stage_m <- 1.2
+  expect_error(reach.forcing::read_rain_settings(s), "move top_stage_m there")
+  expect_true("top_stage_m" %in% names(.rating_defaults()))
 })
 
 test_that("rating.yml is found from its folder, and every problem is reported at once", {
@@ -98,33 +89,14 @@ test_that("the follow-up without a balance judges the record and the gaugings al
   limbs <- data.frame(limb = 1:2, lower_level = c(0, 1), upper_level = c(1, 999),
                       n_gaugings = c(20, 15), median_residual_pct = c(1, 12),
                       share_within_tol = c(0.95, 0.4))
-  f <- rating_follow_up(NULL, gaugings = limbs)
+  f <- reach.forcing::rating_follow_up(NULL, gaugings = limbs)
   expect_identical(f$verdict, "fit a candidate rating")
   expect_false("balance diagnosis" %in% f$findings$check)
   # Nothing given, nothing found: no work, said without the balance.
-  f <- rating_follow_up(NULL)
+  f <- reach.forcing::rating_follow_up(NULL)
   expect_identical(f$verdict, "no rating work needed")
   expect_identical(f$why, "Nothing tested found the rating wrong.")
-  expect_error(rating_follow_up(list()), "balance_diagnosis\\(\\), or NULL")
-})
-
-test_that("the record's summary counts the periods no known rating made, and passes through", {
-  # Three assessed periods departing from the known ratings for 1%, 20% and an unknown share of
-  # their steps, and one not assessed at 90%: with 5% allowed, one period fits none.
-  rc <- list(revisions = data.frame(time = as.POSIXct(character(0), tz = "UTC"),
-                                    kind = character(0)),
-             periods = data.frame(period = 1:4, assessed = c(TRUE, TRUE, TRUE, FALSE),
-                                  known_departing_share = c(0.01, 0.2, NA, 0.9)),
-             steps = data.frame(period = 1:4, discharge_cms = 1),
-             off_curve = data.frame(volume_m3 = numeric(0)),
-             settings = list(step_seconds = 900))
-  r <- .diagnosis_record(rc)
-  expect_s3_class(r, "pdm_record_summary")
-  expect_identical(r$unknown_periods, 1L)
-  expect_identical(.diagnosis_record(r), r)
-  # Without the export there is nothing to count.
-  rc$periods$known_departing_share <- NULL
-  expect_identical(.diagnosis_record(rc)$unknown_periods, NA_integer_)
+  expect_error(reach.forcing::rating_follow_up(list()), "balance_diagnosis\\(\\), or NULL")
 })
 
 # A rating module's hand-off by hand: 15-minute candidate flow 1 to 8 over two hours, one
@@ -150,30 +122,6 @@ fake_rating_module <- function(catchment, flow = 1:8) {
     file.path(module, "handoff.yml"))
   module
 }
-
-test_that("the hand-off reads back, its series averaged onto a longer step", {
-  folder <- tempfile("catchment-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  expect_null(.rating_read_handoff(file.path(folder, "2_rating")))
-  module <- fake_rating_module(folder)
-  hours <- as.POSIXct("2011-01-01", tz = "UTC") + 3600 * (0:2)
-  h <- .rating_read_handoff(module, hours, step_hours = 1)
-  # The first hour is the mean of 1 to 4, 2.5; the second of 5 to 8, 6.5; the third has none.
-  expect_identical(h$candidate_flow, c(2.5, 6.5, NA))
-  # At the hand-off's own step, the values as they are.
-  quarters <- as.POSIXct("2011-01-01", tz = "UTC") + 900 * (0:1)
-  expect_identical(.rating_read_handoff(module, quarters, 0.25)$candidate_flow, c(1, 2))
-  expect_s3_class(h$record, "pdm_record_summary")
-  expect_identical(h$record$off_curve_share, 0.02)
-  expect_identical(h$record$unknown_periods, 0L)
-  expect_identical(h$record$revisions, as.POSIXct("2011-06-01", tz = "UTC"))
-  expect_true(is.na(h$record$above_top_share))
-  expect_identical(h$mask$reason, "flow off the applied rating")
-  expect_identical(h$rating_band$q, c(1, 10))
-  # A missing step in the hour leaves that hour out.
-  module <- fake_rating_module(folder, flow = c(1, 2, NA, 4, 5, 6, 7, 8))
-  expect_identical(.rating_read_handoff(module, hours, 1)$candidate_flow, c(NA, 6.5, NA))
-})
 
 test_that("a catchment's site.yml takes the highest gauging, band and mask from 2_rating", {
   folder <- tempfile("catchment-")

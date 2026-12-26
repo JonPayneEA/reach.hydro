@@ -282,8 +282,6 @@ reference:
   contents:
   - check_inputs
   - plot.pdm_water_balance
-  - balance_diagnosis
-  - rating_follow_up
   - plot.pdm_flow_quality
 - title: Calibration
   contents:
@@ -307,7 +305,6 @@ reference:
   - calibration_mask
   - peak_band
   - tolerate
-  - fc_range
   - review_calibration
   - review_batch
   - pdm_sensitivity
@@ -346,10 +343,6 @@ reference:
   - suggest_windows
   - review_rating
   - read_rating_settings
-  - compare_rain
-  - read_rain_settings
-  - write_calibration_inputs
-  - read_calibration_inputs
 - title: CAMELS-GB
   desc: CAMELS-GB v2 catchments, as the Input_Analysis_Pipeline prepares them, as batch input.
   contents:
