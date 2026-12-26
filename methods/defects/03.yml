@@ -16,7 +16,7 @@
 - where: "R/flow_markers.R flow_markers() warning text"
   observed: "The warning attributes a preference for 10 or more years to the Flood Estimation Handbook. The repository holds no FEH Volume 3 text, so the attribution is not traceable. The only related statement is SC050050 (2008), 'short means under 14 years', in R/feh_qmed.R."
   expected: "A warning threshold and wording that match a source the repository holds, or no attribution to the Handbook."
-- where: "R/calib_common.R .calib_data(); R/prepare.R .guess_units()"
+- where: "R/calib_common.R .calib_data(); series.R in reach.utils, .guess_units()"
   observed: "Flow units are always guessed ('auto'): a mean above 100 is divided by 1000 as litres a second. A river with a true mean above 100 m3/s is read 1000 times too small; the unit rule itself stops nothing, but the whole-record loss-over-PE stop fired on the practice record rescaled to 150 m3/s (area scaled with it) and named no units. A l/s record with mean 99 was read as m3/s and tripped the runoff-ratio stop. site.yml has no unit key."
   expected: "A site.yml key to name the flow unit, or a stop when the guess changes a plausible m3/s series."
 - where: "R/calib_checks.R stops block"

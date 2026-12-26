@@ -171,7 +171,7 @@ read_site_settings <- function(x) {
          "x must be the path to a settings file that exists")
   # The shared reader: each setting wherever it sits (the file's groups are for reading only),
   # a key it does not know refused by name, and a key given twice refused.
-  flat <- .read_flat_yaml(x, names(.site_keys), "site.yml", who = "calibrate_site.R")
+  flat <- read_flat_yaml(x, names(.site_keys), "site.yml", who = "calibrate_site.R")
   flat <- lapply(stats::setNames(nm = names(.site_keys)), function(k) flat[[k, exact = TRUE]])
   path <- normalizePath(x)
   .check_site_settings(flat, path, dirname(path))

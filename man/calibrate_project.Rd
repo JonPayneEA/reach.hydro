@@ -36,7 +36,8 @@ calibrate_project(
 \item{project}{Folder for the project; its name is the project id.}
 
 \item{forcing}{Data frame of \code{time}, \code{rain} and \code{pet} (mm per step), prepared with
-\code{\link[=align_series]{align_series()}}, \code{\link[=convert_units]{convert_units()}} and \code{\link[=fill_gaps]{fill_gaps()}} or otherwise.}
+\code{\link[reach.utils:align_series]{reach.utils::align_series()}}, \code{\link[reach.utils:convert_units]{reach.utils::convert_units()}} and \code{\link[reach.utils:fill_gaps]{reach.utils::fill_gaps()}}
+or otherwise.}
 
 \item{observed}{Observed flow, m3/s, aligned with \code{forcing}.}
 

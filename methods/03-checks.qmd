@@ -115,11 +115,11 @@ Each paragraph below opens with its provenance label. A single line of evidence 
 
 **[Decision]** Flow units are guessed, not named. `site.yml` has no unit key. `.calib_data()` calls `convert_units(from = "auto")` on the flow, and a flow whose mean is above 100 is read as litres a second and divided by 1000. Rain and potential evaporation are taken as already in mm per step. The guess is written into the series notes, so a reviewer can see it. The rule was set by the package authors, untuned. If the limit moves up, a large river would be read correctly; as it stands, a catchment with a mean flow above 100 m3/s is read a thousand times too small. The unit rule raises no stop of its own. Where rain exceeds potential evaporation the loss-over-PE stop of the water balance usually fires, with a message that does not name units, and a litres-a-second record with a mean of 100 or less is read a thousand times too large and trips the runoff-ratio stop (both reproduced on the practice record for this verification). Why keep it: a unit slip of this size is the commonest silent fault in a flow file, and a guess that is written into the notes is cheaper than none.
 
-Evidence: `R/calib_common.R`, `.calib_data()`; `R/prepare.R`, `convert_units()` and `.guess_units()`; `tests/testthat/test-prepare.R`.
+Evidence: `R/calib_common.R`, `.calib_data()`; `series.R` in reach.utils, `convert_units()` and `.guess_units()`; `test-series.R` in reach.utils.
 
 **[Decision]** Gaps are treated by series. Potential evaporation gaps are joined linearly, with no limit on the gap length (`max_gap_h` is left at `Inf`). A gap in any rain series stops the checks with a message that names the five longest gaps. Flow gaps are never filled: they stay missing, and their share is reported. Negative rain is set to zero and noted. Single gauges are not filled. Set by the package authors, untuned. The consequence of moving the evaporation rule is small, as PET is smooth, but a long interpolated gap is invisible in the water balance. The rain rule is strict because a model cannot run through a gap in its input.
 
-Evidence: `R/calib_common.R`, `.calib_data()`; `R/prepare.R`, `fill_gaps()` and `zero_negatives()`.
+Evidence: `R/calib_common.R`, `.calib_data()`; `series.R` in reach.utils, `fill_gaps()` and `zero_negatives()`.
 
 **[Decision]** `check_inputs()` compares annual rain and PET totals and the runoff ratio with ranges for the British Isles: rain 400 to 4000 mm, PET 250 to 1200 mm, runoff ratio 0.1 to 0.9. It writes `input_checks.txt` and stops nothing. Set by the package authors, untuned. Outside the British Isles the ranges would flag a sound record.
 
@@ -622,13 +622,13 @@ unlist(tight_checks$handoff$notes)
 ```{r}
 #| label: units-gaps
 flow_s <- reach.hydro:::.calib_data(s)$flow
-as_ls <- convert_units(flow_s * 1000, "auto", dt = 1, quantity = "flow")
-tail(preparation_notes(as_ls), 1)$detail
+as_ls <- reach.utils::convert_units(flow_s * 1000, "auto", dt = 1, quantity = "flow")
+tail(reach.utils::preparation_notes(as_ls), 1)$detail
 all.equal(as.numeric(as_ls), as.numeric(flow_s))
 dg <- reach.hydro:::.calib_data(s)
 holey <- dg$rains[[1]]
 holey[100:130] <- NA
-tryCatch(fill_gaps(holey, "stop", dg$grid$time, "rain"), error = function(e) conditionMessage(e))
+tryCatch(reach.utils::fill_gaps(holey, "stop", dg$grid$time, "rain"), error = function(e) conditionMessage(e))
 ```
 
 ### QMED from the practice record {#sec-checks-example-markers}
@@ -943,7 +943,7 @@ Evidence: `run_catchment.R` in flode, `run_catchment()`; `R/calib_calibrate.R`, 
 
 ## Reference rows for the supporting functions {#sec-checks-support}
 
-Tier 1 for `find_events()` as called, the flow quality and flow marker functions, the clock and PET checks, `water_balance()`, `recession_analysis()`, `gauge_response()`, `check_inputs()` and the unit and gap rules.
+Tier 1 for `find_events()` as called, the flow quality and flow marker functions, the clock and PET checks, `water_balance()`, `recession_analysis()`, `gauge_response()`, `check_inputs()`, and the unit and gap rules in `reach.utils`.
 
 ```{r}
 #| label: tier1-support

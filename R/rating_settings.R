@@ -70,7 +70,7 @@ read_rating_settings <- function(x) {
   if (is.character(x) && length(x) == 1 && dir.exists(x)) x <- file.path(x, "rating.yml")
   .check(is.character(x) && length(x) == 1 && file.exists(x),
          "x must be the path to a settings file that exists, or a folder holding rating.yml")
-  flat <- .read_flat_yaml(x, names(.rating_defaults()), "rating.yml")
+  flat <- read_flat_yaml(x, names(.rating_defaults()), "rating.yml")
   path <- normalizePath(x)
   .check_rating_settings(flat, path, file.mtime(path), home = dirname(path))
 }

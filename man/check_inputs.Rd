@@ -40,5 +40,5 @@ forcing <- data.frame(rain = rep(c(0, 0, 0, 0.9), n / 4), pet = 0.06)
 check_inputs(forcing, observed = rep(0.4, n), area_km2 = 20, dt = 1)
 }
 \seealso{
-\code{\link[=preparation_notes]{preparation_notes()}}, \code{\link[=register_data]{register_data()}}
+\code{\link[reach.utils:preparation_notes]{reach.utils::preparation_notes()}}, \code{\link[=register_data]{register_data()}}
 }

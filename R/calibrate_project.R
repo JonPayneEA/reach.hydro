@@ -76,7 +76,8 @@
 #'
 #' @param project Folder for the project; its name is the project id.
 #' @param forcing Data frame of `time`, `rain` and `pet` (mm per step), prepared with
-#'   [align_series()], [convert_units()] and [fill_gaps()] or otherwise.
+#'   [reach.utils::align_series()], [reach.utils::convert_units()] and [reach.utils::fill_gaps()]
+#'   or otherwise.
 #' @param observed Observed flow, m3/s, aligned with `forcing`.
 #' @param area_km2 Catchment area.
 #' @param calibration,validation Windows, as for [register_data()].
