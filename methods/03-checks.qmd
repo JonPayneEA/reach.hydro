@@ -5,6 +5,8 @@
 #| echo: false
 #| message: false
 #| warning: false
+library(reach.utils)
+library(reach.forcing)
 library(reach.hydro)
 library(reach.rate)
 library(reach.postproc)
@@ -326,7 +328,7 @@ The practice flow file has no quality column, so no quality flag can fire and th
 wb <- checks$wb
 yr <- wb$years
 med <- stats::median(yr$runoff_ratio)
-tol <- formals(reach.hydro::water_balance)$tolerance
+tol <- formals(reach.forcing::water_balance)$tolerance
 if (!is.numeric(tol)) tol <- 0.4
 op <- par(mfrow = c(1, 2), mar = c(4, 4, 1, 0.5), cex = 0.8)
 bp <- barplot(yr$runoff_ratio, names.arg = yr$period, ylim = c(0, 1), col = "#1B6F80",
@@ -667,7 +669,7 @@ tm <- dg$grid$time
 gauge_a <- dg$grid[["gauge: Gauge A"]]
 reference <- dg$forcing$rain
 clock_check(tm, gauge_a, reference)$verdict
-summer <- reach.hydro:::.in_bst(tm)
+summer <- reach.forcing:::.in_bst(tm)
 late <- reference
 idx <- which(summer)
 idx <- idx[idx > 1]

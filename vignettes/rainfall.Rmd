@@ -149,7 +149,7 @@ xs <- c(2, 9, 15, 24)
 zs <- c(3, 8, 2, 5)
 line <- seq(0, 26, by = 0.1)
 mq_line <- function(cc) {
-  reach.hydro:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
+  reach.forcing:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
 }
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, mq_line(1), type = "n", ylim = c(0, 11), xlab = "Distance (km)",
@@ -190,8 +190,8 @@ true_line <- 3 + 5 * exp(-(line - 12)^2 / 3) + 2 * exp(-(line - 22)^2 / 8)
 radar_line <- 0.7 * true_line
 gauge_at <- true_line[match(xs, line)]
 radar_at <- radar_line[match(xs, line)]
-g_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
-r_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
+g_surface <- reach.forcing:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
+r_surface <- reach.forcing:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
 merged <- pmax(0, g_surface + radar_line - r_surface)
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, true_line, type = "l", lty = 3, col = pal[["dark"]], ylim = c(0, 10),

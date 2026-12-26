@@ -2,6 +2,8 @@
 
 ```{r setup}
 #| include: false
+library(reach.utils)
+library(reach.forcing)
 library(reach.hydro)
 source("helpers.R")
 library(reach.rate)

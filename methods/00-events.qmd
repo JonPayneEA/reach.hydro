@@ -5,6 +5,8 @@
 #| echo: false
 #| message: false
 #| warning: false
+library(reach.utils)
+library(reach.forcing)
 library(reach.hydro)
 source("helpers.R")
 source("diagrams.R")
@@ -370,7 +372,7 @@ The routine found `r nrow(ev)` floods, with a response time of `r attr(ev, "resp
 big <- which.max(ev$peak_flow)
 h <- attr(ev, "response")$response_steps
 rmin <- attr(ev, "rain_min")
-fl <- reach.hydro:::.event_fluctuations(fc$rain, flow, h, rmin)
+fl <- reach.forcing:::.event_fluctuations(fc$rain, flow, h, rmin)
 rows <- max(1, ev$rain_start[big] - 36):min(nrow(fc), ev$flow_end[big] + 24)
 tt <- fc$time[rows]
 core <- (fl$rain * fl$flow)[rows] != 0
@@ -782,9 +784,9 @@ Two items in `defects/00.yml`, neither fixed here.
 q <- c(rep(1, 20), 10, rep(8, 20), 10, rep(1, 20))
 rows <- rbind(c(18, 21, 20, 30), c(31, 42, 32, 45))
 colnames(rows) <- c("rain_start", "rain_end", "flow_start", "flow_end")
-floods_before <- nrow(reach.hydro:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
+floods_before <- nrow(reach.forcing:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
 q[30:32] <- NA
-floods_after <- nrow(reach.hydro:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
+floods_after <- nrow(reach.forcing:::.independent_rows(rows, q, 1, 2, 3, 2 / 3))
 c(floods_complete = floods_before, floods_with_a_gap = floods_after)
 ```
 
