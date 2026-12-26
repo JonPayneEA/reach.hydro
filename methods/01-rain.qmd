@@ -63,7 +63,7 @@ Inside, `compare_rain()` runs four stages on a shared pool of named values: `dat
 
 **[Decision]** The reading rules are conventions of the package, set by the reach.hydro contributors. They are not tuned on data. If the rules moved, a typo in a key would be silently ignored instead of stopping the run.
 
-Evidence: `R/rain_settings.R` (`read_rain_settings`, `.check_rain_settings`, `.read_flat_yaml`, `.rain_defaults`), `tests/testthat/test-rain-settings.R` ("the template holds the defaults, key for key", "a misspelt or repeated key is refused, never ignored", "every problem is reported at once").
+Evidence: `R/rain_settings.R` (`read_rain_settings`, `.check_rain_settings`, `.rain_defaults`), `flat_yaml.R` in reach.utils (`read_flat_yaml`), `tests/testthat/test-rain-settings.R` ("the template holds the defaults, key for key", "a misspelt or repeated key is refused, never ignored", "every problem is reported at once").
 
 Tier 1 follows: a row for every key, then a row for each averaging option and each function in the module's call path. The label column is the provenance label. For a key that only names a file or folder, `Decision` means the default is a convention.
 
@@ -112,7 +112,7 @@ Every file, whether downloaded or yours, is read with `read_hydro_series()`, cut
 
 **[Decision]** Rain is taken as mm per step as given, with gaps and negatives left as they are, so that the comparison can see them. The contributors set the one day and two days of slack so that a file ending at 23:45 on the last day is not flagged. Neither is tuned. If rain were silently converted or its gaps filled, the missing-percentage measure and the gap rule below would have nothing to see. Negative rain is the exception to that logic: see the defects file, where it is recorded that calibration zeroes negatives and this module does not.
 
-Evidence: `R/rain_inputs.R` (`.rain_on_one_step`), `R/prepare.R` (`read_hydro_series`, `align_series`, `convert_units`, `fill_gaps`), `tests/testthat/test-rain-inputs.R` ("the files onto one time step").
+Evidence: `R/rain_inputs.R` (`.rain_on_one_step`), `series.R` in reach.utils (`read_hydro_series`, `align_series`, `convert_units`, `fill_gaps`), `tests/testthat/test-rain-inputs.R` ("the files onto one time step").
 
 ### The missing-gauge rule and the rain quality codes {#sec-rain-missing}
 
@@ -126,7 +126,7 @@ The rule for a missing gauge depends on the family of average. These are the rul
 
 **[Not traced to a published source]** The renormalisation in rule 1 divides by the weights present, so a missing gauge's share is spread over the others in proportion to their own weights, not handed to its nearest neighbour. The code comments describe it as what a weighting method does when a gauge is missing. No citation was found. The vignettes do not mention it. A unit test works one case by hand.
 
-Evidence: `R/rain_averages.R` (`.rain_weighted_average`), `tests/testthat/test-rain-averages.R` ("the weighted average, renormalised over the gauges reporting"), `R/rain_inputs.R` (`.rain_download_gauges`: `value[quality %in% "Missing"] <- NA`; flags tallied), `R/prepare.R` (`read_hydro_series`: the `quality` attribute).
+Evidence: `R/rain_averages.R` (`.rain_weighted_average`), `tests/testthat/test-rain-averages.R` ("the weighted average, renormalised over the gauges reporting"), `R/rain_inputs.R` (`.rain_download_gauges`: `value[quality %in% "Missing"] <- NA`; flags tallied), `series.R` in reach.utils (`read_hydro_series`: the `quality` attribute).
 
 Tier 2. Why it is here: the rule decides which gauges carry a storm when one is down, and a blocked or offline gauge during a flood changes the catchment's rain.
 

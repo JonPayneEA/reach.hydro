@@ -280,11 +280,6 @@ reference:
 - title: Preparing data
   desc: Read hydrometric exports, align them, convert units, fill gaps and check the result; each step is noted and recorded in the calibration log.
   contents:
-  - read_hydro_series
-  - align_series
-  - convert_units
-  - fill_gaps
-  - zero_negatives
   - check_inputs
   - water_balance
   - balance_diagnosis
@@ -298,7 +293,6 @@ reference:
   - plot.pdm_flow_quality
   - pet_check
   - oudin_pet
-  - preparation_notes
 - title: Calibration
   contents:
   - calibrate_project

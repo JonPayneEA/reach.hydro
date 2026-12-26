@@ -56,7 +56,7 @@ read_postproc_settings <- function(x) {
   if (is.character(x) && length(x) == 1 && dir.exists(x)) x <- file.path(x, "postproc.yml")
   .check(is.character(x) && length(x) == 1 && file.exists(x),
          "x must be the path to a settings file that exists, or a folder holding postproc.yml")
-  flat <- .read_flat_yaml(x, names(.postproc_defaults()), "postproc.yml")
+  flat <- read_flat_yaml(x, names(.postproc_defaults()), "postproc.yml")
   .check_postproc_settings(flat, normalizePath(x))
 }
 

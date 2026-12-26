@@ -75,7 +75,7 @@ test_that("set_catchment() writes each setting into the right file, in place", {
   expect_equal(unlist(site$validation), c("2019-10-01", "2024-09-30 23:45"))
   expect_true(site$stop_after_checks)
   # Both files still read as settings (area, step and the rest are valid keys).
-  expect_no_error(reach.hydro:::.read_flat_yaml(
+  expect_no_error(reach.utils::read_flat_yaml(
     file.path(folder, "rain.yml"), names(reach.hydro:::.rain_defaults()), "rain.yml"))
 })
 
@@ -110,10 +110,10 @@ test_that("new_catchment() takes settings in the one call, and a file left reada
 })
 
 test_that("the short rain.yml holds only known settings, with the defaults of the full file", {
-  short <- reach.hydro:::.read_flat_yaml(
+  short <- reach.utils::read_flat_yaml(
     system.file("examples", "rain_short.yml", package = "reach.hydro"),
     names(reach.hydro:::.rain_defaults()), "rain.yml")
-  full <- reach.hydro:::.read_flat_yaml(
+  full <- reach.utils::read_flat_yaml(
     system.file("examples", "rain.yml", package = "reach.hydro"),
     names(reach.hydro:::.rain_defaults()), "rain.yml")
   expect_true(all(names(short) %in% names(full)))

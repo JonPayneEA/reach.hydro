@@ -403,9 +403,9 @@ basins_dir <- file.path(tempdir(), "settings_practice_basins")
 basin_dir <- file.path(basins_dir, "practice_brook")   # the folder's name is the basin's id
 dir.create(basin_dir, recursive = TRUE, showWarnings = FALSE)
 
-flow_in <- read_hydro_series(settings$flow)
-pet_in <- read_hydro_series(settings$pet)
-rain_in <- read_hydro_series(settings$rain[[1]])    # the series the comparison recommends
+flow_in <- reach.utils::read_hydro_series(settings$flow)
+pet_in <- reach.utils::read_hydro_series(settings$pet)
+rain_in <- reach.utils::read_hydro_series(settings$rain[[1]])    # the series the comparison recommends
 # The comparison's series cover only the stretch every series has, here a day shorter than
 # the flow. So the three are lined up on the rain's steps, by time, not by row.
 at <- match(rain_in$time, flow_in$time)
