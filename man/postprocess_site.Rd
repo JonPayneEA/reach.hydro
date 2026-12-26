@@ -65,7 +65,7 @@ naming the function to run, when \verb{3_checks} or \verb{4_calibration} has not
 if (requireNamespace("reach.postproc", quietly = TRUE)) {
   folder <- new_catchment(file.path(tempdir(), "postprocessing_example"), practice = TRUE,
                           effort = "quick", stop_after_checks = FALSE)
-  compare_rain(folder)      # the rain the site modules use
+  reach.forcing::compare_rain(folder)      # the rain the site modules use
   calibrate_site(folder)
   settings <- read_site_settings(file.path(folder, "site.yml"))
   corrected <- postprocess_site(settings)

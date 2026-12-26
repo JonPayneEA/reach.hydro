@@ -40,5 +40,5 @@ review_calibration("My_River/4_calibration/project")
 }
 }
 \seealso{
-\code{\link[=review_batch]{review_batch()}}, \code{\link[=fc_range]{fc_range()}}, \code{\link[=register_data]{register_data()}}
+\code{\link[=review_batch]{review_batch()}}, \code{\link[reach.forcing:fc_range]{reach.forcing::fc_range()}}, \code{\link[=register_data]{register_data()}}
 }

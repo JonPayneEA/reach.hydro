@@ -16,7 +16,7 @@ tables and the hand-off only.}
 \value{
 A \code{pdm_rating_review} list: \code{settings}, \code{record_check} (reach.rate's, or \code{NULL}),
 \code{record_skip} (why the record was not checked, or \code{NULL}), \code{gaugings_vs_rating},
-\code{in_force}, \code{follow_up} (\code{\link[=rating_follow_up]{rating_follow_up()}}), \code{candidate} (reach.rate's fitted rating,
+\code{in_force}, \code{follow_up} (\code{\link[reach.forcing:rating_follow_up]{reach.forcing::rating_follow_up()}}), \code{candidate} (reach.rate's fitted rating,
 or \code{NULL}), \code{candidate_skip}, \code{band_curve}, \code{handoff} (what \code{handoff.yml} holds) and
 \code{folder}.
 }
@@ -38,7 +38,7 @@ leaves its check out, and the report says so.
 \verb{2_rating/handoff.yml} holds what the later modules read: the record check's findings, the
 gaugings against the rating, the highest flow gauged, the candidate's band as shares of the
 flow (for calibration's peak tolerance), the flow off the curve (to leave out of
-calibration), and the verdict. \code{\link[=compare_rain]{compare_rain()}} reads it for its water balance, and
+calibration), and the verdict. \code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}} reads it for its water balance, and
 calibration for the band and the mask.
 
 A candidate rating is evidence for the team who own the rating, never a replacement: a water
@@ -54,6 +54,6 @@ if (requireNamespace("reach.rate", quietly = TRUE)) {
 }
 }
 \seealso{
-\code{\link[=read_rating_settings]{read_rating_settings()}}, \code{\link[=rating_follow_up]{rating_follow_up()}}, \code{\link[=compare_rain]{compare_rain()}},
+\code{\link[=read_rating_settings]{read_rating_settings()}}, \code{\link[reach.forcing:rating_follow_up]{reach.forcing::rating_follow_up()}}, \code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}},
 \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}
 }

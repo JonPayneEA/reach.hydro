@@ -41,7 +41,7 @@
 #' a boundary on one by hand.
 #'
 #' @param settings The path to `site.yml`, a catchment's folder, or settings read with
-#'   [read_site_settings()]. The rain must be in place: run [compare_rain()] first, or give a
+#'   [read_site_settings()]. The rain must be in place: run [reach.forcing::compare_rain()] first, or give a
 #'   rain file.
 #' @param purpose `"floods"` or `"water_resources"`, as above.
 #' @param warmup_years Years of warm-up before the first scored year; 1 by default.
@@ -57,7 +57,7 @@
 #' @examples
 #' \donttest{
 #' folder <- new_catchment(file.path(tempdir(), "windows_example"), practice = TRUE)
-#' compare_rain(folder)
+#' reach.forcing::compare_rain(folder)
 #' suggest_windows(folder)      # the practice record is two years, so it is split by time
 #' }
 suggest_windows <- function(settings, purpose = c("floods", "water_resources"),

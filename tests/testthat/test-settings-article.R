@@ -27,7 +27,7 @@ unnamed <- function(keys, text) keys[!vapply(keys, function(k) grepl(paste0("`",
 
 test_that("the article names every key rain.yml takes", {
   text <- settings_article()
-  expect_identical(unnamed(names(reach.hydro:::.rain_defaults()), text), character(0))
+  expect_identical(unnamed(reach.forcing::rain_setting_names(), text), character(0))
 })
 
 test_that("the article names every key postproc.yml takes", {

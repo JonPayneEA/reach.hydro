@@ -28,7 +28,7 @@
                    ylab = "Loss / rain (1 - runoff ratio)",
                    main = "Each water year against the Budyko limits")
     graphics::lines(c(0, 1, top), c(0, 1, 1), lty = 2, col = "grey40")
-    graphics::lines(a, .fu(a), col = "grey40", lwd = 1.2)
+    graphics::lines(a, fu_curve(a), col = "grey40", lwd = 1.2)
     graphics::points(y$aridity, loss, pch = 19, col = ifelse(over, "#E3A51C", "#1B6F80"))
     graphics::text(y$aridity, loss, labels = y$period, pos = 3, cex = 0.7,
                    col = ifelse(over, "#9A6A00", "grey25"))

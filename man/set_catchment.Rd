@@ -25,7 +25,8 @@ out is added at the end, where the file reads it at the top level.
 \details{
 Two arguments stand for pairs: \code{period = c(from, to)} sets \code{period_from} and \code{period_to}
 in \code{rain.yml}. A setting's name is the one in the files, listed with their defaults in
-\code{system.file("examples", "site.yml", package = "reach.hydro")} and \code{rain.yml} beside it.
+\code{system.file("examples", "site.yml", package = "reach.hydro")} and
+\code{system.file("examples", "rain.yml", package = "reach.forcing")}.
 A name in neither is refused. Values are checked when a module reads the file, as always.
 
 \code{\link[=new_catchment]{new_catchment()}} takes the same arguments, to set a catchment up in one call.

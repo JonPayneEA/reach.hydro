@@ -122,7 +122,7 @@
 #' Relative paths are taken from the folder the settings file is in; data files from the
 #' `data: folder` under it. Every problem found is reported at once, not one at a time.
 #'
-#' With `rain_comparison:` naming the output folder of [compare_rain()], the rain comes from
+#' With `rain_comparison:` naming the output folder of [reach.forcing::compare_rain()], the rain comes from
 #' its `handoff.yml`: the series it recommends, the first to calibrate on, and its rain error
 #' unless `rain_error` is given. Give the rain that way or in `data: rain`, not both. In a
 #' catchment's folder (see [new_catchment()]), a `site.yml` that gives neither takes the rain
@@ -148,7 +148,7 @@
 #'   error in a storm's rain, as a fraction), `regional_results` (the CAMELS-GB bulk run's
 #'   results file, or `NULL`), `bayes_generations` (the length of the Bayesian calibration
 #'   that effort thorough runs), `owner`, `steward`, `rain_comparison` (the rain comparison's
-#'   folder, or `NULL`), `calibration_inputs` (what [read_calibration_inputs()] read there, its
+#'   folder, or `NULL`), `calibration_inputs` (what [reach.forcing::read_calibration_inputs()] read there, its
 #'   warnings included, or `NULL`), `rain_from_comparison` and `rain_error_from_comparison`
 #'   (whether the rain and its error came from there), `rating_review` (what
 #'   `2_rating/handoff.yml` beside the file holds, read back, or `NULL`), `rating_mask` (its
@@ -321,7 +321,7 @@ read_site_settings <- function(x) {
   # In a catchment's folder, the rating module's hand-off beside site.yml (review_rating()):
   # the highest flow gauged, unless given; and, when the rain comparison gives none, the
   # rating's band and the flow off the curve to leave out.
-  rating <- tryCatch(.rating_read_handoff(file.path(home, "2_rating")),
+  rating <- tryCatch(read_rating_handoff(file.path(home, "2_rating")),
                      error = function(e) {
                        fail("2_rating/handoff.yml beside site.yml cannot be read: ",
                             conditionMessage(e), ".")

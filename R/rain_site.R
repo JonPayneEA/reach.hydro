@@ -23,7 +23,7 @@
     if (file.exists(path)) kept <<- c(kept, path) else writeLines(lines, path)
   }
   # The short form: the full list of settings, with their comments, is examples/rain.yml.
-  template <- readLines(system.file("examples", "rain_short.yml", package = "reach.hydro"),
+  template <- readLines(system.file("examples", "rain_short.yml", package = "reach.forcing"),
                         warn = FALSE)
   if (practice) {
     site <- .rain_practice_data()

@@ -61,6 +61,7 @@
 #   table of every key in each file.
 
 library(reach.hydro)
+library(reach.forcing)   # compare_rain() and rain.yml
 
 
 # ============================================================================================
@@ -524,7 +525,7 @@ identical(decisions(site_scoring), decisions(basin_scoring))   # TRUE: scored al
 #
 # The templates, with the full comment on every key:
 file.edit(system.file("examples", "rating.yml", package = "reach.hydro"))
-file.edit(system.file("examples", "rain.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "rain.yml", package = "reach.forcing"))
 file.edit(system.file("examples", "site.yml", package = "reach.hydro"))
 file.edit(system.file("examples", "postproc.yml", package = "reach.hydro"))
 file.edit(system.file("examples", "basin.yml", package = "reach.hydro"))

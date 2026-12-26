@@ -20,7 +20,7 @@ The folder, invisibly.
 }
 \description{
 Makes the folder every module of a catchment works in: \verb{data/} for the inputs, \code{rain.yml} for
-the rain comparison (\code{\link[=compare_rain]{compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the rating's
+the rain comparison (\code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the rating's
 review (\code{\link[=review_rating]{review_rating()}}, \verb{2_rating}), \code{site.yml} for the calibration (\code{\link[=check_record]{check_record()}},
 \code{\link[=calibrate_site]{calibrate_site()}}, \code{\link[=diagnose_site]{diagnose_site()}} and \code{\link[=input_uncertainty]{input_uncertainty()}}, \verb{3_checks} to
 \verb{6_uncertainty}), and \code{postproc.yml} for the error correction (\code{\link[=postprocess_site]{postprocess_site()}},
@@ -52,6 +52,6 @@ folder <- new_catchment(file.path(tempdir(), "My_River"))
 list.files(folder, recursive = TRUE)
 }
 \seealso{
-\code{\link[=compare_rain]{compare_rain()}}, \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}; \code{flode::run_catchment()} runs the
+\code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}; \code{flode::run_catchment()} runs the
 modules in order
 }

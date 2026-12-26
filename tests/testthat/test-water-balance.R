@@ -17,8 +17,6 @@ test_that("water balance plots draw in both engines", {
   spec <- .balance_spec(wb, "budyko")
   limits <- spec$series[spec$series$label == "Limits: water and energy", ]
   expect_equal(limits$y, c(0, 1, 1))
-  expect_equal(.fu(0), 0)
-  expect_lt(.fu(5), 1)
   grDevices::pdf(NULL)
   on.exit(grDevices::dev.off(), add = TRUE)
   for (type in c("budyko", "years", "double_mass")) expect_identical(plot(wb, type = type), wb)

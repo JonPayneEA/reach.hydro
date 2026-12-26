@@ -62,7 +62,7 @@
 #' \donttest{
 #' folder <- new_catchment(file.path(tempdir(), "checks_example"), practice = TRUE,
 #'                       effort = "quick", stop_after_checks = FALSE)
-#' compare_rain(folder)      # the rain the site modules use
+#' reach.forcing::compare_rain(folder)      # the rain the site modules use
 #' checks <- check_record(folder)
 #' checks$wb$record
 #' }

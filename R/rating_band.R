@@ -1,5 +1,5 @@
 # ============================================================ #
-# Tool:         rain_diagnosis
+# Tool:         rating_band
 # Description:  The rain comparison's pure steps where the balance fails: the dry steps for the
 #               record check, the stage spike outside every event, the rating band's label,
 #               and the candidate rating's band as shares of the flow. Moved from
@@ -22,27 +22,6 @@
   !is.na(rain_sum) & as.numeric(rain_sum) <= dry_rain_mm
 }
 
-# A note when the record's highest stage sits more than 0.3 m above the stage at the largest
-# event's peak (the highest within four steps of it) and falls in no event: a spike to check
-# before trusting flow said to come from above the rating's top. NULL otherwise.
-.rain_stage_note <- function(stage, floods, time) {
-  if (is.null(stage) || length(stage) != length(time) || !nrow(floods) ||
-      !any(is.finite(stage))) {
-    return(NULL)
-  }
-  top_row <- which.max(stage)
-  biggest <- floods$peak_row[which.max(floods$peak_flow)]
-  at_biggest <- suppressWarnings(
-    max(stage[max(1, biggest - 4):min(length(stage), biggest + 4)], na.rm = TRUE))
-  in_a_flood <- any(top_row >= floods$flow_start & top_row <= floods$flow_end)
-  if (!is.finite(at_biggest) || stage[top_row] <= at_biggest + 0.3 || in_a_flood) return(NULL)
-  sprintf(paste("The record's highest stage, %.2f m at %s, is %.2f m above the",
-                "largest event's peak (%.2f m) and in no event found: check the",
-                "stage record there for a spike before trusting the flow said",
-                "to come from above the rating's top."),
-          stage[top_row], format(time[top_row], "%Y-%m-%d %H:%M"),
-          stage[top_row] - at_biggest, at_biggest)
-}
 
 # What the candidate rating's band covers, in words, from its source ("combined", "sampling",
 # "sampling (bootstrap)" or NULL) and the shared gauging error given, if any.
@@ -81,4 +60,24 @@
                        lower_cms = lims$lower, upper_cms = lims$upper)[within_gauged, ]
   }
   list(curve = curve, share = share, band = band)
+}
+
+# The hand-off's rating band, as shares of the flow, from the candidate rating's band curve
+# (`median_cms`, `lower_cms`, `upper_cms`): at most 50 flows, for peak_band() interpolates
+# between them on log flow. Returns `band` and `source`, both NULL without a usable curve.
+.rain_handoff_band <- function(band_curve, band_label) {
+  if (is.null(band_curve)) return(list(band = NULL, source = NULL))
+  ok <- is.finite(band_curve$median_cms) & band_curve$median_cms > 0 &
+    is.finite(band_curve$lower_cms) & is.finite(band_curve$upper_cms)
+  if (!any(ok)) return(list(band = NULL, source = NULL))
+  b <- band_curve[ok, ]
+  band <- data.frame(q = b$median_cms,
+                     lower = pmin(b$lower_cms / b$median_cms - 1, 0),
+                     upper = pmax(b$upper_cms / b$median_cms - 1, 0))
+  band <- band[!duplicated(band$q), ]
+  band <- band[order(band$q), ]
+  if (nrow(band) > 50) band <- band[unique(round(seq(1, nrow(band), length.out = 50))), ]
+  list(band = band,
+       source = sprintf(paste("the candidate rating's 95%% band from the gaugings (%s),",
+                              "2_rating/candidate_rating/candidate_band.csv"), band_label))
 }

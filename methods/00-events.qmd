@@ -92,7 +92,7 @@ tier1("^find_events")
 tier1("^(event_scores|batch_events|pdm_response_time|fixed in code|options)")
 ```
 
-Evidence: `reach.forcing/R/events.R` (`response_time_dmca`, `find_events`); `R/events.R` (`event_scores`, `batch_events`); `R/response_time.R` (`pdm_response_time`); `R/rain_settings.R`; `R/site_settings.R`.
+Evidence: `reach.forcing/R/events.R` (`response_time_dmca`, `find_events`); `R/events.R` (`event_scores`, `batch_events`); `R/response_time.R` (`pdm_response_time`); `reach.forcing/R/rain_settings.R`; `R/site_settings.R`.
 
 ## The method {#sec-events-method}
 
@@ -240,13 +240,13 @@ Every pipeline call is `find_events()` with the catchment's own rain and flow an
 | Module 5, diagnostics | `calibration_checks()` through `.basin_events()` | `rain_min`, `max_response_h`; `independent = TRUE` | Events scored on the candidate by window; the response time of the observed and of the simulated flow. |
 | Module 7, postprocessing | `postprocess_site()` reads `3_checks/tables/events.csv` | none | The floods the error-correction sets are fitted to and scored on. It does not call `find_events()`. |
 
-Evidence: `R/rain_checks.R`, `.rain_events()`; `reach.forcing/R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `reach.forcing/R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
+Evidence: `reach.forcing/R/rain_checks.R`, `.rain_events()`; `reach.forcing/R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `reach.forcing/R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
 
 ### Event screening that feeds modules 1, 3 and 4 {#sec-events-screen}
 
 **[Not traced to a published source]** `screen_events()` flags events a hydrologist would not trust: `small_rise` (the peak rises less than `min_rise`, 0.2, times the baseflow beneath it), `quickflow_above_rain` (runoff ratio above 1), `gaps` (more than 10 per cent of the flow window missing), `flagged_peak`, `flagged_rise` and `flagged_rain` (quality codes; they fire only when codes are given) and `above_gauging` (flagged, kept). Every test works on flow above the baseflow line. Module 3 owns the rule set and its limits (@sec-checks-screen). Module 1 excludes only `small_rise` and `gaps`. Module 4's events objective screens with the defaults and no quality codes. Where a table that already has a `use` column is given, the screen is not run again.
 
-Evidence: `reach.forcing/R/event_screen.R`, `screen_events()`; `R/rain_checks.R`, `.rain_events()`; `R/event_objective.R`, `.event_windows()`; `reach.forcing/tests/testthat/test-event-screen.R`.
+Evidence: `reach.forcing/R/event_screen.R`, `screen_events()`; `reach.forcing/R/rain_checks.R`, `.rain_events()`; `R/event_objective.R`, `.event_windows()`; `reach.forcing/tests/testthat/test-event-screen.R`.
 
 ### The events objective and the response time {#sec-events-objective}
 

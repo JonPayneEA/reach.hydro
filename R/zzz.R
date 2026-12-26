@@ -19,18 +19,15 @@
 # blocks the reports are built from.
 #' @import S7
 #' @importFrom data.table data.table
-#' @importFrom reach.forcing find_events flow_quality response_time_dmca screen_events
+#' @importFrom reach.forcing compare_rain find_events flow_quality fu_curve gauge_response
+#' @importFrom reach.forcing rain_setting_names rating_follow_up read_calibration_inputs
+#' @importFrom reach.forcing read_rating_handoff record_summary response_time_dmca screen_events
 #' @importFrom reach.forcing water_balance
-#' @importFrom reach.forcing catchment_mask clock_check distance_to_boundary gauge_influence
-#' @importFrom reach.forcing gauge_response h19_layouts h19_processed h19_radar lta_at
-#' @importFrom reach.forcing merge_rainfall oudin_pet pet_check radar_by_season
-#' @importFrom reach.forcing radar_season_factors rainfall_cross_validation rainfall_field
-#' @importFrom reach.forcing rainfall_variogram read_boundary read_lta_grid test_season_factors
-#' @importFrom reach.utils catchment_status module_catchment module_finish module_handoff
-#' @importFrom reach.utils module_record settings_for_yaml read_flat_yaml
-#' @importFrom reach.utils align_series convert_units fill_gaps preparation_notes
-#' @importFrom reach.utils read_hydro_series zero_negatives
-#' @importFrom reach.utils in_summary read_plot_notes report_alert report_code report_figure
-#' @importFrom reach.utils report_heading report_image report_list report_note report_table
-#' @importFrom reach.utils report_text with_seed write_report
+#' @importFrom reach.utils align_series
+#' @importFrom reach.utils catchment_status convert_units fill_gaps in_summary module_catchment
+#' @importFrom reach.utils module_file module_finish module_handoff module_record
+#' @importFrom reach.utils preparation_notes read_flat_yaml read_hydro_series read_plot_notes
+#' @importFrom reach.utils report_alert report_code report_figure report_heading report_image
+#' @importFrom reach.utils report_list report_note report_table report_text settings_for_yaml
+#' @importFrom reach.utils with_seed write_report zero_negatives
 NULL

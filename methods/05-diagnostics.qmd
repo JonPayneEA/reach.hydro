@@ -77,7 +77,7 @@ knitr::include_graphics(.f)
 
 The starting map named several tools that the pipeline calls from other modules, or not at all. They are left out of this module and listed in `excluded/05.yml`.
 
-- `balance_diagnosis()`, `fc_range()`, `.rain_influence()` and the helpers in `R/rain_diagnosis.R` are called from `compare_rain()` (`R/rain_stage_decide.R`) and `review_rating()`. They belong to chapters 1 and 2. `balance_diagnosis()` is described below because it changes a decision (the rainfall factor), but diagnose_site never calls it.
+- `balance_diagnosis()`, `fc_range()`, `.rain_influence()` and the helpers in `R/rating_band.R` are called from `compare_rain()` (`reach.forcing/R/rain_stage_decide.R`) and `review_rating()`. They belong to chapters 1 and 2. `balance_diagnosis()` is described below because it changes a decision (the rainfall factor), but diagnose_site never calls it.
 - `water_balance()` is called by `check_record()` (module 3) and by the rain comparison. Module 5 uses only its `record` row, and only for the optional regional comparison.
 - `split_responses()`, `score_responses()`, `plot_episode()` and `response_config()` have no caller in the pipeline.
 - `gauge_response()` is called by module 3 and module 1. `R/flow_statistics.R` is called only from `R/reach_io_compat.R`. `.coarsen()` is called by calibration staging (module 4).
@@ -469,8 +469,8 @@ Evidence: `R/response_time.R` (`pdm_response_time`); `R/postprocess_site.R` (the
 #| label: fu-check
 fu_hand <- function(a, w) 1 + a - (1 + a^w)^(1 / w)
 a <- c(0.2, 0.5, 1, 2, 5)
-data.frame(aridity = a, by_hand = fu_hand(a, 2.6), package = reach.hydro:::.fu(a, 2.6),
-           agree = isTRUE(all.equal(fu_hand(a, 2.6), reach.hydro:::.fu(a, 2.6))),
+data.frame(aridity = a, by_hand = fu_hand(a, 2.6), package = reach.forcing::fu_curve(a, 2.6),
+           agree = isTRUE(all.equal(fu_hand(a, 2.6), reach.forcing::fu_curve(a, 2.6))),
            small_limit = fu_hand(1e-6, 2.6), large_limit = fu_hand(1e6, 2.6))
 ```
 
@@ -491,7 +491,7 @@ c(runoff_ratio = wb$record$runoff_ratio, loss_over_pet = wb$record$loss_over_pet
 
 The balance `r bd$gap$kind` and `fc_range()` says `r fc_range(bd)$decision`, so the factor stays at 1.
 
-Evidence: `reach.forcing/R/water_balance.R`; `R/balance_diagnosis.R`; `R/rain_stage_decide.R`; `reach.forcing/tests/testthat/test-water-balance.R`; `tests/testthat/test-balance-diagnosis.R`.
+Evidence: `reach.forcing/R/water_balance.R`; `reach.forcing/R/balance_diagnosis.R`; `reach.forcing/R/rain_stage_decide.R`; `reach.forcing/tests/testthat/test-water-balance.R`; `reach.forcing/tests/testthat/test-balance-diagnosis.R`.
 
 ## Flood responses {#sec-diag-responses}
 

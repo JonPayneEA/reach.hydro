@@ -53,8 +53,6 @@ autoplot.pdm_water_balance <- function(object, type = c("budyko", "years", "doub
          double_mass = .spec_double_mass(x))
 }
 
-# Fu's curve: loss over rain for an aridity, with the usual catchment parameter.
-.fu <- function(aridity, w = 2.6) 1 + aridity - (1 + aridity^w)^(1 / w)
 
 .spec_budyko <- function(x) {
   y <- x$years[x$years$flags != "incomplete", ]
@@ -64,7 +62,7 @@ autoplot.pdm_water_balance <- function(object, type = c("budyko", "years", "doub
   series <- rbind(
     .layer(c(0, 1, top), c(0, 1, 1), "Limits: water and energy", .pdm_roles[["threshold"]],
            lty = 2, lwd = 1.3),
-    .layer(a, .fu(a), "Fu's curve, a typical catchment", .pdm_roles[["reference"]], lwd = 1.2),
+    .layer(a, fu_curve(a), "Fu's curve, a typical catchment", .pdm_roles[["reference"]], lwd = 1.2),
     if (any(!flagged)) .layer(y$aridity[!flagged], 1 - y$runoff_ratio[!flagged], "Water years",
                               .pdm_roles[["observed"]], geom = "point", lwd = 2.6),
     if (any(flagged)) .layer(y$aridity[flagged], 1 - y$runoff_ratio[flagged], "Flagged years",
