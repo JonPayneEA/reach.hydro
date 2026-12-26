@@ -10,10 +10,10 @@
 - where: R/rain_ranking.R .rain_recommend(); compare_rain() documentation and vignette
   observed: Documentation says up to three series are recommended. The code adds the best radar series and the fewest-missed average after three averages, so up to five can be recommended.
   expected: Documentation and code should agree on the maximum.
-- where: R/rain_averages.R .rain_weighted_average() against R/rainfall_merge.R merge_rainfall(method = 'thiessen')
+- where: R/rain_averages.R .rain_weighted_average() against reach.forcing/R/rainfall_merge.R merge_rainfall(method = 'thiessen')
   observed: Two meanings of Thiessen. compare_rain() holds fixed weights and renormalises over reporting gauges. merge_rainfall(method = 'thiessen') gives each cell to the nearest reporting gauge at every step. The results differ when a gauge is missing.
   expected: One meaning, or names that tell them apart.
-- where: R/season_factor_test.R test_season_factors(); R/rain_stage_data.R wet steps
+- where: reach.forcing/R/season_factor_test.R test_season_factors(); R/rain_stage_data.R wet steps
   observed: water_year_start is fixed at 10 whatever year_start_month is. Surface averages use a wet-step threshold of any gauge above 0 while cross-validation and the variogram use above 0.1 mm.
   expected: The water year start should follow the setting, and one wet-step threshold should be used or the difference documented.
 - where: 'Radar and long-term average paths: h19, h19_bias, h19_season, multiquadric_h19, ked_h19, multiquadric_lta, ked_lta, lta_correction'

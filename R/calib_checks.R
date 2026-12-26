@@ -53,7 +53,7 @@
 #' @return A `pdm_record_checks` list, invisibly: `settings`, `forcing` (time, rain and
 #'   potential evaporation, on one step, the first rain file's), `flow` (m3/s on the same
 #'   steps), `wb` ([reach.forcing::water_balance()]), `events` ([reach.forcing::screen_events()]), `recessions`
-#'   ([recession_analysis()]), `gauge_response` ([gauge_response()], or `NULL`),
+#'   ([recession_analysis()]), `gauge_response` ([reach.forcing::gauge_response()], or `NULL`),
 #'   `rain_compared` (with several rain files, their totals, or `NULL`), `handoff` and
 #'   `folder`.
 #' @seealso [calibrate_site()], [diagnose_site()], [input_uncertainty()], [new_catchment()]

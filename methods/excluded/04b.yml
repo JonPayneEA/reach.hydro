@@ -1,4 +1,4 @@
-- method: "Drop-one gauge influence (R/drop_one_gauge.R, gauge_influence)"
+- method: "Drop-one gauge influence (reach.forcing/R/drop_one_gauge.R, gauge_influence)"
   reason: "Rain-gauge analysis, in the rain module. Not called by any calibration route."
 - method: "Differential split-sample test and parameter drift (R/stress_tests.R)"
   reason: "Called by diagnose_site() at effort thorough, which is module 5."

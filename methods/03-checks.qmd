@@ -223,7 +223,7 @@ Evidence: `R/recession.R`, `.aggregate_series()`, `.recession_points()`, `.reces
 
 **[Not traced to a published source]** `gauge_response()` takes each rain gauge alone and correlates its rain with the rise in flow a few steps later. The code cites the cross-correlation analysis of Larocque et al. (1998) and says it is applied gauge by gauge; the comparison with the paper was not made. The lag of the strongest correlation is the gauge's `lag_h`; a negative lag means the clock is late or the flow's is early. For the 20 largest floods, the gauge whose rain best matches the rise at its own lag wins the flood. A gauge counts as dry for a flood if it recorded under a tenth of the median gauge when that median is at least 5 mm. The wins, the dry count and the other limits are the package's choices, untuned. `check_record()` lists a gauge to check on a negative lag or more than one dry event.
 
-Evidence: `R/gauge_response.R`, `gauge_response()`; `tests/testthat/test-gauge-response.R`.
+Evidence: `reach.forcing/R/gauge_response.R`, `gauge_response()`; `tests/testthat/test-gauge-response.R`.
 
 ### Flow markers: QMED and flow duration {#sec-checks-markers}
 
@@ -245,13 +245,13 @@ Evidence: `R/flow_markers.R`, `.annual_maxima()`.
 
 **[Not traced to a published source]** `clock_check()` finds whether a rain series' clock is out against a reference over the same place. For British Summer Time (01:00 UTC on the last Sunday of March to the same hour on the last Sunday of October) and winter time apart, it computes the correlation of the series with the reference at each lag up to `max_lag_h` (3). The best lag counts only if its correlation beats lag 0 by `margin` (0.05) and the period has at least `min_wet` (30) wet steps. The verdict is one of: logged in local time (an hour late in summer, in step in winter), an hour out in summer time, stamped at the step's end (one step late in both), out all year, unsteady, in step, or not enough rain. The code cites no source. The three limits are **[Decision]** values, untuned. Called from `1_rain`, per gauge, against the radar over it or the mean of the other gauges; not from `check_record()`. `gauge_response()` in this module gives a coarser clock hint through the lag.
 
-Evidence: `R/clock_check.R`, `clock_check()`; `R/rain_checks.R`, `.rain_clocks()`; `tests/testthat/test-clock-check.R`.
+Evidence: `reach.forcing/R/clock_check.R`, `clock_check()`; `R/rain_checks.R`, `.rain_clocks()`; `reach.forcing/tests/testthat/test-clock-check.R`.
 
 **[Published]** `oudin_pet()` is the temperature-based potential evaporation of Oudin et al. (2005), as the code cites: PE equals Ra over (lambda times rho) times (T plus 5) over 100 for T above minus 5 degrees, else 0, with lambda 2.45 MJ per kg, rho 1000 kg per m3 and Ra the extraterrestrial radiation of FAO-56 (Allen et al., 1998) as the code cites (equation checked numerically and against the repository's source notes; the paper was not available to the authors). The tests check Ra against FAO-56 example 8 and the formula by hand. No equation numbers are asserted.
 
 **[Not traced to a published source]** `pet_check()` sums the supplied PET and the Oudin estimate to whole days over the days they share (at least `min_days`, 365), and gives a verdict: the seasons look wrong if the monthly means correlate below `season_r` (0.9), then PET reads high above `high` (1.25) times Oudin's total, reads low below `low` (0.8), else in line. The four limits are **[Decision]** values, untuned; Oudin's formula is rough, so only a wide departure counts. Called from `1_rain` when `rain.yml` gives a temperature file; not from `check_record()`.
 
-Evidence: `R/pet_check.R`, `oudin_pet()`, `pet_check()`; `R/rain_stage_checks.R`; `tests/testthat/test-pet-check.R`.
+Evidence: `reach.forcing/R/pet_check.R`, `oudin_pet()`, `pet_check()`; `R/rain_stage_checks.R`; `reach.forcing/tests/testthat/test-pet-check.R`.
 
 ### What stops the run, and what is only noted {#sec-checks-stops}
 
@@ -853,7 +853,7 @@ knitr::include_graphics("figs/03/gauge_response.png")
 
 `gauge_response.png` is written when `site.yml` lists single gauges. It draws one line per gauge: the correlation between its rain and the rise in flow, at each lag, and the peak of the line is the gauge's best lag. The two practice gauges peak at `r paste(sprintf("%s at %d h", gr$gauge, gr$lag_h), collapse = " and ")`. Good is every gauge at a positive lag of a few hours with the lines close together. Stop on a negative lag, a gauge whose lag differs from the others by a whole hour, no wins or several dry events. Here the lags differ by `r diff(range(gr$lag_h))` h, which is the code's trigger for the clock paragraph, so the report prints it. It is a prompt to look, not a finding.
 
-Evidence: `R/calib_checks.R` (`check_record`); `reach.forcing/R/water_balance.R` (`water_balance`); `R/visuals_water_balance.R` (`.spec_double_mass`); `reach.forcing/R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`); `reach.forcing/R/flow_quality.R` (`flow_quality`); `R/gauge_response.R` (`gauge_response`); `inst/notes/calibration_plots.R`.
+Evidence: `R/calib_checks.R` (`check_record`); `reach.forcing/R/water_balance.R` (`water_balance`); `R/visuals_water_balance.R` (`.spec_double_mass`); `reach.forcing/R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`); `reach.forcing/R/flow_quality.R` (`flow_quality`); `reach.forcing/R/gauge_response.R` (`gauge_response`); `inst/notes/calibration_plots.R`.
 
 ### The tables and the other files
 
@@ -903,7 +903,7 @@ The other files:
 writeLines(readLines(rp("3_checks", "input_checks.txt")))
 ```
 
-Evidence: `R/calib_checks.R` (`check_record`, the `fwrite` calls); `R/gauge_response.R` (`gauge_response`); `reach.forcing/R/water_balance.R` (`water_balance`); `reach.forcing/R/events.R` (`find_events`); `reach.forcing/R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`).
+Evidence: `R/calib_checks.R` (`check_record`, the `fwrite` calls); `reach.forcing/R/gauge_response.R` (`gauge_response`); `reach.forcing/R/water_balance.R` (`water_balance`); `reach.forcing/R/events.R` (`find_events`); `reach.forcing/R/event_screen.R` (`screen_events`); `R/recession.R` (`recession_analysis`).
 
 ## The handoff {#sec-checks-handoff}
 

@@ -176,7 +176,7 @@
 - item: Conditional merging (Sinclair and Pegram 2005, as cited by the code)
   label: 3
   where: The radar
-  finding: Cited in R/rainfall_merge.R and vignettes/rainfall.Rmd. Paper not available; comparison not made. Dry-case handling is in .rain_field.
+  finding: Cited in reach.forcing/R/rainfall_merge.R and vignettes/rainfall.Rmd. Paper not available; comparison not made. Dry-case handling is in .rain_field.
   author_decision: Confirm against the paper and decide whether the dry cases are intended.
 - item: Event detection DMCA-ESR (Giani et al. 2021, 2022, as cited by the code)
   label: 3

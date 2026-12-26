@@ -238,7 +238,7 @@ Every pipeline call is `find_events()` with the catchment's own rain and flow an
 | Module 5, diagnostics | `calibration_checks()` through `.basin_events()` | `rain_min`, `max_response_h`; `independent = TRUE` | Events scored on the candidate by window; the response time of the observed and of the simulated flow. |
 | Module 7, postprocessing | `postprocess_site()` reads `3_checks/tables/events.csv` | none | The floods the error-correction sets are fitted to and scored on. It does not call `find_events()`. |
 
-Evidence: `R/rain_checks.R`, `.rain_events()`; `R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `reach.forcing/R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
+Evidence: `R/rain_checks.R`, `.rain_events()`; `reach.forcing/R/gauge_response.R`; `R/calib_checks.R`, `check_record()`; `reach.forcing/R/water_balance.R`; `R/recession.R`, `recession_analysis()`; `R/event_objective.R`, `.event_windows()`, `.event_terms()`; `R/compare_calibrations.R`, `.comparison_events()`; `R/event_states.R`; `R/calibrate_project.R`; `R/workbench.R`; `R/events.R`, `.basin_events()`; `R/postprocess_site.R`, `.pp_floods()`.
 
 ### Event screening that feeds modules 1, 3 and 4 {#sec-events-screen}
 

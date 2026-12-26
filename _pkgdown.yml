@@ -284,14 +284,7 @@ reference:
   - plot.pdm_water_balance
   - balance_diagnosis
   - rating_follow_up
-  - radar_by_season
-  - radar_season_factors
-  - test_season_factors
-  - clock_check
-  - gauge_influence
   - plot.pdm_flow_quality
-  - pet_check
-  - oudin_pet
 - title: Calibration
   contents:
   - calibrate_project
@@ -399,23 +392,7 @@ reference:
   - example_response_series
   - event_scores
   - batch_events
-  - gauge_response
   - event_states
-- title: Catchment rainfall
-  desc: Catchment-average rain from gauges and radar, by Thiessen polygons, multiquadric interpolation or conditional merging.
-  contents:
-  - merge_rainfall
-  - rainfall_field
-  - rainfall_variogram
-  - h19_radar
-  - h19_layouts
-  - h19_processed
-  - read_lta_grid
-  - lta_at
-- title: Catchment boundaries
-  contents:
-  - read_boundary
-  - distance_to_boundary
 - title: Standard visuals
   desc: The house style (Okabe-Ito colours with fixed meanings), figure sizes for screens, reports, slides and journals, and the standard run plots in base R and ggplot2.
   contents:

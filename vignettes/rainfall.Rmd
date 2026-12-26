@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
+library(reach.forcing)
 library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
@@ -308,7 +309,7 @@ gauges are points, and the river sees everything between them.
 # With real H19 radar
 
 Gridded H19 radar comes as daily NetCDF files of 15-minute accumulations on British National
-Grid, in year and month folders. [`h19_radar()`](../reference/h19_radar.html) reads them: it
+Grid, in year and month folders. `h19_radar()` reads them: it
 indexes the time of every layer, crops each file to a box around the catchment and its gauges,
 and hands `merge_rainfall()` one 15-minute grid at a time, so that sixteen years of radar
 never have to sit in memory at once.
