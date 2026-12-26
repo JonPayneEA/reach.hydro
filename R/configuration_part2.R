@@ -95,12 +95,12 @@
 #' weight times the absolute relative error in total flow over the scored rows. Zero, the
 #' default, adds nothing. [calibrate_staged()] uses it to hold the water balance while fitting
 #' low flows.
-#' @param events With `objective = "events"`, the events to score, from [find_events()]; by
+#' @param events With `objective = "events"`, the events to score, from [reach.forcing::find_events()]; by
 #' default they are found from `forcing$rain` and `observed`. Only events whose flow window
 #' lies wholly after the warm-up count, and of those the largest `event_share` by observed
 #' peak. The objective is `w_nse` times (1 - pooled event NSE) plus `w_peak` times the mean
 #' absolute peak error plus `w_timing` times the mean absolute timing error divided by the
-#' response time (see [find_events()]), with weights from `event_weights`. The pooled event NSE
+#' response time (see [reach.forcing::find_events()]), with weights from `event_weights`. The pooled event NSE
 #' sums squared errors over every chosen window and divides by the squared deviations from
 #' each window's own mean flow, so long recessions between events do not count. The timing
 #' term changes in steps, so use `method = "dds"` or `"nelder_mead"`.
@@ -110,7 +110,7 @@
 #'   [flow_markers()] such as `"Q1"` or `"0.5QMED"`, worked out from `observed`, or
 #'   `c(peak = 12.5)` for a flow in m3/s. In a project, the name of a registered threshold, or
 #'   a multiple of one such as `"0.5QMED"`, uses its registered flow.
-#' @param event_screen Settings for [screen_events()], which leaves out events with a rise lost
+#' @param event_screen Settings for [reach.forcing::screen_events()], which leaves out events with a rise lost
 #' in the baseflow, more quick flow than rain, or gaps; `NULL` scores every event.
 #' @param flood_settings With `objective = "flood_response"`, a list of settings for the
 #'   flood-response objective (classification, class weights, component weights, scales and the

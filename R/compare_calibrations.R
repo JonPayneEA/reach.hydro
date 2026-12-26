@@ -39,7 +39,7 @@
 #'   `forcing` has a `time` column; by default the whole record after the warm-up.
 #' @param warmup Rows at the start that are never scored.
 #' @param start,baseflow_fraction,soil_fraction How every model starts; see [calibrate_pdm()].
-#' @param n_events Number of largest observed floods compared, from [find_events()].
+#' @param n_events Number of largest observed floods compared, from [reach.forcing::find_events()].
 #' @param markers Flow markers of [flow_markers()] the models are scored against as thresholds,
 #'   worked out from the observed flow in the windows; `NULL` for none.
 #' @param dt Time step, hours, when `forcing` has no `time` column.

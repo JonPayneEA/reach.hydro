@@ -565,16 +565,16 @@
 #' record is listed, with the reason when it is not scored, so no event leaves the accounting
 #' silently.
 #'
-#' @param events Events from [find_events()], screened unless they carry a `use` column; `NULL`
+#' @param events Events from [reach.forcing::find_events()], screened unless they carry a `use` column; `NULL`
 #'   finds them from `rain` and `observed`.
 #' @param rain Rain, mm per step, used only to find events.
 #' @param observed Observed flow, m3/s, of the calibration period.
 #' @param warmup Steps left out at the start.
 #' @param dt Time step, hours.
-#' @param area_km2 Catchment area, for [find_events()].
+#' @param area_km2 Catchment area, for [reach.forcing::find_events()].
 #' @param time Optional times, for water years.
 #' @param mask Optional logical, one value per step: `FALSE` steps are not scored.
-#' @param screen Settings for [screen_events()], or `NULL`.
+#' @param screen Settings for [reach.forcing::screen_events()], or `NULL`.
 #' @param settings Flood-response settings; see the methods book.
 #' @param band Optional peak band from [peak_band()].
 #' @param qmed Optional QMED, m3/s, established independently of the simulations.

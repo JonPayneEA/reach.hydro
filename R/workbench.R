@@ -17,7 +17,7 @@
 #'
 #' A hydrologist calibrating by eye looks at the largest floods, changes a parameter, and looks
 #' again. `event_workbench()` sets that up for a calibration project: it finds the events in the
-#' registered record with [find_events()], screens them with [screen_events()], and keeps the
+#' registered record with [reach.forcing::find_events()], screens them with [reach.forcing::screen_events()], and keeps the
 #' `n` largest in the chosen window. `workbench_try()` reruns those events with some parameters
 #' changed and scores each one; `plot_workbench()` draws them side by side, before and after.
 #' The Events tab of [calibration_app()] puts the same on sliders, and saves a setting you
@@ -36,7 +36,7 @@
 #'   the latest model entry if there is none.
 #' @param n Number of events, largest observed peak first.
 #' @param window Window the events' peaks must lie in: `calibration`, `validation` or `all`.
-#' @param screen Settings for [screen_events()]; `NULL` keeps every event.
+#' @param screen Settings for [reach.forcing::screen_events()]; `NULL` keeps every event.
 #' @param wb A workbench from `event_workbench()`.
 #' @param changes Named numeric vector of new parameter values by configuration path, such as
 #'   `c(surface.k1 = 3, td = 1.5)`, as for [log_trial()].
@@ -57,7 +57,7 @@
 #' plot_workbench(wb, faster)
 #' faster$scores
 #' }
-#' @seealso [calibration_app()], [event_states()], [screen_events()], [log_trial()]
+#' @seealso [calibration_app()], [event_states()], [reach.forcing::screen_events()], [log_trial()]
 #' @export
 event_workbench <- function(project, entry = NULL, n = 10L,
                             window = c("calibration", "validation", "all"), screen = list()) {

@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
+library(reach.forcing)
 library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
@@ -757,7 +758,7 @@ Margins this size should survive the errors of real data, though only a test on 
 catchments can show it.
 
 One diagnostic needs no model. Across each event, the rise of the baseflow line that
-[`find_events()`](../reference/find_events.html) draws can be set against the event's quick
+`find_events()` draws can be set against the event's quick
 flow. Split recharge feeds groundwater in proportion to each event's runoff, so the two move
 together: their correlation was `r f2(min(split_rise))` to `r f2(max(split_rise))` under split
 recharge, and `r f2(min(other_rise))` to `r f2(max(other_rise))` under the other two. It
@@ -894,7 +895,7 @@ A large event that looks badly simulated may be a badly recorded one;
 
 Estimating the response time is the costly part: the correlation is computed for every window
 up to the longest response searched, by default 150 hours. The search runs in the compiled
-core; `options(reach.hydro.engine = "r")` runs the R reference instead. Here both are timed on ten
+core; `options(reach.forcing.engine = "r")` runs the R reference instead. Here both are timed on ten
 years of 15-minute data.
 
 ```{r speed}
@@ -903,7 +904,7 @@ quarter <- synthetic_catchment(synthetic_rain("2010-10-01", years = 10, dt = 0.2
 rain <- quarter$forcing$rain
 flow <- quarter$observed
 compiled <- system.time(fast <- response_time_dmca(rain, flow, dt = 0.25))[["elapsed"]]
-op <- options(reach.hydro.engine = "r")
+op <- options(reach.forcing.engine = "r")
 reference <- system.time(slow <- response_time_dmca(rain, flow, dt = 0.25))[["elapsed"]]
 options(op)
 all_events <- system.time(quarter_events <- find_events(rain, flow, dt = 0.25))[["elapsed"]]

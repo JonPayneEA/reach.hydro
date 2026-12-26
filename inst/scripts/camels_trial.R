@@ -69,6 +69,8 @@
 #                 catchments whose runoff ratio is above 0.9
 # The test windows are not scored: the test is kept for the final protocol.
 
+library(reach.forcing)
+
 library(reach.hydro)
 library(data.table)
 stopifnot(utils::packageVersion("reach.hydro") >= "0.37.0")

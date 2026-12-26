@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
+library(reach.forcing)
 library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
@@ -119,7 +120,7 @@ mislead anyone who reads them as if they did.
 
 To judge a model on its floods, first find them. Doing it by hand is slow and inconsistent
 across hydrologists, and impossible across hundreds of catchments.
-[`find_events()`](../reference/find_events.html) does it objectively, with the method of
+`find_events()` does it objectively, with the method of
 Giani and others (2022). It needs only rain and flow.
 
 It works in three steps:
@@ -183,7 +184,7 @@ the events of a whole batch at once.
 Not every event deserves equal weight. A hydrologist calibrating by eye ignores some without
 thinking: a "flood" that is only a ripple on a high baseflow, a storm the rain gauges plainly
 missed, a hydrograph with half its data gone. The optimiser has no such instinct.
-[`screen_events()`](../reference/screen_events.html) supplies it, with four flags:
+`screen_events()` supplies it, with four flags:
 
 | Flag | What it means | Why it matters |
 |---|---|---|

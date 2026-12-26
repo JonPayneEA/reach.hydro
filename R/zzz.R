@@ -19,6 +19,8 @@
 # blocks the reports are built from.
 #' @import S7
 #' @importFrom data.table data.table
+#' @importFrom reach.forcing find_events flow_quality response_time_dmca screen_events
+#' @importFrom reach.forcing water_balance
 #' @importFrom reach.utils catchment_status module_catchment module_finish module_handoff
 #' @importFrom reach.utils module_record settings_for_yaml read_flat_yaml
 #' @importFrom reach.utils align_series convert_units fill_gaps preparation_notes

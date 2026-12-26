@@ -107,7 +107,7 @@ print.pdm_response_config <- function(x, ...) {
 
 #' Flood responses inside DMCA-ESR episodes
 #'
-#' **What it is for.** DMCA-ESR ([find_events()]) identifies broad rainfall-runoff episodes: the
+#' **What it is for.** DMCA-ESR ([reach.forcing::find_events()]) identifies broad rainfall-runoff episodes: the
 #' hydrological context of a flood. It answers *when did the catchment respond to this rain?*
 #' This function answers a different, operational question: *which flood responses inside that
 #' episode should a model be calibrated and verified against?* A **flood response** is that unit.
@@ -163,7 +163,7 @@ print.pdm_response_config <- function(x, ...) {
 #' overwritten, so a later review step can split, merge, move, reclassify, reject rainfall
 #' attribution or exclude, and the two sets of boundaries stay side by side.
 #'
-#' @param events A table from [find_events()] (or one with its columns `event`, `rain_start`,
+#' @param events A table from [reach.forcing::find_events()] (or one with its columns `event`, `rain_start`,
 #'   `rain_end`, `flow_start`, `flow_end`, as row numbers into `rain` and `flow`).
 #' @param rain Catchment-average rain, mm per step. Missing values stay missing.
 #' @param flow Observed flow, m3/s. Missing values stay missing.
@@ -205,7 +205,7 @@ print.pdm_response_config <- function(x, ...) {
 #' r[, c("response_id", "response_class", "response_start", "principal_peak_time",
 #'       "evaluation_end", "recession_truncated")]
 #' attr(r, "subpeaks")[, c("subpeak_time", "subpeak_flow", "reason")]
-#' @seealso [response_config()], [score_responses()], [plot_episode()], [find_events()]
+#' @seealso [response_config()], [score_responses()], [plot_episode()], [reach.forcing::find_events()]
 #' @export
 split_responses <- function(events, rain, flow, time = NULL, dt = NULL, tr_h = NULL, qmed = NULL,
                             rain_flag = NULL, flow_flag = NULL, flow_interpolated = NULL,
@@ -1030,7 +1030,7 @@ print.pdm_responses <- function(x, ...) {
 #' Twenty-five days of hourly data holding one DMCA-style episode with two separate flood responses
 #' (about 6 and 3.5 m3/s, each after its own burst of rain), one internal subpeak between them,
 #' and a long recession. The DMCA episode is written by hand (it is not the output of
-#' [find_events()]) so that the example is exact and quick.
+#' [reach.forcing::find_events()]) so that the example is exact and quick.
 #'
 #' @return A list: `events` (a DMCA-style table), `rain` (mm per step), `flow` (m3/s), `time`,
 #'   `dt` (hours), `tr_h` (hours) and `qmed` (m3/s).

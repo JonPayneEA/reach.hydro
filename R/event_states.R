@@ -46,7 +46,7 @@
 #'
 #' @param model A model from [pdm_model()] or [pdm_from_config()].
 #' @param forcing Forcing as for [run_pdm()].
-#' @param events Events from [find_events()] on the same record.
+#' @param events Events from [reach.forcing::find_events()] on the same record.
 #' @param state Starting state of the full run; by default [initial_state()].
 #' @param lead_h Hours before each event (the earlier of its rain and flow starts) at which its
 #'   window starts.
@@ -71,7 +71,7 @@
 #' faster <- pdm_model(area_km2 = 20, surface = FlodeCascadeRouting(k1 = 1, k2 = 2))
 #' reruns <- run_events(faster, forcing, saved, which = 1:3)
 #' lengths(lapply(reruns, `[[`, "q_m3s"))
-#' @seealso [find_events()], [event_scores()]
+#' @seealso [reach.forcing::find_events()], [event_scores()]
 #' @export
 event_states <- function(model, forcing, events, state = NULL, lead_h = NULL, tail_h = 12) {
   .check(S7::S7_inherits(model, FlodePdmModel), "model must be a FlodePdmModel")

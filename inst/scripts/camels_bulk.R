@@ -51,6 +51,8 @@
 # disk, calibrated there, and its results and projects copied to the volume, whole, when the
 # chunk ends. A stop loses only the chunk in hand.
 
+library(reach.forcing)
+
 library(reach.hydro)
 library(data.table)
 stopifnot(utils::packageVersion("reach.hydro") >= "0.37.0")

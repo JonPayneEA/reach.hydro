@@ -32,11 +32,10 @@ the compiled core, so the files test the core as well as the bindings.
 | `flow_cases.csv` | Steady-state starts: the PDM case, `observed_m3s`, `baseflow_fraction`, `soil_fraction` and `expected_code` |
 | `<case>_flow_state.csv` | The state from `pdm_state_from_flow()` |
 | `events_cases.csv` | Event cases: `case`, `dt` (hours), `rain_min` (mm/h), `h_max` (steps) and `area_km2` |
-| `<case>_events_series.csv` | `rain_mm`, `flow_m3s` and `simulated_m3s` for `pdm_find_events()`, `pdm_event_summary()` and `pdm_event_scores()` |
-| `<case>_events_expected.csv` | One row per event: the four positions (0-based), the six totals of `pdm_event_summary()` and the six scores of `pdm_event_scores()` |
-| `<case>_events_rho.csv`, `<case>_events_baseflow.csv` | The response-time curve and the baseflow line |
+| `<case>_events_series.csv` | `rain_mm`, `flow_m3s` and `simulated_m3s` for the events and `pdm_event_scores()` |
+| `<case>_events_expected.csv` | One row per event: the four positions (0-based), the six totals `reach.forcing` finds and the six scores of `pdm_event_scores()` |
 | `generate_golden.R` | Regenerates the model files from the R reference |
-| `generate_golden_events.R` | Regenerates the event files from the R reference |
+| `generate_golden_events.R` | Regenerates the event files from the R reference. The response-time curve and baseflow line go to `reach.forcing`, which checks them; copy the files there after a change |
 
 All numbers are written with 17 significant digits, so they round-trip exactly to doubles.
 There are no infinities. The only missing values (`NaN`) are in the `gaps` event case, whose
