@@ -24,7 +24,7 @@
 #' `series/`, `handoff.yml` for `calibrate_site.R`, `settings_used.yml`, the downloads and
 #' radar extracts kept between runs in `cache/`, and, with `report = TRUE`, `plots/`,
 #' `report.html` and `summary.md`. When the folder is a catchment's `1_rain`, the catchment's
-#' `index.md` is written again too (see [catchment_status()]).
+#' `index.md` is written again too (see [reach.utils::catchment_status()]).
 #' `inst/scripts/compare_rain.R` is a thin wrapper round this.
 #'
 #' Two settings end the run early. With `gauge_source: hydrology_api` and no `gauge_ids`, the
@@ -77,7 +77,7 @@ compare_rain <- function(settings, report = TRUE) {
   p <- function(n) pool[[n]]
   # In a catchment's folder, index.md says the rain module has run.
   folder <- p("output_folder")
-  if (!is.null(.module_catchment(folder, "1_rain"))) catchment_status(dirname(folder))
+  if (!is.null(module_catchment(folder, "1_rain"))) catchment_status(dirname(folder))
   structure(list(
     settings = rain_settings,
     series = data.frame(time = p("grid")$time, flow = p("flow"), pet = p("pe"),

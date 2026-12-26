@@ -1,22 +1,15 @@
 # ============================================================ #
 # Tool:         catchment
 # Description:  One folder a catchment, one folder a module: new_catchment() sets the folder
-#               up, catchment_status() reads what each module left and writes index.md, the
-#               catchment's front door; and the helpers that place a module's files
+#               up; and the helper that places the rain module's files
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-12-05
 # Tier:         1
 # Inputs:       A catchment folder
-# Outputs:      rain.yml, rating.yml, site.yml, postproc.yml and the data folder; index.md;
-#               a pdm_catchment_status
-# Dependencies: tools, utils, yaml
+# Outputs:      rain.yml, rating.yml, site.yml, postproc.yml and the data folder
+# Dependencies: none
 # ============================================================ #
-
-# The modules, in the order the evidence flows in. Each is a folder of the catchment's; one not
-# run is absent.
-.modules <- c("1_rain", "2_rating", "3_checks", "4_calibration", "5_diagnostics",
-              "6_uncertainty", "7_postprocessing")
 
 # The rain comparison's downloads and radar extracts, kept between runs so a second run is quick.
 .rain_cache_files <- c("gauge_downloads.csv", "radar_extract.csv", "radar_extract_files.txt",
@@ -41,35 +34,16 @@
   path
 }
 
-# A module's record of its run, kept in its handoff.yml: when it ran, with which reach.hydro, its
-# headline for index.md, and the checksum of every earlier module's hand-off it read, so
-# catchment_status() can tell when one of those has been run again since.
-.module_record <- function(module, headline, catchment = NULL, read = character(0)) {
-  sums <- if (!is.null(catchment) && length(read)) .handoff_checksums(catchment, read)
-  c(list(name = module,
-         run = format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC"),
-         reach.hydro = as.character(utils::packageVersion("reach.hydro")),
-         headline = as.character(headline)),
-    if (length(sums)) list(read = as.list(sums)))
-}
-
-# The checksums of the named modules' hand-offs in a catchment folder, those that exist.
-.handoff_checksums <- function(catchment, modules) {
-  files <- file.path(catchment, modules, "handoff.yml")
-  have <- file.exists(files)
-  stats::setNames(unname(tools::md5sum(files[have])), modules[have])
-}
-
 #' Set up a catchment's folder
 #'
-#' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml`
-#' for the rain comparison ([compare_rain()], the `1_rain` module), `rating.yml` for the
-#' rating's review ([review_rating()], `2_rating`), `site.yml` for the calibration
-#' ([check_record()], [calibrate_site()], [diagnose_site()] and [input_uncertainty()],
-#' `3_checks` to `6_uncertainty`), and `postproc.yml` for the error correction
-#' ([postprocess_site()], `7_postprocessing`), each from its template. Each module writes its own
-#' numbered folder beside them when it runs, and [catchment_status()] writes `index.md`, which
-#' says what has been run and what is out of date. Existing files are never overwritten.
+#' Makes the folder every module of a catchment works in: `data/` for the inputs, `rain.yml` for
+#' the rain comparison ([compare_rain()], the `1_rain` module), `rating.yml` for the rating's
+#' review ([review_rating()], `2_rating`), `site.yml` for the calibration ([check_record()],
+#' [calibrate_site()], [diagnose_site()] and [input_uncertainty()], `3_checks` to
+#' `6_uncertainty`), and `postproc.yml` for the error correction ([postprocess_site()],
+#' `7_postprocessing`), each from its template. Each module writes its own numbered folder
+#' beside them when it runs, and [reach.utils::catchment_status()] writes `index.md`, which says
+#' what has been run and what is out of date. Existing files are never overwritten.
 #'
 #' A module's folder always has the same shape: `report.html` and `summary.md` (its findings),
 #' `handoff.yml` (all a later module reads of it), `settings_used.yml`, `tables/` and `plots/`.
@@ -82,7 +56,7 @@
 #' it, with no rain of its own: it takes the rain `1_rain` recommends.
 #'
 #' ```r
-#' library(reach.hydro)
+#' library(flode)
 #' new_catchment("My_River", practice = TRUE)
 #' review_rating("My_River")         # the rating, into My_River/2_rating
 #' compare_rain("My_River")          # the rain comparison, into My_River/1_rain
@@ -96,7 +70,8 @@
 #'   `area_km2`, `step_hours`, `period`, `calibration`, `validation`, `effort`,
 #'   `flood_response` and any other setting. Saves editing the files for the usual ones.
 #' @return The folder, invisibly.
-#' @seealso [compare_rain()], [catchment_status()], [run_catchment()]
+#' @seealso [compare_rain()], [reach.utils::catchment_status()]; `flode::run_catchment()` runs the
+#'   modules in order
 #' @export
 #' @examples
 #' folder <- new_catchment(file.path(tempdir(), "My_River"))
@@ -139,7 +114,7 @@ new_catchment <- function(folder, practice = FALSE, ...) {
           },
           "  review_rating(\"", folder, "\")\n",
           "  compare_rain(\"", folder, "\")\n",
-          "  catchment_status(\"", folder, "\")")
+          "  reach.utils::catchment_status(\"", folder, "\")")
   invisible(folder)
 }
 
@@ -173,103 +148,4 @@ new_catchment <- function(folder, practice = FALSE, ...) {
       "# compare_rain() has written 1_rain. The two years are short, so the calibration and",
       "# validation windows are too; for a real site use whole water years.")
   }, template)
-}
-
-#' What has been run in a catchment's folder
-#'
-#' Reads each module's `handoff.yml` in a catchment folder made by [new_catchment()]: when it
-#' ran, with which reach.hydro, and its headline. A module is out of date when an earlier module it
-#' read has been run again since: each module records the checksum of every hand-off it read,
-#' and one that no longer matches marks it. Nothing is rerun; the status says what to rerun.
-#' A rerun upstream that changed nothing material still marks the later module, which errs on
-#' the safe side.
-#'
-#' Each module calls it when it writes into a catchment's folder, so `index.md` is always
-#' current; call it to see the status, or after moving a folder.
-#'
-#' @param folder The catchment's folder.
-#' @param write Write `index.md` in the folder.
-#' @return A `pdm_catchment_status` data frame, one row a module: `module`, `run` (the time,
-#'   UTC, or `NA`), `reach.hydro`, `headline` and `status` ("ok", "not run" or "out of date: ...");
-#'   with the attributes `name` (the site's name from `site.yml`, else the folder's) and
-#'   `start` (the report to read first). Printed as `index.md` reads.
-#' @seealso [new_catchment()]
-#' @export
-#' @examples
-#' folder <- new_catchment(file.path(tempdir(), "status_example"))
-#' catchment_status(folder, write = FALSE)
-catchment_status <- function(folder, write = TRUE) {
-  .check(is.character(folder) && length(folder) == 1 && dir.exists(folder),
-         "folder must be a catchment's folder that exists")
-  .check(isTRUE(write) || isFALSE(write), "write must be TRUE or FALSE")
-  rows <- lapply(.modules, function(m) {
-    file <- file.path(folder, m, "handoff.yml")
-    if (!file.exists(file)) {
-      return(data.frame(module = m, run = NA_character_, reach.hydro = NA_character_,
-                        headline = "", status = "not run"))
-    }
-    record <- tryCatch(yaml::read_yaml(file)$module, error = function(e) NULL)
-    read <- unlist(record$read)
-    now <- .handoff_checksums(folder, names(read))
-    changed <- names(read)[is.na(now[names(read)]) | now[names(read)] != read]
-    data.frame(module = m,
-               run = if (length(record$run)) as.character(record$run) else {
-                 format(file.mtime(file), "%Y-%m-%d %H:%M", tz = "UTC")
-               },
-               reach.hydro = if (length(record$reach.hydro)) as.character(record$reach.hydro) else NA_character_,
-               headline = if (length(record$headline)) as.character(record$headline) else "",
-               status = if (length(changed)) {
-                 paste0("out of date: ", paste(changed, collapse = ", "), " run again since")
-               } else {
-                 "ok"
-               })
-  })
-  status <- do.call(rbind, rows)
-  site_file <- file.path(folder, "site.yml")
-  name <- if (file.exists(site_file)) {
-    tryCatch(as.character(yaml::read_yaml(site_file)$site$name),
-             error = function(e) character(0))
-  }
-  if (!length(name) || !nzchar(name)) name <- basename(normalizePath(folder))
-  ran <- which(!is.na(status$run))
-  start <- if (length(ran)) {
-    latest <- ran[which.max(as.POSIXct(status$run[ran], tz = "UTC"))]
-    report <- file.path(status$module[latest], "report.html")
-    if (file.exists(file.path(folder, report))) report else file.path(status$module[latest],
-                                                                       "handoff.yml")
-  }
-  out <- structure(status, name = name, start = start,
-                   class = c("pdm_catchment_status", "data.frame"))
-  if (write) writeLines(.catchment_index(out), file.path(folder, "index.md"))
-  out
-}
-
-# index.md: a title, the modules as a table, and where to start reading.
-.catchment_index <- function(x) {
-  cell <- function(v) ifelse(is.na(v) | !nzchar(v), "", gsub("|", "/", v, fixed = TRUE))
-  c(paste("#", attr(x, "name")),
-    "",
-    sprintf("Written by catchment_status(), reach.hydro %s, %s UTC.",
-            utils::packageVersion("reach.hydro"), format(Sys.time(), "%Y-%m-%d %H:%M", tz = "UTC")),
-    "",
-    "| Module | Run (UTC) | Headline | Status |",
-    "|---|---|---|---|",
-    sprintf("| %s | %s | %s | %s |", x$module, ifelse(is.na(x$run), "not run", x$run),
-            cell(x$headline), x$status),
-    "",
-    if (!is.null(attr(x, "start"))) paste0("Start with: ", attr(x, "start")) else {
-      "Nothing run yet. Start with compare_rain() on this folder."
-    })
-}
-
-#' @export
-print.pdm_catchment_status <- function(x, ...) {
-  cat(attr(x, "name"), "\n\n", sep = "")
-  shown <- data.frame(Module = x$module, Run = ifelse(is.na(x$run), "not run", x$run),
-                      Headline = x$headline, Status = x$status)
-  print(shown, row.names = FALSE, right = FALSE)
-  cat("\n", if (!is.null(attr(x, "start"))) paste0("Start with: ", attr(x, "start")) else {
-    "Nothing run yet. Start with compare_rain() on this folder."
-  }, "\n", sep = "")
-  invisible(x)
 }

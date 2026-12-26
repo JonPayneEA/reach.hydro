@@ -27,7 +27,7 @@ Module 6 says how far the flow can be wrong because the inputs and the parameter
 
 It also holds the package's ensemble verification scores (`crps_ensemble()`, `brier_score()`, `ensemble_scores()`). These are not called by `input_uncertainty()`. They are the tools that judge whether a band like the Bayesian one is honest, so they are described here and used on synthetic ensembles with a known answer. Calibration itself, including the `boxcox` objective, is in chapter 04 ([Calibration](04-calibration.qmd)). Autoregressive error correction of a forecast is in chapter 07 ([Post-processing](07-postprocessing.qmd)).
 
-Evidence: `R/calib_uncertainty.R` (`input_uncertainty`), `R/bayes.R`, `R/ensemble_scores.R`, `R/run_catchment.R`.
+Evidence: `R/calib_uncertainty.R` (`input_uncertainty`), `R/bayes.R`, `R/ensemble_scores.R`, `run_catchment.R` in flode.
 
 ```{r}
 #| label: fig-unc-methods
@@ -47,7 +47,7 @@ knitr::include_graphics(.f)
 
 The module's hand-off records the checksums of the hand-offs of `1_rain` and `4_calibration` that it read. `catchment_status()` marks `6_uncertainty` out of date when either has been rerun. It does not read `5_diagnostics`, so rerunning diagnostics never marks it.
 
-Evidence: `R/run_catchment.R` (`.run_order`, `.run_module`, `.run_gate`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `R/catchment.R` (`.module_record`, `catchment_status`); `tests/testthat/test-calibration-modules.R`, `test-run-catchment.R`.
+Evidence: `run_catchment.R` in flode (`.run_order`, `.run_module`, `.run_gate`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `catchment_modules.R` in reach.utils (`module_record`, `catchment_status`); `tests/testthat/test-calibration-modules.R`, `test-run-catchment.R` in flode.
 
 ## Settings keys {#sec-unc-settings}
 

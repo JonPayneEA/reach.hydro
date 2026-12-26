@@ -792,7 +792,7 @@ knitr::include_graphics(.f)
 
 **[Decision]** Stopping only when action is needed, and letting `proceed` pass it, was set by the reach.hydro contributors. Nothing in the hand-off is gated in the sense of being blocked. Calibration's own hard stop is `3_checks`, not the rating.
 
-Evidence: `R/rating_review.R`, `.rating_finish()`, `.rating_handoff()`, `.rating_read_handoff()`; `R/rain_stage_decide.R` (reads `2_rating` and records `read = "2_rating"`); `R/site_settings.R`; `R/catchment.R` (`.module_record()`, `catchment_status()`); `R/run_catchment.R` (`.run_order`, `.gate_names`, `.run_gate()`); `catchment-layout-design.md`; `tests/testthat/test-run-catchment.R`, `test-catchment.R`.
+Evidence: `R/rating_review.R`, `.rating_finish()`, `.rating_handoff()`, `.rating_read_handoff()`; `R/rain_stage_decide.R` (reads `2_rating` and records `read = "2_rating"`); `R/site_settings.R`; `catchment_modules.R` in reach.utils (`module_record()`, `catchment_status()`); `run_catchment.R` in flode (`.run_order`, `.gate_names`, `.run_gate()`); `catchment-layout-design.md`; `test-run-catchment.R` in flode, `test-catchment.R`.
 
 ## The checks that stop the run {#sec-rating-stops}
 
@@ -815,7 +815,7 @@ Few things stop module 2. Most give a note and a skipped check.
 
 The checks in reach.rate that refuse (a rating failing a technical invariant, a stage beyond the numerical range, a rating outside its operational limits, a junction gap in an inverse) apply to the reach.rate functions and, through them, to `review_rating()` only where it calls them.
 
-Evidence: `R/rating_review.R` (`review_rating()`, `.rating_core()`); `R/rain_rating.R` (`.rain_record_skip()`); `R/run_catchment.R`.
+Evidence: `R/rating_review.R` (`review_rating()`, `.rating_core()`); `R/rain_rating.R` (`.rain_record_skip()`); `run_catchment.R` in flode.
 
 ## Reference tables {#sec-rating-reference}
 

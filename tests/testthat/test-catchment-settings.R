@@ -164,27 +164,6 @@ test_that("a calibration checks its forcing once, and a bad forcing still stops 
   expect_equal(calls, 1L)
 })
 
-test_that("the shared module writer writes only what it is given, and shortens large tables", {
-  folder <- withr::local_tempdir()
-  big <- data.frame(a = seq_len(60))
-  small <- data.frame(name = c("x", "y"), file = c("x.csv", "y.csv"))
-  reach.hydro:::.module_finish(folder, used = list(gauges = small, gaugings = big, k = c(a = 1, b = 2), n = 3))
-  expect_false(file.exists(file.path(folder, "handoff.yml")))
-  expect_false(file.exists(file.path(folder, "summary.md")))
-  used <- yaml::read_yaml(file.path(folder, "settings_used.yml"))
-  expect_length(used$gauges, 2)
-  expect_equal(used$gauges[[2]]$file, "y.csv")
-  expect_match(used$gaugings, "60 rows")
-  expect_equal(used$k, list(a = 1, b = 2))
-  h <- reach.hydro:::.module_handoff("9_test", "a headline", "run_test()")
-  expect_equal(h$module$name, "9_test")
-  expect_match(h$made_by, "^run_test\\(\\), reach.hydro ")
-  reach.hydro:::.module_finish(folder, handoff = c(h, list(x = 1)))
-  expect_equal(yaml::read_yaml(file.path(folder, "handoff.yml"))$x, 1)
-  expect_null(reach.hydro:::.module_catchment("/a/b/other", "1_rain"))
-  expect_equal(reach.hydro:::.module_catchment("/a/b/1_rain", "1_rain"), "/a/b")
-})
-
 test_that("site.yml is read by the shared reader: a key anywhere, and none twice", {
   folder <- file.path(withr::local_tempdir(), "river")
   suppressMessages(new_catchment(folder, practice = TRUE, rain = "gauge_mill_lane.csv"))

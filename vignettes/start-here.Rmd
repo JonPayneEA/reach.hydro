@@ -12,8 +12,8 @@ knitr::opts_chunk$set(eval = FALSE, comment = "#>")
 ```
 
 This is the shortest route from your flow and PET files to a calibrated, checked and tested
-catchment. It uses four functions. Everything else in the package is reached from these, and the
-other articles say how each step works.
+catchment. It uses four functions, which `library(flode)` attaches. Everything else in the
+package is reached from these, and the other articles say how each step works.
 
 | You call | It does |
 |---|---|
@@ -25,7 +25,7 @@ other articles say how each step works.
 ## 1. Make the catchment
 
 ```{r}
-library(reach.hydro)
+library(flode)
 new_catchment(
   "My_River",
   name = "My River at My Gauge", gauge = "12345", area_km2 = 52.3,

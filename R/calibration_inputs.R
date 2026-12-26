@@ -39,9 +39,9 @@
 #' @param rating_band_source Where the band came from, recorded beside it.
 #' @param rainfall_factor `NULL`, or the rainfall factor's decision from [fc_range()]: its
 #'   `decision`, `range` (`NULL` when fixed), `reason` and `review`.
-#' @param module `NULL`, or the module's record of its run, for [catchment_status()]: a list
-#'   of `name`, `run`, `reach.hydro`, `headline` and, optionally, `read` (the checksums of the
-#'   hand-offs it read).
+#' @param module `NULL`, or the module's record of its run, for
+#'   [reach.utils::catchment_status()]: a list of `name`, `run`, `reach.hydro`, `headline` and,
+#'   optionally, `read` (the checksums of the hand-offs it read).
 #' @return `path`, invisibly.
 #' @export
 #' @examples

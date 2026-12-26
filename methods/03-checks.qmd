@@ -36,7 +36,7 @@ The entry point is `check_record()`. `calibrate_site()` calls it when `3_checks`
 
 Two things leave the module. The first is the handoff, `3_checks/handoff.yml`, whose `stops` and `notes` `run_catchment()` reads. The second is the floods table, `3_checks/tables/events.csv`, which `7_postprocessing` reads as the floods that were kept. No call in `calibrate_site()` was found that passes the quality flags of this module to the events objective of `4_calibration`. That objective screens its own events with `screen_events()` and no quality codes, so the flagged-flow rules below shape what the checks report and what module 7 reads, not the calibration score. The scoring lever is `mask_quality`, which is outside this chapter.
 
-Evidence: `R/calib_checks.R`, `check_record()`; `R/run_catchment.R`, `.run_check_stops()`; `R/postprocess_site.R`, `.pp_floods()`; `R/event_objective.R`, `.event_windows()`; `NEWS.md`, the entry "Floods that rest on flagged flow are set aside".
+Evidence: `R/calib_checks.R`, `check_record()`; `run_catchment.R` in flode, `.run_check_stops()`; `R/postprocess_site.R`, `.pp_floods()`; `R/event_objective.R`, `.event_windows()`; `NEWS.md`, the entry "Floods that rest on flagged flow are set aside".
 
 ### Where the module calls other functions {#sec-checks-callpath}
 
@@ -169,7 +169,7 @@ Evidence: `R/events.R`, `.baseflow_line()`; `R/event_screen.R`, the header of `s
 
 **[Decision]** A flow or rain series may carry a quality code at each step, read from a column named `quality`, `quality_code`, `qualitycode` or `flag`. Five names are used: Good, Estimated, Suspect, Rejected and Missing. The defaults follow reach.io: `Good` and `1` are good, `Missing` is a gap, and `Estimated`, `Suspect`, `Rejected`, `2`, `3` and `4` are flagged. The integer scheme is defined in reach.io, `R/silver.R`, as 1 as Good, 2 as Estimated, 3 as Suspect and 4 as Rejected. The same three lists exist for flow (`flow_good_codes`, `flow_missing_codes`, `flow_flagged_codes`) and for rain (`rain_*_codes`). The reader refuses a code that sits in two lists. `check_record()` also stops, naming the code, if the data carry a code that none of the three lists names, so a mislabelled code cannot pass as good. A step with no code (empty or `NA`) is not flagged. Set by the package authors following reach.io, untuned in the sense that no real record has tested which codes should count. If a code moves from the flagged to the good list, the floods it touched return to the used set.
 
-Evidence: `R/site_settings.R`, `.check_site_settings()`; `R/calib_checks.R`, `.code_check()`; `tests/testthat/test-run-catchment.R`, "the flow quality codes have reach.io defaults and are checked" and "a quality code the settings do not name stops the checks and is named".
+Evidence: `R/site_settings.R`, `.check_site_settings()`; `R/calib_checks.R`, `.code_check()`; `tests/testthat/test-check-limits.R`, "the flow quality codes have reach.io defaults and are checked" and "a quality code the settings do not name stops the checks and is named".
 
 Two points the lists do not make obvious. `screen_events()` flags any non-empty code that is not in `good_codes`, so a code the settings call missing is flagged by the screen, and counted as flagged in the handoff shares, though `flow_quality()` treats it as a gap. And only the first rain series supplies rain codes. Both are in the defects file. The rain screen reads `rain_good_codes`, the rain's own list, and says in the report and in the handoff (`screen_applied`) when the first rain series has no codes.
 
@@ -209,7 +209,7 @@ Evidence: `R/flow_quality.R`, `flow_quality()`; `tests/testthat/test-flow-qualit
 
 **[Not traced to a published source]** The flagged share in the handoff is a separate count: the share of all steps with a code that is non-empty and not in the good list, taken over the whole series, whatever the flow. It is reported as `flow_quality_codes$flagged_share_pct` for flow and `rain_quality_codes$flagged_share_pct` for rain, with `flagged_outside_floods_pct`, the share of flagged rain steps that fall outside every flood's rain window. When a series has no quality column the shares are null. The two flagged shares, this one and the share inside `flow_quality()`, differ whenever missing codes are present (@sec-checks-defects-note).
 
-Evidence: `R/calib_checks.R`, the handoff list and `.flagged_outside_floods()`; `tests/testthat/test-run-catchment.R`, "flagged rain outside every flood is counted separately".
+Evidence: `R/calib_checks.R`, the handoff list and `.flagged_outside_floods()`; `tests/testthat/test-check-limits.R`, "flagged rain outside every flood is counted separately".
 
 ### Recessions and the single gauges {#sec-checks-recess}
 
@@ -279,7 +279,7 @@ knitr::include_graphics(.f)
 
 A note never blocks. There are up to four: floods set aside because the rain window is flagged (with the share of flagged rain still given to the model outside floods), floods set aside because the peak or rise rests on flagged flow (with the reminder that scoring includes those steps unless `mask_quality` names the codes), a set-aside share above `check_max_set_aside_pct` (25 per cent) and a shift in the runoff ratio. With `stop_after_checks` true (the default in a new `site.yml`) the run also pauses at the checks so the report is read, whatever the notes. The default limits were chosen by judgement and, in the words of `NEWS.md`, "not tuned on data".
 
-Evidence: `R/calib_checks.R`, the `stops` and `notes` blocks; `R/run_catchment.R`, `run_catchment()` and `.run_gate()`; `tests/testthat/test-run-catchment.R`, "a record that fails the checks stops before calibration, and proceed = TRUE does not pass it" and "check_record() hands on what stops a calibration and what is only noted".
+Evidence: `R/calib_checks.R`, the `stops` and `notes` blocks; `run_catchment.R` in flode, `run_catchment()` and `.run_gate()`; `test-run-catchment.R` in flode, "a record that fails the checks stops before calibration, and proceed = TRUE does not pass it"; `tests/testthat/test-check-limits.R`, "check_record() hands on what stops a calibration and what is only noted".
 
 ### Averaging in this module {#sec-checks-averaging}
 
@@ -939,7 +939,7 @@ Evidence: `R/calib_checks.R`, `check_record()`; `R/calib_common.R`, `.calib_fini
 
 A stop in the handoff is passed only by `run_catchment(proceed = "checks")`. Everything else in the report, including flagged years, set-aside shares, gauges to check and a shift in the runoff ratio, is advice.
 
-Evidence: `R/run_catchment.R`, `run_catchment()`; `R/calib_calibrate.R`, `calibrate_site()`; `tests/testthat/test-run-catchment.R`.
+Evidence: `run_catchment.R` in flode, `run_catchment()`; `R/calib_calibrate.R`, `calibrate_site()`; `test-run-catchment.R` in flode.
 
 ## Reference rows for the supporting functions {#sec-checks-support}
 

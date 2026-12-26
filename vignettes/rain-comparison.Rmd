@@ -73,7 +73,7 @@ list.files(file.path(folder, "1_rain"))
 It writes the catchment's `index.md` too, which says what has been run and what is out of date:
 
 ```{r status}
-catchment_status(folder)
+reach.utils::catchment_status(folder)
 ```
 
 It also returns the results. Printed, they give the recommendation and what calibration should

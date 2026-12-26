@@ -727,7 +727,7 @@ postprocess_site <- function(settings, postproc = NULL) {
         list(proof_of_concept = lapply(poc, function(x) x$record))
       }),
     report, title, read = c("3_checks", "4_calibration"))
-  .module_finish(folder, used = list(site = .calib_settings_used(s), postproc = unclass(pp)))
+  module_finish(folder, used = list(site = .calib_settings_used(s), postproc = unclass(pp)))
   say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
   invisible(structure(list(settings = s, postproc = pp, sets = set_table, scores = scores,
                            recommendation = recommendation, handoff = handoff,

@@ -64,7 +64,7 @@ It takes about five minutes.
 reaches that basin, and a basin whose file needs fixing fails alone, with the reason in
 `batch-status.csv`, while the batch moves on. Each basin in the batch's output is laid out as
 a catchment's folder holding only `4_calibration`: its project in `4_calibration/project`,
-with `handoff.yml` and `summary.md` beside it and `index.md` above, so [catchment_status()]
+with `handoff.yml` and `summary.md` beside it and `index.md` above, so `catchment_status()`
 and [calibration_app()] take a basin's folder as they take a catchment's.
 
 ## Reading a settings file

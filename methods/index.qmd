@@ -65,7 +65,7 @@ fig_files(.f)
 knitr::include_graphics(.f)
 ```
 
-The sources for this section are `yaml-guide.md`, `catchment-layout-design.md` and `R/run_catchment.R`. Chapter 4 is split in two: PDM configurations, then auto-calibration.
+The sources for this section are `yaml-guide.md`, `catchment-layout-design.md` and `run_catchment.R` in flode. Chapter 4 is split in two: PDM configurations, then auto-calibration.
 
 ## Worked examples
 

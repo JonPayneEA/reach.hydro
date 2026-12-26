@@ -328,10 +328,10 @@ test_that("each basin is a catchment folder holding 4_calibration", {
   expect_equal(h$scores$calibration, result$candidate_score, tolerance = 1e-12)
   expect_equal(h$scores$validation, result$validation_score, tolerance = 1e-12)
   expect_false(h$protocol$staged)
-  # Four of the seven modules' rows say not run; 4_calibration is ok.
+  # Six of the seven modules' rows say not run; 4_calibration is ok.
   status <- catchment_status(basin, write = FALSE)
   expect_identical(status$status[status$module == "4_calibration"], "ok")
-  expect_identical(sum(status$status == "not run"), length(reach.hydro:::.modules) - 1L)
+  expect_identical(sum(status$status == "not run"), 6L)
   expect_identical(attr(status, "start"), file.path("4_calibration", "handoff.yml"))
   expect_identical(reach.hydro:::.app_project(basin), project)
   # A finished basin passing through again keeps its hand-off as it was.

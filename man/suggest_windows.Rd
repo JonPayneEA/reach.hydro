@@ -36,7 +36,8 @@ on, in whole water years (1 October to 30 September). The rules:
 }
 \details{
 \itemize{
-\item A water year must be whole and have at most 20\% of its flow missing to be used. Other years
+\item A water year must be whole (to within 2\% of its steps) and have at most 20\% of its flow
+missing to be used. Other years
 are left out and named.
 \item The first year or years (\code{warmup_years}, less any data that already lies before the first
 whole year) are warm-up: the model runs through them, but nothing is scored in them.

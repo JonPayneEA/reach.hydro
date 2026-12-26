@@ -32,7 +32,7 @@ of \code{site.yml} itself, so in a catchment's folder it sits beside \verb{1_rai
 Like every module it holds \code{report.html} and \code{summary.md}, \code{handoff.yml},
 \code{settings_used.yml}, \verb{tables/} and \verb{plots/}; each plot's HOW TO READ note sits under it in
 the report. Its record names the hand-offs of \verb{1_rain} and \verb{2_rating} it read, so
-\code{\link[=catchment_status]{catchment_status()}} marks it out of date when either is run again.
+\code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} marks it out of date when either is run again.
 
 \code{\link[=calibrate_site]{calibrate_site()}} runs it itself when \verb{3_checks} is missing or out of date. Run it again
 after changing the data files.

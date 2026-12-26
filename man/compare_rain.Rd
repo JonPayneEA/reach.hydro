@@ -33,7 +33,7 @@ output folder, a catchment's \verb{1_rain} module by default: \verb{tables/}, th
 \verb{series/}, \code{handoff.yml} for \code{calibrate_site.R}, \code{settings_used.yml}, the downloads and
 radar extracts kept between runs in \verb{cache/}, and, with \code{report = TRUE}, \verb{plots/},
 \code{report.html} and \code{summary.md}. When the folder is a catchment's \verb{1_rain}, the catchment's
-\code{index.md} is written again too (see \code{\link[=catchment_status]{catchment_status()}}).
+\code{index.md} is written again too (see \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}).
 \code{inst/scripts/compare_rain.R} is a thin wrapper round this.
 }
 \details{
@@ -55,5 +55,5 @@ x$clocks[, c("gauge", "verdict")]
 }
 \seealso{
 \code{\link[=new_catchment]{new_catchment()}}, \code{\link[=read_rain_settings]{read_rain_settings()}}, \code{\link[=read_calibration_inputs]{read_calibration_inputs()}},
-\code{\link[=read_plot_notes]{read_plot_notes()}}
+\code{\link[reach.utils:read_plot_notes]{reach.utils::read_plot_notes()}}
 }

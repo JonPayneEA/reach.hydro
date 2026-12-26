@@ -1,5 +1,7 @@
 # reach.hydro (development version)
 
+- **`run_catchment()` moves to `flode`, and `catchment_status()` to `reach.utils`.** Neither is here any more, and there is no wrapper: `library(flode)` attaches both. `flode` runs a catchment from start to finish, and this package does the work of each step. `new_catchment()` and `set_catchment()` stay, as they write this package's settings files. The code that writes each step's `handoff.yml` goes to `reach.utils` with the status, so a step can move to another package and still hand on. What a run writes is unchanged, except that `index.md` now names `reach.utils` as its writer.
+
 - **Seeded steps use `reach.utils::with_seed()`.** The package's own copy goes, with three written out by hand in the rain comparison and the practice catchment. Those three left their fixed seed behind in a session that had not yet drawn a random number, so the numbers drawn next were the same every time. Every seeded result is unchanged, and no longer depends on a random number generator chosen with `RNGkind()`.
 
 - **The report builder moves to `reach.utils`.** `write_report()`, `in_summary()`, `read_plot_notes()` and the `report_*()` blocks are no longer here: put `reach.utils::` in front of them, or load `reach.utils`. There is no wrapper. The reports themselves are unchanged. `reach.utils` also makes public what only this package could use before: `report_note()`, `report_code()`, long tables cut short with the whole in a CSV file, and SVG and PDF copies. A missing PDF engine now gives an R warning, not a log line.

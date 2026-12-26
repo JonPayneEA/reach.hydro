@@ -12,8 +12,8 @@
 # Outputs:      A catchment folder with 1_rain, 2_rating, 3_checks, 4_calibration,
 #               5_diagnostics, 6_uncertainty and 7_postprocessing, each with report.html and
 #               summary.md
-# Dependencies: reach.hydro, reach.io, reach.rate and reach.postproc (the last two for the
-#               rating and the error correction)
+# Dependencies: flode, which brings reach.hydro, reach.io, reach.rate and reach.postproc (the
+#               last two for the rating and the error correction)
 # ============================================================ #
 #
 # How to run it
@@ -30,7 +30,7 @@
 #   Open each report.html as you go. The summary.md beside it says the same in plain text, and
 #   the script prints its headline.
 
-library(reach.hydro)
+library(flode)   # attaches reach.hydro and the other packages
 
 # Where the catchment goes. Change it to keep the folder; tempdir() is cleared when R closes.
 folder <- file.path(tempdir(), "Practice_River")

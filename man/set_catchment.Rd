@@ -37,5 +37,5 @@ set_catchment(folder, area_km2 = 52.3, step_hours = 0.25,
 readLines(file.path(folder, "site.yml"), n = 12)
 }
 \seealso{
-\code{\link[=new_catchment]{new_catchment()}}, \code{\link[=run_catchment]{run_catchment()}}
+\code{\link[=new_catchment]{new_catchment()}}
 }

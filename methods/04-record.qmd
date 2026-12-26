@@ -244,7 +244,7 @@ Evidence: `vignettes/steward-guide.Rmd`; `R/project_report.R`, `build_report()`,
 
 The hand-off does not carry the sign-off. No function after module 4 reads the status of the project, so a candidate that is not signed off still feeds modules 5 to 7, and a sign-off, being a new entry in the project, does not change `handoff.yml`. Module 7 writes `adopted: false` and says nothing is adopted until it is signed off. The approval of a run in service is a separate, opt-in mechanism: with a run log and a register of signed-off project folders set, `run_pdm()` marks each run `approved`, `superseded` or `unapproved` by matching the model's fingerprint, and never blocks a run.
 
-Evidence: `R/calib_calibrate.R`, `calibrate_site()`, `.calib_manual()`; `R/calib_diagnose.R`, `R/calib_uncertainty.R`, `R/postprocess_site.R` (calls to `.calib_need()` and `.calib_project()`); `R/calib_common.R`, `.calib_project()`, `.calib_need()`, `.calib_finish()`, `.module_record()`; `R/run_log.R`, `approved_configurations()`; `R/postprocess_site.R` (the `adopted` field); `R/catchment.R`, `.handoff_checksums()`.
+Evidence: `R/calib_calibrate.R`, `calibrate_site()`, `.calib_manual()`; `R/calib_diagnose.R`, `R/calib_uncertainty.R`, `R/postprocess_site.R` (calls to `.calib_need()` and `.calib_project()`); `R/calib_common.R`, `.calib_project()`, `.calib_need()`, `.calib_finish()`; `catchment_modules.R` in reach.utils, `module_record()`; `R/run_log.R`, `approved_configurations()`; `R/postprocess_site.R` (the `adopted` field); `R/catchment.R`, `.handoff_checksums()`.
 
 ## Worked example {#sec-record-example}
 

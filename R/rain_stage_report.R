@@ -884,8 +884,8 @@
 
   # The settings as used, so the run can be repeated even after rain.yml changes, and the
   # report when there is one. (The hand-off is written by the decide stage, with its own keys.)
-  report_file <- .module_finish(output_folder, blocks = if (report) blocks,
-                                title = "Rain comparison", used = unclass(rain_settings))
+  report_file <- module_finish(output_folder, blocks = if (report) blocks,
+                               title = "Rain comparison", used = unclass(rain_settings))
   if (report) {
     say("\nWritten to %s. Read report.html (or summary.md).", normalizePath(output_folder))
   } else {

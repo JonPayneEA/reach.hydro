@@ -136,7 +136,7 @@ fake_rating_handoff <- function(folder, share = 0.8) {
   flow$value <- share * flow$value
   data.table::fwrite(flow, file.path(module, "series", "candidate_flow.csv"))
   yaml::write_yaml(list(
-    module = .module_record("2_rating", "fit a candidate rating"),
+    module = module_record("2_rating", "fit a candidate rating", "reach.hydro"),
     step_hours = 1,
     record = list(off_curve_share = 0.01, above_top_share = 0.02, unknown_periods = 0L),
     gaugings_vs_rating = list(

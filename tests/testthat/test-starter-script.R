@@ -244,7 +244,7 @@ test_that("the rain comparison's summary is the report's marked blocks, never wr
   # The module writer does it, from the report's blocks, and the rain code goes through it.
   expect_true(grepl("blocks = if (report) blocks", gsub("\\s+", " ", paste(code, collapse = " ")),
                      fixed = TRUE))
-  expect_true(any(grepl('summary = "summary.md")', deparse(reach.hydro:::.module_finish),
+  expect_true(any(grepl('summary = "summary.md")', deparse(reach.utils::module_finish),
                         fixed = TRUE)))
   expect_false(any(grepl("writeLines(lines", code, fixed = TRUE)))
   # Every alert is a verdict, so every alert is in the summary too.
@@ -420,9 +420,9 @@ test_that("the walkthrough and the getting-started script parse and call functio
   for (f in files) {
     code <- parse(f, keep.source = FALSE)
     called <- unique(all.names(code, functions = TRUE, unique = TRUE))
-    # Every reach.hydro function the script names is one the package exports.
-    mine <- intersect(called, c("new_catchment", "set_catchment", "run_catchment",
-                                "catchment_status", "compare_rain", "review_rating",
+    # Every reach.hydro function the script names is one the package exports. run_catchment() is
+    # flode's, and catchment_status() reach.utils'.
+    mine <- intersect(called, c("new_catchment", "set_catchment", "compare_rain", "review_rating",
                                 "check_record", "calibrate_site", "diagnose_site",
                                 "input_uncertainty", "postprocess_site", "read_site_settings",
                                 "pdm_presets", "pdm_from_config", "synthetic_catchment",
