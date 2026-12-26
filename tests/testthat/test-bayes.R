@@ -91,7 +91,7 @@ test_that("DREAM(ZS) recovers a Gaussian target", {
     lp <- sum(stats::dnorm(z, c(0.3, 0.6), 0.05, log = TRUE))
     c(lp, lp)
   }
-  run <- .with_seed(7, .dream_zs(target, 2L, 3000L, 3L))
+  run <- with_seed(7, .dream_zs(target, 2L, 3000L, 3L))
   kept <- run$chains[1501:3000, , , drop = FALSE]
   draws <- matrix(kept, ncol = 2)
   expect_equal(colMeans(draws), c(0.3, 0.6), tolerance = 0.03)

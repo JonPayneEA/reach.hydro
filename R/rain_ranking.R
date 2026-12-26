@@ -53,11 +53,7 @@
   ranking$place <- seq_len(nrow(ranking))
   place_of <- function(tab) rank(rowMeans(.rain_measure_ranks(tab)), ties.method = "min")
   order_r <- match(ranking$rain, measures$rain)
-  old_seed <- if (exists(".Random.seed", envir = globalenv())) {
-    get(".Random.seed", envir = globalenv())
-  }
-  set.seed(1)
-  places <- vapply(seq_len(draws), function(b) {
+  places <- with_seed(1, vapply(seq_len(draws), function(b) {
     tab <- ranking
     # The common events, drawn again: the events missed and the spread of their ratios.
     if (n_floods > 1) {
@@ -91,8 +87,7 @@
       tab[[m]][!is.finite(tab[[m]])] <- if (m %in% .rain_better_low) Inf else -Inf
     }
     place_of(tab)
-  }, numeric(nrow(ranking)))
-  if (!is.null(old_seed)) assign(".Random.seed", old_seed, envir = globalenv())
+  }, numeric(nrow(ranking))))
   if (is.null(dim(places))) places <- matrix(places, nrow = 1)
   ranking$place_low <- apply(places, 1, stats::quantile, 0.05, type = 1)
   ranking$place_high <- apply(places, 1, stats::quantile, 0.95, type = 1)

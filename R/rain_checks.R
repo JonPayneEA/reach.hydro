@@ -205,15 +205,10 @@
                                        -missed_floods$peak_m3s), ]
   missed_by_most <- missed_floods[missed_floods$series_missing >=
                                     missed_floods$series_scored / 2, ]
-  seed_before <- if (exists(".Random.seed", envir = globalenv())) {
-    get(".Random.seed", envir = globalenv())
-  }
-  set.seed(2)
-  missed_draws <- vapply(seq_len(200), function(b) {
+  missed_draws <- with_seed(2, vapply(seq_len(200), function(b) {
     k <- sample.int(nrow(floods), replace = TRUE)
     missed_share_pct(missed_matrix(k))
-  }, numeric(length(rains)))
-  if (!is.null(seed_before)) assign(".Random.seed", seed_before, envir = globalenv())
+  }, numeric(length(rains))))
   if (is.null(dim(missed_draws))) missed_draws <- matrix(missed_draws, nrow = 1)
   missed_low <- apply(missed_draws, 1, stats::quantile, 0.05, na.rm = TRUE)
   missed_high <- apply(missed_draws, 1, stats::quantile, 0.95, na.rm = TRUE)

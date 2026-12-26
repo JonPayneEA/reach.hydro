@@ -229,7 +229,7 @@ recession_analysis <- function(flow, rain = NULL, dt = 1, time = NULL, aggregate
 .recession_ci <- function(points, bins, boot, seed) {
   if (boot == 0L) return(c(NA_real_, NA_real_))
   runs <- split(seq_len(nrow(points)), points$run)
-  slopes <- .with_seed(seed, vapply(seq_len(boot), function(i) {
+  slopes <- with_seed(seed, vapply(seq_len(boot), function(i) {
     pick <- runs[sample.int(length(runs), length(runs), replace = TRUE)]
     .recession_fit(points[unlist(pick), ], bins)$slope
   }, numeric(1)))

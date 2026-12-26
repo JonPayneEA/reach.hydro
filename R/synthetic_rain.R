@@ -396,12 +396,12 @@ synthetic_rain <- function(start, years = 10, dt = 1,
   structure(out, rain_method = method, rain_parameters = used)
 }
 
-# Evaluates expr with the random seed set (by .with_seed(), which restores the caller's random
+# Evaluates expr with the random seed set (by with_seed(), which restores the caller's random
 # state); with a NULL seed, expr runs on the caller's stream.
 .seeded <- function(seed, expr) {
   if (is.null(seed)) return(expr)
   .check(.scalar(seed), "seed must be a number")
-  .with_seed(seed, expr)
+  with_seed(seed, expr)
 }
 
 # Storm origins month by month, from a few days before the start so cells already running at

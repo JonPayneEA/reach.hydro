@@ -157,7 +157,7 @@ input_uncertainty <- function(settings) {
   around <- function(r) max(1, r - 24 / dt):min(nrow(forcing), r + 24 / dt)
   w_big <- max(1, peak_at - 72 / dt):min(length(flow), peak_at + 120 / dt)
   # Seeded, so the same model gives the same band; the session's random state is put back.
-  members <- .with_seed(1L, lapply(seq_len(plan$members), function(i) {
+  members <- with_seed(1L, lapply(seq_len(plan$members), function(i) {
     factor <- exp(stats::rnorm(max(storm), -sd_log^2 / 2, sd_log))
     f <- forcing[c("rain", "pet")]
     f$rain[wet] <- f$rain[wet] * factor[storm]

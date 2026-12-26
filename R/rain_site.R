@@ -97,12 +97,9 @@
                                 "gauge_hill_farm.csv", "gauge_west_moor.csv"),
                        x = c(402000L, 406000L, 404000L, 398000L),
                        y = c(202000L, 202500L, 205500L, 204000L))
-  old <- if (exists(".Random.seed", envir = globalenv())) get(".Random.seed", envir = globalenv())
-  on.exit(if (!is.null(old)) assign(".Random.seed", old, envir = globalenv()), add = TRUE)
-  set.seed(seed + 1)
-  caught <- lapply(seq_len(nrow(gauges)), function(k) {
+  caught <- with_seed(seed + 1, lapply(seq_len(nrow(gauges)), function(k) {
     rain * stats::rlnorm(length(rain), 0, 0.15)
-  })
+  }))
   # Hill Farm's logger keeps a clock three hours late: each step's rain is stamped three hours
   # after it fell.
   caught[[3]] <- c(rep(0, 3), utils::head(caught[[3]], -3))

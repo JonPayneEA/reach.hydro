@@ -235,7 +235,7 @@ calibrate_bayes <- function(config, forcing, observed, lower, upper, priors = li
     ll <- .boxcox_ar1_loglik(errors(sim), ar1)
     c(ll, temper * ll + lp)
   }
-  run <- .with_seed(seed, .dream_zs(target, length(lower), generations, chains))
+  run <- with_seed(seed, .dream_zs(target, length(lower), generations, chains))
   out <- .bayes_result(run, box, names(lower), build, list(
     priors = priors, lambda = lambda, log_offset = log_offset, ar1 = ar1, temper = temper,
     settings = settings, warmup = warmup, config = config,
@@ -376,7 +376,7 @@ posterior_band <- function(x, forcing, draws = 100L, probs = c(0.05, 0.5, 0.95),
     for (p in names(v)) cfg <- .path_set(cfg, p, unname(v[[p]]))
     cfg
   }
-  flows <- .with_seed(seed, {
+  flows <- with_seed(seed, {
     rows <- sample.int(nrow(x$samples), draws, replace = nrow(x$samples) < draws)
     vapply(rows, function(r) {
       q <- simulate(build(unlist(x$samples[r, x$parameters])))
