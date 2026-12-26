@@ -60,13 +60,14 @@
 #' is not calibrated; only the PDM is. The series PACK produces is registered as the rain, and a
 #' note in the log records the PACK parameters and the checksum of the original forcing.
 #'
-#' **Output folder.** Each basin is a catchment folder holding only `4_calibration`, as a site's:
-#' the project at `<output>/<basin>/4_calibration/project`, with `handoff.yml` and `summary.md`
-#' beside it once the basin is done, and `index.md` from [catchment_status()] in the basin's
-#' folder. [calibration_app()] opens a basin's folder, and [build_report()] writes the
-#' project's report. `batch-status.csv` is at the top. A project of a batch run before 0.75.0,
-#' at `<output>/<basin>`, is moved into place, and checked with [verify_project()], before the
-#' basin's steps, so the batch carries on where it stopped.
+#' **Output folder.** Each basin is a catchment folder holding only `4_calibration`, as a
+#'   site's: the project at `<output>/<basin>/4_calibration/project`, with `handoff.yml` and
+#'   `summary.md` beside it once the basin is done, and `index.md` from
+#'   [reach.utils::catchment_status()] in the basin's folder. [calibration_app()] opens a
+#'   basin's folder, and [build_report()] writes the project's report. `batch-status.csv` is at
+#'   the top. A project of a batch run before 0.75.0, at `<output>/<basin>`, is moved into
+#'   place, and checked with [verify_project()], before the basin's steps, so the batch carries
+#'   on where it stopped.
 #'
 #' **Steps for each basin**, each written to its project as it completes: start the project,
 #' register the data, select the structure, run the automatic calibration, propose the best
@@ -234,7 +235,7 @@ calibrate_batch <- function(basins, output, structure = NULL, overrides = NULL, 
   if (file.exists(file) && same(yaml::read_yaml(file)[names(body)], body)) return(invisible())
   headline <- sprintf("%s; %s calibration %s, validation %s", structure, toupper(r$headline),
                       score(r$candidate_score), score(r$validation_score))
-  handoff <- c(list(module = .module_record("4_calibration", headline),
+  handoff <- c(list(module = module_record("4_calibration", headline, "reach.hydro"),
                     made_by = sprintf("calibrate_batch(), reach.hydro %s",
                                       utils::packageVersion("reach.hydro")),
                     made_on = format(Sys.Date())),

@@ -358,8 +358,6 @@ reference:
   - new_catchment
   - set_catchment
   - suggest_windows
-  - catchment_status
-  - run_catchment
   - review_rating
   - read_rating_settings
   - compare_rain

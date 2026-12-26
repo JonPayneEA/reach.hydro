@@ -136,7 +136,7 @@ fake_rating_module <- function(catchment, flow = 1:8) {
   data.table::fwrite(data.frame(time = format(time, "%Y-%m-%d %H:%M:%S"), value = flow),
                      file.path(module, "series", "candidate_flow.csv"))
   yaml::write_yaml(list(
-    module = .module_record("2_rating", "fit a candidate rating"),
+    module = module_record("2_rating", "fit a candidate rating", "reach.hydro"),
     step_hours = 0.25,
     record = list(off_curve_share = 0.02, unknown_periods = 0L,
                   revisions = list("2011-06-01 00:00")),

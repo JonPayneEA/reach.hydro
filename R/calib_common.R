@@ -224,7 +224,7 @@
   for (w in c("calibration", "validation")) {
     if (length(s[[paste0(w, "_blocks")]])) used[[w]] <- s[[paste0(w, "_blocks")]]
   }
-  .settings_for_yaml(used)
+  settings_for_yaml(used)
 }
 
 # A module's last files: handoff.yml (its record, with the checksums of the hand-offs it read,
@@ -233,9 +233,11 @@
 .calib_finish <- function(s, module, fun, headline, handoff, report, title, read) {
   folder <- file.path(s$output, module)
   read <- read[file.exists(file.path(s$output, read, "handoff.yml"))]
-  handoff <- c(.module_handoff(module, headline, paste0(fun, "()"), s$output, read), handoff)
-  .module_finish(folder, handoff, report$blocks(), title, .calib_settings_used(s),
-                 status_folder = if (identical(normalizePath(s$output), normalizePath(s$home))) s$output)
+  handoff <- c(module_handoff(module, headline, paste0(fun, "()"), "reach.hydro", s$output, read),
+               handoff)
+  own_folder <- identical(normalizePath(s$output), normalizePath(s$home))
+  module_finish(folder, handoff, report$blocks(), title, .calib_settings_used(s),
+                status_folder = if (own_folder) s$output)
   handoff
 }
 

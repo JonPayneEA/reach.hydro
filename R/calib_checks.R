@@ -43,7 +43,7 @@
 #' Like every module it holds `report.html` and `summary.md`, `handoff.yml`,
 #' `settings_used.yml`, `tables/` and `plots/`; each plot's HOW TO READ note sits under it in
 #' the report. Its record names the hand-offs of `1_rain` and `2_rating` it read, so
-#' [catchment_status()] marks it out of date when either is run again.
+#' [reach.utils::catchment_status()] marks it out of date when either is run again.
 #'
 #' [calibrate_site()] runs it itself when `3_checks` is missing or out of date. Run it again
 #' after changing the data files.

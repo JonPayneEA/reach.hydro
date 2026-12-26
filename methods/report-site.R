@@ -8,7 +8,7 @@ report_site <- function(root = "_reportsite") {
     dir.create(root, showWarnings = FALSE, recursive = TRUE)
     invisible(suppressMessages(reach.hydro::new_catchment(site, practice = TRUE)))
     invisible(utils::capture.output(suppressWarnings(suppressMessages(
-      reach.hydro::run_catchment(site, proceed = TRUE)))))
+      flode::run_catchment(site, proceed = TRUE)))))
   }
   normalizePath(site)
 }

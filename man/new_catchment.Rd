@@ -19,14 +19,14 @@ new_catchment(folder, practice = FALSE, ...)
 The folder, invisibly.
 }
 \description{
-Makes the folder every module of a catchment works in: \verb{data/} for the inputs, \code{rain.yml}
-for the rain comparison (\code{\link[=compare_rain]{compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the
-rating's review (\code{\link[=review_rating]{review_rating()}}, \verb{2_rating}), \code{site.yml} for the calibration
-(\code{\link[=check_record]{check_record()}}, \code{\link[=calibrate_site]{calibrate_site()}}, \code{\link[=diagnose_site]{diagnose_site()}} and \code{\link[=input_uncertainty]{input_uncertainty()}},
-\verb{3_checks} to \verb{6_uncertainty}), and \code{postproc.yml} for the error correction
-(\code{\link[=postprocess_site]{postprocess_site()}}, \verb{7_postprocessing}), each from its template. Each module writes its own
-numbered folder beside them when it runs, and \code{\link[=catchment_status]{catchment_status()}} writes \code{index.md}, which
-says what has been run and what is out of date. Existing files are never overwritten.
+Makes the folder every module of a catchment works in: \verb{data/} for the inputs, \code{rain.yml} for
+the rain comparison (\code{\link[=compare_rain]{compare_rain()}}, the \verb{1_rain} module), \code{rating.yml} for the rating's
+review (\code{\link[=review_rating]{review_rating()}}, \verb{2_rating}), \code{site.yml} for the calibration (\code{\link[=check_record]{check_record()}},
+\code{\link[=calibrate_site]{calibrate_site()}}, \code{\link[=diagnose_site]{diagnose_site()}} and \code{\link[=input_uncertainty]{input_uncertainty()}}, \verb{3_checks} to
+\verb{6_uncertainty}), and \code{postproc.yml} for the error correction (\code{\link[=postprocess_site]{postprocess_site()}},
+\verb{7_postprocessing}), each from its template. Each module writes its own numbered folder
+beside them when it runs, and \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}} writes \code{index.md}, which says
+what has been run and what is out of date. Existing files are never overwritten.
 }
 \details{
 A module's folder always has the same shape: \code{report.html} and \code{summary.md} (its findings),
@@ -39,7 +39,7 @@ are at 15 minutes (\code{stage.csv}, \code{flow_15min.csv}, \code{gaugings.csv} 
 the gaugings above 0.8 m up to 12\% above the rating in force. \code{site.yml} is filled in for
 it, with no rain of its own: it takes the rain \verb{1_rain} recommends.
 
-\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(reach.hydro)
+\if{html}{\out{<div class="sourceCode r">}}\preformatted{library(flode)
 new_catchment("My_River", practice = TRUE)
 review_rating("My_River")         # the rating, into My_River/2_rating
 compare_rain("My_River")          # the rain comparison, into My_River/1_rain
@@ -52,5 +52,6 @@ folder <- new_catchment(file.path(tempdir(), "My_River"))
 list.files(folder, recursive = TRUE)
 }
 \seealso{
-\code{\link[=compare_rain]{compare_rain()}}, \code{\link[=catchment_status]{catchment_status()}}, \code{\link[=run_catchment]{run_catchment()}}
+\code{\link[=compare_rain]{compare_rain()}}, \code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}; \code{flode::run_catchment()} runs the
+modules in order
 }

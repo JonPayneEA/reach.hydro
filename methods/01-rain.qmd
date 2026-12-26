@@ -53,7 +53,7 @@ A catchment folder is made with `new_catchment()`. The practice catchment, `new_
 
 The module is `compare_rain(folder)`. It accepts a folder, a `rain.yml` path or settings from `read_rain_settings()`. `run_catchment(folder)` calls it in order after `review_rating()`, because the rain module reads the rating module's `handoff.yml` for its balance and its mask. `run_catchment()` then stops after `1_rain` and prints the first series and the warnings, until it is called again or told `proceed = "rain"`. It also stops, whatever `proceed` says, when the comparison ended early to ask for a gauge search or for radar layouts.
 
-Evidence: `R/compare_rain.R` (`compare_rain`), `R/catchment.R` (`new_catchment`), `R/rain_site.R` (`new_rain_site`, `.rain_practice_data`), `R/run_catchment.R` (`.run_order`, `.run_gate`, `.run_rain_finding`), `tests/testthat/test-run-catchment.R` ("it runs the rating, then stops at the rain gate", "a rain comparison that ended early stops the run").
+Evidence: `R/compare_rain.R` (`compare_rain`), `R/catchment.R` (`new_catchment`), `R/rain_site.R` (`new_rain_site`, `.rain_practice_data`), `run_catchment.R` in flode (`.run_order`, `.run_gate`, `.run_rain_finding`), `test-run-catchment.R` in flode ("it runs the rating, then stops at the rain gate", "a rain comparison that ended early stops the run").
 
 Inside, `compare_rain()` runs four stages on a shared pool of named values: `data` (boundary, gauges, files on one step, long-term average, averages, radar), `checks` (every series together, then seven checks), `decide` (ranking, recommendation, drop-one-gauge, radar by season, the balance, the handoff) and `report` (plots and `report.html`), then `settings_used.yml`.
 
@@ -942,7 +942,7 @@ The warnings are built from the first series' own ranking warnings (a runoff rat
 
 **[Not traced to a published source]** The suggested rain error is the single-gauge error times the square root of the sum of squared weights, from the weights section above.
 
-Evidence: `R/calibration_inputs.R` (`write_calibration_inputs`), `R/rain_stage_decide.R` (the hand-off block, `handoff_warnings`, `handoff_mask`), `R/rain_ranking.R` (`.rain_warnings`, `.rain_handoff_mask`), `R/catchment.R` (`.module_record`), `tests/testthat/test-rain-ranking.R` ("each series' warnings", "the hand-off's mask and band"), `tests/testthat/test-catchment.R` ("the hand-off is read as handoff.yml").
+Evidence: `R/calibration_inputs.R` (`write_calibration_inputs`), `R/rain_stage_decide.R` (the hand-off block, `handoff_warnings`, `handoff_mask`), `R/rain_ranking.R` (`.rain_warnings`, `.rain_handoff_mask`), `catchment_modules.R` in reach.utils (`module_record`), `tests/testthat/test-rain-ranking.R` ("each series' warnings", "the hand-off's mask and band"), `tests/testthat/test-catchment.R` ("the hand-off is read as handoff.yml").
 
 The file written for the practice catchment:
 
@@ -959,7 +959,7 @@ Downstream, `catchment_status()` marks every module that read this handoff as ou
 
 **[Decision]** The stop after the rain module is a design choice of the contributors, so the rain is read before anything is built on it. Passing `proceed` removes the stop. Nothing in the module stops a run for a bad rain ranking: a first series with warnings still goes to calibration, with the warnings repeated.
 
-Evidence: `R/calibration_inputs.R` (`read_calibration_inputs`), `R/site_settings.R` (`read_site_settings`, the rain comparison block), `R/catchment.R` (`catchment_status`), `R/run_catchment.R` (`.run_gate`).
+Evidence: `R/calibration_inputs.R` (`read_calibration_inputs`), `R/site_settings.R` (`read_site_settings`, the rain comparison block), `catchment_modules.R` in reach.utils (`catchment_status`), `run_catchment.R` in flode (`.run_gate`).
 
 ```{r}
 #| label: status

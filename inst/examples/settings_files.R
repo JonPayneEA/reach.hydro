@@ -89,7 +89,7 @@ list.files(practice_dir, recursive = TRUE)   # the three settings files, and dat
 
 # The catchment's front door: each module, when it ran, its headline and whether it is out of
 # date. Nothing has run yet.
-catchment_status(practice_dir)
+reach.utils::catchment_status(practice_dir)
 
 # ---- 2. The rating: rating.yml and review_rating() --------------------------------------------
 
@@ -184,7 +184,7 @@ comparison
 
 # Two modules have run. Had the rating been reviewed again after this, 1_rain would show as
 # out of date: it records the checksum of the hand-off it read.
-catchment_status(practice_dir)
+reach.utils::catchment_status(practice_dir)
 
 # The results are also in R, by name: the ranking, each check's table, the warnings.
 comparison$ranking[, c("rain", "place", "double_mass_bend_pct", "missed_events_pct", "lag_h")]
@@ -334,7 +334,7 @@ if (requireNamespace("reach.postproc", quietly = TRUE)) {
   corrected <- postprocess_site(settings)   # 7_postprocessing: the AR error correction
   corrected$sets
 }
-catchment_status(practice_dir)   # the modules run, each ok
+reach.utils::catchment_status(practice_dir)   # the modules run, each ok
 file.edit(file.path(settings$output, "4_calibration", "summary.md"))
 
 # The review: every choice the run made for itself, with its reason and the setting that
@@ -469,7 +469,7 @@ batch_status(batch_dir)
 # the basin's folder. batch-status.csv is at the top.
 list.files(batch_dir)
 list.files(file.path(batch_dir, "practice_brook"), recursive = TRUE)[1:6]
-catchment_status(file.path(batch_dir, "practice_brook"))
+reach.utils::catchment_status(file.path(batch_dir, "practice_brook"))
 
 # Run it again: every step is already in the log, so it passes through in moments.
 calibrate_batch(basins_dir, batch_dir, starts = 2)

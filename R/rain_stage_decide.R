@@ -411,11 +411,11 @@
                            rating_band = handoff_band,
                            rating_band_source = handoff_band_source,
                            rainfall_factor = fc_choice,
-                           module = .module_record("1_rain", sprintf(
+                           module = module_record("1_rain", sprintf(
                              "%s recommended; %d warning%s", recommended$series[1],
                              length(handoff_warnings),
                              if (length(handoff_warnings) == 1) "" else "s"),
-                             catchment = dirname(output_folder),
+                             "reach.hydro", catchment = dirname(output_folder),
                              read = if (!is.null(rating)) "2_rating"))
 
   # The ranking and the weights in the console too.

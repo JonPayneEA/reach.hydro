@@ -31,7 +31,7 @@
 #'   "SS92F014")`, `calibration = c("2016-10-01", "2021-09-30 23:45")`, `effort = "quick"`
 #'   or `flood_response = TRUE`. `NULL` writes `null`.
 #' @return The names of the settings written, with the files, invisibly.
-#' @seealso [new_catchment()], [run_catchment()]
+#' @seealso [new_catchment()]
 #' @export
 #' @examples
 #' folder <- new_catchment(file.path(tempdir(), "set_example"))

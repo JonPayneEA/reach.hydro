@@ -48,7 +48,7 @@
 #'   or `NULL`), `candidate_skip`, `band_curve`, `handoff` (what `handoff.yml` holds) and
 #'   `folder`.
 #' @seealso [read_rating_settings()], [rating_follow_up()], [compare_rain()],
-#'   [catchment_status()]
+#'   [reach.utils::catchment_status()]
 #' @export
 #' @examples
 #' \donttest{
@@ -476,9 +476,9 @@ review_rating <- function(settings, report = TRUE) {
     unlink(file.path(folder, "series", "candidate_flow.csv"))
   }
   handoff <- .rating_handoff(core, s, read)
-  .module_finish(folder, handoff,
-                 if (report) .rating_report_blocks(core, s, handoff), "Rating review",
-                 unclass(s), .module_catchment(folder, "2_rating"))
+  module_finish(folder, handoff,
+                if (report) .rating_report_blocks(core, s, handoff), "Rating review",
+                unclass(s), module_catchment(folder, "2_rating"))
   if (report) say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
   structure(c(list(settings = s), core[c("record_check", "record_skip", "gaugings_vs_rating",
                                          "in_force", "follow_up", "candidate", "candidate_skip",
@@ -530,7 +530,8 @@ review_rating <- function(settings, report = TRUE) {
                        sprintf("; %.1f%% of the flow off the curve",
                                100 * .diagnosis_record(rc)$off_curve_share)
                      })
-  c(.module_handoff("2_rating", headline, "review_rating()", dirname(s$output_folder), read),
+  c(module_handoff("2_rating", headline, "review_rating()", "reach.hydro",
+                   dirname(s$output_folder), read),
    list(
     step_hours = s$step_hours,
     period = c(s$period_from, s$period_to),

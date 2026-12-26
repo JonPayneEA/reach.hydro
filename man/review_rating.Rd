@@ -55,5 +55,5 @@ if (requireNamespace("reach.rate", quietly = TRUE)) {
 }
 \seealso{
 \code{\link[=read_rating_settings]{read_rating_settings()}}, \code{\link[=rating_follow_up]{rating_follow_up()}}, \code{\link[=compare_rain]{compare_rain()}},
-\code{\link[=catchment_status]{catchment_status()}}
+\code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}
 }

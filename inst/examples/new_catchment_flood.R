@@ -21,7 +21,7 @@
 #   the checks. Each stop says what to read. Nothing here shows that the flood-response
 #   objective improves a real catchment; section 5 says how to test that on your own record.
 
-library(reach.hydro)
+library(flode)   # attaches reach.hydro and the other packages
 
 # ---- 1. Make the catchment -------------------------------------------------------------------
 

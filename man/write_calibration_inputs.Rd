@@ -49,9 +49,9 @@ missed and the flow off the applied rating.}
 \item{rainfall_factor}{\code{NULL}, or the rainfall factor's decision from \code{\link[=fc_range]{fc_range()}}: its
 \code{decision}, \code{range} (\code{NULL} when fixed), \code{reason} and \code{review}.}
 
-\item{module}{\code{NULL}, or the module's record of its run, for \code{\link[=catchment_status]{catchment_status()}}: a list
-of \code{name}, \code{run}, \code{reach.hydro}, \code{headline} and, optionally, \code{read} (the checksums of the
-hand-offs it read).}
+\item{module}{\code{NULL}, or the module's record of its run, for
+\code{\link[reach.utils:catchment_status]{reach.utils::catchment_status()}}: a list of \code{name}, \code{run}, \code{reach.hydro}, \code{headline} and,
+optionally, \code{read} (the checksums of the hand-offs it read).}
 }
 \value{
 \code{path}, invisibly.

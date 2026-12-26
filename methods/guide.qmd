@@ -20,7 +20,7 @@ The model is conceptual. It has a soil store, a surface store and a groundwater 
 
 ## What you need
 
-R 4.3 or later, a compiler (the model core is written in C), and the reach.hydro package with its two companions, reach.rate and reach.postproc. The package README gives the install commands. The practice catchment is synthetic and needs no data of your own.
+R 4.3 or later, a compiler (the model core is written in C), and the flode package, which brings reach.hydro and its companions, reach.rate and reach.postproc. flode's README gives the install command. The practice catchment is synthetic and needs no data of your own.
 
 ## Run the practice catchment
 
@@ -28,7 +28,7 @@ R 4.3 or later, a compiler (the model core is written in C), and the reach.hydro
 #| label: first-run
 #| echo: true
 #| eval: false
-library(reach.hydro)
+library(flode)
 folder <- file.path(tempdir(), "practice")
 new_catchment(folder, practice = TRUE)   # writes the settings files and the data
 catchment_status(folder)                 # nothing has run yet

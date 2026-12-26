@@ -182,11 +182,11 @@ markdown renderer's online KaTeX assets for maths display.
 ## Calibrating a catchment
 
 New to R or the PDM? Start here, or with `vignette("start-here")`. Settings files say where the
-data are and which years to use; `run_catchment()` does the rest and writes a plain-English
+data are and which years to use; `run_catchment()`, in the `flode` package, does the rest and writes a plain-English
 summary of what it found at each step.
 
 ```r
-library(reach.hydro)
+library(flode)
 new_catchment("My_River")      # a folder: the settings files, and data/ with a note on the files it needs
 # Put the CSV files in My_River/data and fill in section 1 of rain.yml and site.yml, then:
 run_catchment("My_River")      # runs to the first gate, and says what to read

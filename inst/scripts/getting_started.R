@@ -94,7 +94,8 @@ plot(pdm_series(fitted_run, river$observed, rain = river$forcing$rain,
 #
 #   new_catchment()     makes the folder and its settings files, with the settings you give
 #   set_catchment()     changes a setting by name, later
-#   run_catchment()     runs each module in order, and stops where you must read first
+#   run_catchment()     runs each module in order, and stops where you must read first; it is in
+#                       the flode package, so library(flode)
 #   catchment_status()  says what has run and what is out of date
 #
 # The modules, in order, and what each answers:

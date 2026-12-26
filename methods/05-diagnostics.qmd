@@ -44,7 +44,7 @@ The reader should leave knowing what each diagnostic computes, which of its limi
 
 `diagnose_site()` is the only function the pipeline calls for this module. `run_catchment()` runs it after `4_calibration` and has no stop after it: the gates are `rain`, `rating` and `checks` only. Nothing reads its hand-off. `6_uncertainty` reads `1_rain` and `4_calibration`; `7_postprocessing` reads `3_checks` and `4_calibration`. The hand-off records the checksum of the `4_calibration` hand-off it read, so `catchment_status()` shows module 5 as out of date when the calibration is rerun.
 
-Evidence: `R/run_catchment.R` (`.run_order`, `.gate_names`, `.run_module`, `.run_gate`); `R/catchment.R` (`catchment_status`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `tests/testthat/test-calibration-modules.R` ("diagnose_site() and input_uncertainty() name calibrate_site() before it has run"); `tests/testthat/test-run-catchment.R`.
+Evidence: `run_catchment.R` in flode (`.run_order`, `.gate_names`, `.run_module`, `.run_gate`); `catchment_modules.R` in reach.utils (`catchment_status`); `R/calib_common.R` (`.calib_need`, `.calib_finish`); `tests/testthat/test-calibration-modules.R` ("diagnose_site() and input_uncertainty() name calibrate_site() before it has run"); `test-run-catchment.R` in flode.
 
 The function re-reads the data files. Its forcing is the first rain series of the settings (the series module 1 recommended, or the first in `data: rain`). No spatial rain averaging happens here; that was done upstream.
 
