@@ -1,7 +1,7 @@
 Package: reach.hydro
 Type: Package
 Title: Hydrological Modelling for Flood Forecasting
-Version: 0.80.0
+Version: 0.81.0
 Authors@R: 
     person("Forecasting and Warning Team", email = "jon.payne@environment-agency.gov.uk",
            role = c("aut", "cre", "cph"))
@@ -16,7 +16,7 @@ BugReports: https://github.com/JonPayneEA/reach.hydro/issues
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: S7 (>= 0.2.0), checkmate, collapse, data.table (>= 1.15.0), yaml (>= 2.3.0),
-        logger (>= 0.3.0), parallel, reach.forcing (>= 0.1.0),
+        logger (>= 0.3.0), parallel, reach.forcing (>= 0.2.0),
         reach.utils (>= 0.5.0), stats, tools, utils
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
@@ -42,16 +42,15 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'synthetic_rain.R' 'synthetic_catchment.R' 'synthetic_basins.R' 'events.R'
     'event_objective.R' 'flood_response_prepare.R' 'flood_response_objective.R' 'flood_response_plot.R' 'events_report.R'
     'event_states.R' 'recession.R'
-    'calibration_checks.R' 'workbench.R' 'recommend_structure.R' 'rainfall_merge.R'
-    'rainfall_kriging.R' 'boundary.R' 'lta_grid.R' 'h19.R' 'zzz.R' 'visuals.R'
+    'calibration_checks.R' 'workbench.R' 'recommend_structure.R'
+    'zzz.R' 'visuals.R'
     'visuals_series.R' 'prepare.R' 'calibrate_project.R' 'visuals_calibration.R' 'visuals_flags.R'
-    'visuals_water_balance.R' 'balance_diagnosis.R' 'rating_follow_up.R' 'radar_by_season.R'
-    'season_factor_test.R' 'clock_check.R' 'drop_one_gauge.R'
-    'pet_check.R' 'rain_ranking.R' 'rain_checks.R' 'rain_influence.R' 'rain_diagnosis.R'
+    'visuals_water_balance.R' 'balance_diagnosis.R' 'rating_follow_up.R'
+    'rain_ranking.R' 'rain_checks.R' 'rain_influence.R' 'rain_diagnosis.R'
     'rain_inputs.R' 'rain_averages.R' 'rain_radar.R' 'rain_rating.R' 'rain_stage_data.R'
     'rain_stage_checks.R' 'rain_stage_decide.R' 'rain_stage_report.R' 'compare_rain.R'
     'rain_site.R' 'progress.R' 'flow_markers.R' 'pdm_inp.R' 'compare_calibrations.R'
-    'multizone.R' 'gauge_response.R' 'report_decisions.R' 'well_level.R' 'camels.R'
+    'multizone.R' 'report_decisions.R' 'well_level.R' 'camels.R'
     'site_settings.R' 'rain_settings.R' 'postproc_runs.R' 'calibration_inputs.R' 'calibration_mask.R'
     'review.R' 'catchment.R' 'catchment_settings.R' 'rating_settings.R' 'rating_review.R' 'calib_common.R'
     'calib_check_plots.R' 'calib_checks.R' 'calib_calibrate.R' 'suggest_windows.R' 'calib_state_recovery.R' 'calib_diagnose.R' 'calib_uncertainty.R'

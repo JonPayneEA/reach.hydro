@@ -14,7 +14,7 @@ with \code{\link[=read_site_settings]{read_site_settings()}}.}
 A \code{pdm_record_checks} list, invisibly: \code{settings}, \code{forcing} (time, rain and
 potential evaporation, on one step, the first rain file's), \code{flow} (m3/s on the same
 steps), \code{wb} (\code{\link[reach.forcing:water_balance]{reach.forcing::water_balance()}}), \code{events} (\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}), \code{recessions}
-(\code{\link[=recession_analysis]{recession_analysis()}}), \code{gauge_response} (\code{\link[=gauge_response]{gauge_response()}}, or \code{NULL}),
+(\code{\link[=recession_analysis]{recession_analysis()}}), \code{gauge_response} (\code{\link[reach.forcing:gauge_response]{reach.forcing::gauge_response()}}, or \code{NULL}),
 \code{rain_compared} (with several rain files, their totals, or \code{NULL}), \code{handoff} and
 \code{folder}.
 }

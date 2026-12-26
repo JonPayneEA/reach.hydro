@@ -2,7 +2,7 @@
 
 A Quarto book describing the reach.hydro calibration pipeline module by module, with a provenance label on every method. Rendered exports are build products and are not committed.
 
-Render (needs Quarto 1.7 or later, R, and reach.hydro, reach.rate and reach.postproc installed):
+Render (needs Quarto 1.7 or later, R, and flode with the packages it installs):
 
     quarto render methods --to all
 
