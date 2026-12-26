@@ -7,7 +7,7 @@
 event_scores(events, simulated, observed, dt = attr(events, "dt") \%||\% 1)
 }
 \arguments{
-\item{events}{Events from \code{\link[=find_events]{find_events()}}.}
+\item{events}{Events from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}.}
 
 \item{simulated, observed}{Simulated and observed flow, aligned with the record the events
 were found in.}
@@ -23,7 +23,7 @@ window). Steps with no observation are left out.
 }
 \description{
 Scores simulated flow against observed flow within each event's flow window, as found by
-\code{\link[=find_events]{find_events()}}: how well a model reproduces the peaks, their timing and the volumes of
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}: how well a model reproduces the peaks, their timing and the volumes of
 individual events, which a score over the whole record hides.
 }
 \examples{
@@ -33,5 +33,5 @@ scores <- event_scores(events, river$true_flow, river$observed)
 summary(scores$peak_error)
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=batch_events]{batch_events()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=batch_events]{batch_events()}}
 }

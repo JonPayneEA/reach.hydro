@@ -80,7 +80,7 @@ exponent m = 1 / (2 - b) of \code{\link[=power_routing]{power_routing()}}.
 at 15-minute steps the rate of fall is mostly noise). A step counts when the flow falls,
 no rain above \code{rain_tol} fell in it, and at least \code{dry_h} hours have passed since the last
 rain, so that the surface stores have drained; by default three response times of the
-catchment (\code{\link[=response_time_dmca]{response_time_dmca()}}), or \code{aggregate_h} where none can be found. Runs of
+catchment (\code{\link[reach.forcing:response_time_dmca]{reach.forcing::response_time_dmca()}}), or \code{aggregate_h} where none can be found. Runs of
 falling steps shorter than \code{min_steps} are left out, and the first \code{skip_steps} of each run.
 \code{months} keeps only recessions in those months: evaporation steepens summer recessions, so
 winter ones show the store more cleanly.
@@ -132,5 +132,5 @@ characterization, rainfall-runoff modeling, and doing hydrology backward. Water
 Resources Research 45, W02429, doi:10.1029/2008WR006912.
 }
 \seealso{
-\code{\link[=plot_recession]{plot_recession()}}, \code{\link[=power_routing]{power_routing()}}, \code{\link[=find_events]{find_events()}}
+\code{\link[=plot_recession]{plot_recession()}}, \code{\link[=power_routing]{power_routing()}}, \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}
 }

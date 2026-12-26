@@ -14,7 +14,7 @@ run_events(model, forcing, saved, which = NULL)
 
 \item{forcing}{Forcing as for \code{\link[=run_pdm]{run_pdm()}}.}
 
-\item{events}{Events from \code{\link[=find_events]{find_events()}} on the same record.}
+\item{events}{Events from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} on the same record.}
 
 \item{state}{Starting state of the full run; by default \code{\link[=initial_state]{initial_state()}}.}
 
@@ -80,5 +80,5 @@ reruns <- run_events(faster, forcing, saved, which = 1:3)
 lengths(lapply(reruns, `[[`, "q_m3s"))
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=event_scores]{event_scores()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=event_scores]{event_scores()}}
 }

@@ -193,5 +193,5 @@ Sinclair, S. and Pegram, G. (2005). Combining radar and rain gauge rainfall esti
 conditional merging. Atmospheric Science Letters 6, 19-22.
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}
 }

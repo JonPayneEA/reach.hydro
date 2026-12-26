@@ -23,7 +23,7 @@ split_responses(
 )
 }
 \arguments{
-\item{events}{A table from \code{\link[=find_events]{find_events()}} (or one with its columns \code{event}, \code{rain_start},
+\item{events}{A table from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} (or one with its columns \code{event}, \code{rain_start},
 \code{rain_end}, \code{flow_start}, \code{flow_end}, as row numbers into \code{rain} and \code{flow}).}
 
 \item{rain}{Catchment-average rain, mm per step. Missing values stay missing.}
@@ -75,7 +75,7 @@ buffers and status), \code{config}, \code{provenance} and \code{series} (the inp
 scoring).
 }
 \description{
-\strong{What it is for.} DMCA-ESR (\code{\link[=find_events]{find_events()}}) identifies broad rainfall-runoff episodes: the
+\strong{What it is for.} DMCA-ESR (\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}) identifies broad rainfall-runoff episodes: the
 hydrological context of a flood. It answers \emph{when did the catchment respond to this rain?}
 This function answers a different, operational question: \emph{which flood responses inside that
 episode should a model be calibrated and verified against?} A \strong{flood response} is that unit.
@@ -143,5 +143,5 @@ r[, c("response_id", "response_class", "response_start", "principal_peak_time",
 attr(r, "subpeaks")[, c("subpeak_time", "subpeak_flow", "reason")]
 }
 \seealso{
-\code{\link[=response_config]{response_config()}}, \code{\link[=score_responses]{score_responses()}}, \code{\link[=plot_episode]{plot_episode()}}, \code{\link[=find_events]{find_events()}}
+\code{\link[=response_config]{response_config()}}, \code{\link[=score_responses]{score_responses()}}, \code{\link[=plot_episode]{plot_episode()}}, \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}
 }

@@ -22,13 +22,13 @@
 \code{plot()}: \code{x}, invisibly. \code{autoplot()}: a ggplot.
 }
 \description{
-Event tables from \code{\link[=find_events]{find_events()}}, \code{\link[=screen_events]{screen_events()}}, \code{\link[=event_scores]{event_scores()}} and the \code{events} of
+Event tables from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, \code{\link[=event_scores]{event_scores()}} and the \code{events} of
 \code{\link[=calibration_checks]{calibration_checks()}} draw three standard plots:
 }
 \details{
 \tabular{lll}{
    \code{type} \tab Shows \tab Needs \cr
-   \code{balance} \tab each event's rain against its quick flow, runoff-ratio lines \tab \code{\link[=find_events]{find_events()}} \cr
+   \code{balance} \tab each event's rain against its quick flow, runoff-ratio lines \tab \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} \cr
    \code{peaks} \tab simulated against observed peak, with 1:1 and a 20\% band \tab \code{\link[=event_scores]{event_scores()}} \cr
    \code{timing} \tab the timing error of each peak against its size \tab \code{\link[=event_scores]{event_scores()}} \cr
 }
@@ -38,7 +38,7 @@ Event tables from \code{\link[=find_events]{find_events()}}, \code{\link[=screen
 can shed no more quick flow than the rain that fell, so a point above the runoff-ratio line
 of \code{max_ratio} means the rain record missed that storm, the area is wrong, or the flow is.
 Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
-events (\code{\link[=screen_events]{screen_events()}}) are drawn hollow, in the colour of the reason that set them aside
+events (\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}) are drawn hollow, in the colour of the reason that set them aside
 (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
 \code{\link[=pdm_colours]{pdm_colours()}}); when the table has a \code{period} column (from \code{\link[=calibration_checks]{calibration_checks()}}), the
 others are coloured by window.
@@ -52,5 +52,5 @@ plot(events)
 plot(event_scores(events, flow * 0.9, flow), type = "peaks")
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[=pdm_colours]{pdm_colours()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[=pdm_colours]{pdm_colours()}}
 }

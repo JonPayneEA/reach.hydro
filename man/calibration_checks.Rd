@@ -25,9 +25,9 @@ the latest candidate.}
 \item{edge}{Distance from a bound, as a share of the searched range, within which a parameter
 counts as at the bound.}
 
-\item{rain_min, max_response_h}{Passed to \code{\link[=find_events]{find_events()}}.}
+\item{rain_min, max_response_h}{Passed to \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}.}
 
-\item{screen}{Settings for \code{\link[=screen_events]{screen_events()}}, with the project's highest gauged flow unless
+\item{screen}{Settings for \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, with the project's highest gauged flow unless
 they name one; \code{NULL} summarises every event.}
 }
 \value{
@@ -60,11 +60,11 @@ the catchment. Each parameter is checked against the widest range any calibratio
 to the entry searched it over, on a log scale where it was searched on one. A lower bound of
 zero, such as no time delay, is a natural limit rather than an imposed one, and is not flagged.
 
-\strong{The largest events.} Events are found with \code{\link[=find_events]{find_events()}} from the registered rain and
+\strong{The largest events.} Events are found with \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} from the registered rain and
 observed flow and scored with \code{\link[=event_scores]{event_scores()}}. In each window (calibration, validation, the
 held-back wettest years, and any outside them), the \code{top} largest by observed peak are
 summarised: median peak error, median timing error, the share of peaks within 20\% of the
-observed, and median event NSE. Events are first screened with \code{\link[=screen_events]{screen_events()}}; those it
+observed, and median event NSE. Events are first screened with \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}; those it
 leaves out are kept in \code{events} with their flags, but not summarised.
 }
 \examples{
@@ -75,5 +75,5 @@ checks$summary
 }
 }
 \seealso{
-\code{\link[=find_events]{find_events()}}, \code{\link[=event_scores]{event_scores()}}, \code{\link[=pdm_stages]{pdm_stages()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=event_scores]{event_scores()}}, \code{\link[=pdm_stages]{pdm_stages()}}
 }

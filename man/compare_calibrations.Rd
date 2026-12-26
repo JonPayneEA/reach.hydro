@@ -36,7 +36,7 @@ compare_calibrations(
 
 \item{start, baseflow_fraction, soil_fraction}{How every model starts; see \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
 
-\item{n_events}{Number of largest observed floods compared, from \code{\link[=find_events]{find_events()}}.}
+\item{n_events}{Number of largest observed floods compared, from \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}.}
 
 \item{markers}{Flow markers of \code{\link[=flow_markers]{flow_markers()}} the models are scored against as thresholds,
 worked out from the observed flow in the windows; \code{NULL} for none.}
