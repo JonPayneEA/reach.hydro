@@ -8,6 +8,7 @@ vignette: >
 ---
 
 ```{r setup, include=FALSE}
+library(reach.forcing)
 library(reach.hydro)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
@@ -148,7 +149,7 @@ xs <- c(2, 9, 15, 24)
 zs <- c(3, 8, 2, 5)
 line <- seq(0, 26, by = 0.1)
 mq_line <- function(cc) {
-  reach.hydro:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
+  reach.forcing:::.multiquadric(xs, rep(0, 4), zs, line, rep(0, length(line)), cc, 0)
 }
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, mq_line(1), type = "n", ylim = c(0, 11), xlab = "Distance (km)",
@@ -189,8 +190,8 @@ true_line <- 3 + 5 * exp(-(line - 12)^2 / 3) + 2 * exp(-(line - 22)^2 / 8)
 radar_line <- 0.7 * true_line
 gauge_at <- true_line[match(xs, line)]
 radar_at <- radar_line[match(xs, line)]
-g_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
-r_surface <- reach.hydro:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
+g_surface <- reach.forcing:::.multiquadric(xs, rep(0, 4), gauge_at, line, rep(0, length(line)), 4, 0)
+r_surface <- reach.forcing:::.multiquadric(xs, rep(0, 4), radar_at, line, rep(0, length(line)), 4, 0)
 merged <- pmax(0, g_surface + radar_line - r_surface)
 par(mar = c(4, 4, 0.5, 0.5))
 plot(line, true_line, type = "l", lty = 3, col = pal[["dark"]], ylim = c(0, 10),
@@ -308,7 +309,7 @@ gauges are points, and the river sees everything between them.
 # With real H19 radar
 
 Gridded H19 radar comes as daily NetCDF files of 15-minute accumulations on British National
-Grid, in year and month folders. [`h19_radar()`](../reference/h19_radar.html) reads them: it
+Grid, in year and month folders. `h19_radar()` reads them: it
 indexes the time of every layer, crops each file to a box around the catchment and its gauges,
 and hands `merge_rainfall()` one 15-minute grid at a time, so that sixteen years of radar
 never have to sit in memory at once.

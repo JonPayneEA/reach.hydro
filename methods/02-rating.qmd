@@ -3,6 +3,8 @@
 ```{r}
 #| label: chapter-init
 #| include: false
+library(reach.utils)
+library(reach.forcing)
 library(reach.hydro)
 library(reach.rate)
 source("helpers.R")

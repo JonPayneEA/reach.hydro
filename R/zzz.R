@@ -21,6 +21,11 @@
 #' @importFrom data.table data.table
 #' @importFrom reach.forcing find_events flow_quality response_time_dmca screen_events
 #' @importFrom reach.forcing water_balance
+#' @importFrom reach.forcing catchment_mask clock_check distance_to_boundary gauge_influence
+#' @importFrom reach.forcing gauge_response h19_layouts h19_processed h19_radar lta_at
+#' @importFrom reach.forcing merge_rainfall oudin_pet pet_check radar_by_season
+#' @importFrom reach.forcing radar_season_factors rainfall_cross_validation rainfall_field
+#' @importFrom reach.forcing rainfall_variogram read_boundary read_lta_grid test_season_factors
 #' @importFrom reach.utils catchment_status module_catchment module_finish module_handoff
 #' @importFrom reach.utils module_record settings_for_yaml read_flat_yaml
 #' @importFrom reach.utils align_series convert_units fill_gaps preparation_notes

@@ -22,6 +22,8 @@
 #   seconds; ten years take ten minutes or so. H19 is restricted: put the output folder on
 #   restricted storage.
 
+library(reach.forcing)
+
 library(reach.hydro)
 library(data.table)
 

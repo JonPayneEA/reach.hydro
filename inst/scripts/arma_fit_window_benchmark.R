@@ -83,7 +83,7 @@ arma_fit_window_benchmark <- function(data, area_km2, calibration, validation, t
   observed <- d$flow
   errors <- observed - simulated
   # Floods, from the whole record; each belongs to the window it lies wholly inside.
-  ev <- find_events(d$rain, d$flow, d$time, dt = dt_hours, area_km2 = area_km2)
+  ev <- reach.forcing::find_events(d$rain, d$flow, d$time, dt = dt_hours, area_km2 = area_km2)
   floods <- data.frame(start = ev$flow_start, end = ev$flow_end)
   floods <- floods[is.finite(floods$start) & is.finite(floods$end) & floods$end > floods$start, ]
   inside <- function(r) vapply(seq_len(nrow(floods)), function(i) {
