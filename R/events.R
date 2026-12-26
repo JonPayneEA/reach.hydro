@@ -31,7 +31,7 @@
 #'   window). Steps with no observation are left out.
 #' @examples
 #' river <- synthetic_catchment(years = 2, dt = 1, seed = 1)
-#' events <- find_events(river$forcing$rain, river$observed, dt = 1)
+#' events <- reach.forcing::find_events(river$forcing$rain, river$observed, dt = 1)
 #' scores <- event_scores(events, river$true_flow, river$observed)
 #' summary(scores$peak_error)
 #' @seealso [reach.forcing::find_events()], [batch_events()]

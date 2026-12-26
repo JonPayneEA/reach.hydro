@@ -66,7 +66,7 @@
 #'                       pet = 0.05)
 #' model <- pdm_model(area_km2 = 20)
 #' flow <- run_pdm(model, forcing)$output$q_m3s
-#' events <- find_events(forcing$rain, flow, dt = 1)
+#' events <- reach.forcing::find_events(forcing$rain, flow, dt = 1)
 #' saved <- event_states(model, forcing, events)
 #' faster <- pdm_model(area_km2 = 20, surface = FlodeCascadeRouting(k1 = 1, k2 = 2))
 #' reruns <- run_events(faster, forcing, saved, which = 1:3)

@@ -47,7 +47,7 @@ others are coloured by window.
 rain <- synthetic_rain("2021-01-01", years = 1, dt = 1, seed = 2)
 config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 flow <- run_pdm(pdm_from_config(config), rain[c("rain", "pet")])$output$q_m3s
-events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 plot(events)
 plot(event_scores(events, flow * 0.9, flow), type = "peaks")
 }

@@ -75,7 +75,7 @@ is drawn.
 time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = "hour", length.out = 24 * 400)
 flow <- 2 + 3 * pmax(0, sin(seq_along(time) / 90)) ^ 4
 code <- ifelse(flow > 4.5 & seq_along(time) \%\% 2 == 0, "Estimated", "Good")
-fq <- flow_quality(time, flow, code)
+fq <- reach.forcing::flow_quality(time, flow, code)
 plot(fq, "band")
 }
 \seealso{

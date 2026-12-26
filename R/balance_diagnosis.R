@@ -107,13 +107,13 @@
 #' forcing <- data.frame(time = rain$time, rain = rain$rain, pet = rain$pet)
 #' config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
 #' flow <- run_pdm(pdm_from_config(config), forcing)$output$q_m3s
-#' events <- find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
+#' events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 #' # The model's own flow from the same rain, so the balance closes and nothing is suspected.
 #' balance_diagnosis(rain$time, flow, list(gauges = rain$rain), rain$pet, 20, events)
 #' # Most of the flow lost, as to an aquifer draining out of the catchment: a slow loss.
 #' less <- 0.4 * flow
 #' balance_diagnosis(rain$time, less, list(gauges = rain$rain), rain$pet, 20,
-#'                   find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
+#'                   reach.forcing::find_events(rain$rain, less, rain$time, dt = 1, area_km2 = 20))
 #' @seealso [reach.forcing::water_balance()], [reach.forcing::find_events()]
 #' @export
 balance_diagnosis <- function(time, flow, rain, pet, area_km2, floods, reference = 1L,
