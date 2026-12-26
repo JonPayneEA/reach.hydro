@@ -16,7 +16,7 @@
 test_that("Morris effects of a linear function", {
   # f = z1 + 2 z2 + 0 z3: every elementary effect of z1 is 1, of z2 is 2, of z3 is 0
   f <- function(z) z[1] + 2 * z[2]
-  out <- .with_seed(1, .morris(f, 3L, 10L, 4L, 1L))
+  out <- with_seed(1, .morris(f, 3L, 10L, 4L, 1L))
   expect_equal(out$runs, 10L * 4L)
   m <- out$indices[[1]]
   expect_equal(m$mu_star, c(1, 2, 0))
@@ -27,7 +27,7 @@ test_that("Morris effects of a linear function", {
 test_that("Sobol indices of known functions", {
   # f = z1 + 2 z2 on the unit square: variances 1/12 and 4/12 of a total 5/12, so first-order
   # and total indices 0.2 and 0.8.
-  add <- .with_seed(2, .sobol(function(z) z[1] + 2 * z[2], 2L, 20000L, 1L))
+  add <- with_seed(2, .sobol(function(z) z[1] + 2 * z[2], 2L, 20000L, 1L))
   s <- add$indices[[1]]
   expect_equal(add$runs, 20000L * 4L)
   expect_equal(s$first, c(0.2, 0.8), tolerance = 0.03)
@@ -35,7 +35,7 @@ test_that("Sobol indices of known functions", {
   # f = z1 z2: V = E[z1^2] E[z2^2] - (E z1 E z2)^2 = 1/9 - 1/16 = 7/144. Alone, z1 explains
   # Var(z1 / 2) = 1/48, a first-order index of (1/48) / (7/144) = 3/7; with the interaction,
   # E[z2^2] Var(z1) = (1/3)(1/12) = 1/36, a total index of (1/36) / (7/144) = 4/7.
-  prod <- .with_seed(3, .sobol(function(z) z[1] * z[2], 2L, 20000L, 1L))$indices[[1]]
+  prod <- with_seed(3, .sobol(function(z) z[1] * z[2], 2L, 20000L, 1L))$indices[[1]]
   expect_equal(prod$first, c(3, 3) / 7, tolerance = 0.03)
   expect_equal(prod$total, c(4, 4) / 7, tolerance = 0.03)
 })

@@ -230,7 +230,7 @@ rainfall_cross_validation <- function(gauges, gauge_rain, grid, radar = NULL,
   .check(length(steps) > 0, "No wet steps to check")
   .check(.whole(max_steps, 1, Inf), "max_steps must be a positive whole number")
   if (length(steps) > max_steps) {
-    steps <- sort(.with_seed(seed, steps[sample.int(length(steps), max_steps)]))
+    steps <- sort(with_seed(seed, steps[sample.int(length(steps), max_steps)]))
   }
   cs <- if (method %in% c("thiessen", "idw")) {
     NA_real_

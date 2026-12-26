@@ -96,7 +96,7 @@ pdm_sensitivity <- function(config, forcing, observed, lower, upper,
   }
   k <- length(lower)
   m <- length(objectives)
-  out <- .with_seed(seed, if (method == "morris") {
+  out <- with_seed(seed, if (method == "morris") {
     .morris(score, k, r, levels, cores, m)
   } else {
     .sobol(score, k, n, cores, m)

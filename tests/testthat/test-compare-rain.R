@@ -196,3 +196,26 @@ test_that("rain.yml's rating settings are refused, naming rating.yml", {
   expect_error(compare_rain(s, report = FALSE), "belong in rating.yml")
   expect_false(dir.exists(file.path(site$folder, "2_rating")))
 })
+
+# ---- Random numbers -------------------------------------------------------------------------
+
+test_that("the seeded steps leave a session with no random state without one", {
+  name <- ".Random.seed"
+  old <- if (exists(name, envir = globalenv())) get(name, envir = globalenv())
+  on.exit(if (!is.null(old)) assign(name, old, envir = globalenv()))
+  set.seed(1)
+
+  rm(list = name, envir = globalenv())
+  .rain_practice_data()
+  expect_false(exists(name, envir = globalenv()))
+
+  measures <- data.frame(rain = c("a", "b", "c"), rain_mm_per_year = c(700, 800, 900),
+                         lag_h = c(1, 2, 3))
+  for (m in setdiff(.rain_better_low, c("total_apart_pct", "lag_apart_h"))) {
+    measures[[m]] <- c(1, 2, 3)
+  }
+  for (m in .rain_better_high) measures[[m]] <- c(3, 2, 1)
+  redraw <- function(k) list(missed_pct = c(1, 2, 3), ratio_spread = c(1, 2, 3))
+  .rain_rank(measures, data.frame(), 5L, redraw, draws = 5L)
+  expect_false(exists(name, envir = globalenv()))
+})

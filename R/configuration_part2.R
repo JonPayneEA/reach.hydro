@@ -557,7 +557,7 @@ flow_weights <- function(observed, uncertainty = NULL, highest_gauged = NULL,
 .start_points <- function(z0, starts, seed) {
   if (starts == 1L) return(list(z0))
   draw <- function() c(list(z0), lapply(seq_len(starts - 1L), function(i) stats::runif(length(z0))))
-  if (is.null(seed)) draw() else .with_seed(seed, draw())
+  if (is.null(seed)) draw() else with_seed(seed, draw())
 }
 
 # Collects the starts into the returned list: the best start's parameters, configuration and

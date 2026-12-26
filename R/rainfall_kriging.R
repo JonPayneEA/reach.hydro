@@ -57,7 +57,7 @@ rainfall_variogram <- function(gauges, gauge_rain, wet = 0.1, max_steps = 20000L
   steps <- which(counted >= 3 & step_mean > wet)
   .check(length(steps) > 0, "No wet steps with three gauges or more to fit a variogram")
   if (length(steps) > max_steps) {
-    steps <- sort(.with_seed(seed, steps[sample.int(length(steps), max_steps)]))
+    steps <- sort(with_seed(seed, steps[sample.int(length(steps), max_steps)]))
   }
   # Each step's rain relative to its mean over the gauges reporting.
   relative <- gauge_rain[steps, , drop = FALSE] / step_mean[steps]
@@ -150,7 +150,7 @@ print.pdm_variogram <- function(x, ...) {
 # large block (the mean changes little once the block is well covered).
 .gamma_block <- function(cells, v, most = 1500L, seed = 1L) {
   idx <- seq_along(cells$x)
-  if (length(idx) > most) idx <- sort(.with_seed(seed, sample(idx, most)))
+  if (length(idx) > most) idx <- sort(with_seed(seed, sample(idx, most)))
   x <- cells$x[idx]
   y <- cells$y[idx]
   w <- cells$w[idx]

@@ -21,5 +21,5 @@
 #' @importFrom data.table data.table
 #' @importFrom reach.utils in_summary read_plot_notes report_alert report_code report_figure
 #' @importFrom reach.utils report_heading report_image report_list report_note report_table
-#' @importFrom reach.utils report_text write_report
+#' @importFrom reach.utils report_text with_seed write_report
 NULL

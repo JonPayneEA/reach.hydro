@@ -129,7 +129,7 @@ ensemble_scores <- function(ensemble, observed, lead_h = NULL, thresholds = NULL
          "thresholds must be named numbers")
   m <- ncol(ens)
   leads <- sort(unique(lead_h))
-  ranks <- .with_seed(seed, .obs_ranks(ens, observed))
+  ranks <- with_seed(seed, .obs_ranks(ens, observed))
   rows <- lapply(leads, function(l) {
     i <- which(lead_h == l & is.finite(observed))
     e <- ens[i, , drop = FALSE]

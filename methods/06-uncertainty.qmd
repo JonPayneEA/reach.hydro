@@ -98,7 +98,7 @@ Evidence: `R/calib_uncertainty.R` (`input_uncertainty`, objects `scenarios`, `ns
 1. A *storm* is a run of wet steps (rain above 0) with no dry gap of 6 hours or more inside it. A new storm starts when the step index jumps by more than `6 / step_hours`.
 2. For each of the `members` runs (50, 100 or 200) and for each storm, a factor is drawn: $f = \exp(Z)$, $Z \sim N(-\sigma^2/2,\ \sigma^2)$ with $\sigma$ = `rain_error`. The factor has mean 1. Every wet step of the storm is multiplied by its storm's factor. Dry steps and evaporation are untouched.
 3. The model is run from `initial_state(model, 0.5)`.
-4. The runs are seeded with `set.seed(1)` through `.with_seed()`, and the caller's random state is put back. The same model and settings give the same band.
+4. The runs are seeded with `set.seed(1)` through `reach.utils::with_seed()`, and the caller's random state is put back. The same model and settings give the same band.
 5. The ten largest validation floods are the highest finite validation flows, taken greedily by size, each more than 72 hours from every one already chosen. For each flood the run's peak is the maximum flow within 24 hours either side of the flood's step.
 6. The band at each flood is the 5, 50 and 95 per cent points of the runs' peaks (`stats::quantile`, type 7). That is a central 90 per cent interval. `observed_within_band` is true when the observed peak lies inside it, ends included.
 7. The plotted flood is the largest one, from 72 hours before to 120 hours after its peak, with the band taken at each step from the same runs.

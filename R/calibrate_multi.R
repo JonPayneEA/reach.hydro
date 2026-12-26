@@ -199,7 +199,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
       values / scales
     }
   }
-  search <- .with_seed(seed, .multi_search(
+  search <- with_seed(seed, .multi_search(
     make_evaluator, box$to_unit(initial), n_samples, weights, starts, control, method, seed,
     cores
   ))
@@ -425,23 +425,6 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
                                            settings$soil_fraction %||% 0.5))
     .quietly(.run_flow(mod, forcing, state, settings$flow %||% "q_m3s"))
   }
-}
-
-# Runs code with the random seed set, restoring the caller's random number state after.
-.with_seed <- function(seed, code) {
-  name <- ".Random.seed"
-  had <- exists(name, envir = .GlobalEnv, inherits = FALSE)
-  if (had) old <- get(name, envir = .GlobalEnv)
-  on.exit(
-    if (had) {
-      assign(name, old, envir = .GlobalEnv)
-    } else if (exists(name, envir = .GlobalEnv, inherits = FALSE)) {
-      rm(list = name, envir = .GlobalEnv)
-    },
-    add = TRUE
-  )
-  set.seed(seed)
-  force(code)
 }
 
 # A store for one search job's evaluations.
