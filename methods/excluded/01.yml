@@ -20,5 +20,5 @@
   reason: File handling, not a method. Layout checks and the factors built from the files are described.
 - method: Report plots and report.html (.rain_stage_report)
   reason: Presentation only.
-- method: catchment_weighted_mean and areal_rainfall inside a run
-  reason: Described as standalone exports. No pipeline function calls them.
+- method: catchment_weighted_mean inside a run
+  reason: Described as a standalone export. No pipeline function calls it.

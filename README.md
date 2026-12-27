@@ -522,7 +522,7 @@ max(res$Q_mm)
 | `R/flow_statistics.R` | `flow_stats()`, BFI, FDC, annual maxima, POT extraction |
 | `R/rainfall_statistics.R` | Rainfall events, antecedent precipitation index, empirical IDF |
 | `R/unit_conversions.R` | mm and m3/s conversions |
-| `R/catchment_aggregation.R` | Areal rainfall, weighted spatial means |
+| `R/catchment_aggregation.R` | Weighted spatial means |
 | `R/reach_io_compat.R` | `reach.io` HydroData adapters |
 | `R/gof_metrics.R` | NSE, KGE, PBIAS, FAR, `gof_metrics()` |
 
@@ -530,7 +530,6 @@ max(res$Q_mm)
 
 - FEH DDF regional parameter sets (currently UK national average only); add regional coefficients
   from the FEH CD-ROM when available.
-- Thiessen polygon weight computation for `areal_rainfall()`.
 - L-moment ratio diagram plotting function using `lmrd_theoretical()`.
 - Benchmark the FEH Vol 3 GLO/GEV fits against WINFAP outputs on real AMAX series before operational
   use.
