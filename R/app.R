@@ -161,18 +161,16 @@ calibration_app <- function(project = NULL) {
 
 # Observed flow (points) and several runs (lines) on one plot, optionally zoomed.
 .plot_compare <- function(time, observed, runs, xlim = NULL) {
-  graphics::par(mar = c(3, 4.2, 0.6, 0.6))
-  cols <- c(.pal[["blue"]], .pal[["orange"]])[seq_along(runs)]
+  reach.viz::flood_par(mar = c(2.8, 4.4, 2.2, 1))
+  cols <- .colour(c("simulated", "alternative"))[seq_along(runs)]
   top <- max(c(observed, unlist(runs)), na.rm = TRUE)
-  graphics::plot(time, observed, type = "n", ylim = c(0, top), xlim = xlim, xlab = "",
-                 ylab = "Flow (m3/s)")
-  graphics::points(time, observed, pch = 16, cex = 0.25, col = .pal[["grey"]])
+  reach.viz::flood_plot(time, observed, ylim = c(0, top), xlim = xlim, xlab = "",
+                        ylab = "Flow (m3/s)", pch = 16, cex = 0.25, col = .colour("observed"))
   for (i in seq_along(runs)) {
     graphics::lines(time, runs[[i]], col = cols[[i]], lwd = 1.4)
   }
-  graphics::legend("topright", c("observed", names(runs)), bty = "n", cex = 0.85,
-                   col = c(.pal[["grey"]], cols),
-                   pch = c(16, rep(NA, length(runs))), lty = c(NA, rep(1, length(runs))))
+  reach.viz::flood_key(c("Observed", names(runs)), col = c(.colour("observed"), cols),
+                       pch = c(16, rep(NA, length(runs))), lty = c(NA, rep(1, length(runs))))
 }
 
 # ---- UI ----------------------------------------------------------------------------------

@@ -103,21 +103,21 @@
 .plot_decisions <- function(steps, final) {
   n <- length(steps)
   rows <- n + 2
-  graphics::par(mar = c(0.2, 0.2, 0.2, 0.2))
+  reach.viz::flood_par(mar = c(0.2, 0.2, 0.2, 0.2))
   graphics::plot(NA, xlim = c(0, 1), ylim = c(0.2, rows + 0.4), axes = FALSE, xlab = "",
                  ylab = "")
-  box <- function(x, y, w, h, label, border, fill = NA, lwd = 1.2, text_col = .pal[["grey"]],
+  box <- function(x, y, w, h, label, border, fill = NA, lwd = 1.2, text_col = .colour("text"),
                   cex = 0.72) {
     graphics::rect(x - w / 2, y - h / 2, x + w / 2, y + h / 2, border = border, col = fill,
                    lwd = lwd)
     graphics::text(x, y, label, cex = cex, col = text_col)
   }
   arrow <- function(x0, y0, x1, y1) {
-    graphics::arrows(x0, y0, x1, y1, length = 0.06, col = .pal[["light"]], lwd = 1.2)
+    graphics::arrows(x0, y0, x1, y1, length = 0.06, col = .colour("pale"), lwd = 1.2)
   }
   label_x <- 0.075
   y_top <- rows
-  box(0.55, y_top, 0.34, 0.42, "First structure", .pal[["grey"]])
+  box(0.55, y_top, 0.34, 0.42, "First structure", .colour("text"))
   from_x <- 0.55
   from_y <- y_top - 0.21
   for (k in seq_len(n)) {
@@ -125,9 +125,9 @@
     t <- s$table
     y <- rows - k
     graphics::text(label_x, y + 0.08, .component_label(s$component), font = 2, cex = 0.78,
-                   col = .pal[["grey"]])
+                   col = .colour("text"))
     graphics::text(label_x, y - 0.12, .decision_tag(s$reason), font = 3, cex = 0.66,
-                   col = .pal[["grey"]])
+                   col = .colour("text"))
     m <- nrow(t)
     xs <- 0.17 + (seq_len(m) - 0.5) * (0.83 / m)
     w <- min(0.16, 0.83 / m - 0.012)
@@ -136,13 +136,13 @@
       chosen <- i %in% pick
       aside <- isTRUE(t$at_bound[i])
       tied <- isTRUE(t$equally_good[i])
-      border <- if (chosen) .pal[["green"]] else if (aside) .pal[["light"]] else if (tied) {
-        .pal[["blue"]]
+      border <- if (chosen) .colour("better") else if (aside) .colour("pale") else if (tied) {
+        .colour("simulated")
       } else {
-        .pal[["grey"]]
+        .colour("text")
       }
-      fill <- if (chosen) grDevices::adjustcolor(.pal[["green"]], 0.25) else if (aside) {
-        grDevices::adjustcolor(.pal[["light"]], 0.25)
+      fill <- if (chosen) .tint("better", 0.25) else if (aside) {
+        .tint("pale", 0.25)
       } else {
         NA
       }
@@ -150,10 +150,10 @@
       flag <- if (aside) "\nat a bound" else ""
       box(xs[i], y, w, 0.5, paste0(t$structure[i], "\n", score, flag), border, fill,
           lwd = if (chosen || tied) 2 else 1,
-          text_col = if (aside) .pal[["light"]] else .pal[["grey"]])
+          text_col = if (aside) .colour("reference") else .colour("text"))
       if (identical(t$structure[i], s$incumbent)) {
         graphics::points(xs[i] - w / 2 + 0.012, y + 0.25 - 0.06, pch = 19, cex = 0.7,
-                         col = .pal[["orange"]])
+                         col = .colour("validation"))
       }
     }
     arrow(from_x, from_y, xs[pick[1]], y + 0.25)
@@ -169,7 +169,7 @@
   cand <- final$candidate
   if (!is.null(cand)) label <- paste0(label, "\nCandidate: entry ", cand$entry)
   lines <- length(strsplit(label, "\n", fixed = TRUE)[[1]])
-  box(0.55, 1, 0.5, 0.12 * lines + 0.1, label, .pal[["green"]], lwd = 1.6)
+  box(0.55, 1, 0.5, 0.12 * lines + 0.1, label, .colour("better"), lwd = 1.6)
   arrow(from_x, from_y, 0.55, 1 + (0.12 * lines + 0.1) / 2)
 }
 

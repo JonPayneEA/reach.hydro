@@ -27,8 +27,8 @@
 \code{x}, invisibly.
 }
 \description{
-Three views of what \code{\link[=flood_diagnostics]{flood_diagnostics()}} found. Each is drawn in the reach.hydro colours
-(\code{\link[=pdm_colours]{pdm_colours()}}).
+Three views of what \code{\link[=flood_diagnostics]{flood_diagnostics()}} found. Each is drawn in the Flode
+chart style (\link[reach.viz:flood_base]{reach.viz::flood_base}).
 }
 \details{
 \itemize{
@@ -44,5 +44,5 @@ weight are not drawn.
 }
 }
 \seealso{
-\code{\link[=flood_diagnostics]{flood_diagnostics()}}, \code{\link[=pdm_colours]{pdm_colours()}}
+\code{\link[=flood_diagnostics]{flood_diagnostics()}}, \code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}
 }

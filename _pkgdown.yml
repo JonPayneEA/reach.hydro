@@ -381,10 +381,8 @@ reference:
   - batch_events
   - event_states
 - title: Standard visuals
-  desc: The house style (Okabe-Ito colours with fixed meanings), figure sizes for screens, reports, slides and journals, and the standard run plots in base R and ggplot2.
+  desc: Figure sizes for screens, reports, slides and journals, and the standard run plots in base R and ggplot2.
   contents:
-  - pdm_colours
-  - theme_pdm
   - pdm_save
   - pdm_series
   - calibration_path

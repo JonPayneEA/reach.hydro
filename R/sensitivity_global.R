@@ -230,16 +230,16 @@ autoplot.pdm_sensitivity <- function(object, ...) {
     xs <- as.vector(rbind(0, value, NA))
     ys <- as.vector(rbind(y, y, NA))
     label <- if (morris) "mu* (mean absolute effect)" else "Total index"
-    series <- rbind(series, .layer(xs, ys, label, .pdm_roles[["simulated"]], lwd = 3,
+    series <- rbind(series, .layer(xs, ys, label, .colour("simulated"), lwd = 3,
                                    panel = p))
     if (!morris) {
       series <- rbind(series, .layer(t$first, y, "First-order index",
-                                     .pdm_roles[["alternative"]], geom = "point", lwd = 3,
+                                     .colour("alternative"), geom = "point", lwd = 3,
                                      panel = p))
     }
     if (any(t$negligible)) {
       series <- rbind(series, .layer(value[t$negligible], y[t$negligible], "Negligible",
-                                     .pdm_roles[["reference"]], geom = "open", lwd = 3.5,
+                                     .colour("reference"), geom = "open", lwd = 3.5,
                                      panel = p))
     }
   }

@@ -103,19 +103,18 @@ input_uncertainty <- function(settings) {
   data.table::fwrite(scenarios, out("rain_and_evaporation_scenarios.csv"))
   .calib_png(out("largest_flood_with_rain_10pct_out.png"), function() {
     w <- max(1, peak_at - 72 / dt):min(length(flow), peak_at + 120 / dt)
-    graphics::par(mar = c(4, 4.5, 2, 1))
-    graphics::plot(forcing$time[w], flow[w], type = "l", lwd = 2, col = "#46525E",
+    reach.viz::flood_par(mar = c(2.8, 4.4, 3.4, 1))
+    reach.viz::flood_plot(forcing$time[w], flow[w], type = "l", lwd = 2, col = .colour("observed"),
                    ylim = c(0, max(c(flow[w], unlist(lapply(sims[1:3], `[`, w))),
                                    na.rm = TRUE)),
-                   xlab = "", ylab = "Flow (m3/s)",
-                   main = "The largest validation flood, with the rain 10% out")
-    graphics::lines(forcing$time[w], sims[[1]][w], lwd = 3, col = "#1B6F80")
-    graphics::lines(forcing$time[w], sims[[2]][w], lwd = 2, lty = 2, col = "#E3A51C")
-    graphics::lines(forcing$time[w], sims[[3]][w], lwd = 2, lty = 2, col = "#B3261E")
-    graphics::legend("topright", bty = "n",
-                     c("Observed", "Model", "Rain 10% lower", "Rain 10% higher"),
-                     col = c("#46525E", "#1B6F80", "#E3A51C", "#B3261E"),
-                     lty = c(1, 1, 2, 2), lwd = c(2, 3, 2, 2))
+                   xlab = "", ylab = "Flow (m3/s)")
+    graphics::lines(forcing$time[w], sims[[1]][w], lwd = 3, col = .colour("simulated"))
+    graphics::lines(forcing$time[w], sims[[2]][w], lwd = 2, lty = 2, col = .colour("validation"))
+    graphics::lines(forcing$time[w], sims[[3]][w], lwd = 2, lty = 2, col = .colour("alternative"))
+    reach.viz::flood_key(c("Observed", "Model", "Rain 10% lower", "Rain 10% higher"),
+                         col = .colour(c("observed", "simulated", "validation", "alternative")),
+                         lty = c(1, 1, 2, 2), lwd = c(2, 3, 2, 2),
+                         main = "The largest validation flood, with the rain 10% out")
   })
   up <- scenarios[scenarios$scenario == "rain 10% higher", ]
   note("## 6. Input uncertainty: how errors in the rain carry into the flow", "",
@@ -182,16 +181,16 @@ input_uncertainty <- function(settings) {
   band_big <- apply(largest, 1, stats::quantile, c(0.05, 0.5, 0.95))
   draw_band <- function(lo, mid, hi, title, label) {
     x <- forcing$time[w_big]
-    graphics::par(mar = c(4, 4.5, 2, 1))
-    graphics::plot(x, flow[w_big], type = "n", xlab = "", ylab = "Flow (m3/s)", main = title,
+    reach.viz::flood_par(mar = c(2.8, 4.4, 3.4, 1))
+    reach.viz::flood_plot(x, flow[w_big], type = "n", xlab = "", ylab = "Flow (m3/s)",
                    ylim = c(0, max(c(hi, flow[w_big]), na.rm = TRUE) * 1.05))
     graphics::polygon(c(x, rev(x)), c(lo, rev(hi)), border = NA,
-                      col = grDevices::adjustcolor("#1B6F80", 0.25))
-    graphics::lines(x, mid, lwd = 2, col = "#1B6F80")
-    graphics::lines(x, flow[w_big], lwd = 2, col = "#46525E")
-    graphics::legend("topright", bty = "n", c("Observed", "Middle of the band", label),
-                     col = c("#46525E", "#1B6F80", grDevices::adjustcolor("#1B6F80", 0.25)),
-                     lwd = c(2, 2, 10))
+                      col = .colour("band_outer"))
+    graphics::lines(x, mid, lwd = 2, col = .colour("simulated"))
+    graphics::lines(x, flow[w_big], lwd = 2, col = .colour("observed"))
+    reach.viz::flood_key(c("Observed", "Middle of the band", label), lty = c(1, 1, NA),
+                         pch = c(NA, NA, 15), pt.cex = 1.8,
+                         col = .colour(c("observed", "simulated", "band_outer")), main = title)
   }
   .calib_png(out("rain_error_band.png"), function() {
     draw_band(band_big[1, ], band_big[2, ], band_big[3, ],

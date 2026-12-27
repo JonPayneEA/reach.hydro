@@ -92,7 +92,7 @@ The sample is a table of sets; its columns can be plotted like any data.
 
 ```{r pairs, fig.height=4}
 plot(post$samples$fc, post$samples$distribution.cmax, pch = 16, cex = 0.5,
-     col = grDevices::adjustcolor("#0072B2", 0.4), xlab = "fc", ylab = "cmax (mm)",
+     col = grDevices::adjustcolor(reach.viz::flood_colours("simulated"), 0.4), xlab = "fc", ylab = "cmax (mm)",
      main = "Posterior sets")
 points(1, 300, pch = 4, cex = 2, lwd = 3)
 ```
@@ -111,8 +111,8 @@ rows <- which.max(observed) + seq(-72, 120)
 plot(forcing$time[rows], observed[rows], type = "l", xlab = "", ylab = "Flow (m3/s)",
      main = "The largest flood, with the 90% predictive band")
 polygon(c(forcing$time[rows], rev(forcing$time[rows])), c(band$q05[rows], rev(band$q95[rows])),
-        col = grDevices::adjustcolor("#0072B2", 0.25), border = NA)
-lines(forcing$time[rows], band$q50[rows], col = "#0072B2", lwd = 1.5)
+        col = grDevices::adjustcolor(reach.viz::flood_colours("simulated"), 0.25), border = NA)
+lines(forcing$time[rows], band$q50[rows], col = reach.viz::flood_colours("simulated"), lwd = 1.5)
 covered <- mean(observed >= band$q05 & observed <= band$q95, na.rm = TRUE)
 cat(sprintf("Share of hours inside the 90%% band: %.0f%%\n", 100 * covered))
 ```

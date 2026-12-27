@@ -79,5 +79,6 @@ fq <- reach.forcing::flow_quality(time, flow, code)
 plot(fq, "band")
 }
 \seealso{
-\code{\link[reach.forcing:flow_quality]{reach.forcing::flow_quality()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}, \code{\link[=pdm_colours]{pdm_colours()}}
+\code{\link[reach.forcing:flow_quality]{reach.forcing::flow_quality()}}, \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}},
+\code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}
 }

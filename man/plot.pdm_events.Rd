@@ -40,7 +40,8 @@ of \code{max_ratio} means the rain record missed that storm, the area is wrong, 
 Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
 events (\code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}) are drawn hollow, in the colour of the reason that set them aside
 (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
-\code{\link[=pdm_colours]{pdm_colours()}}); when the table has a \code{period} column (from \code{\link[=calibration_checks]{calibration_checks()}}), the
+\code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}); when the table has a \code{period} column (from
+\code{\link[=calibration_checks]{calibration_checks()}}), the
 others are coloured by window.
 }
 \examples{
@@ -52,5 +53,5 @@ plot(events)
 plot(event_scores(events, flow * 0.9, flow), type = "peaks")
 }
 \seealso{
-\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[=pdm_colours]{pdm_colours()}}
+\code{\link[reach.forcing:find_events]{reach.forcing::find_events()}}, \code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}
 }

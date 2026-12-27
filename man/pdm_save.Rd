@@ -56,5 +56,5 @@ pdm_save(s, f, preset = "report")
 file.exists(f)
 }
 \seealso{
-\code{\link[=pdm_colours]{pdm_colours()}}, \code{\link[=theme_pdm]{theme_pdm()}}
+\code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}, \code{\link[reach.viz:theme_flood]{reach.viz::theme_flood()}}
 }

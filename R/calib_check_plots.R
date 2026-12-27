@@ -22,21 +22,20 @@
   top <- max(1.2, y$aridity * 1.1)
   a <- seq(0, top, length.out = 100)
   .calib_png(path, function() {
-    graphics::par(mar = c(4.5, 4.5, 3, 1))
-    graphics::plot(NA, xlim = c(0, top), ylim = c(0, max(1.1, loss * 1.05)),
+    reach.viz::flood_par(mar = c(3.8, 4.4, 4.4, 1))
+    reach.viz::flood_plot(NA, xlim = c(0, top), ylim = c(0, max(1.1, loss * 1.05)),
                    xlab = "Potential evaporation / rain (aridity)",
-                   ylab = "Loss / rain (1 - runoff ratio)",
-                   main = "Each water year against the Budyko limits")
-    graphics::lines(c(0, 1, top), c(0, 1, 1), lty = 2, col = "grey40")
-    graphics::lines(a, fu_curve(a), col = "grey40", lwd = 1.2)
-    graphics::points(y$aridity, loss, pch = 19, col = ifelse(over, "#E3A51C", "#1B6F80"))
+                   ylab = "Loss / rain (1 - runoff ratio)")
+    graphics::lines(c(0, 1, top), c(0, 1, 1), lty = 2, lwd = 1.5, col = .colour("threshold"))
+    graphics::lines(a, fu_curve(a), col = .colour("reference"), lwd = 1.5)
+    graphics::points(y$aridity, loss, pch = 19, col = .colour(ifelse(over, "flag", "observed")))
     graphics::text(y$aridity, loss, labels = y$period, pos = 3, cex = 0.7,
-                   col = ifelse(over, "#9A6A00", "grey25"))
-    graphics::legend("bottomright", bty = "n", cex = 0.8,
-                     legend = c("Energy and water limits", "Fu's curve, a typical catchment",
-                                "Water year", "Water year above the energy limit"),
-                     lty = c(2, 1, NA, NA), pch = c(NA, NA, 19, 19),
-                     col = c("grey40", "grey40", "#1B6F80", "#E3A51C"))
+                   col = .colour(ifelse(over, "flag", "soft")))
+    reach.viz::flood_key(c("Energy and water limits", "Fu's curve, a typical catchment",
+                           "Water year", "Water year above the energy limit"),
+                         lty = c(2, 1, NA, NA), lwd = 1.5, pch = c(NA, NA, 19, 19),
+                         col = .colour(c("threshold", "reference", "observed", "flag")),
+                         main = "Each water year against the Budyko limits")
   })
   invisible(y$period[over])
 }
@@ -60,24 +59,23 @@
   n <- tapply(e$runoff_ratio[big], year[big], length)
   med <- med[n >= 3 & as.integer(names(n)) > span[1] & as.integer(names(n)) < span[2]]
   .calib_png(path, function() {
-    graphics::par(mar = c(4.5, 4.5, 3, 1))
+    reach.viz::flood_par()
     top <- max(1.1, stats::quantile(e$runoff_ratio, 0.99, na.rm = TRUE))
-    graphics::plot(time, pmin(e$runoff_ratio, top), pch = ifelse(use, 19, 1), cex = 0.6,
-                   col = ifelse(use, "#1B6F8080", "#E3A51C"), ylim = c(0, top * 1.15),
-                   xlab = "Date of the rain", ylab = "Event runoff ratio (quick flow / rain)",
-                   main = "Each flood's runoff ratio through the record")
-    graphics::abline(h = 1, lty = 2, col = "grey40")
+    reach.viz::flood_plot(time, pmin(e$runoff_ratio, top), pch = ifelse(use, 19, 1), cex = 0.6,
+                   col = ifelse(use, .tint("observed", 0.45), .colour("flag")), ylim = c(0, top),
+                   xlab = "Date of the rain", ylab = "Event runoff ratio (quick flow / rain)")
+    graphics::abline(h = 1, lty = 2, col = .colour("threshold"))
     if (length(med)) {
       # Each median is drawn at the middle of its water year, 1 April of the year it ends in.
       middle <- as.POSIXct(paste0(as.integer(names(med)) + 1L, "-04-01"), tz = "UTC")
       graphics::lines(middle, med, lwd = 2,
-                      col = "#B03A2E", type = "b", pch = 15)
+                      col = .colour("simulated"), type = "b", pch = 15)
     }
-    graphics::legend("topright", bty = "n", cex = 0.8,
-                     legend = c("Flood used", "Flood set aside",
-                                sprintf("Water-year median, floods of %g mm or more", min_rain_mm)),
-                     pch = c(19, 1, 15), lty = c(NA, NA, 1),
-                     col = c("#1B6F80", "#E3A51C", "#B03A2E"))
+    reach.viz::flood_key(c("Flood used", "Flood set aside",
+                           sprintf("Water-year median, floods of %g mm or more", min_rain_mm)),
+                         pch = c(19, 1, 15), lty = c(NA, NA, 1),
+                         col = .colour(c("observed", "flag", "simulated")),
+                         main = "Each flood's runoff ratio through the record")
   })
   if (length(med) < 5) return(NA_real_)
   test <- suppressWarnings(stats::cor.test(as.integer(names(med)), as.numeric(med),

@@ -152,8 +152,8 @@
   if (!nrow(table)) return(invisible())
   ids <- sort(unique(table$flood))
   columns <- max(vapply(ids, function(i) length(unique(table$peak_lead_h[table$flood == i])), 1L))
-  graphics::par(mfrow = c(length(ids), columns), mar = c(3.6, 3.2, 4.6, 0.6),
-                oma = c(4.4, 2.4, 0.4, 0), mgp = c(2.1, 0.6, 0))
+  reach.viz::flood_par(mfrow = c(length(ids), columns), mar = c(3.6, 3.2, 4.8, 0.6),
+                       oma = c(2, 1.6, 6.4, 0))
   for (i in ids) {
     one <- table[table$flood == i, ]
     origins <- unique(one[order(-one$peak_lead_h), c("peak_lead_h", "rain_centre")])
@@ -190,45 +190,51 @@
       top <- max(flows, na.rm = TRUE)
       bottom <- min(flows, na.rm = TRUE)
       room <- 0.25 * (top - bottom)
-      graphics::plot(z$from_peak_h, z$observed, type = "n", las = 1, xlim = c(left, right),
+      reach.viz::flood_plot(z$from_peak_h, z$observed, type = "n", xlim = c(left, right),
                      ylim = c(bottom, top + room), xlab = "",
                      ylab = if (first) "Flow (m3/s)" else "",
-                     main = sprintf("%s\n%s", .pp_lead_title(lead, origins$rain_centre[k]), note),
-                     cex.main = 0.85)
+                     main = .pp_lead_title(lead, origins$rain_centre[k]), sub = note)
       # The rain, down from the top, to a quarter of the panel's height at its heaviest.
       rain <- z$rain
       rain[!is.finite(rain)] <- 0
       rain_max <- max(c(0, one$rain[one$from_peak_h <= right]), na.rm = TRUE)
-      if (rain_max > 0) {
+      if (rain_max > 0 && any(rain > 0)) {
         step <- stats::median(diff(z$from_peak_h))
-        graphics::rect(z$from_peak_h - step / 2, top + room - room * rain / rain_max,
-                       z$from_peak_h + step / 2, top + room, col = "#9ec9e2", border = NA)
+        wet <- which(rain > 0)
+        graphics::rect(z$from_peak_h[wet] - step / 2, top + room - room * rain[wet] / rain_max,
+                       z$from_peak_h[wet] + step / 2, rep(top + room, length(wet)),
+                       col = .colour("rain"), border = .colour("rain"), lwd = 0.5)
       }
-      graphics::abline(v = 0, col = "#BBBBBB")
-      graphics::abline(v = -lead, col = "#999999", lty = 2)
+      graphics::abline(v = 0, col = .colour("pale"))
+      graphics::abline(v = -lead, col = .colour("reference"), lty = 2)
       graphics::lines(z$from_peak_h, z$simulated, col = colour_none, lwd = 2)
-      graphics::lines(z$from_peak_h, z$observed, col = "#000000", lwd = 2)
+      graphics::lines(z$from_peak_h, z$observed, col = .colour("observed"), lwd = 2)
       graphics::lines(z$from_peak_h, z$updated, col = colour_set, lwd = 3)
       scored <- z[z$lead_h %in% leads_h, ]
       graphics::points(scored$from_peak_h, scored$updated, pch = 19, cex = 0.7, col = colour_set)
       key <- scored[abs(scored$lead_h - key_lead_h) < 1e-9, ]
-      if (nrow(key)) graphics::points(key$from_peak_h, key$updated, pch = 1, cex = 1.6, col = "#CC79A7")
+      if (nrow(key)) {
+        graphics::points(key$from_peak_h, key$updated, pch = 1, cex = 1.6,
+                         col = .colour("threshold"))
+      }
       if (first) {
         graphics::mtext(sprintf("Flood of %s, peak %.1f m3/s", format(floods$time[i], "%d %b %Y"),
-                                floods$peak_flow[i]), side = 3, line = 3.1, adj = 0, cex = 0.9,
-                        font = 2)
+                                floods$peak_flow[i]), side = 3, line = 3.2, adj = 0, cex = 0.9,
+                        font = 2, col = .colour("soft"))
       }
     }
   }
   graphics::mtext(paste("Hours from the observed peak. The dashed line is when the forecast was",
                         "issued, +N h before the peak; the first is the centre of the rainfall."),
-                  side = 1, outer = TRUE, line = 0.4, cex = 0.8)
-  # The key, once, along the foot of the figure, clear of the panels.
-  graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+                  side = 1, outer = TRUE, line = 0.4, cex = 0.8, col = .colour("soft"))
+  # The key, once, along the top of the figure, clear of the panels.
+  graphics::par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 3.4, 0), new = TRUE)
   graphics::plot.new()
-  graphics::legend("bottom", horiz = TRUE, bty = "n", cex = 0.85, inset = c(0, 0.004), xpd = NA,
-                   lwd = c(2, 2, 3, NA, 6), pch = c(NA, NA, NA, 19, NA),
-                   col = c("#000000", colour_none, colour_set, colour_set, "#9ec9e2"),
-                   legend = c("Observed", "Simulated, no updating", paste(label, "updated"),
-                              "Lead time scored", "Rain"))
+  reach.viz::flood_key(c("Observed", "Simulated, no updating", paste(label, "updated"),
+                         "Lead time scored", "Rain"),
+                       lwd = c(2, 2, 3, NA, NA), lty = c(1, 1, 1, NA, NA),
+                       pch = c(NA, NA, NA, 19, 15), pt.cex = c(1, 1, 1, 1, 1.8),
+                       col = c(.colour("observed"), colour_none, colour_set, colour_set,
+                               .colour("rain")),
+                       main = "Forecasts of each flood, from its rain to its peak")
 }

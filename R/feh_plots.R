@@ -9,7 +9,7 @@
 # Modified:     2026-12-06 - First version
 # Tier:         1
 # Inputs:       PoolingGroup and PooledGrowthCurve objects; optionally a QMED estimate
-# Outputs:      Plots in the reach.hydro house style
+# Outputs:      Plots in the Flode chart style
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 
@@ -71,10 +71,10 @@ NULL
   if (type == "distance") {
     rank <- seq_len(nrow(m))
     series <- rbind(
-      .layer(rank[rest], m$sdm[rest], "Pooled stations", .pdm_roles[["simulated"]], "point",
+      .layer(rank[rest], m$sdm[rest], "Pooled stations", .colour("simulated"), "point",
              lwd = 4),
       if (length(first)) .layer(rank[first], m$sdm[first], "Subject's station",
-                                .pdm_roles[["alternative"]], "point", lwd = 5)
+                                .colour("alternative"), "point", lwd = 5)
     )
     return(list(series = series, xlab = "Station, nearest first",
                 ylab = "Similarity distance", title = "Pooling group: distance from the subject",
@@ -82,16 +82,16 @@ NULL
                 xlim = c(0.5, nrow(m) + 0.5), zero = TRUE))
   }
   series <- rbind(
-    .layer(m$t3[rest], m$t2[rest], "Pooled stations", .pdm_roles[["simulated"]], "point",
+    .layer(m$t3[rest], m$t2[rest], "Pooled stations", .colour("simulated"), "point",
            lwd = 4),
     if (length(first)) .layer(m$t3[first], m$t2[first], "Subject's station",
-                              .pdm_roles[["alternative"]], "point", lwd = 5)
+                              .colour("alternative"), "point", lwd = 5)
   )
   if (!is.null(curve)) {
     .check(S7::S7_inherits(curve, PooledGrowthCurve), "curve must be a pooled_growth_curve()")
     series <- rbind(series, .layer(curve@t3, if (length(curve@t2_pooled)) curve@t2_pooled else curve@t2,
                                    "Pooled (weighted)",
-                                   .pdm_roles[["observed"]], "open", lwd = 5))
+                                   .colour("observed"), "open", lwd = 5))
   }
   list(series = series, xlab = "L-skew", ylab = "L-CV",
        title = "Pooling group: L-moment ratios",
@@ -155,9 +155,9 @@ NULL
   y <- seq(log(0.1), log(999), length.out = 200L)
   tt <- exp(y) + 1
   z <- .curve_growth(x, tt)
-  list(series = .layer(y, z, "Pooled growth curve", .pdm_roles[["simulated"]]),
+  list(series = .layer(y, z, "Pooled growth curve", .colour("simulated")),
        hlines = data.frame(panel = 1L, y = 1, label = "QMED (T = 2)",
-                           colour = .pdm_roles[["reference"]], stringsAsFactors = FALSE),
+                           colour = .colour("reference"), stringsAsFactors = FALSE),
        xlab = "Return period (years)", ylab = "Growth factor",
        title = paste0("Pooled growth curve (", toupper(x@distribution), ")"),
        subtitle = paste0("L-CV ", format(round(x@t2, 4)), ", L-skew ", format(round(x@t3, 4))),
@@ -168,8 +168,8 @@ NULL
   w <- x@weights
   rank <- seq_len(nrow(w))
   list(series = rbind(
-         .layer(rank, w$w_cv, "L-CV weight", .pdm_roles[["simulated"]], "point", lwd = 4),
-         .layer(rank, w$w_skew, "L-skew weight", .pdm_roles[["alternative"]], "point", lwd = 4)),
+         .layer(rank, w$w_cv, "L-CV weight", .colour("simulated"), "point", lwd = 4),
+         .layer(rank, w$w_skew, "L-skew weight", .colour("alternative"), "point", lwd = 4)),
        xlab = "Station, nearest first", ylab = "Weight",
        title = "Weights in the pooled L-moments",
        subtitle = paste0(nrow(w), " stations; weights of each set sum to 1"),
@@ -185,17 +185,17 @@ NULL
   z <- .curve_growth(x, tt)
   curve <- function(q) if (is.null(uaf)) q * z else q * uaf * urban_adjust_growth(z, tt, uaf)
   series <- .layer(y, curve(qmed@value), if (is.null(uaf)) "Flood frequency curve"
-                   else "Urban flood frequency curve", .pdm_roles[["simulated"]])
+                   else "Urban flood frequency curve", .colour("simulated"))
   if (!is.null(uaf)) {
-    series <- rbind(.layer(y, qmed@value * z, "As rural", .pdm_roles[["reference"]], lty = 2),
+    series <- rbind(.layer(y, qmed@value * z, "As rural", .colour("reference"), lty = 2),
                     series)
   }
   caption <- "No uncertainty is shown for the growth curve."
   if (length(qmed@lower)) {
     label <- paste0("QMED ", format(100 * qmed@level), "% interval")
     series <- rbind(
-      .layer(y, curve(qmed@lower), label, .pdm_roles[["alternative"]], lty = 2, lwd = 1),
-      .layer(y, curve(qmed@upper), ".upper", .pdm_roles[["alternative"]], lty = 2, lwd = 1),
+      .layer(y, curve(qmed@lower), label, .colour("alternative"), lty = 2, lwd = 1),
+      .layer(y, curve(qmed@upper), ".upper", .colour("alternative"), lty = 2, lwd = 1),
       series)
     caption <- "Dashed lines are QMED's interval alone; the growth curve's uncertainty is not shown."
   }

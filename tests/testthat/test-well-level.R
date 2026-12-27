@@ -65,6 +65,9 @@ test_that("fit_well_level() recovers the truth", {
   expect_output(print(fit), "specific yield")
   expect_silent(plot(fit))
   expect_silent(plot(fit, type = "scatter"))
+  for (type in c("series", "scatter")) {
+    expect_no_error(ggplot2::ggplotGrob(ggplot2::autoplot(fit, type = type)))
+  }
 })
 
 # Guards: the fit refuses what it cannot do

@@ -10,7 +10,7 @@
 #               2026-11-18 - First version
 # Tier:         1
 # Inputs:       A pdm_pareto result; forcing and observed flow for the flow plot
-# Outputs:      Chosen configurations; plots in the reach.hydro house style; log entries
+# Outputs:      Chosen configurations; plots in the Flode chart style; log entries
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 
@@ -36,10 +36,10 @@
   unname(ifelse(o %in% names(names), names[o], o))
 }
 
-# Colours for the best set on each objective: the house palette without black (observed) and
-# vermilion (the compromise).
+# Colours for the best set on each objective: the group colours without vermillion (the
+# compromise).
 .corner_colours <- function(n) {
-  pal <- setdiff(unname(pdm_palette(8)), c("#000000", .pdm_roles[["alternative"]]))
+  pal <- setdiff(unname(reach.viz::flood_palette()), .colour("alternative"))
   rep(pal, length.out = n)
 }
 
@@ -261,14 +261,14 @@ autoplot.pdm_pareto <- function(object, type = .pareto_types, objectives = NULL,
     show <- ax <= limit(fx, ax) & ay <= limit(fy, ay)
     cut <- max(cut, sum(!show))
     line <- .front_2d(ax, ay)
-    tried <- .layer(ax[show], ay[show], "Evaluated", .pdm_roles[["reference"]],
+    tried <- .layer(ax[show], ay[show], "Evaluated", .colour("reference"),
                     geom = "point", lwd = 1.6, panel = p)
-    trade <- .layer(ax[line], ay[line], "Trade-off of the pair", .pdm_roles[["simulated"]],
+    trade <- .layer(ax[line], ay[line], "Trade-off of the pair", .colour("simulated"),
                     lwd = 1.2, panel = p)
-    on <- .layer(fx, fy, "On the front", .pdm_roles[["simulated"]], geom = "point", lwd = 2.4,
+    on <- .layer(fx, fy, "On the front", .colour("simulated"), geom = "point", lwd = 2.4,
                  panel = p)
     mid <- .layer(comp[[paste0("loss_", ox)]], comp[[paste0("loss_", oy)]], "Compromise",
-                  .pdm_roles[["alternative"]], geom = "point", lwd = 4, panel = p)
+                  .colour("alternative"), geom = "point", lwd = 4, panel = p)
     series <- rbind(series, tried, trade, on, mid)
     titles[p] <- sprintf("%s (up) against %s", .pareto_label(oy, TRUE),
                          .pareto_label(ox, TRUE))
@@ -301,7 +301,7 @@ autoplot.pdm_pareto <- function(object, type = .pareto_types, objectives = NULL,
   # Every front set as one line across the axes, sets apart by a gap
   all_x <- unlist(lapply(seq_len(nrow(pos)), function(i) c(seq_len(k), NA)))
   all_y <- unname(unlist(lapply(seq_len(nrow(pos)), function(i) c(pos[i, ], NA))))
-  series <- .layer(all_x, all_y, "Front", .pdm_roles[["reference"]], lwd = 0.8)
+  series <- .layer(all_x, all_y, "Front", .colour("reference"), lwd = 0.8)
   corners <- .pareto_corners(x, objectives)
   colours <- .corner_colours(length(corners))
   for (j in seq_along(corners)) {
@@ -312,7 +312,7 @@ autoplot.pdm_pareto <- function(object, type = .pareto_types, objectives = NULL,
   comp <- .pareto_row_of(x, x$compromise$scores)
   if (!is.na(comp)) {
     series <- rbind(series, .layer(seq_len(k), unname(pos[comp, ]), "Compromise",
-                                   .pdm_roles[["alternative"]], lwd = 2.6, lty = 2))
+                                   .colour("alternative"), lwd = 2.6, lty = 2))
   }
   ranges <- paste(sprintf("%s %.3g to %.3g", .pareto_label(objectives, TRUE), lo, hi),
                   collapse = "; ")
@@ -333,7 +333,7 @@ autoplot.pdm_pareto <- function(object, type = .pareto_types, objectives = NULL,
          "window must be at least two rows of the forcing")
   simulate <- .multi_simulator(x$configs[[1L]], forcing, x$settings %||% list(start = "soil"))
   t <- if ("time" %in% names(forcing)) forcing$time[window] else window
-  series <- .layer(t, observed[window], "Observed", .pdm_roles[["observed"]], lwd = 1.6)
+  series <- .layer(t, observed[window], "Observed", .colour("observed"), lwd = 1.6)
   colours <- .corner_colours(length(corners))
   for (j in seq_along(corners)) {
     q <- simulate(x$configs[[corners[[j]]]])
@@ -342,7 +342,7 @@ autoplot.pdm_pareto <- function(object, type = .pareto_types, objectives = NULL,
                                    colours[j], lwd = 1.2))
   }
   q <- simulate(x$compromise$config)
-  series <- rbind(series, .layer(t, q[window], "Compromise", .pdm_roles[["alternative"]],
+  series <- rbind(series, .layer(t, q[window], "Compromise", .colour("alternative"),
                                  lwd = 1.8, lty = 2))
   list(series = series, xlab = if ("time" %in% names(forcing)) "" else "Row",
        ylab = "Flow (m3/s)", title = "The front's corners on one storm",
@@ -480,15 +480,15 @@ pareto_band <- function(x, forcing, sets = NULL) {
     top <- max(c(cal, val), na.rm = TRUE)
     low <- min(c(cal, val), na.rm = TRUE)
     series <- rbind(series,
-                    .layer(c(low, top), c(low, top), "Same on both", .pdm_roles[["reference"]],
+                    .layer(c(low, top), c(low, top), "Same on both", .colour("reference"),
                            lty = 2, lwd = 1, panel = p),
-                    .layer(cal, val, "Front sets", .pdm_roles[["simulated"]], geom = "point",
+                    .layer(cal, val, "Front sets", .colour("simulated"), geom = "point",
                            lwd = 2.2, panel = p),
-                    .layer(cal[knee], val[knee], "Knee", .pdm_roles[["threshold"]],
+                    .layer(cal[knee], val[knee], "Knee", .colour("threshold"),
                            geom = "point", lwd = 4, panel = p))
     if (!is.na(comp)) {
       series <- rbind(series, .layer(cal[comp], val[comp], "Compromise",
-                                     .pdm_roles[["alternative"]], geom = "point", lwd = 4,
+                                     .colour("alternative"), geom = "point", lwd = 4,
                                      panel = p))
     }
   }
@@ -513,9 +513,9 @@ pareto_band <- function(x, forcing, sets = NULL) {
   band_full <- pareto_band(x, forcing)[window, ]
   t <- if ("time" %in% names(forcing)) forcing$time[window] else window
   spread <- .layer(c(t, NA, t), c(band_full$lower, NA, band_full$upper), "Range of the front",
-                   .pdm_roles[["simulated"]], lwd = 1)
-  seen <- .layer(t, observed[window], "Observed", .pdm_roles[["observed"]], lwd = 1.6)
-  mid <- .layer(t, band_full$compromise, "Compromise", .pdm_roles[["alternative"]], lwd = 1.6,
+                   .colour("simulated"), lwd = 1)
+  seen <- .layer(t, observed[window], "Observed", .colour("observed"), lwd = 1.6)
+  mid <- .layer(t, band_full$compromise, "Compromise", .colour("alternative"), lwd = 1.6,
                 lty = 2)
   series <- rbind(spread, seen, mid)
   list(series = series, xlab = if ("time" %in% names(forcing)) "" else "Row",

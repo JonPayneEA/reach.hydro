@@ -152,9 +152,9 @@ plot.pdm_responses <- function(x, ...) plot_episode(x, ...)
 }
 
 .draw_episode <- function(pd, main) {
-  col <- pdm_colours()
+  col <- .colours()
   tint <- function(c, a) grDevices::adjustcolor(c, a)
-  pal <- pdm_palette(max(3L, nrow(pd$responses)))
+  pal <- rep_len(unname(reach.viz::flood_palette()), max(3L, nrow(pd$responses)))
   xv <- function(i) if (is.null(pd$time)) i else pd$time[i]
   xr <- range(pd$flow$x)
   q_all <- c(pd$flow$observed, pd$flow$simulated)
@@ -163,11 +163,11 @@ plot.pdm_responses <- function(x, ...) plot_episode(x, ...)
   rain_h <- max(pd$rain$depth, na.rm = TRUE)
   old <- graphics::par(no.readonly = TRUE)
   on.exit(graphics::par(old), add = TRUE)
-  graphics::layout(matrix(1:2, ncol = 1), heights = c(1, 3.2))
+  graphics::layout(matrix(1:2, ncol = 1), heights = c(2, 3.2))
   # rain
-  .pdm_par(mar = c(0.3, 5.2, 2.6, 1))
-  graphics::plot(xr, c(rain_h * 1.05, 0), type = "n", xaxt = "n", xlab = "", ylab = "Rain, mm",
-                 main = main, yaxs = "i", xaxs = "i")
+  reach.viz::flood_par(mar = c(0.5, 4.4, 4.6, 1))
+  reach.viz::flood_plot(xr, c(rain_h * 1.05, 0), type = "n", xaxt = "n", xlab = "",
+                        ylab = "Rain (mm)", ylim = c(rain_h * 1.05, 0), yaxs = "i", xaxs = "i")
   w <- pd$windows
   for (i in which(w$kind == "dmca_rain")) {
     graphics::rect(w$x_start[i], rain_h * 1.05, w$x_end[i], rain_h * 0.98, col = tint(col[["grid"]], 0.9), border = NA)
@@ -183,12 +183,11 @@ plot.pdm_responses <- function(x, ...) plot_episode(x, ...)
                  ifelse(is.na(pd$rain$depth), 0, pd$rain$depth), col = col[["rain"]], border = NA)
   miss <- which(is.na(pd$rain$depth))
   if (length(miss)) graphics::points(pd$rain$x[miss], rep(rain_h * 0.02, length(miss)), pch = 4, cex = 0.5, col = col[["flag"]])
-  graphics::axis(2, las = 1)
-  graphics::box(bty = "l")
+  .episode_key(pd, col, pal, main)
   # flow
-  .pdm_par(mar = c(4.2, 5.2, 0.3, 1))
-  graphics::plot(xr, c(ymin, ymax), type = "n", xlab = if (is.null(pd$time)) "Step" else "", ylab = "Flow, m3/s",
-                 xaxs = "i", yaxs = "i")
+  reach.viz::flood_par(mar = c(if (is.null(pd$time)) 3.8 else 2.6, 4.4, 0.4, 1))
+  reach.viz::flood_plot(xr, c(ymin, ymax), type = "n", xlab = if (is.null(pd$time)) "Step" else "",
+                        ylab = "Flow (m3/s)", xaxs = "i", yaxs = "i")
   dm <- w[w$kind == "dmca_flow", ]
   graphics::rect(dm$x_start, ymin, dm$x_end, ymax, col = tint(col[["grid"]], 0.55), border = NA)
   graphics::abline(v = c(dm$x_start, dm$x_end), col = col[["reference"]], lwd = 1.4)
@@ -251,19 +250,22 @@ plot.pdm_responses <- function(x, ...) plot_episode(x, ...)
     graphics::points(xv(pd$subpeaks$trough_row[ok]), pd$subpeaks$trough_flow[ok], pch = 0, cex = 0.8, col = col[["alternative"]])
   }
   graphics::points(xv(pd$peaks$row), pd$peaks$flow, pch = 25, bg = col[["observed"]], col = col[["observed"]], cex = 1.2)
-  if (!is.null(pd$time)) {
-    graphics::axis.POSIXct(1, x = pd$flow$x)
-  }
-  graphics::legend("topright", inset = c(0.01, 0.12), bty = "n", cex = 0.62, ncol = 1,
-                   legend = c("observed", if (any(is.finite(pd$flow$simulated))) "simulated",
-                              "principal peak", "internal subpeak", "minimum before rise",
-                              "local baseline", "90% recovery", "5 Tr maximum", "DMCA episode",
-                              "evaluation window", "extended window"),
-                   col = c(col[["observed"]], if (any(is.finite(pd$flow$simulated))) col[["simulated"]],
-                           col[["observed"]], col[["alternative"]], col[["text"]], col[["text"]],
-                           col[["threshold"]], col[["flag"]], col[["reference"]], pal[1L], pal[1L]),
-                   pch = c(NA, if (any(is.finite(pd$flow$simulated))) NA, 25, 5, 0, NA, 4, NA, NA, 15, NA),
-                   lty = c(1, if (any(is.finite(pd$flow$simulated))) 1, NA, NA, NA, 3, NA, 3, 1, NA, 2),
-                   pt.bg = c(NA, if (any(is.finite(pd$flow$simulated))) NA, col[["observed"]], rep(NA, 8)))
   invisible(pd)
+}
+
+# The legend, in three rows across the top.
+.episode_key <- function(pd, col, pal, main) {
+  sim <- any(is.finite(pd$flow$simulated))
+  keep <- c(TRUE, sim, rep(TRUE, 9L))
+  reach.viz::flood_key(
+    c("Observed", "Simulated", "Principal peak", "Internal subpeak", "Minimum before rise",
+      "Local baseline", "90% recovery", "5 Tr maximum", "DMCA episode", "Evaluation window",
+      "Extended window")[keep],
+    col = c(col[["observed"]], col[["simulated"]], col[["observed"]], col[["alternative"]],
+            col[["text"]], col[["text"]], col[["threshold"]], col[["flag"]], col[["reference"]],
+            pal[1L], pal[1L])[keep],
+    pch = c(NA, NA, 25, 5, 0, NA, 4, NA, NA, 15, NA)[keep],
+    lty = c(1, 1, NA, NA, NA, 3, NA, 3, 1, NA, 2)[keep], lwd = 1.5, cex = 0.7, main = main,
+    pt.bg = col[["observed"]]
+  )
 }

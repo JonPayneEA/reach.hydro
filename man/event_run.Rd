@@ -3,11 +3,14 @@
 \name{event_run}
 \alias{event_run}
 \alias{plot.pdm_event_run}
+\alias{autoplot.pdm_event_run}
 \title{Run a project's model over a separate event}
 \usage{
 event_run(project, forcing, observed = NULL, entry = NULL)
 
 \method{plot}{pdm_event_run}(x, ...)
+
+\method{autoplot}{pdm_event_run}(object, ...)
 }
 \arguments{
 \item{project}{A calibration project folder.}
@@ -22,6 +25,8 @@ project's time step.}
 \item{x}{A \code{pdm_event_run}.}
 
 \item{...}{For \code{plot()}: passed to \code{\link[=plot.pdm_series]{plot.pdm_series()}}.}
+
+\item{object}{A \code{pdm_event_run}, for \code{autoplot()}.}
 }
 \value{
 A \code{pdm_event_run} list: \code{series} (time, rain, pet, observed, simulated), \code{start}

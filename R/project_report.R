@@ -14,9 +14,6 @@
 # Dependencies: graphics; grDevices; data.table
 # ============================================================ #
 
-.pal <- c(blue = "#236b83", orange = "#a26421", green = "#5b8c3a", purple = "#8a3b6b",
-          grey = "#444444", red = "#b23b3b", light = "#9aa7b0")
-
 #' Build the calibration report
 #'
 #' Writes a report generated entirely from the log: never edit it by hand, rebuild it. The
@@ -294,14 +291,16 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # Calibration against validation headline score for each compared structure.
 .plot_structures <- function(table, headline) {
   n <- nrow(table)
-  graphics::par(mar = c(4, 11, 0.6, 0.6))
+  reach.viz::flood_par(mar = c(3.8, 11, 2.2, 1))
   values <- c(table$calibration, table$validation)
-  graphics::plot(NA, xlim = range(values, na.rm = TRUE), ylim = c(0.5, n + 0.5), yaxt = "n",
-                 xlab = headline, ylab = "")
-  graphics::axis(2, at = n:1, labels = table$structure, las = 1, cex.axis = 0.85)
-  graphics::segments(table$calibration, n:1, table$validation, n:1, col = .pal[["light"]])
-  graphics::points(table$calibration, n:1, pch = 1, col = .pal[["blue"]], cex = 1.3)
-  graphics::points(table$validation, n:1, pch = 16, col = .pal[["blue"]], cex = 1.3)
+  reach.viz::flood_plot(NA, xlim = range(values, na.rm = TRUE), ylim = c(0.5, n + 0.5),
+                        yaxt = "n", xlab = headline, ylab = "", grid = "x")
+  graphics::axis(2, at = n:1, labels = table$structure, las = 1, lwd = 0, cex.axis = 0.85)
+  graphics::segments(table$calibration, n:1, table$validation, n:1, col = .colour("pale"), lwd = 2)
+  graphics::points(table$calibration, n:1, pch = 1, col = .colour("simulated"), cex = 1.3)
+  graphics::points(table$validation, n:1, pch = 16, col = .colour("simulated"), cex = 1.3)
+  reach.viz::flood_key(c("Calibration", "Validation"), pch = c(1, 16), pt.cex = 1.3,
+                       col = .colour("simulated"))
 }
 
 # "rows 121 to 700 (2021-01-06 to 2021-01-30)" for a window.
@@ -767,7 +766,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   )
 }
 
-# The panels of the largest events, in the house style of the event plots.
+# The panels of the largest events, in the style of the event plots.
 .top_events_spec <- function(ev, series, rain, dt) {
   has_time <- "time" %in% names(series)
   lead <- round(12 / dt)
@@ -777,9 +776,9 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     obs <- series$observed_m3s[rows]
     sim <- series$simulated_m3s[rows]
     layers <- rbind(
-      .layer(x, obs, "Observed", .pdm_roles[["observed"]], geom = "point", lwd = 1.1,
+      .layer(x, obs, "Observed", .colour("observed"), geom = "point", lwd = 1.1,
              panel = e),
-      .layer(x, sim, "Candidate", .pdm_roles[["simulated"]], panel = e)
+      .layer(x, sim, "Candidate", .colour("simulated"), panel = e)
     )
     step <- if (has_time) dt * 3600 else 1
     when <- if (has_time) format(x[rows == ev$peak_row[e]][1], "%d %b %Y") else
@@ -1053,10 +1052,10 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # The whole observed record, thinned for plotting, with calibration, validation and test windows
 # shaded in different colours.
 .plot_record <- function(data, card) {
-  graphics::par(mar = c(3, 4.2, 0.6, 0.6))
+  reach.viz::flood_par(mar = c(2.8, 4.4, 2.2, 1))
   t <- if ("time" %in% names(data$forcing)) data$forcing$time else seq_along(data$observed)
   th <- .thin(t, data$observed)
-  graphics::plot(th$x, th$y, type = "n", xlab = "", ylab = "Observed flow (m3/s)")
+  reach.viz::flood_plot(th$x, th$y, type = "n", xlab = "", ylab = "Observed flow (m3/s)")
   shade <- function(w, col) {
     if (is.null(w)) return()
     for (b in if (length(w$blocks)) w$blocks else list(w)) {
@@ -1064,20 +1063,29 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                      graphics::par("usr")[4], col = col, border = NA)
     }
   }
-  shade(card$calibration, grDevices::adjustcolor(.pal[["blue"]], 0.15))
-  shade(card$validation, grDevices::adjustcolor(.pal[["orange"]], 0.2))
-  for (y in .held_years(card)) shade(y, grDevices::adjustcolor(.pal[["grey"]], 0.35))
-  graphics::lines(th$x, th$y, col = .pal[["grey"]], lwd = 0.8)
+  shade(card$calibration, .tint("simulated", 0.15))
+  shade(card$validation, .tint("validation", 0.2))
+  held <- .held_years(card)
+  for (y in held) shade(y, .tint("reference", 0.35))
+  graphics::lines(th$x, th$y, col = .colour("observed"), lwd = 0.8)
   if (!is.null(card$highest_gauged_m3s)) {
-    graphics::abline(h = card$highest_gauged_m3s, lty = 2, col = .pal[["grey"]])
+    graphics::abline(h = card$highest_gauged_m3s, lty = 2, col = .colour("threshold"))
   }
+  shown <- c(TRUE, !is.null(card$calibration), !is.null(card$validation), length(held) > 0L,
+             !is.null(card$highest_gauged_m3s))
+  reach.viz::flood_key(
+    c("Observed", "Calibration", "Validation", "Test", "Highest gauging")[shown],
+    col = c(.colour("observed"), .tint("simulated", 0.3), .tint("validation", 0.4),
+            .tint("reference", 0.5), .colour("threshold"))[shown],
+    lty = c(1, NA, NA, NA, 2)[shown], pch = c(NA, 15, 15, 15, NA)[shown], pt.cex = 1.8
+  )
 }
 
 .verdict_colour <- function(e) {
-  if (e$type == "auto_calibration") return(.pal[["blue"]])
-  if (e$type == "structure_selected") return(.pal[["grey"]])
-  switch(e$verdict %||% "inconclusive", better = .pal[["green"]], worse = .pal[["red"]],
-         .pal[["light"]])
+  if (e$type == "auto_calibration") return(.colour("simulated"))
+  if (e$type == "structure_selected") return(.colour("text"))
+  switch(e$verdict %||% "inconclusive", better = .colour("better"), worse = .colour("worse"),
+         .colour("reference"))
 }
 
 # Each run plotted by its order in the log against its headline score, joined to its parent;
@@ -1086,7 +1094,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   ids <- vapply(nodes, function(e) e$id, character(1))
   y <- vapply(nodes, function(e) .num_or_na(e$scores[[headline]]), numeric(1))
   x <- seq_along(nodes)
-  graphics::par(mar = c(4, 4.2, 0.6, 0.6))
+  reach.viz::flood_par(mar = c(3.8, 4.4, 2.2, 1))
   if (!any(is.finite(y))) {
     graphics::plot.new()
     graphics::text(0.5, 0.5, paste("No run has a defined", headline))
@@ -1094,14 +1102,14 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   }
   span <- range(y, na.rm = TRUE)
   pad <- max(diff(span), 1e-6)
-  graphics::plot(x, y, type = "n", xlab = "Run, in the order logged", ylab = headline,
-                 xaxt = "n", ylim = span + c(-0.3, 0.1) * pad)
-  graphics::axis(1, at = x, labels = ids, cex.axis = 0.75, las = 2)
+  reach.viz::flood_plot(x, y, type = "n", xlab = "Run, in the order logged", ylab = headline,
+                        xaxt = "n", ylim = span + c(-0.3, 0.1) * pad)
+  graphics::axis(1, at = x, labels = ids, cex.axis = 0.75, las = 2, col = .colour("reference"))
   for (i in x) {
     parent <- nodes[[i]]$parent
     if (!is.null(parent) && parent %in% ids) {
       j <- match(parent, ids)
-      graphics::segments(x[j], y[j], x[i], y[i], col = .pal[["light"]])
+      graphics::segments(x[j], y[j], x[i], y[i], col = .colour("pale"))
     }
   }
   shapes <- c(structure_selected = 15, trial = 16, auto_calibration = 17)
@@ -1109,30 +1117,30 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
                    col = vapply(nodes, .verdict_colour, character(1)), cex = 1.4)
   if (!is.null(candidate)) {
     k <- match(candidate$entry, ids)
-    graphics::points(x[k], y[k], pch = 1, cex = 2.6, lwd = 2, col = .pal[["purple"]])
+    graphics::points(x[k], y[k], pch = 1, cex = 2.6, lwd = 2, col = .colour("threshold"))
   }
-  graphics::legend("bottomright", c("structure", "better", "worse", "inconclusive",
-                                    "automatic", "candidate"),
-                   pch = c(15, 16, 16, 16, 17, 1),
-                   col = c(.pal[["grey"]], .pal[["green"]], .pal[["red"]], .pal[["light"]],
-                           .pal[["blue"]], .pal[["purple"]]), bty = "n", cex = 0.75)
+  reach.viz::flood_key(c("Structure", "Better", "Worse", "Inconclusive", "Automatic",
+                         "Candidate"),
+                       pch = c(15, 16, 16, 16, 17, 1), pt.cex = 1.3,
+                       col = .colour(c("text", "better", "worse", "reference", "simulated",
+                                     "threshold")))
 }
 
 # Observed (points) and simulated (line) flow over one window.
 .plot_hydrograph <- function(time, obs, sim) {
-  graphics::par(mfrow = c(2, 1), mar = c(2.5, 4.2, 0.6, 0.6))
+  reach.viz::flood_par(mfrow = c(2, 1), mar = c(2.5, 4.4, 2.2, 1))
   o <- .thin(time, obs)
   s <- .thin(time, sim)
   top <- max(c(o$y, s$y), na.rm = TRUE)
-  graphics::plot(o$x, o$y, type = "l", col = .pal[["grey"]], ylim = c(0, top), xlab = "",
-                 ylab = "Flow (m3/s)")
-  graphics::lines(s$x, s$y, col = .pal[["blue"]])
-  graphics::legend("topright", c("observed", "simulated"),
-                   col = c(.pal[["grey"]], .pal[["blue"]]), lwd = 1.5, bty = "n", cex = 0.8)
+  reach.viz::flood_plot(o$x, o$y, type = "l", col = .colour("observed"), ylim = c(0, top),
+                        xlab = "", ylab = "Flow (m3/s)")
+  graphics::lines(s$x, s$y, col = .colour("simulated"))
+  reach.viz::flood_key(c("Observed", "Simulated"), col = .colour(c("observed", "simulated")),
+                       lty = 1)
   low <- max(min(c(obs, sim)[c(obs, sim) > 0], na.rm = TRUE), 1e-4)
-  graphics::plot(time, pmax(obs, low), type = "l", log = "y", col = .pal[["grey"]],
-                 xlab = "", ylab = "Flow (m3/s, log)")
-  graphics::lines(time, pmax(sim, low), col = .pal[["blue"]])
+  reach.viz::flood_plot(time, pmax(obs, low), type = "l", log = "y", col = .colour("observed"),
+                        xlab = "", ylab = "Flow (m3/s, log)")
+  graphics::lines(time, pmax(sim, low), col = .colour("simulated"))
 }
 
 # Left: flow-duration curves, observed and simulated, with the 2, 20 and 70 per cent exceedance
@@ -1141,55 +1149,58 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   keep <- is.finite(obs)
   obs <- obs[keep]
   sim <- sim[keep]
-  graphics::par(mfrow = c(1, 2), mar = c(4, 4.2, 0.6, 0.6))
+  reach.viz::flood_par(mfrow = c(1, 2), mar = c(3.8, 4.8, 2.2, 1))
   p <- seq_along(obs) / (length(obs) + 1) * 100
   low <- max(min(c(obs, sim)[c(obs, sim) > 0]), 1e-4)
-  graphics::plot(p, pmax(sort(obs, decreasing = TRUE), low), type = "l", log = "y",
-                 col = .pal[["grey"]], lwd = 2, xlab = "Exceedance (%)",
+  reach.viz::flood_plot(p, pmax(sort(obs, decreasing = TRUE), low), type = "l", log = "y",
+                 col = .colour("observed"), lwd = 2, xlab = "Exceedance (%)",
                  ylab = "Flow (m3/s, log)")
-  graphics::lines(p, pmax(sort(sim, decreasing = TRUE), low), col = .pal[["blue"]], lwd = 1.5)
-  graphics::abline(v = c(2, 20, 70), lty = 3, col = .pal[["light"]])
+  graphics::lines(p, pmax(sort(sim, decreasing = TRUE), low), col = .colour("simulated"), lwd = 1.5)
+  graphics::abline(v = c(2, 20, 70), lty = 3, col = .colour("reference"))
+  reach.viz::flood_key(c("Observed", "Simulated"), col = .colour(c("observed", "simulated")),
+                       lty = 1)
   pick <- unique(round(seq(1, length(obs), length.out = min(length(obs), 20000L))))
-  graphics::plot(pmax(obs[pick], low), pmax(sim[pick], low), log = "xy", pch = 16, cex = 0.3,
-                 col = grDevices::adjustcolor(.pal[["blue"]], 0.4), xlab = "Observed (m3/s)",
-                 ylab = "Simulated (m3/s)")
-  graphics::abline(0, 1, col = .pal[["grey"]])
+  reach.viz::flood_plot(pmax(obs[pick], low), pmax(sim[pick], low), log = "xy", pch = 16, cex = 0.3,
+                 col = .tint("simulated", 0.4), xlab = "Observed (m3/s)",
+                 ylab = "Simulated (m3/s)", grid = "xy")
+  graphics::abline(0, 1, col = .colour("reference"))
 }
 
 # Roebber (2009) performance diagram: success ratio (1 - FAR) across, POD up, with curved lines
 # of equal CSI and dashed lines of equal bias. One colour per threshold, one symbol per window.
 .plot_performance <- function(table) {
-  graphics::par(mar = c(4, 4, 0.6, 0.6))
-  graphics::plot(NA, xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i",
+  reach.viz::flood_par(mar = c(3.8, 4.4, 2.2, 1))
+  reach.viz::flood_plot(NA, grid = "none", xlim = c(0, 1), ylim = c(0, 1), xaxs = "i", yaxs = "i",
                  xlab = "Success ratio (1 - FAR)", ylab = "Probability of detection")
   grid <- seq(0.01, 1, length.out = 200)
   for (csi in seq(0.1, 0.9, 0.1)) {
     pod <- 1 / (1 / csi + 1 - 1 / grid)
     pod[pod <= 0 | pod > 1] <- NA
-    graphics::lines(grid, pod, col = .pal[["light"]])
-    k <- which(!is.na(pod))[1L]
-    if (!is.na(k)) graphics::text(grid[k], pod[k], csi, cex = 0.6, pos = 4, col = .pal[["light"]])
+    graphics::lines(grid, pod, col = .colour("pale"))
+    # Named where it crosses the line of no bias, clear of the bias labels round the edge.
+    at <- 2 * csi / (1 + csi)
+    graphics::text(at, at, csi, cex = 0.6, pos = 1, offset = 0.3, col = .colour("soft"))
   }
   for (b in c(0.5, 0.8, 1, 1.25, 2)) {
-    graphics::lines(c(0, 1), c(0, b), lty = 2, col = .pal[["light"]])
+    graphics::lines(c(0, 1), c(0, b), lty = 2, col = .colour("pale"))
     at <- if (b <= 1) c(1, b) else c(1 / b, 1)
-    graphics::text(at[1], at[2], paste("bias", b), cex = 0.6, col = .pal[["grey"]],
+    graphics::text(at[1], at[2], paste("bias", b), cex = 0.6, col = .colour("soft"),
                    adj = c(1.1, if (b <= 1) -0.3 else 1.3))
   }
   thresholds <- unique(table$threshold)
-  cols <- rep(c(.pal[["blue"]], .pal[["orange"]], .pal[["green"]], .pal[["purple"]],
-                .pal[["red"]]), length.out = length(thresholds))
+  cols <- rep(unname(reach.viz::flood_palette()), length.out = length(thresholds))
   for (i in seq_along(thresholds)) {
     rows <- table[table$threshold == thresholds[i], ]
-    graphics::points(1 - rows$far, rows$pod, col = cols[i], cex = 1.6, lwd = 2,
+    # A perfect score sits on the edge, so the marks may run over it.
+    graphics::points(1 - rows$far, rows$pod, col = cols[i], cex = 1.6, lwd = 2, xpd = NA,
                      pch = c(calibration = 16, validation = 2, test = 5)[rows$window])
   }
   windows <- unique(table$window)
-  graphics::legend("bottomright", c(thresholds, windows),
-                   col = c(cols, rep(.pal[["grey"]], length(windows))),
-                   pch = c(rep(15, length(thresholds)),
-                           c(calibration = 16, validation = 2, test = 5)[windows]),
-                   bty = "n", cex = 0.8)
+  reach.viz::flood_key(c(thresholds, windows),
+                       col = c(cols, rep(.colour("text"), length(windows))),
+                       pch = c(rep(15, length(thresholds)),
+                               c(calibration = 16, validation = 2, test = 5)[windows]),
+                       pt.cex = 1.4)
 }
 
 # One small panel per parameter. One shared vertical scale, so a parameter that barely moves the
@@ -1202,14 +1213,13 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   floor <- if (length(values)) stats::quantile(values, 0.2, names = FALSE) else 0
   top <- if (length(values)) max(values) else 1
   if (top <= floor) top <- floor + 1
-  graphics::par(mfrow = c(ceiling(n / 4), min(n, 4)), mar = c(3, 3.2, 1.6, 0.4),
-                mgp = c(1.8, 0.5, 0))
+  reach.viz::flood_par(mfrow = c(ceiling(n / 4), min(n, 4)), mar = c(3.8, 4.2, 2, 0.4))
   for (p in names(curves)) {
     y <- curves[[p]]
     clipped <- is.finite(y) & y < floor
-    graphics::plot(factors, pmax(y, floor), type = "o", pch = ifelse(clipped, 6, 16),
-                   cex = 0.6, col = .pal[["blue"]], ylim = c(floor, top), main = p,
-                   cex.main = 0.9, xlab = "Factor", ylab = headline)
-    graphics::abline(v = 1, lty = 3, col = .pal[["light"]])
+    reach.viz::flood_plot(factors, pmax(y, floor), type = "o", pch = ifelse(clipped, 6, 16),
+                   cex = 0.6, col = .colour("simulated"), ylim = c(floor, top), main = p,
+                          xlab = "Factor", ylab = headline)
+    graphics::abline(v = 1, lty = 3, col = .colour("reference"))
   }
 }

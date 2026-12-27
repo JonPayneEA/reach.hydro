@@ -128,11 +128,13 @@ check_record <- function(settings) {
   writeLines(utils::capture.output(print(check_inputs(forcing, flow, area))),
              file.path(folder, "input_checks.txt"))
   .calib_png(out("series.png"), function() {
-    graphics::par(mfrow = c(2, 1), mar = c(2, 4.5, 1, 1))
-    graphics::plot(grid$time, forcing$rain, type = "h", col = "#1B6F80",
-                   ylab = "Rain (mm/step)", xlab = "")
-    graphics::plot(grid$time, flow, type = "l", col = "#13212E", ylab = "Flow (m3/s)",
-                   xlab = "")
+    graphics::layout(matrix(1:2), heights = c(1, 2))
+    step <- dt * 3600
+    reach.viz::flood_rain(grid$time - step, grid$time, forcing$rain, ylab = "Rain (mm/step)",
+                          xlim = range(grid$time), main = "Rain and flow over the whole record")
+    reach.viz::flood_par(mar = c(2.6, 4.4, 0.6, 1))
+    reach.viz::flood_plot(grid$time, flow, type = "l", col = .colour("observed"),
+                          ylab = "Flow (m3/s)", xlab = "", ylim = range(0, flow, na.rm = TRUE))
   })
   note("## 1. The data", "",
        sprintf("- %.1f years of %s data, from %s to %s.", years,
@@ -158,17 +160,21 @@ check_record <- function(settings) {
   yr <- wb$years
   over_limit <- .calib_budyko_years(out("budyko_by_year.png"), yr)
   .calib_png(out("runoff_ratio_by_year.png"), function() {
-    graphics::par(mar = c(5, 4.5, 2, 1))
+    reach.viz::flood_par(mar = c(4.6, 4.4, 3.4, 1))
     flagged <- nzchar(yr$flags)
-    graphics::barplot(yr$runoff_ratio, names.arg = yr$period, las = 2,
-                      col = ifelse(flagged, "#E3A51C", "#1B6F80"), border = NA,
+    reach.viz::flood_bars(yr$runoff_ratio, names.arg = yr$period, las = 2,
+                      col = .colour(ifelse(flagged, "flag", "simulated")),
                       ylim = c(0, max(1.1, 1.1 * max(yr$runoff_ratio, na.rm = TRUE))),
-                      ylab = "Runoff ratio (flow / rain)",
-                      main = "Runoff ratio by water year (amber: flagged year)")
-    graphics::abline(h = wb$record$runoff_ratio, lty = 2, col = "#13212E")
-    graphics::abline(h = 1, col = "#B3261E")
-    graphics::legend("topright", bty = "n", lty = c(2, 1), col = c("#13212E", "#B3261E"),
-                     c("Whole record", "Flow equals rain"))
+                      ylab = "Runoff ratio (flow / rain)")
+    graphics::abline(h = wb$record$runoff_ratio, lty = 1, col = .colour("observed"))
+    graphics::abline(h = 1, lty = 2, lwd = 1.5, col = .colour("threshold"))
+    reach.viz::flood_key(c("Year", if (any(flagged)) "Flagged year", "Whole record",
+                           "Flow equals rain"),
+                         col = .colour(c("simulated", if (any(flagged)) "flag", "observed",
+                                       "threshold")),
+                         pch = c(15, if (any(flagged)) 15, NA, NA), pt.cex = 1.8,
+                         lty = c(NA, if (any(flagged)) NA, 1, 2),
+                         main = "Runoff ratio by water year")
   })
   rec <- wb$record
   bfi <- wb$bfi %||% NA_real_
@@ -233,9 +239,9 @@ check_record <- function(settings) {
                                 runoff_ratio = round(ratio, 3))
     data.table::fwrite(rain_compared, out("rain_series_compared.csv"))
     .calib_png(out("rain_series_compared.png"), function() {
-      graphics::par(mar = c(5, 4.5, 2, 1))
-      graphics::barplot(totals, col = "#1B6F80", border = NA, ylab = "Rain, mm a year",
-                        main = "The rain series compared")
+      reach.viz::flood_par(mar = c(3, 4.4, 2.4, 1))
+      reach.viz::flood_bars(totals, col = .colour("rain"), ylab = "Rain (mm a year)",
+                            main = "The rain series compared")
     })
     spread <- 100 * (max(totals) - min(totals)) / min(totals)
     note(sprintf("**The rain series differ by %.0f%%** in their yearly totals", spread),

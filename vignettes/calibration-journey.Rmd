@@ -14,10 +14,11 @@ knitr::opts_chunk$set(
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
-flow_pal <- c(blue = "#236b83", orange = "#a26421", green = "#5b8c3a", grey = "#9aa7b0",
-              dark = "#444444", purple = "#8a3b6b", red = "#b23b3b")
-flow_fill <- c(blue = "#e3eef2", orange = "#f6ebe0", green = "#e7f0e1", grey = "#eef1f3",
-               purple = "#f1e5ec", red = "#f5e2e2")
+flow_pal <- setNames(
+  c(reach.viz::flood_palette(), reach.viz::flood_colours())[c("blue", "orange", "green", "reference", "ink", "purple", "vermillion")],
+  c("blue", "orange", "green", "grey", "dark", "purple", "red")
+)
+flow_fill <- vapply(flow_pal, grDevices::adjustcolor, "", alpha.f = 0.12)
 
 # Drawing helpers for the flow diagrams: a blank 0-1 canvas, boxes, diamonds and arrows.
 flow_canvas <- function() {

@@ -76,60 +76,61 @@
 # start, in time order, which shows a model that drifts.
 .calib_state_recovery_plot <- function(x) {
   runs <- x$runs
-  blue <- "#0072B2"
-  orange <- "#D55E00"
-  greys <- c("#0072B2", "#E69F00", "#009E73", "#CC79A7", "#56B4E9", "#F0E442", "#999999")
+  blue <- .colour("simulated")
+  orange <- .colour("alternative")
+  # Blocks run in time order, so light to dark in one blue, however many there are.
+  shades <- .size_colours(length(runs))
   many <- length(runs) >= 2L
   graphics::layout(matrix(seq_len(if (many) 3L else 2L), ncol = 1L), heights = c(1, 1, if (many) 0.7))
-  graphics::par(mar = c(4, 6, 2.6, 1), cex.axis = 0.9)
+  reach.viz::flood_par(mar = c(3.8, 6, 3.4, 1))
   r <- runs[[1L]]
   k <- seq_len(min(length(r$rows), round(60 * 24 / x$dt)))
   days <- (k - 1L) * x$dt / 24
-  graphics::plot(days, r$observed[k], type = "n", las = 1,
-                 ylim = c(0, max(r$observed[k], r$sim_carried[k], r$sim_cold[k], na.rm = TRUE) * 1.3),
-                 xlab = "Days since the validation block began", ylab = "Flow (m3/s)",
-                 main = "Carried state against a cold start, first validation block")
-  graphics::lines(days, r$observed[k], col = "grey40", lwd = 1.2)
+  reach.viz::flood_plot(days, r$observed[k], type = "n",
+                 ylim = c(0, max(r$observed[k], r$sim_carried[k], r$sim_cold[k], na.rm = TRUE)),
+                 xlab = "Days since the validation block began", ylab = "Flow (m3/s)")
+  graphics::lines(days, r$observed[k], col = .colour("observed"), lwd = 1.2)
   graphics::lines(days, r$sim_cold[k], col = orange, lwd = 1.6)
   graphics::lines(days, r$sim_carried[k], col = blue, lwd = 1.6)
-  graphics::legend("top", c("Observed", "State carried from the calibration",
-                            "Restarted cold at the block start"),
-                   col = c("grey40", blue, orange), lwd = 2, bty = "n", cex = 0.8)
+  reach.viz::flood_key(c("Observed", "State carried from the calibration",
+                         "Restarted cold at the block start"),
+                       col = c(.colour("observed"), blue, orange), lty = 1,
+                       main = "Carried state against a cold start, first validation block")
   bins <- max(vapply(runs, function(z) length(z$gap), 1L))
   mid <- (seq_len(bins) - 1) * x$bin_days + x$bin_days / 2
   gaps <- vapply(runs, function(z) c(z$gap, rep(NA_real_, bins - length(z$gap))), numeric(bins))
   gaps <- matrix(gaps, nrow = bins)
   centre <- apply(gaps, 1L, stats::median, na.rm = TRUE)
-  graphics::plot(mid, centre, type = "n", las = 1,
+  reach.viz::flood_plot(mid, centre, type = "n",
                  ylim = range(gaps, 0, x$tol, na.rm = TRUE),
                  xlab = "Days since the validation block began",
-                 ylab = "Extra error from the cold start\n(share of mean flow)",
-                 main = "How long the starting state matters")
-  graphics::abline(h = 0, col = "grey75")
-  graphics::abline(h = x$tol, col = "grey60", lty = 3)
+                 ylab = "Extra error from the cold start\n(share of mean flow)")
+  graphics::abline(h = 0, col = .colour("reference"))
+  graphics::abline(h = x$tol, col = .colour("threshold"), lty = 2)
   for (i in seq_along(runs)) {
-    graphics::lines(mid, gaps[, i], col = grDevices::adjustcolor(greys[(i - 1L) %% 7L + 1L], 0.85),
-                    lwd = 1.4)
+    graphics::lines(mid, gaps[, i], col = shades[i], lwd = 1.4)
   }
-  if (many) graphics::lines(mid, centre, lwd = 3, col = "grey20")
+  if (many) graphics::lines(mid, centre, lwd = 3, col = .colour("observed"))
   slow <- max(x$table$settles_after_days, na.rm = TRUE)
   if (is.finite(slow) && any(x$table$settled)) {
-    graphics::abline(v = slow, lty = 2, col = "grey40")
+    graphics::abline(v = slow, lty = 2, col = .colour("reference"))
     graphics::mtext(sprintf("slowest settled block: day %g", slow), side = 3, adj = 1, cex = 0.7,
                     line = 0.1)
   }
-  graphics::legend("topright", c(paste("Block", seq_along(runs)), if (many) "Median"),
-                   col = c(greys[(seq_along(runs) - 1L) %% 7L + 1L], if (many) "grey20"),
-                   lwd = c(rep(1.4, length(runs)), if (many) 3), bty = "n", cex = 0.8)
+  reach.viz::flood_key(c(paste("Block", seq_along(runs)), if (many) "Median"),
+                       col = c(shades, if (many) .colour("observed")), lty = 1,
+                       lwd = c(rep(1.4, length(runs)), if (many) 3),
+                       main = "How long the starting state matters")
   if (many) {
     tab <- x$table
-    graphics::par(mar = c(4, 6, 2.6, 1))
-    graphics::plot(seq_len(nrow(tab)), tab$carried_error_first_bin, type = "b", pch = 19, las = 1,
+    reach.viz::flood_par(mar = c(3.8, 6, 2.4, 1))
+    reach.viz::flood_plot(seq_len(nrow(tab)), tab$carried_error_first_bin, type = "b", pch = 19,
                    col = blue, ylim = c(0, max(tab$carried_error_first_bin, na.rm = TRUE) * 1.2),
                    xaxt = "n", xlab = "Validation block, in time order",
                    ylab = "Error in the first\n3 days (share of mean flow)",
                    main = "The carried state's error as each block begins")
-    graphics::axis(1, at = seq_len(nrow(tab)), labels = tab$start, cex.axis = 0.8)
+    graphics::axis(1, at = seq_len(nrow(tab)), labels = tab$start, cex.axis = 0.8,
+                   col = .colour("reference"))
   }
 }
 

@@ -8,7 +8,7 @@
 # Created:      2026-12-10
 # Tier:         1
 # Inputs:       A pdm_flow_quality from flow_quality(); optionally screened events
-# Outputs:      Plots in the reach.hydro house style, in base R (plot) and ggplot2 (autoplot)
+# Outputs:      Plots in the Flode chart style, in base R (plot) and ggplot2 (autoplot)
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 
@@ -49,7 +49,8 @@
 #' code <- ifelse(flow > 4.5 & seq_along(time) %% 2 == 0, "Estimated", "Good")
 #' fq <- reach.forcing::flow_quality(time, flow, code)
 #' plot(fq, "band")
-#' @seealso [reach.forcing::flow_quality()], [reach.forcing::screen_events()], [pdm_colours()]
+#' @seealso [reach.forcing::flow_quality()], [reach.forcing::screen_events()],
+#'   [reach.viz::flood_colours()]
 #' @export
 plot.pdm_flow_quality <- function(x, type = c("band", "year", "record"), events = NULL,
                                   event = NULL, from = NULL, to = NULL, pad_h = 48, ...) {
@@ -77,10 +78,10 @@ autoplot.pdm_flow_quality <- function(object, type = c("band", "year", "record")
   b <- x$by_band
   short <- sub(" \\(.*$", "", b$band)
   at <- seq_len(nrow(b))
-  list(series = rbind(.layer(at, 100 * b$share, "Flagged share", .pdm_roles[["flag"]], lwd = 1.5),
-                      .layer(at, 100 * b$share, "", .pdm_roles[["flag"]], geom = "point")),
+  list(series = rbind(.layer(at, 100 * b$share, "Flagged share", .colour("flag"), lwd = 1.5),
+                      .layer(at, 100 * b$share, "", .colour("flag"), geom = "point")),
        hlines = data.frame(panel = 1L, y = 100 * x$share, label = "Whole record",
-                           colour = .pdm_roles[["reference"]]),
+                           colour = .colour("reference")),
        xticks = list(at = at, labels = short), xlim = c(0.7, nrow(b) + 0.3),
        ylim = c(0, max(2, 1.1 * max(100 * b$share, 100 * x$share, na.rm = TRUE))),
        log = "", xlab = "Flow band", ylab = "Steps flagged (%)",
@@ -92,11 +93,11 @@ autoplot.pdm_flow_quality <- function(object, type = c("band", "year", "record")
   y <- x$by_year
   k <- seq_len(nrow(y))
   list(series = rbind(.layer(k, 100 * y$share, "Flagged share",
-                             .pdm_roles[["flag"]], lwd = 1.5),
-                      .layer(k, 100 * y$share, "", .pdm_roles[["flag"]],
+                             .colour("flag"), lwd = 1.5),
+                      .layer(k, 100 * y$share, "", .colour("flag"),
                              geom = "point")),
        hlines = data.frame(panel = 1L, y = 100 * x$share, label = "Whole record",
-                           colour = .pdm_roles[["reference"]]),
+                           colour = .colour("reference")),
        xticks = list(at = k, labels = y$water_year), xlim = c(0.7, nrow(y) + 0.3),
        ylim = c(0, max(2, 1.1 * max(100 * y$share, 100 * x$share, na.rm = TRUE))),
        log = "", xlab = "Water year", ylab = "Steps flagged (%)",
@@ -128,23 +129,23 @@ autoplot.pdm_flow_quality <- function(object, type = c("band", "year", "record")
   d <- r[rows, , drop = FALSE]
   flow <- ifelse(d$missing, NA_real_, d$flow)
   top <- max(flow, na.rm = TRUE)
-  series <- .layer(d$time, flow, "Flow", .pdm_roles[["observed"]], lwd = 0.9)
+  series <- .layer(d$time, flow, "Flow", .colour("observed"), lwd = 0.9)
   if (any(d$flagged)) {
     series <- rbind(series, .layer(d$time[d$flagged], d$flow[d$flagged], "Flagged step",
-                                   .pdm_roles[["flag"]], geom = "point"))
+                                   .colour("flag"), geom = "point"))
   }
   if (any(d$missing)) {
     series <- rbind(series, .layer(d$time[d$missing], rep(0, sum(d$missing)), "Missing flow",
-                                   .pdm_roles[["gap"]], geom = "open"))
+                                   .colour("gap"), geom = "open"))
   }
   at <- function(i) r$time[i]
   bands <- rbind(
     if (!is.null(window)) data.frame(panel = 1L, xmin = at(window[1]), xmax = at(window[2]),
                                      label = "Flood window",
-                                     fill = grDevices::adjustcolor(.pdm_roles[["reference"]], 0.18)),
+                                     fill = grDevices::adjustcolor(.colour("reference"), 0.18)),
     if (!is.null(rise)) data.frame(panel = 1L, xmin = at(rise[1]), xmax = at(rise[2]),
                                    label = "Rise to the peak",
-                                   fill = grDevices::adjustcolor(.pdm_roles[["flagged_rise"]], 0.25)))
+                                   fill = grDevices::adjustcolor(.colour("flagged_rise"), 0.25)))
   rise_rows <- if (!is.null(rise)) seq.int(rise[1], rise[2])
   list(series = series, bands = bands, ylim = c(0, 1.05 * top), log = "",
        xlab = "", ylab = "Flow (m3/s)", title = "Flow with its flagged and missing steps",

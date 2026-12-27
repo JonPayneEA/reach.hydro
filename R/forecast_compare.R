@@ -139,14 +139,14 @@ autoplot.pdm_forecast_comparison <- function(object, ...) {
 # Skill against lead time, one line per candidate, the best ranked first in the legend.
 .forecast_compare_spec <- function(x) {
   ranked <- x$ranking$candidate
-  colours <- unname(pdm_palette(max(2L, length(ranked))))[seq_along(ranked)]
+  colours <- .series_colours(length(ranked))
   chosen <- as.data.frame(x$chosen)
   series <- do.call(rbind, lapply(seq_along(ranked), function(i) {
     s <- chosen[chosen$candidate == ranked[i], ]
     s <- s[order(s$lead_h), ]
     .layer(s$lead_h, s$skill, sprintf("%d. %s", i, ranked[i]), colours[i], lwd = 1.8)
   }))
-  zero <- .layer(range(x$chosen$lead_h), c(0, 0), "Persistence", .pdm_roles[["reference"]],
+  zero <- .layer(range(x$chosen$lead_h), c(0, 0), "Persistence", .colour("reference"),
                  lty = 2, lwd = 1)
   list(series = rbind(zero, series), zero = FALSE, xlab = "Lead time (h)",
        ylab = "Skill over persistence", title = "Candidates as forecasters",

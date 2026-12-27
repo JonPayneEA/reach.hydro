@@ -179,7 +179,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 # What the class split says in words: an empty class, or one class holding nearly every event,
 # means the weights do little and the boundaries deserve a look.
 .er_class_notes <- function(scored) {
-  counts <- table(factor(scored$event_class, names(.flood_class_cols)))
+  counts <- table(factor(scored$event_class, .flood_classes))
   out <- list()
   if (any(counts == 0L)) {
     out <- c(out, list(report_note(paste0("No scored event is in the ",
@@ -242,14 +242,17 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 }
 
 .draw_er_years <- function(years) {
-  col <- pdm_colours()
-  op <- graphics::par(mar = c(5, 4.4, 1, 1), mgp = c(2.6, 0.6, 0), las = 2, bty = "n",
-                      col.axis = col[["text"]], col.lab = col[["text"]], cex.axis = 0.75)
+  col <- .colours()
+  op <- reach.viz::flood_par(mar = c(4.6, 4.4, 2.2, 1))
   on.exit(graphics::par(op))
   mx <- ifelse(is.finite(years$annual_max), years$annual_max, 0)
-  graphics::barplot(mx, names.arg = years$water_year, border = NA,
-                    col = ifelse(years$complete, col[["simulated"]], col[["grid"]]),
-                    density = ifelse(years$complete, NA, 25), ylab = "Annual maximum (m3/s)")
+  shades <- c(col[["simulated"]], col[["pale"]])
+  reach.viz::flood_bars(mx, names.arg = years$water_year, las = 2, cex.names = 0.75,
+                        col = ifelse(years$complete, shades[1L], shades[2L]),
+                        ylab = "Annual maximum (m3/s)")
+  if (!all(years$complete)) {
+    reach.viz::flood_key(c("Complete year", "Part year"), col = shades, pch = 15, pt.cex = 1.8)
+  }
 }
 
 # The catalogue table, heaviest first, cut at 20 rows with the whole in the CSV.
@@ -284,17 +287,16 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 }
 
 .draw_er_reasons <- function(tab) {
-  col <- pdm_colours()
+  col <- .colours()
   roles <- c(small_rise = "small_rise", quickflow_above_rain = "quickflow_above_rain",
              gaps = "gap", flagged_peak = "flagged_peak", flagged_rise = "flagged_rise",
              flagged_rain = "flagged_rain", above_gauging = "flag")
   fill <- col[roles[tab$reason]]
   fill[is.na(fill)] <- col[["reference"]]
-  op <- graphics::par(mar = c(4, 11, 1, 1), mgp = c(2.4, 0.6, 0), las = 1, bty = "n",
-                      col.axis = col[["text"]], col.lab = col[["text"]])
+  op <- reach.viz::flood_par(mar = c(3.8, 11, 0.8, 1))
   on.exit(graphics::par(op))
-  graphics::barplot(rev(tab$events), names.arg = rev(tab$reason), horiz = TRUE, border = NA,
-                    col = rev(unname(fill)), xlab = "Events")
+  reach.viz::flood_bars(rev(tab$events), names.arg = rev(tab$reason), horiz = TRUE,
+                        col = rev(unname(fill)), xlab = "Events")
 }
 
 # Every event of interest drawn: the largest scored and the largest excluded.
@@ -334,12 +336,10 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 }
 
 .draw_er_gallery <- function(info, ev, rain, observed, time) {
-  col <- pdm_colours()
+  col <- .colours()
   base <- attr(ev, "baseflow")
   rows <- nrow(info)
-  op <- graphics::par(mfrow = c(ceiling(rows / 3L), 3L), mar = c(2.4, 3.6, 2.2, 0.6),
-                      mgp = c(2, 0.5, 0), las = 1, bty = "n", col.axis = col[["text"]],
-                      col.lab = col[["text"]], cex.axis = 0.7)
+  op <- reach.viz::flood_par(mfrow = c(ceiling(rows / 3L), 3L), mar = c(2.4, 3.8, 2.2, 0.6))
   on.exit(graphics::par(op))
   for (i in seq_len(rows)) {
     e <- info$row[i]
@@ -347,7 +347,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
     idx <- max(1L, ev$flow_start[e] - pad):min(length(observed), ev$flow_end[e] + pad)
     q <- observed[idx]
     top <- max(q, na.rm = TRUE)
-    graphics::plot(idx, q, type = "n", ylim = c(0, top * 1.25), xlab = "", ylab = "m3/s")
+    reach.viz::flood_plot(idx, q, type = "n", ylim = c(0, top * 1.25), xlab = "", ylab = "m3/s")
     r <- rain[idx]
     scale <- if (max(r, na.rm = TRUE) > 0) 0.25 * top * 1.25 / max(r, na.rm = TRUE) else 0
     graphics::segments(idx, top * 1.25, idx, top * 1.25 - ifelse(is.finite(r), r, 0) * scale,
@@ -357,7 +357,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
     flag_col <- if (info$scored[i]) col[["observed"]] else col[["flag"]]
     graphics::points(ev$peak_row[e], ev$peak_flow[e], pch = if (info$scored[i]) 19 else 1,
                      col = flag_col, cex = 1.1)
-    graphics::title(info$label[i], cex.main = 0.75, font.main = 1, line = 0.6,
+    graphics::title(info$label[i], cex.main = 0.85, font.main = 2, line = 0.6, adj = 0,
                     col.main = if (info$scored[i]) col[["text"]] else col[["flag"]])
   }
 }
@@ -373,7 +373,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
        report_note(paste("Small floods are many and large floods are few. The weights raise the",
                          "large ones, so a class holds more of the objective than of the events.")),
        report_table(data.frame(
-         class = names(.flood_class_cols), events = unlist(cat$weights$counts),
+         class = .flood_classes, events = unlist(cat$weights$counts),
          requested = unlist(cat$weights$requested), effective = unlist(cat$weights$effective)
        ), "Events and weight by class, requested and effective"))
 }
@@ -395,25 +395,23 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 }
 
 .draw_er_season <- function(ok, month) {
-  col <- pdm_colours()
-  op <- graphics::par(mfrow = c(1, 2), mar = c(4, 4.2, 2.2, 1), mgp = c(2.4, 0.6, 0), las = 1,
-                      bty = "n", col.axis = col[["text"]], col.lab = col[["text"]],
-                      cex.axis = 0.85)
+  col <- .colours()
+  op <- reach.viz::flood_par(mfrow = c(1, 2))
   on.exit(graphics::par(op))
   if (is.null(month)) {
     graphics::plot.new()
     graphics::text(0.5, 0.5, "No times were given")
   } else {
     counts <- tabulate(month, 12L)
-    graphics::barplot(counts, names.arg = month.abb, border = NA, col = col[["simulated"]],
-                      ylab = "Events", main = "Events by month", cex.main = 0.95,
-                      font.main = 1, cex.names = 0.7, col.main = col[["text"]])
+    reach.viz::flood_bars(counts, names.arg = month.abb, col = col[["simulated"]],
+                          ylab = "Events", main = "Events by month", cex.names = 0.7)
   }
-  cls <- factor(ok$event_class, names(.flood_class_cols))
-  graphics::plot(ok$observed_peak, ok$observed_rise, pch = 19, cex = 0.8,
-                 col = .flood_class_cols[as.character(cls)], xlab = "Observed peak (m3/s)",
-                 ylab = "Rise above baseline (m3/s)", main = "Peak and rise", cex.main = 0.95,
-                 font.main = 1, col.main = col[["text"]])
+  cls <- factor(ok$event_class, .flood_classes)
+  reach.viz::flood_plot(ok$observed_peak, ok$observed_rise, pch = 19, cex = 0.8, grid = "xy",
+                        col = .flood_class_cols()[as.character(cls)],
+                        xlab = "Observed peak (m3/s)", ylab = "Rise above baseline (m3/s)")
+  reach.viz::flood_key(.flood_classes, col = .flood_class_cols(), pch = 19,
+                       main = "Peak and rise")
   graphics::abline(0, 1, col = col[["reference"]], lty = 2)
 }
 
@@ -457,7 +455,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
                 significant = NA_integer_, large = NA_integer_, median_peak = NA_real_))
   }
   ok <- cat$table[cat$table$quality_status == "ok", ]
-  cls <- table(factor(ok$event_class, names(.flood_class_cols)))
+  cls <- table(factor(ok$event_class, .flood_classes))
   counts <- stats::setNames(as.list(as.integer(cls)), names(cls))
   c(list(scored = nrow(ok)), counts, list(median_peak = stats::median(ok$observed_peak)))
 }

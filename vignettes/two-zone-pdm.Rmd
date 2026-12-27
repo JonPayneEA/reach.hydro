@@ -14,8 +14,10 @@ knitr::opts_chunk$set(
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
-pal <- c(dark = "#444444", blue = "#236b83", orange = "#a26421", green = "#5b8c3a",
-         grey = "#9aa7b0")
+pal <- setNames(
+  c(reach.viz::flood_palette(), reach.viz::flood_colours())[c("ink", "blue", "orange", "green", "reference")],
+  c("dark", "blue", "orange", "green", "grey")
+)
 f2 <- function(x) sprintf("%.2f", x)
 f3 <- function(x) sprintf("%.3f", x)
 ```

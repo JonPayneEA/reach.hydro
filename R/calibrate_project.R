@@ -404,10 +404,19 @@ print.pdm_event_run <- function(x, ...) {
 #' @rdname event_run
 #' @export
 plot.pdm_event_run <- function(x, ...) {
+  plot(.event_run_series(x), ...)
+  invisible(x)
+}
+
+#' @param object A `pdm_event_run`, for `autoplot()`.
+#' @rdname event_run
+#' @exportS3Method ggplot2::autoplot
+autoplot.pdm_event_run <- function(object, ...) ggplot2::autoplot(.event_run_series(object), ...)
+
+.event_run_series <- function(x) {
   s <- x$series
   observed <- if (all(is.na(s$observed))) NULL else s$observed
-  plot(pdm_series(s$simulated, observed, rain = s$rain, time = s$time, dt = x$dt), ...)
-  invisible(x)
+  pdm_series(s$simulated, observed, rain = s$rain, time = s$time, dt = x$dt)
 }
 
 # The candidate among the fits of a calibration: the last stage, unless another fit (an earlier

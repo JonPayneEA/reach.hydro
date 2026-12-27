@@ -13,7 +13,9 @@ knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
 )
-pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b")
+pal <- unname(c(reach.viz::flood_palette(), reach.viz::flood_colours())[
+  c("blue", "orange", "green", "purple", "ink", "vermillion")
+])
 ```
 
 A calibrated model is never perfect. In a forecast, the model's error at the moment the

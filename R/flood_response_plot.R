@@ -13,11 +13,18 @@
 # ============================================================ #
 
 # Class colours run light to dark, so the largest floods read darkest. Components keep one colour
-# each, drawn from the house palette.
-.flood_class_cols <- c(small = "#A9D2EE", moderate = "#56B4E9", significant = "#0072B2",
-                       large = "#00406A")
-.flood_component_cols <- c(response = "#0072B2", peak = "#56B4E9", timing = "#E69F00",
-                           shape = "#CC79A7", volume = "#009E73", false = "#999999")
+# each.
+.flood_classes <- c("small", "moderate", "significant", "large")
+
+.flood_class_cols <- function() {
+  stats::setNames(.size_colours(length(.flood_classes)), .flood_classes)
+}
+
+.flood_component_cols <- function() {
+  group <- reach.viz::flood_palette()[c("blue", "sky", "orange", "purple", "green")]
+  stats::setNames(c(group, .colour("reference")),
+                  c("response", "peak", "timing", "shape", "volume", "false"))
+}
 
 # Each event's share of the composite: its weight times the weighted, scaled loss of every
 # component. The shares add up to the composite score. Events not scored count as zero.
@@ -38,8 +45,8 @@
 
 #' Plot a flood-response score
 #'
-#' Three views of what [flood_diagnostics()] found. Each is drawn in the reach.hydro colours
-#' ([pdm_colours()]).
+#' Three views of what [flood_diagnostics()] found. Each is drawn in the Flode
+#' chart style ([reach.viz::flood_base]).
 #'
 #' * `"events"`: observed and simulated flow around chosen events, with the baseline, both peaks
 #'   and the peak and shape windows the objective read. Without `events`, it picks the largest
@@ -57,7 +64,7 @@
 #' @param top For `"contributions"`, how many events to show. Default 30.
 #' @param ... Not used.
 #' @return `x`, invisibly.
-#' @seealso [flood_diagnostics()], [pdm_colours()]
+#' @seealso [flood_diagnostics()], [reach.viz::flood_colours()]
 #' @export
 plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contributions"),
                                        events = NULL, top = 30L, ...) {
@@ -97,12 +104,10 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
     .check(length(events) >= 1L && length(events) <= 6L, "events takes one to six ids")
     list(ids = events, labels = rep("", length(events)))
   }
-  col <- pdm_colours()
+  col <- .colours()
   n <- length(pick$ids)
-  op <- graphics::par(mfrow = c(ceiling(n / 2), min(n, 2L)), oma = c(2.4, 0, 0, 0),
-                      mar = c(3.4, 4, 3.6, 0.8), mgp = c(2.3, 0.6, 0), las = 1, bty = "n",
-                      col.axis = col[["text"]], col.lab = col[["text"]], cex.axis = 0.8,
-                      cex.lab = 0.9)
+  op <- reach.viz::flood_par(mfrow = c(ceiling(n / 2), min(n, 2L)), oma = c(0, 0, 2.4, 0),
+                             mar = c(3.4, 4, 2.8, 0.8))
   on.exit(graphics::par(op), add = TRUE)
   n_obs <- length(x$observed)
   for (i in seq_len(n)) {
@@ -111,13 +116,13 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
     b <- min(n_obs, max(e$volume_window_end_index, e$peak_window_end_index, na.rm = TRUE) + 30L)
     idx <- a:b
     yl <- range(x$observed[idx], x$simulated[idx], na.rm = TRUE)
-    graphics::plot(idx, x$observed[idx], type = "n", ylim = yl, xlab = "Time step",
-                   ylab = "Flow (m3/s)", xaxs = "i")
+    reach.viz::flood_plot(idx, x$observed[idx], type = "n", ylim = yl, xlab = "Time step",
+                          ylab = "Flow (m3/s)", xaxs = "i")
     u <- graphics::par("usr")
     graphics::rect(e$peak_window_start_index, u[3], e$peak_window_end_index, u[4],
-                   col = "#E7EFF7", border = NA)
+                   col = .tint("pale", 0.45), border = NA)
     graphics::rect(e$shape_window_start_index, u[3], e$shape_window_end_index, u[4],
-                   col = "#C9DCEE", border = NA)
+                   col = col[["band_outer"]], border = NA)
     graphics::segments(e$baseline_start_index, e$observed_baseline, e$baseline_end_index,
                        e$observed_baseline, col = col[["reference"]], lwd = 4)
     graphics::abline(h = e$observed_baseline, col = col[["reference"]], lty = 3)
@@ -128,26 +133,29 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
       graphics::points(e$simulated_peak_index, e$simulated_peak, pch = 19, col = col[["flag"]])
     }
     label <- if (nzchar(pick$labels[i])) paste0(" (", pick$labels[i], ")") else ""
-    graphics::title(sprintf("Event %d%s: %s, weight %.1f%%", e$event_id, label, e$event_class,
-                            100 * e$event_weight), cex.main = 0.85, font.main = 1, line = 1.4,
-                    col.main = col[["text"]])
     note <- if (isTRUE(e$matched)) {
       sprintf("rise ratio %.2f, timing %+d h", e$response_ratio, as.integer(e$timing_error_h))
     } else {
       "no simulated peak in the window: scored as unmatched"
     }
-    graphics::title(note, cex.main = 0.7, font.main = 1, line = 0.4, col.main = col[["reference"]])
+    left <- graphics::grconvertX(0.012, "nfc", "user")
+    size <- graphics::par("cex")
+    graphics::mtext(sprintf("Event %d%s: %s, weight %.1f%%", e$event_id, label, e$event_class,
+                            100 * e$event_weight), side = 3, line = 1.5, at = left, adj = 0,
+                    font = 2, cex = 0.95 * size, col = col[["text"]])
+    graphics::mtext(note, side = 3, line = 0.4, at = left, adj = 0, cex = 0.8 * size,
+                    col = col[["soft"]])
   }
-  graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
+  graphics::par(mfrow = c(1, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 2.2, 0), new = TRUE)
   graphics::plot.new()
-  graphics::legend("bottom", c("observed", "simulated", "observed peak", "simulated peak",
-                               "baseline", "shape window", "peak window"),
-                   col = c(col[["observed"]], col[["simulated"]], col[["observed"]],
-                           col[["flag"]], col[["reference"]], "#C9DCEE", "#E7EFF7"),
-                   lwd = c(1.6, 1.6, NA, NA, 3, NA, NA), pch = c(NA, NA, 19, 19, NA, 15, 15),
-                   pt.cex = c(1, 1, 1, 1, 1, 1.8, 1.8), bty = "n", cex = 0.6, horiz = TRUE,
-                   x.intersp = 0.5, text.width = c(0.07, 0.08, 0.1, 0.11, 0.08, 0.09, 0.09),
-                   text.col = col[["text"]])
+  reach.viz::flood_key(c("Observed", "Simulated", "Observed peak", "Simulated peak", "Baseline",
+                         "Shape window", "Peak window"),
+                       col = c(col[["observed"]], col[["simulated"]], col[["observed"]],
+                               col[["flag"]], col[["reference"]], col[["band_outer"]],
+                               .tint("pale", 0.45)),
+                       lty = c(1, 1, NA, NA, 1, NA, NA), lwd = c(1.6, 1.6, NA, NA, 3, NA, NA),
+                       pch = c(NA, NA, 19, 19, NA, 15, 15), pt.cex = c(1, 1, 1, 1, 1, 1.8, 1.8),
+                       cex = 0.75)
   invisible(NULL)
 }
 
@@ -155,30 +163,25 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
 .draw_flood_classes <- function(table, class_weights) {
   ev <- table[table$quality_status == "ok" & is.finite(table$observed_peak), , drop = FALSE]
   .check(nrow(ev) > 0L, "no event was scored, so there is nothing to draw")
-  col <- pdm_colours()
-  classes <- names(.flood_class_cols)
+  col <- .colours()
+  classes <- .flood_classes
   ev <- ev[order(ev$observed_peak), , drop = FALSE]
   cls <- factor(ev$event_class, classes)
-  op <- graphics::par(mfrow = c(1, 2), mar = c(4, 4.2, 2.4, 1), mgp = c(2.4, 0.6, 0), las = 1,
-                      bty = "n", col.axis = col[["text"]], col.lab = col[["text"]],
-                      cex.axis = 0.85)
+  op <- reach.viz::flood_par(mfrow = c(1, 2))
   on.exit(graphics::par(op), add = TRUE)
-  graphics::plot(seq_len(nrow(ev)), ev$observed_peak, pch = 19, cex = 0.8,
-                 col = .flood_class_cols[as.character(cls)], xlab = "Events, smallest to largest",
-                 ylab = "Observed peak (m3/s)", main = "Events fall into classes",
-                 cex.main = 0.95, font.main = 1, col.main = col[["text"]])
-  graphics::legend("topleft", classes, col = .flood_class_cols, pch = 19, bty = "n", cex = 0.8,
-                   text.col = col[["text"]])
+  reach.viz::flood_plot(seq_len(nrow(ev)), ev$observed_peak, pch = 19, cex = 0.8,
+                        col = .flood_class_cols()[as.character(cls)],
+                        xlab = "Events, smallest to largest", ylab = "Observed peak (m3/s)")
+  reach.viz::flood_key(classes, col = .flood_class_cols(), pch = 19,
+                       main = "Events fall into classes")
   share_n <- as.numeric(table(cls)) / nrow(ev)
   share_w <- as.numeric(tapply(ev$event_weight, cls, sum))
   share_w[is.na(share_w)] <- 0
-  graphics::barplot(rbind(share_n, share_w), beside = TRUE, names.arg = classes, border = NA,
-                    col = c(col[["grid"]], col[["simulated"]]), ylim = c(0, 1),
-                    ylab = "Share", main = "Share of events and share of weight",
-                    cex.main = 0.95, font.main = 1, col.main = col[["text"]], cex.names = 0.85)
-  graphics::legend("topright", c("share of events", "share of weight"),
-                   fill = c(col[["grid"]], col[["simulated"]]), border = NA, bty = "n",
-                   cex = 0.8, text.col = col[["text"]])
+  shades <- .colour(c("pale", "simulated"))
+  reach.viz::flood_bars(rbind(share_n, share_w), beside = TRUE, names.arg = classes,
+                        col = shades, ylim = c(0, 1), ylab = "Share", cex.names = 0.85)
+  reach.viz::flood_key(c("Share of events", "Share of weight"), col = shades, pch = 15,
+                       pt.cex = 1.8, main = "Share of events and share of weight")
   if (isTRUE(class_weights$influence_warn)) {
     note <- sprintf("One event carries %.0f%% of the weight", 100 * class_weights$max_weight)
     graphics::mtext(note, side = 1, line = 2.9, cex = 0.7, col = col[["flag"]])
@@ -203,20 +206,20 @@ plot.pdm_flood_diagnostics <- function(x, which = c("events", "classes", "contri
   .check(total > 0, "the score is zero, so no event adds to it")
   o <- order(-rowSums(m))
   o <- o[seq_len(min(as.integer(top), length(o)))]
-  col <- pdm_colours()
-  op <- graphics::par(mar = c(4, 4.6, 2.4, 1), mgp = c(2.6, 0.6, 0), las = 1, bty = "n",
-                      col.axis = col[["text"]], col.lab = col[["text"]], cex.axis = 0.85)
+  op <- reach.viz::flood_par()
   on.exit(graphics::par(op), add = TRUE)
-  graphics::barplot(t(m[o, , drop = FALSE]) / total * 100, col = .flood_component_cols[parts],
-                    border = NA, names.arg = ev$event_id[o], las = 2, cex.names = 0.6,
-                    xlab = "Event id, largest contribution first",
-                    ylab = "Share of the objective (%)",
-                    main = "Which events carry the objective, and through which component",
-                    cex.main = 0.95, font.main = 1, col.main = col[["text"]])
-  graphics::abline(h = 100 / nrow(ev), lty = 2, col = col[["text"]])
-  graphics::legend("topright", c(parts, "share if every event counted equally"),
-                   fill = c(.flood_component_cols[parts], NA), border = NA,
-                   lty = c(rep(NA, length(parts)), 2), bty = "n", cex = 0.8, x.intersp = 0.8,
-                   text.col = col[["text"]])
+  shades <- .flood_component_cols()[parts]
+  reach.viz::flood_bars(t(m[o, , drop = FALSE]) / total * 100, col = shades,
+                        names.arg = ev$event_id[o], las = 2, cex.names = 0.6,
+                        xlab = "Event id, largest contribution first",
+                        ylab = "Share of the objective (%)")
+  graphics::abline(h = 100 / nrow(ev), lty = 2, col = .colour("text"))
+  reach.viz::flood_key(
+    c(paste0(toupper(substring(parts, 1, 1)), substring(parts, 2)),
+      "Share if every event counted equally"),
+    col = c(shades, .colour("text")), pch = c(rep(15, length(parts)), NA), pt.cex = 1.8,
+    lty = c(rep(NA, length(parts)), 2),
+    main = "Which events carry the objective, and through which component"
+  )
   invisible(NULL)
 }

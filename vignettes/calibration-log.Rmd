@@ -14,7 +14,9 @@ knitr::opts_chunk$set(
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 120 else 60
 )
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
-pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444", "#b23b3b", "#9aa7b0")
+pal <- unname(c(reach.viz::flood_palette(), reach.viz::flood_colours())[
+  c("blue", "orange", "green", "purple", "ink", "vermillion", "reference")
+])
 ```
 
 Manual calibration is judgement: a hydrologist reads a hydrograph, changes a parameter, and
@@ -512,7 +514,7 @@ previous <- vapply(ids, function(i) read_entry(project, i)$previous, character(1
 k <- length(ids)
 par(mar = c(0.5, 0.5, 0.5, 0.5))
 plot(NA, xlim = c(0.5, k + 0.5), ylim = c(0, 1), axes = FALSE, xlab = "", ylab = "")
-rect(seq_len(k) - 0.38, 0.35, seq_len(k) + 0.38, 0.75, col = "#eef4f6", border = pal[1])
+rect(seq_len(k) - 0.38, 0.35, seq_len(k) + 0.38, 0.75, col = grDevices::adjustcolor(pal[1], 0.1), border = pal[1])
 text(seq_len(k), 0.62, ids, font = 2, cex = 0.85)
 text(seq_len(k), 0.45, substr(previous, 1, 6), cex = 0.6, family = "mono", col = pal[5])
 arrows(seq_len(k - 1) + 0.38, 0.55, seq_len(k - 1) + 0.62, 0.55, length = 0.06, col = pal[2])

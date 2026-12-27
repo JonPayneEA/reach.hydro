@@ -15,21 +15,21 @@ draw_process <- function(kind) {
   graphics::par(mar = c(0.5, 0.5, 0.5, 0.5))
   graphics::plot.new()
   graphics::plot.window(c(0, 10), c(0, 10))
-  box <- function(x, y, label, fill = "#e7f2f5", width = 2.8) {
+  box <- function(x, y, label, fill = grDevices::adjustcolor(reach.viz::flood_colours("simulated"), 0.1), width = 2.8) {
     graphics::rect(x - width / 2, y - 0.55, x + width / 2, y + 0.55,
-      col = fill, border = "#255a6c", lwd = 1.4
+      col = fill, border = reach.viz::flood_colours("simulated"), lwd = 1.4
     )
-    graphics::text(x, y, label, cex = 0.88, col = "#163747")
+    graphics::text(x, y, label, cex = 0.88, col = reach.viz::flood_colours("ink"))
   }
   arrow <- function(x1, y1, x2, y2, label = "", tx = (x1 + x2) / 2,
                     ty = (y1 + y2) / 2) {
-    graphics::arrows(x1, y1, x2, y2, length = 0.09, col = "#476876", lwd = 1.3)
+    graphics::arrows(x1, y1, x2, y2, length = 0.09, col = reach.viz::flood_colours("soft"), lwd = 1.3)
     if (nzchar(label)) graphics::text(tx, ty, label, cex = 0.73, pos = 4)
   }
   if (kind == "pdm") {
     box(5, 9, "Rain / snow drainage")
     box(5, 6.7, "Distributed soil\nwater storage")
-    box(1.7, 6.7, "Evaporation", "#f9efd9")
+    box(1.7, 6.7, "Evaporation", grDevices::adjustcolor(reach.viz::flood_palette()[["orange"]], 0.15))
     box(3, 3.8, "Fast routing")
     box(7.5, 3.8, "Groundwater routing")
     box(5, 1.2, "Delay + outlet flow")
