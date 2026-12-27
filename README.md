@@ -460,9 +460,9 @@ completed local checks from outstanding human governance requirements.
 The Flood Estimation Handbook and FSR methods are useful, and they sit behind the PDM in
 priority. Forecasting is the primary use of the package; these functions support design flood
 estimation. The same package also holds the flow and rainfall statistics (`flow_stats()`,
-`baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others), the goodness-of-fit
-metrics (`nse()`, `kge()`, `pbias()`, `far()`, `gof_metrics()`) and the `reach.io` HydroData adapters
-(`as_amax()`, `as_obs_flow()`, `hydrodata_values()` and others).
+`baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others) and the `reach.io`
+HydroData adapters (`as_amax()`, `as_obs_flow()`, `hydrodata_values()` and others). General scores
+such as `nse()` and `kge()` are in `reach.validate`.
 
 ### FEH Vol 3 - statistical flood frequency
 

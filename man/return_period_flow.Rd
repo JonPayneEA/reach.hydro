@@ -10,7 +10,7 @@ return_period_flow(fit, return_periods = c(2, 5, 10, 20, 50, 100, 200))
 \item{fit}{A \code{FehStatFit} from \code{\link[=feh_single_site]{feh_single_site()}}, \code{\link[=fit_gev]{fit_gev()}},
 or \code{\link[=fit_glo]{fit_glo()}}.}
 
-\item{return_periods}{Numeric vector of return periods \link{years}.}
+\item{return_periods}{Numeric vector of return periods, in years.}
 }
 \value{
 A \code{data.table} with columns \code{return_period_yr} and \code{flow}.

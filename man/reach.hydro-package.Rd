@@ -21,15 +21,10 @@ with \code{\link[=hindcast_scores]{hindcast_scores()}}. Five capacity distributi
 reservoir routing and PACK snow processing are available.
 }
 
-\section{Goodness-of-fit}{
-
-\code{\link[=nse]{nse()}}, \code{\link[=kge]{kge()}}, \code{\link[=pbias]{pbias()}}, \code{\link[=far]{far()}} and \code{\link[=gof_metrics]{gof_metrics()}}.
-}
-
 \section{Flow and rainfall statistics}{
 
 \code{\link[=flow_stats]{flow_stats()}}, \code{\link[=baseflow_index]{baseflow_index()}}, \code{\link[=baseflow_separate]{baseflow_separate()}}, \code{\link[=flow_duration_curve]{flow_duration_curve()}},
-\code{\link[=annual_maxima]{annual_maxima()}}, \code{\link[=peaks_over_threshold]{peaks_over_threshold()}}, \code{\link[=rainfall_events]{rainfall_events()}} and \code{\link[=areal_rainfall]{areal_rainfall()}}.
+\code{\link[=annual_maxima]{annual_maxima()}}, \code{\link[=peaks_over_threshold]{peaks_over_threshold()}} and \code{\link[=rainfall_events]{rainfall_events()}}.
 }
 
 \section{Design hydrology (secondary)}{

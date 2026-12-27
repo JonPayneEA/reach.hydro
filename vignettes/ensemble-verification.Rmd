@@ -9,6 +9,7 @@ vignette: >
 
 ```{r setup, include=FALSE}
 library(reach.hydro)
+library(reach.validate)
 knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 4.2, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
@@ -20,7 +21,7 @@ An ensemble forecast gives many possible futures; from them comes a probability,
 chance of the river crossing its warning threshold. That is only useful if it is honest: of all
 the times it says 30%, the river should cross about 30% of the time. A forecast that says 30%
 when the truth is 60% misleads the duty officer as surely as a wrong number. This article covers
-the scores that check it, first on ensembles whose honesty is known, then on a model's.
+the scores that check it, from `reach.validate`, first on ensembles whose honesty is known, then on a model's.
 
 # The CRPS: the whole forecast against what happened
 

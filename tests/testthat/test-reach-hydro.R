@@ -36,64 +36,6 @@ set.seed(42)
 # Goodness-of-fit metrics
 # =============================================================================
 
-test_that("nse returns 1 for perfect simulation", {
-  obs <- c(1, 2, 3, 4, 5)
-  expect_equal(nse(obs, obs), 1)
-})
-
-test_that("nse returns 0 when sim = mean(obs)", {
-  obs <- c(1, 2, 3, 4, 5)
-  sim <- rep(mean(obs), 5)
-  expect_equal(nse(obs, sim), 0, tolerance = 1e-10)
-})
-
-test_that("kge returns 1 for perfect simulation", {
-  obs <- c(1, 2, 3, 4, 5)
-  expect_equal(kge(obs, obs), 1, tolerance = 1e-10)
-})
-
-test_that("pbias returns 0 for perfect simulation", {
-  obs <- c(1, 2, 3)
-  expect_equal(pbias(obs, obs), 0, tolerance = 1e-10)
-})
-
-test_that("pbias sign: over-prediction is positive", {
-  obs <- c(1, 1, 1)
-  sim <- c(2, 2, 2)
-  expect_gt(pbias(obs, sim), 0)
-})
-
-test_that("far returns 0 when no false alarms", {
-  obs <- c(TRUE,  TRUE,  FALSE)
-  sim <- c(TRUE,  TRUE,  FALSE)
-  expect_equal(far(obs, sim), 0)
-})
-
-test_that("far returns 1 when all alarms are false", {
-  obs <- c(FALSE, FALSE, FALSE)
-  sim <- c(TRUE,  TRUE,  TRUE)
-  expect_equal(far(obs, sim), 1)
-})
-
-test_that("far returns NA when no simulated exceedances", {
-  expect_true(is.na(far(c(TRUE, FALSE), c(FALSE, FALSE))))
-})
-
-test_that("metrics handle NA pairs gracefully", {
-  obs <- c(1, NA, 3)
-  sim <- c(1,  2, 3)
-  expect_no_error(nse(obs, sim))
-  expect_no_error(kge(obs, sim))
-  expect_no_error(pbias(obs, sim))
-})
-
-test_that("gof_metrics returns named vector", {
-  obs <- .rain[1:100]
-  sim <- .rain[1:100] + stats::rnorm(100, 0, 0.1)
-  m   <- gof_metrics(obs, sim)
-  expect_named(m, c("nse", "kge", "pbias"))
-})
-
 # =============================================================================
 # Flow statistics
 # =============================================================================

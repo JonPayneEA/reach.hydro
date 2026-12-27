@@ -23,6 +23,7 @@
 #' @importFrom reach.forcing rain_setting_names read_calibration_inputs
 #' @importFrom reach.forcing response_time_dmca screen_events
 #' @importFrom reach.forcing water_balance
+#' @importFrom reach.validate kge nse pbias
 #' @importFrom reach.utils align_series
 #' @importFrom reach.utils catchment_status convert_units fill_gaps in_summary module_catchment
 #' @importFrom reach.utils module_file module_finish module_handoff module_record

@@ -48,7 +48,7 @@ module,option,default,allowed,effect,label
 6_uncertainty,brier_score: bins,NULL (each distinct probability its own bin),bin edges,Bins of the decomposition and reliability table. ensemble_scores uses 0.1-wide bins for the reliability table only. Published: equation checked numerically and against the repository's source notes; the paper was not available to the authors.,1
 6_uncertainty,boxcox_flow: lambda,0.5,0 to 1,Box-Cox power.,3
 6_uncertainty,boxcox_flow: offset,0.01,a positive flow,Offset before the transform.,3
-6_uncertainty,plot.pdm_ensemble_scores: type,crps,crps; rank; reliability,Which diagnostic is drawn.,4
+6_uncertainty,plot.ensemble_scores: type,crps,crps; rank; reliability,Which diagnostic is drawn.,4
 6_uncertainty,snow,false,true; false,"When true, PACK turns precipitation into rain and melt before the PDM sees it, so the rain series that module 6 perturbs is the effective rain.",4
 6_uncertainty,temperature,null,path to a temperature file (deg C); required when snow is true,Input to PACK when snow is true.,4
 6_uncertainty,peak_tolerance_cap,0.5,a share of the flow,"Largest peak tolerance, as a share of the flow. Used in 4_calibration; module 6 only reports that a tolerance was in force.",4

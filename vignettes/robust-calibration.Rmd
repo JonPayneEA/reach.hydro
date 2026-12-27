@@ -19,7 +19,7 @@ turn, each on the same made-up catchment, so that every answer can be checked ag
 | Which model forecasts best? | [Choosing a model as a forecaster](forecast-choice.html) | `compare_forecasts()` |
 | Will the calibration hold in other years? | [Stress tests](stress-tests.html) | `split_sample_test()`, `parameter_drift()` |
 | How sure are we of the parameters and the forecast? | [Bayesian calibration](bayesian-calibration.html) | `calibrate_bayes()`, `posterior_band()`, priors |
-| Is a probability forecast honest? | [Ensemble verification](ensemble-verification.html) | `ensemble_scores()`, `crps_ensemble()`, `brier_score()` |
+| Is a probability forecast honest? | [Ensemble verification](ensemble-verification.html) | `ensemble_scores()`, `crps_ensemble()`, `brier_score()` in `reach.validate` |
 
 # How they fit together
 
