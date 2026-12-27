@@ -17,7 +17,8 @@ Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: S7 (>= 0.2.0), checkmate, collapse, data.table (>= 1.15.0), yaml (>= 2.3.0),
         logger (>= 0.3.0), parallel, reach.forcing (>= 0.4.0),
-        reach.utils (>= 0.8.0), stats, tools, utils
+        reach.utils (>= 0.8.0),
+        reach.validate (>= 0.1.0), stats, tools, utils
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
     nanoparquet, knitr, markdown, shiny, ncdf4, ggplot2, sf, reach.postproc (>= 0.13.0),
@@ -34,7 +35,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'compatibility.R' 'sim_pdm.R' 'read_pdm_config.R' 'pack_model.R' 'pack_step.R'
     'sim_pack.R' 'calibration_metrics.R' 'calibrate_multi.R' 'pareto.R'
     'sensitivity_global.R' 'forecast_compare.R' 'stress_tests.R' 'bayes.R'
-    'ensemble_scores.R' 'cpp11.R' 'engine.R' 'initial_flow.R' 'scorecard.R'
+    'cpp11.R' 'engine.R' 'initial_flow.R' 'scorecard.R'
     'thresholds.R' 'structures.R' 'project_log.R' 'project_data.R' 'project_entries.R'
     'project_read.R' 'project_report.R' 'run_log.R'
     'app.R' 'app_server.R' 'app_pareto.R' 'app_events.R' 'compare_structures.R'
@@ -55,10 +56,11 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'postproc_diagnostics.R' 'catchment_aggregation.R' 'feh_descriptors.R'
     'feh_stations.R' 'feh_provenance.R' 'feh_coefficients.R' 'feh_estimate.R' 'feh_qmed.R' 'feh_urban.R' 'feh_nrfa.R' 'feh_pooling.R' 'feh_plots.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
     'feh_vol3_statistical.R' 'feh_vol4_rainfall.R' 'flood_frequency.R'
-    'flow_statistics.R' 'gof_metrics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
+    'flow_statistics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
     'reach_io_compat.R' 'unit_conversions.R' 'responses.R'
     'responses_score.R' 'responses_plot.R'
 Remotes: JonPayneEA/reach.utils,
+    JonPayneEA/reach.validate,
     JonPayneEA/reach.forcing,
     JonPayneEA/reach.postproc,
     JonPayneEA/reach.io

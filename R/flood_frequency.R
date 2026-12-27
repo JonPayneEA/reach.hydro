@@ -20,7 +20,7 @@
 #' FEH-compliant analysis use [feh_single_site()] directly.
 #'
 #' @param annual_max     Numeric vector of annual maximum flows.
-#' @param return_periods Return periods [reach.hydro::years].
+#' @param return_periods Return periods, in years.
 #' @return A `FehStatFit` object. See [feh_single_site()].
 #' @seealso [feh_single_site()], [fit_glo()]
 #' @export
@@ -48,7 +48,7 @@ fit_glo <- function(annual_max,
 #'
 #' @param fit            A `FehStatFit` from [feh_single_site()], [fit_gev()],
 #'                       or [fit_glo()].
-#' @param return_periods Numeric vector of return periods [reach.hydro::years].
+#' @param return_periods Numeric vector of return periods, in years.
 #' @return A `data.table` with columns `return_period_yr` and `flow`.
 #' @export
 return_period_flow <- function(fit,

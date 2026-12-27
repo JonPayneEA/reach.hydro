@@ -1,12 +1,3 @@
-- where: R/ensemble_scores.R, crps_ensemble()
-  observed: 'A missing member in a row is dropped by sort(), so the ''any(!is.finite(x))'' guard never fires. The pair term is then computed with m = ncol(ensemble) on a shorter vector. R warns ''longer
-    object length is not a multiple of shorter object length'' and returns a wrong number. Reproduce: set.seed(1); e <- matrix(rnorm(40), 10); y <- rnorm(10); e2 <- e; e2[2, 2] <- NA; crps_ensemble(e, y)[2]
-    gives 0.3878 and crps_ensemble(e2, y)[2] gives 0.5036 with the warning. The figure depends on the draw (the verifier got 0.3974 with other data); the behaviour does not.'
-  expected: NA for that forecast, as the code's own guard and the test (a missing observation gives NA) intend.
-- where: R/ensemble_scores.R, ensemble_scores() and .obs_ranks()
-  observed: A missing observed value, or a missing member, stops the function with 'missing value where TRUE/FALSE needed'. The ranks are computed for every row before the lead-time loop filters on is.finite(observed).
-    The loop and crps_ensemble() are written to cope with missing values.
-  expected: Rows with a missing observation left out, as the lead-time loop does; or a clear error naming the cause.
 - where: R/calib_uncertainty.R, the unsettled-parameters line (bayes$summary$rhat > 1.2)
   observed: 'An rhat of NA (returned by .gelman_rubin() when the within-chain variance is 0, that is a chain that never moved) is not caught: logical indexing by NA returns an NA parameter name, so the
     summary lists ''NA'' as unsettled. print.pdm_bayes() ignores NA rhat (na.rm = TRUE). A zero-variance chain was reproduced by the verifier on a synthetic draws array: .gelman_rubin() returns NA and parameter[rhat > 1.2] returns NA.'

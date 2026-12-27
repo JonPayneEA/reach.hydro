@@ -6,6 +6,7 @@
 library(reach.utils)
 library(reach.forcing)
 library(reach.hydro)
+library(reach.validate)
 source("helpers.R")
 library(reach.rate)
 library(reach.postproc)
@@ -157,7 +158,7 @@ Evidence: the argument lists of each function in `R/`; `R/calib_common.R` (`.cal
 
 The offset is `log_offset`, default 0.01 m3/s. The Box-Cox flow is $((q + \epsilon)^\lambda - 1)/\lambda$ with $\lambda$ = `boxcox_lambda`, default 0.5. `weights` (see `flow_weights()`) give per-step weights to the Box-Cox loss.
 
-**[Published]** The NSE loss follows Nash and Sutcliffe (1970); `1 - NSE` is the quantity the code minimises. `gof_metrics()` cites Nash and Sutcliffe (1970), J. Hydrol. 10(3), 282-290, for the efficiency. Standard definition: equation checked numerically; the repository's source notes do not cover it; the paper was not available to the authors. The loss is checked in `test-staged.R` ("log NSE and the volume penalty score as documented").
+**[Published]** The NSE loss follows Nash and Sutcliffe (1970); `1 - NSE` is the quantity the code minimises. `reach.validate::gof_metrics()` cites Nash and Sutcliffe (1970), J. Hydrol. 10(3), 282-290, for the efficiency. Standard definition: equation checked numerically; the repository's source notes do not cover it; the paper was not available to the authors. The loss is checked in `test-staged.R` ("log NSE and the volume penalty score as documented").
 
 **[Not traced to a published source]** The Box-Cox transform is cited in the code to McInerney et al. (2017), for comparing powers; the comparison with the paper was not made. Here it is applied to an NSE loss, not to a likelihood, so the result is a squared-error score on transformed flow, not a probability. The reason is to give low flows more weight than the plain NSE without the 0.01 sensitivity of the log.
 
@@ -290,7 +291,7 @@ knitr::include_graphics(.f)
 
 **[Not traced to a published source]** The other methods (`dds`, `lbfgsb`, `nelder_mead`) minimise a weighted sum of the scaled losses, for each row of a weights matrix, refining the `starts` best of the initial samples under that row. The weight rows are normalised. The code cites no paper for this. The default rows are the identity (each loss alone) plus an equal-weight row. `scales` divide the losses (default 1). The compromise is the best scaled weighted sum under the last row of weights.
 
-**[Not traced to a published source]** `kge_loss` is $\sqrt{(r-1)^2 + (\alpha-1)^2 + (\beta-1)^2}$, that is 1 minus the Kling-Gupta efficiency in the form of Gupta et al. (2009): $r$ the correlation of simulated and observed flow, $\alpha = s_{sim}/s_{obs}$ the ratio of standard deviations, $\beta = \bar q_{sim}/\bar q_{obs}$ the ratio of means. The formula is in `pdm_objectives()`; `pdm_scorecard()` uses the same form. The code of `pdm_scorecard()` cites Gupta et al. (2009) for this form and the verifier recomputed it numerically, but the paper was not available to the authors of this book, the repository's source notes do not cover it, and the package holds a second KGE form, so the label stays Not traced. `gof_metrics()$kge` is a different statistic although it cites the same paper: it replaces $\alpha$ by $\gamma = (s_{sim}/\bar q_{sim})/(s_{obs}/\bar q_{obs})$, the ratio of coefficients of variation. The two disagree on the same data (see the example below and the defects file).
+**[Not traced to a published source]** `kge_loss` is $\sqrt{(r-1)^2 + (\alpha-1)^2 + (\beta-1)^2}$, that is 1 minus the Kling-Gupta efficiency in the form of Gupta et al. (2009): $r$ the correlation of simulated and observed flow, $\alpha = s_{sim}/s_{obs}$ the ratio of standard deviations, $\beta = \bar q_{sim}/\bar q_{obs}$ the ratio of means. The formula is in `pdm_objectives()`; `pdm_scorecard()` uses the same form. The code of `pdm_scorecard()` cites Gupta et al. (2009) for this form and the verifier recomputed it numerically, but the paper was not available to the authors of this book, the repository's source notes do not cover it, and `reach.validate` holds a second KGE form, so the label stays Not traced. `gof_metrics()$kge` is a different statistic, the 2012 form: it replaces $\alpha$ by $\gamma = (s_{sim}/\bar q_{sim})/(s_{obs}/\bar q_{obs})$, the ratio of coefficients of variation. The two disagree on the same data (see the example below and the defects file).
 
 `n_samples` (default 64 for `calibrate_pdm_multi()` and `log_pareto_calibration()`, 32 in the staged route) is the number of uniform random parameter sets evaluated before the search, for every method; the weight rows are separate. `starts` is 2 and `seed` 1.
 

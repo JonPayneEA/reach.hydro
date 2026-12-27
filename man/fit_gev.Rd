@@ -9,7 +9,7 @@ fit_gev(annual_max, return_periods = c(2, 5, 10, 20, 50, 100, 200))
 \arguments{
 \item{annual_max}{Numeric vector of annual maximum flows.}
 
-\item{return_periods}{Return periods \link{years}.}
+\item{return_periods}{Return periods, in years.}
 }
 \value{
 A \code{FehStatFit} object. See \code{\link[=feh_single_site]{feh_single_site()}}.

@@ -28,9 +28,6 @@
 #' with [hindcast_scores()]. Five capacity distributions, four recharge schemes,
 #' reservoir routing and PACK snow processing are available.
 #'
-#' @section Goodness-of-fit:
-#' [nse()], [kge()], [pbias()], [far()] and [gof_metrics()].
-#'
 #' @section Flow and rainfall statistics:
 #' [flow_stats()], [baseflow_index()], [baseflow_separate()], [flow_duration_curve()],
 #' [annual_maxima()], [peaks_over_threshold()] and [rainfall_events()].
