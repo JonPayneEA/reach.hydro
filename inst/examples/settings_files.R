@@ -62,6 +62,7 @@
 
 library(reach.hydro)
 library(reach.forcing)   # compare_rain() and rain.yml
+library(reach.rate)      # review_rating() and rating.yml
 
 
 # ============================================================================================
@@ -524,7 +525,7 @@ identical(decisions(site_scoring), decisions(basin_scoring))   # TRUE: scored al
 #      calibrate_batch(). The article "Calibrating many catchments" says how.
 #
 # The templates, with the full comment on every key:
-file.edit(system.file("examples", "rating.yml", package = "reach.hydro"))
+file.edit(system.file("examples", "rating.yml", package = "reach.rate"))
 file.edit(system.file("examples", "rain.yml", package = "reach.forcing"))
 file.edit(system.file("examples", "site.yml", package = "reach.hydro"))
 file.edit(system.file("examples", "postproc.yml", package = "reach.hydro"))

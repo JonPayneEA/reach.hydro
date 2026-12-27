@@ -237,8 +237,8 @@ test_that("the walkthrough and the getting-started script parse and call functio
     code <- parse(f, keep.source = FALSE)
     called <- unique(all.names(code, functions = TRUE, unique = TRUE))
     # Every function the script names is one reach.hydro or reach.forcing exports. run_catchment() is
-    # flode's, and catchment_status() reach.utils'.
-    mine <- intersect(called, c("new_catchment", "set_catchment", "compare_rain", "review_rating",
+    # flode's, catchment_status() reach.utils' and review_rating() reach.rate's.
+    mine <- intersect(called, c("new_catchment", "set_catchment", "compare_rain",
                                 "check_record", "calibrate_site", "diagnose_site",
                                 "input_uncertainty", "postprocess_site", "read_site_settings",
                                 "pdm_presets", "pdm_from_config", "synthetic_catchment",
@@ -253,34 +253,4 @@ test_that("the walkthrough and the getting-started script parse and call functio
                  "postprocess_site(folder)"), function(x) regexpr(x, text, fixed = TRUE)[[1]], 1L)
   expect_false(is.unsorted(at))
   expect_true(all(at > 0))
-})
-
-test_that("the rating review checks the record, and fits a candidate where it is called for", {
-  code <- rating_code()
-  d <- .rating_defaults()
-  # The flow record is checked with reach.rate only when stage is given.
-  expect_null(d$stage_file)
-  expect_true(any(grepl("reach.rate::check_flow_record(record,", code, fixed = TRUE)))
-  # The WISKI ID alone is enough for the stage, and the gaugings and ratings may be data frames.
-  expect_true(any(grepl('stage_file <- paste0("stage_", flow_station_wiski, ".csv")', code,
-                        fixed = TRUE)))
-  expect_true(any(grepl("read_or_take(gaugings_file,", code, fixed = TRUE)))
-  expect_true(any(grepl("read_or_take(ratings_file,", code, fixed = TRUE)))
-  expect_false(any(grepl("here(gaugings_file)", code, fixed = TRUE)))
-  expect_true(any(grepl("rating_follow_up.csv", code, fixed = TRUE)))
-  # The candidate rating: fitted in the script when the gaugings call for it, at the in-force
-  # breakpoints, written up for review, and the balance worked out on its flow.
-  expect_identical(d$candidate_rating, "auto")
-  expect_true(any(grepl('breakpoint_origin = "existing_rating"', code, fixed = TRUE)))
-  expect_true(any(grepl("reach.rate::rating_report(candidate,", code, fixed = TRUE)))
-  # Its bootstrap band: the flow bound in the diagnosis, and the refit test in the follow-up.
-  expect_identical(d$candidate_boot, 500)
-  expect_true(any(grepl("band = band)", code, fixed = TRUE)))
-  # The band from reach.rate's rating_uncertainty(): combined where the shared gauging error is
-  # given, sampling where not, never assumed; the bootstrap where reach.rate is older.
-  expect_null(d$gauging_uncertainty)
-  expect_true(any(grepl("rating_uncertainty = if (has_e2) reach.rate::rating_uncertainty", code,
-                        fixed = TRUE)))
-  expect_true(any(grepl('exists("rating_uncertainty", envir = asNamespace("reach.rate")', code,
-                        fixed = TRUE)))
 })

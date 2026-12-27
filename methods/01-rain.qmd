@@ -852,7 +852,7 @@ The rating alert and the follow-up table repeat module 2's finding, with one ext
 
 On the practice site the archived flow gives a gap of `r f1(rcand$gap_mm[1])` mm and the candidate `r f1(rcand$gap_mm[2])` mm, both `r rcand$kind[1]`. The candidate raises the flow where the balance already has too much. The code raises an alert only when the candidate widens a deficit, so none is printed here (recorded in the defects file). A further alert, from the stage-error note, can follow. A sentence then gives the candidate's 95% band over the record's stage as a share of a year's flow. It covers sampling only, unless a shared gauging error was given, and stage error is not in it.
 
-Evidence: `reach.forcing/R/balance_diagnosis.R` (`balance_diagnosis`), `reach.forcing/R/rating_follow_up.R` (`rating_follow_up`), `reach.forcing/R/rain_stage_decide.R` (`balance_*.csv`, `rating_follow_up.csv`, `balance_years.png`, `flood_ratio_vs_rain.png`), `reach.forcing/R/rain_stage_report.R` (the balance block), `reach.forcing/inst/notes/rain_comparison_plots.R` (`balance_years.png`, `flood_ratio_vs_rain.png`).
+Evidence: `reach.forcing/R/balance_diagnosis.R` (`balance_diagnosis`), `reach.utils/R/rating_follow_up.R` (`rating_follow_up`), `reach.forcing/R/rain_stage_decide.R` (`balance_*.csv`, `rating_follow_up.csv`, `balance_years.png`, `flood_ratio_vs_rain.png`), `reach.forcing/R/rain_stage_report.R` (the balance block), `reach.forcing/inst/notes/rain_comparison_plots.R` (`balance_years.png`, `flood_ratio_vs_rain.png`).
 
 ### What each gauge adds
 
