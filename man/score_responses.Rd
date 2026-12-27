@@ -43,7 +43,7 @@ peak left without one is \emph{false}.
 \code{evaluation_end}), for responses not excluded from automatic scoring:
 peak error (absolute, m3/s, and percent), peak timing error (hours and in \code{Tr}), threshold
 crossing error (hours, where \code{threshold} is given), rising-limb NSE (start to peak),
-window NSE and KGE, window volume bias (percent, positive when the simulation is high) and
+window NSE and KGE (the 2009 form, as \code{\link[=pdm_scorecard]{pdm_scorecard()}} gives), window volume bias (percent, positive when the simulation is high) and
 the recession-recovery error: the simulated minus the observed recovery at the evaluation end,
 both measured on the observed peak and baseline.
 

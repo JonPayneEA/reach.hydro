@@ -8,6 +8,7 @@
 - where: "reach.validate/R/flow_scores.R kge() against R/scorecard.R and R/calibration_metrics.R kge_loss"
   observed: "reach.validate::kge() uses the ratio of coefficients of variation (the Kling et al. 2012 form, as its help says). pdm_scorecard and kge_loss use alpha as the ratio of standard deviations (Gupta et al. 2009)."
   expected: "One definition of KGE, or two names."
+  status: "Fixed in reach.validate 0.2.0. kge() is the 2009 form everywhere, and the 2012 form has to be asked for by name."
 - where: "R/event_objective.R against R/calibration_checks.R (.event_summary), R/batch.R (batch_events), R/compare_calibrations.R"
   observed: "The events objective minimises the mean of absolute peak and timing errors over events. The reports of the same errors give the median."
   expected: "The report states which average it prints, or uses the one the calibration minimised."

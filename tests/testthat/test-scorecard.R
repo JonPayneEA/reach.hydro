@@ -83,3 +83,12 @@ test_that("missing observations are skipped and undefined scores are NA", {
   expect_error(pdm_scorecard(1:3, 1:2), "equal length")
   expect_error(pdm_scorecard(1:3, 1:3, log_offset = 0), "positive")
 })
+
+# Guards: two forms of KGE under one name
+test_that("the scorecard, the calibration and kge() give one KGE on a biased simulation", {
+  obs <- c(1, 2, 3)
+  sim <- c(2, 4, 6)   # r = 1; means and standard deviations both in the ratio 2: 1 - sqrt(2)
+  expect_equal(pdm_scorecard(sim, obs)[["kge"]], 1 - sqrt(2))
+  expect_equal(1 - pdm_objectives(sim, obs, "kge_loss")[["kge_loss"]], 1 - sqrt(2))
+  expect_equal(reach.validate::kge(obs, sim), 1 - sqrt(2))
+})

@@ -524,7 +524,6 @@ max(res$Q_mm)
 | `R/unit_conversions.R` | mm and m3/s conversions |
 | `R/catchment_aggregation.R` | Weighted spatial means |
 | `R/reach_io_compat.R` | `reach.io` HydroData adapters |
-| `R/gof_metrics.R` | NSE, KGE, PBIAS, FAR, `gof_metrics()` |
 
 ### Known gaps in the design hydrology code
 

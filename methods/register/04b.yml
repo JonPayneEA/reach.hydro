@@ -98,8 +98,8 @@
 - item: KGE loss with alpha as the ratio of standard deviations
   label: 3
   where: Method 6
-  finding: Gupta et al. (2009) form. gof_metrics::kge() uses the ratio of coefficients of variation, which is a different statistic (see defects).
-  author_decision: Decide which form is the package's KGE.
+  finding: Gupta et al. (2009) form. reach.validate::kge() gives the same form, and the 2012 form only by name.
+  author_decision: "Decided: the 2009 form is the packages' KGE."
 - item: 'Bayesian likelihood: Box-Cox errors, lag-1 autoregression with rho and s2 profiled out'
   label: 3
   where: Method 7
