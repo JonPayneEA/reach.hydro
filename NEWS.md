@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **`areal_rainfall()` moves to `reach.forcing`.** `reach.basin` works out gauge weights and `reach.forcing` applies them. There is no wrapper here: `library(flode)` attaches them all. A step where every gauge is missing now gives a missing value. It used to give 0 mm.
 - **`new_catchment()` and `set_catchment()` move to `flode`.** They write the settings of every step, not only this package's. There is no wrapper here: `library(flode)` attaches both packages. The files they write are unchanged. `site_setting_groups()` is new: the settings `site.yml` may hold, for a function that writes the file. `suggest_windows(write = TRUE)` writes `site.yml` through `reach.utils::set_yaml_setting()`.
 - **Two articles run ahead of time.** "Settings files" and "Comparing catchment rain" need a whole catchment, which `flode` sets up. Their sources are now `vignettes/*.Rmd.orig`, and `dev/build_articles.R` runs them and writes the articles.
 

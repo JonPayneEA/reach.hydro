@@ -33,7 +33,7 @@
 #'
 #' @section Flow and rainfall statistics:
 #' [flow_stats()], [baseflow_index()], [baseflow_separate()], [flow_duration_curve()],
-#' [annual_maxima()], [peaks_over_threshold()], [rainfall_events()] and [areal_rainfall()].
+#' [annual_maxima()], [peaks_over_threshold()] and [rainfall_events()].
 #'
 #' @section Design hydrology (secondary):
 #' FEH Vol 3 flood frequency with [feh_single_site()], [feh_pooled()] and [feh_pot()];

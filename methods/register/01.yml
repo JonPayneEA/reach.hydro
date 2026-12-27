@@ -3,11 +3,11 @@
   where: The missing-gauge rule
   finding: No citation in code, tests or vignettes. One unit test works a four-step case by hand. A missing gauge's weight is shared pro rata among the other weighted gauges. merge_rainfall(method = 'thiessen') instead redraws the nearest reporting gauge each step.
   author_decision: Confirm pro rata sharing is the intended rule, and whether the two meanings of Thiessen should be unified or named apart.
-- item: Thiessen weights from cell counting (500 m grid, ties to first gauge)
+- item: Thiessen weights as exact polygon areas (reach.basin)
   label: 3
   where: Weighted averages
-  finding: No citation. Reproduced exactly in plain R on the practice site. A gauge outside the catchment can take weight (0.054 for West Moor on the practice site).
-  author_decision: Confirm that an outside gauge may carry weight, and whether the cell count should be replaced by exact polygon areas.
+  finding: No citation. Exact areas replaced a count of 500 m cells in December 2026. A gauge outside the catchment can take weight (0.043 for West Moor on the practice site).
+  author_decision: Confirm that an outside gauge may carry weight.
 - item: equal and equal_all weight sets
   label: 3
   where: Weighted averages

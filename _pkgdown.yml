@@ -442,7 +442,6 @@ reference:
   - rainfall_events
   - api
   - idf_empirical
-  - areal_rainfall
   - catchment_weighted_mean
   - mm_to_m3s
   - m3s_to_mm
