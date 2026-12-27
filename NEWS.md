@@ -1,5 +1,8 @@
 # reach.hydro (development version)
 
+- **Water years start at 09:00 GMT on 1 October, as the hydrometric day does.** They started at midnight. This changes the annual maxima, QMED, the wettest years, the stress tests and `suggest_windows()` for sub-daily records, but only through the nine hours before 09:00 on 1 October. Daily values go by their date, as before. A record that starts at midnight on 1 October does not gain a year for its first nine hours.
+- `camels_windows()` starts its windows at 09:00, so they move by nine hours. The years in each are the same.
+- `annual_maxima()`, `q_n_day()` and `idf_empirical()` go by the time of each value. They cut times down to dates.
 - **One KGE.** `score_responses()` now gives the KGE of Gupta and others (2009), as the scorecard and the calibration already do. It gave the 2012 form, so its `kge` changes wherever the simulated flow is biased. `reach.validate::kge(form = "2012")` still gives that one.
 - **The general scores move to `reach.validate`.** `nse()`, `kge()`, `pbias()`, `far()`, `gof_metrics()`, `crps_ensemble()`, `brier_score()` and `ensemble_scores()` are there now. There is no wrapper here: `library(flode)` attaches both packages. `score_responses()` takes its efficiencies and bias from there, unchanged. The objectives a calibration is fitted to, `pdm_scorecard()` and `pdm_threshold_scores()` stay.
 - **`areal_rainfall()` moves to `reach.forcing`.** `reach.basin` works out gauge weights and `reach.forcing` applies them. There is no wrapper here: `library(flode)` attaches them all. A step where every gauge is missing now gives a missing value. It used to give 0 mm.

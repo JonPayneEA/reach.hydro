@@ -36,7 +36,7 @@ module,option,default,allowed,effect,label
 7_postprocessing,fixed: response time pulse,"10 mm, baseflow fraction 0.7, 1440 h",none (pdm_response_time defaults),"How the model's time to peak is measured, at the median flood peak",4
 7_postprocessing,fixed: warning event matching,"tolerance 6 h, gap 24 h, minimum duration 0",none (pdm_threshold_scores defaults),Event settings for warnings_updated.csv,4
 7_postprocessing,fixed: winter,October to March,none (.pp_regimes),Season split in the regime proof of concept,4
-7_postprocessing,fixed: water year,October to September,none (.pp_water_year),Year split in yearly_sets.csv,4
+7_postprocessing,fixed: water year,from 09:00 GMT on 1 October,none (reach.utils::water_year),Year split in yearly_sets.csv,4
 7_postprocessing,fit_ar_from_events(events),required,"list of complete numeric vectors, oldest first, each longer than order","Error series of the events, pooled without joining them",3
 7_postprocessing,fit_ar_from_events(order),3L,whole number 1 or more,AR order fitted; assess() still limits it to 2 or 3,3
 7_postprocessing,fit_ar_from_events(weighting),variance,"variance, equal_event, none","Row weight 1/(rows x variance), 1/rows, or 1 for each event",4

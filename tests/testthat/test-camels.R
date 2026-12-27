@@ -74,16 +74,22 @@ test_that("the CEH-GEAR years split into warm-up, calibration, validation and te
   # October 1990 09:00 to December 2016: the 1 Octobers inside are 1991 to 2016, 26 of them.
   # Warm-up to the 1st (1991), test from 4 before the last (2012), validation 5 before (2007).
   w <- camels_windows(as.POSIXct(c("1990-10-01 09:00", "2016-12-31 23:00"), tz = "UTC"))
-  expect_equal(w$warmup, c("1990-10-01T09:00:00Z", "1991-09-30T23:00:00Z"))
-  expect_equal(w$calibration, c("1991-10-01T00:00:00Z", "2007-09-30T23:00:00Z"))
-  expect_equal(w$validation, c("2007-10-01T00:00:00Z", "2012-09-30T23:00:00Z"))
-  expect_equal(w$test, c("2012-10-01T00:00:00Z", "2016-12-31T23:00:00Z"))
+  expect_equal(w$warmup, c("1990-10-01T09:00:00Z", "1991-10-01T08:00:00Z"))
+  expect_equal(w$calibration, c("1991-10-01T09:00:00Z", "2007-10-01T08:00:00Z"))
+  expect_equal(w$validation, c("2007-10-01T09:00:00Z", "2012-10-01T08:00:00Z"))
+  expect_equal(w$test, c("2012-10-01T09:00:00Z", "2016-12-31T23:00:00Z"))
   # Two warm-up years and no test: calibration from 1992; validation ends at the last October
   v <- camels_windows(as.POSIXct(c("1990-10-01 09:00", "2016-12-31 23:00"), tz = "UTC"),
                       warmup_years = 2, test_years = 0)
-  expect_equal(v$calibration, c("1992-10-01T00:00:00Z", "2011-09-30T23:00:00Z"))
-  expect_equal(v$validation, c("2011-10-01T00:00:00Z", "2016-09-30T23:00:00Z"))
+  expect_equal(v$calibration, c("1992-10-01T09:00:00Z", "2011-10-01T08:00:00Z"))
+  expect_equal(v$validation, c("2011-10-01T09:00:00Z", "2016-10-01T08:00:00Z"))
   expect_null(v$test)
+  # A record of whole days from 1 October splits into the same years: the warm-up is not the nine
+  # hours before 09:00 on the first day, and the validation stops where the record does.
+  d <- camels_windows(as.POSIXct(c("1990-10-01 00:00", "2016-09-30 23:00"), tz = "UTC"),
+                      test_years = 0)
+  expect_equal(d$calibration, c("1991-10-01T09:00:00Z", "2011-10-01T08:00:00Z"))
+  expect_equal(d$validation, c("2011-10-01T09:00:00Z", "2016-09-30T23:00:00Z"))
   # Eight years cannot hold 1 + 5 + 5 + 4
   expect_error(camels_windows(as.POSIXct(c("2000-10-01", "2008-10-01"), tz = "UTC")),
                "Too short")
@@ -117,8 +123,8 @@ test_that("basin folders are written for the screened gauges and read by the bat
   expect_equal(meta$area_km2, 50)
   expect_equal(meta$catchment, "A at B")
   # 1 Octobers 2001 to 2012: calibration from 2001, validation 2007 to 2010, test from 2010
-  expect_equal(meta$calibration, c("2001-10-01T00:00:00Z", "2007-09-30T23:00:00Z"))
-  expect_equal(meta$test, c("2010-10-01T00:00:00Z", "2012-12-31T23:00:00Z"))
+  expect_equal(meta$calibration, c("2001-10-01T09:00:00Z", "2007-10-01T08:00:00Z"))
+  expect_equal(meta$test, c("2010-10-01T09:00:00Z", "2012-12-31T23:00:00Z"))
   f <- data.table::fread(file.path(basins, "1001", "forcing.csv"))
   expect_equal(nrow(f), n)
   expect_equal(names(f), c("time", "rain", "pet", "temperature"))

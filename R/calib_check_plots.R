@@ -54,7 +54,7 @@
   big <- use & e$rain_mm >= min_rain_mm
   # Water years (October to September): the ratio is seasonal, so a part year would lean the
   # median. The first and last years of the record are the ones likely to be part years.
-  year <- reach.utils::water_year(time)
+  year <- reach.utils::record_water_year(time)
   span <- range(year)
   med <- tapply(e$runoff_ratio[big], year[big], stats::median)
   n <- tapply(e$runoff_ratio[big], year[big], length)

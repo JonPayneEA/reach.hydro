@@ -41,7 +41,7 @@ signs off.
 
 | Check | How | When |
 |---|---|---|
-| **Wettest years held back** | The two wettest water years (October to September) in the calibration and validation windows, ranked by their highest flow, are left out of every calibration, trial and validation score. | Chosen at registration; scored once, with the test |
+| **Wettest years held back** | The two wettest water years (from 09:00 GMT on 1 October) in the calibration and validation windows, ranked by their highest flow, are left out of every calibration, trial and validation score. | Chosen at registration; scored once, with the test |
 | **Spread of equally good fits** | Each automatic calibration keeps the parameter sets it tried that score within a tolerance of its best (0.02 NSE by default), up to 50 spread-out sets. The test runs every one through the held-back years. | Kept at calibration; reported at the test |
 | **Rating flag** | Given the highest gauged flow, registration counts the flows above it in each window, and the test marks each held-back peak that lies above it. | Recorded at registration and test |
 

@@ -135,12 +135,13 @@ camels_forcing <- function(table, rain = c("rain_mm", "rain_gradgb_mm"), pet = "
 
 #' Warm-up, calibration, validation and test windows in water years
 #'
-#' Splits a record into four runs of whole water years (1 October to 30 September), oldest
+#' Splits a record into four runs of whole water years (from 09:00 GMT on 1 October), oldest
 #' first: a warm-up, the calibration, the validation, and the test. The test takes the last
 #' `test_years` water years and the part year after them; the validation the `validation_years`
 #' before. The warm-up runs from the start of the record to the `warmup_years`-th 1 October in
 #' it, so a part year at the start counts as the first warm-up year. The calibration takes the
-#' rest. A water year starts at 00:00 UTC on 1 October.
+#' rest. A record that starts or ends at midnight on 1 October counts as starting or ending
+#' with the water year.
 #'
 #' For the CEH-GEAR hourly years (October 1990 to December 2016) the defaults give a warm-up
 #' to September 1991, calibration from October 1991 to September 2007 (16 years), validation
@@ -166,8 +167,10 @@ camels_windows <- function(time, warmup_years = 1, validation_years = 5, test_ye
   first <- min(time)
   last <- max(time)
   year <- function(x) as.integer(format(x, "%Y", tz = "UTC"))
-  starts <- reach.utils::water_year_seq(year(first) - 1L, year(last) + 1L)
-  starts <- starts[starts > first & starts <= last + 3600]
+  # Which years count goes by date, so a record from midnight on 1 October does not have its
+  # first nine hours taken for a year of warm-up. The windows themselves start at 09:00.
+  starts <- reach.utils::water_year_seq(year(first) - 1L, year(last) + 1L, daily = TRUE)
+  starts <- starts[starts > first & starts <= last + 3600] + 9 * 3600
   .check(length(starts) >= 1L, "The record does not span the start of a water year")
   # starts[k]: the k-th 1 October inside the record. The calibration starts at the
   # warmup_years-th, and the test test_years before the last.
@@ -179,7 +182,7 @@ camels_windows <- function(time, warmup_years = 1, validation_years = 5, test_ye
          paste0("Too short: ", round(as.numeric(last - first, units = "days") / 365.25, 1),
                 " years of record leave fewer than ", min_calibration_years,
                 " calibration years after the warm-up, validation and test"))
-  before <- function(t) .format_time(t - 3600)
+  before <- function(t) .format_time(min(t - 3600, last))
   window <- function(a, b) c(.format_time(a), before(b))
   list(
     warmup = c(.format_time(first), before(starts[cal_k])),

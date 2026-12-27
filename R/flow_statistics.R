@@ -109,7 +109,8 @@ flow_duration_curve <- function(flow, n_bins = 100L, na.rm = TRUE) {
 
 #' Extract annual maxima
 #'
-#' Extracts the maximum flow value for each water year from a dated flow series.
+#' Extracts the maximum flow value for each water year from a dated flow series. Water years
+#' start at 09:00 GMT, and daily values go by their date.
 #'
 #' @param flow       Numeric vector of flow values.
 #' @param dates      `Date` or `POSIXct` vector, same length as `flow`.
@@ -129,9 +130,9 @@ annual_maxima <- function(flow, dates, water_year_start = 10L) {
   if (length(flow) != length(dates))
     stop("annual_maxima: `flow` and `dates` must be the same length.", call. = FALSE)
 
-  dt <- data.table::data.table(flow = flow, date = as.Date(dates))
-  dt[, water_year := reach.utils::water_year(date, water_year_start)]
-  dt[!is.na(flow), .(annual_max = max(flow)), by = water_year][
+  dt <- data.table::data.table(
+    flow = flow, water_year = reach.utils::record_water_year(dates, water_year_start))
+  dt[!is.na(flow) & !is.na(water_year), .(annual_max = max(flow)), by = water_year][
     order(water_year)
   ]
 }
@@ -351,9 +352,9 @@ q_n_day <- function(flow, n = 7L, type = c("min", "max"),
   if (length(dates) != nn)
     stop("q_n_day: `flow` and `dates` must be the same length.", call. = FALSE)
 
-  dt <- data.table::data.table(roll = roll, date = as.Date(dates))
-  dt[, water_year := reach.utils::water_year(date, water_year_start)]
-  dt[!is.na(roll), .(q_n_day = fun(roll, na.rm = TRUE)), by = water_year][
+  dt <- data.table::data.table(
+    roll = roll, water_year = reach.utils::record_water_year(dates, water_year_start))
+  dt[!is.na(roll) & !is.na(water_year), .(q_n_day = fun(roll, na.rm = TRUE)), by = water_year][
     order(water_year)
   ]
 }

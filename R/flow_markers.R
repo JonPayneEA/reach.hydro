@@ -112,7 +112,7 @@ flow_markers <- function(observed, dt, time = NULL, markers = c("QMED", "Q1", "Q
   list(kind = "exceedance", percent = percent)
 }
 
-# The maxima of complete water years (October to September), or of 365.25-day blocks from the
+# The maxima of complete water years (from 09:00 GMT on 1 October), or of 365.25-day blocks from the
 # start of the record when there are no times.
 .annual_maxima <- function(observed, dt, time, complete) {
   per_year <- 365.25 * 24 / dt
@@ -120,7 +120,7 @@ flow_markers <- function(observed, dt, time = NULL, markers = c("QMED", "Q1", "Q
     year <- floor((seq_along(observed) - 1) / per_year)
   } else {
     .check(length(time) == length(observed), "time must be as long as observed")
-    year <- reach.utils::water_year(time)
+    year <- reach.utils::record_water_year(time)
   }
   counts <- tapply(is.finite(observed), year, sum)
   full <- names(counts)[counts >= complete * per_year]

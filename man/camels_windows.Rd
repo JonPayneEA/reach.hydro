@@ -26,12 +26,13 @@ A list of \code{warmup}, \code{calibration}, \code{validation} and \code{test}, 
 ISO 8601 text; ends are the last hour inside the window.
 }
 \description{
-Splits a record into four runs of whole water years (1 October to 30 September), oldest
+Splits a record into four runs of whole water years (from 09:00 GMT on 1 October), oldest
 first: a warm-up, the calibration, the validation, and the test. The test takes the last
 \code{test_years} water years and the part year after them; the validation the \code{validation_years}
 before. The warm-up runs from the start of the record to the \code{warmup_years}-th 1 October in
 it, so a part year at the start counts as the first warm-up year. The calibration takes the
-rest. A water year starts at 00:00 UTC on 1 October.
+rest. A record that starts or ends at midnight on 1 October counts as starting or ending
+with the water year.
 }
 \details{
 For the CEH-GEAR hourly years (October 1990 to December 2016) the defaults give a warm-up
