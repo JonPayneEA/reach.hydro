@@ -345,12 +345,12 @@ Evidence: `R/calibrate_project.R`; `R/project_entries.R`; `R/batch.R`; `R/compar
 
 ## Worked examples {#sec-cal-examples}
 
-The data in every example are synthetic. They are the practice site, built by `new_site(<dir>, practice = TRUE)` in a temporary folder. Its true parameters are in `data/truth.csv`, so every fit can be judged against the answer. The examples fit a short window, chosen to keep the render to a few minutes. They search four or five parameters of the standard PDM and hold the rest at their preset values. Both choices make the fits quicker and less well determined than a full calibration.
+The data in every example are synthetic. They are the practice site, built by `book_site(<dir>)` in a temporary folder. Its true parameters are in `data/truth.csv`, so every fit can be judged against the answer. The examples fit a short window, chosen to keep the render to a few minutes. They search four or five parameters of the standard PDM and hold the rest at their preset values. Both choices make the fits quicker and less well determined than a full calibration.
 
 ```{r}
 #| label: ex-setup
 #| cache: true
-f <- new_site(file.path(tempdir(), "site"), practice = TRUE)
+f <- book_site(file.path(tempdir(), "site"))
 s <- read_site_settings(f)
 d <- reach.hydro:::.calib_data(s)
 rows <- which(d$forcing$time >= as.POSIXct("2012-07-01", tz = "UTC") &

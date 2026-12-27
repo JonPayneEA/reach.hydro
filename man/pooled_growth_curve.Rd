@@ -32,6 +32,15 @@ decimals, pooled L-CV 0.280 and L-skew 0.134). Ignored for 2008.}
 \code{"gumbel"}, \code{"gno"}, \code{"pe3"} or \code{"gpa"}. Any other than the GLO is a standard L-moment fit
 to the pooled L-CV and L-skew, not part of the FEH method, and the provenance says so. The
 Kappa is refused because the reports give no weights for a pooled L-kurtosis.}
+
+\item{weights, t2, t3, kappa, beta}{For the class: the table of weights, the pooled L-CV and L-skew,
+and the GLO parameters.}
+
+\item{provenance}{For the class: the \code{feh_provenance} record of how the curve was made.}
+
+\item{t2_pooled}{For the class: the pooled L-CV before any urban adjustment.}
+
+\item{params}{For the class: the parameters of the fitted distribution, in a list.}
 }
 \value{
 A \code{PooledGrowthCurve} object. \code{x@weights} is the table of weights, \code{x@t2} and \code{x@t3}

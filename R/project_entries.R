@@ -133,6 +133,7 @@
 #' @param event_weights,event_share,event_screen Passed to [calibrate_pdm()] with
 #'   `objective = "events"`. In a project, the screen takes the registered highest gauged flow
 #'   unless it names its own.
+#' @param flood_settings,constraint For log_auto_calibration(): passed to [calibrate_pdm()].
 #' @param stage Optional label recorded with an automatic calibration, such as
 #'   `1 of 3: volume and baseflow`; [log_staged_calibration()] sets it.
 #' @param threshold_objective Optional names of registered thresholds to include in the

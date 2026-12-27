@@ -386,6 +386,11 @@ pooling_discordancy <- function(group) {
 #'   recommends it for every catchment. The 2025 weights carry no enhancement of the at-site
 #'   record, gauged or not; the worked example of Table 12 reproduces (weights to three
 #'   decimals, pooled L-CV 0.280 and L-skew 0.134). Ignored for 2008.
+#' @param weights,t2,t3,kappa,beta For the class: the table of weights, the pooled L-CV and L-skew,
+#'   and the GLO parameters.
+#' @param t2_pooled For the class: the pooled L-CV before any urban adjustment.
+#' @param params For the class: the parameters of the fitted distribution, in a list.
+#' @param provenance For the class: the `feh_provenance` record of how the curve was made.
 #' @return A `PooledGrowthCurve` object. `x@weights` is the table of weights, `x@t2` and `x@t3`
 #'   the pooled L-moment ratios, `x@kappa` and `x@beta` the GLO parameters. Evaluate it with
 #'   [growth_factor()].

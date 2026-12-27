@@ -260,11 +260,11 @@ Evidence: `R/event_objective.R`, `.event_objective()`, `.event_terms()`, `.event
 
 ## Worked example on the practice site {#sec-events-example}
 
-The data are synthetic: `new_site(practice = TRUE)` writes six years of hourly flow, potential evaporation and catchment rain from a known true model. The example shows behaviour, not performance. Nothing here says how well the method works on a real catchment.
+The data are synthetic: `book_site()` in `helpers.R` writes six years of hourly flow, potential evaporation and catchment rain from a known true model. The example shows behaviour, not performance. Nothing here says how well the method works on a real catchment.
 
 ```{r}
 #| label: ex-data
-site <- suppressMessages(new_site(file.path(tempdir(), "events_main"), practice = TRUE))
+site <- suppressMessages(book_site(file.path(tempdir(), "events_main")))
 s <- read_site_settings(site)
 d <- reach.hydro:::.calib_data(s)
 fc <- d$forcing

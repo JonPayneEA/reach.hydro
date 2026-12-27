@@ -213,13 +213,13 @@ The hand-off carries `rain_error`, the 10 per cent higher rain's volume and peak
 
 ## Worked example {#sec-unc-example}
 
-The data are synthetic: the practice site of `new_site(practice = TRUE)`, six years of made-up hourly data. The example shows behaviour, not performance. The calibration runs at effort `quick`. Module 6 then runs at `thorough` with `bayes_generations` set to its floor of 100, so that the Bayesian route is shown in the time a book can take. Real work uses 2000 or more, and the sampler will not have settled at 100.
+The data are synthetic: the practice site that `book_site()` writes, six years of made-up hourly data. The example shows behaviour, not performance. The calibration runs at effort `quick`. Module 6 then runs at `thorough` with `bayes_generations` set to its floor of 100, so that the Bayesian route is shown in the time a book can take. Real work uses 2000 or more, and the sampler will not have settled at 100.
 
 ```{r}
 #| label: run-module
 #| cache: true
 site <- file.path(tempfile("unc-"), "Practice")
-file <- suppressMessages(new_site(site, practice = TRUE))
+file <- suppressMessages(book_site(site))
 s <- read_site_settings(file)
 s$stop_after_checks <- FALSE
 s$effort <- "quick"

@@ -26,7 +26,7 @@ Show the label as a bold tag at the start of the method's paragraph, for example
 - Tier 2: only options that change a decision get prose and a worked example. Justify each in one line.
 
 ## Worked examples
-- Practice site only: `new_site(<dir>, practice = TRUE)`. No NRFA or UKFE data. UKFE is GPL-3 and only ever a local oracle: copy none of its code.
+- Practice site only: `book_site(<dir>)` from `helpers.R`, or `new_catchment(<dir>, practice = TRUE)` where the rain or rating module runs. No NRFA or UKFE data. UKFE is GPL-3 and only ever a local oracle: copy none of its code.
 - Every example runs at render time with real output. Never type a number by hand into prose; pull it from the output with inline code.
 - Open each example with one sentence saying the data are synthetic, so the example shows behaviour, not performance.
 - Use `library(reach.hydro)`, `library(reach.rate)`, `library(reach.postproc)` (installed from the current checkouts). Build the practice site in a temporary folder inside the chunk. Keep a chapter's render under a few minutes: reuse a shared practice site per chapter, and cache expensive fits with `cache: true` in the chunk options.

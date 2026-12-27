@@ -22,10 +22,6 @@
     was run alone: with dt = 5 and peak_at = 100, (100 - 48/5):(100 + 48/5) gives 90.4, 91.4 ... 109.4, which indexing truncates to 90 to 109 (20 steps) where whole-step windows around 100 would span 91
     to 109. The window is shifted by a step.'
   expected: Whole-step windows (round), or a check on step_hours.
-- where: R/rain_site.R (new_site() docs and practice data) against R/site_settings.R
-  observed: The roxygen for new_site() and the comment on the practice data say two years of hourly data (synthetic_catchment(years = 2) in R/rain_site.R). The practice site that new_site(practice = TRUE)
-    builds runs 2010-10-01 to 2016-09-28, six years of hourly data, as the verifier found and as site_settings.R builds it.
-  expected: Documentation and code that agree on the length of the practice record.
 - where: R/site_settings.R, bayes_generations
   observed: A non-whole value such as 150.5 is cut to 150 by as.integer() and passes silently.
   expected: A check that bayes_generations is whole, as the error text implies.

@@ -60,6 +60,10 @@
 #' @param config A single-zone configuration.
 #' @param share Starting share of the catchment area for the fast zone.
 #' @param names Names of the two zones.
+#' @param zones For the model class: a named list of two or more `FlodePdmModel`, one a zone.
+#' @param area_km2 For the model class: the catchment area, km2, which the zone areas add up to.
+#' @param dt For the model class: the time step, in hours, shared by every zone.
+#' @param states For the state class: the state of each zone, in a list.
 #' @return `two_zone_config()`: a multi-zone configuration for [pdm_from_config()].
 #' @references Moore, R.J. (2007). The PDM rainfall-runoff model. Hydrology and Earth System
 #'   Sciences, 11(1), 483-499. UKCEH (2022). PDM for PCs, version 3.0.3: Configuration Guide,
