@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **Floods whose rain eases but never stops are found.** `reach.forcing::find_events()` used to drop them. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change where such a flood is found. `join_rain = FALSE` keeps the published behaviour.
 - **Water years start at 09:00 GMT on 1 October, as the hydrometric day does.** They started at midnight. This changes the annual maxima, QMED, the wettest years, the stress tests and `suggest_windows()` for sub-daily records, but only through the nine hours before 09:00 on 1 October. Daily values go by their date, as before. A record that starts at midnight on 1 October does not gain a year for its first nine hours.
 - `camels_windows()` starts its windows at 09:00, so they move by nine hours. The years in each are the same.
 - `annual_maxima()`, `q_n_day()` and `idf_empirical()` go by the time of each value. They cut times down to dates.

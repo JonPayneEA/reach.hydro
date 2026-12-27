@@ -10,6 +10,7 @@
 "0_events","find_events: max_response_h","150","number at least dt, hours","Passed to the response time search. Also the longest a flow window can be extended down its recession.","Decision"
 "0_events","find_events: area_km2","NULL","number above 0, km2, or NULL","With it, flow_mm, quickflow_mm and runoff_ratio are given: depth is the flow sum times 3.6 x dt / area.","Not traced to a published source"
 "0_events","find_events: independent","TRUE","TRUE or FALSE","TRUE merges the events of one flood by the independence rule. FALSE gives the published method's events, one per burst of rain.","Decision"
+"0_events","find_events: join_rain","TRUE","TRUE or FALSE","TRUE joins rain events that touch while rain is still falling, before events without a dry step either side are dropped. FALSE follows the published method, which drops both.","Decision"
 "0_events","find_events: separation","3","number 0 or more, response times","Least gap between two independent peaks, in response times, and never under one step.","Decision"
 "0_events","find_events: trough","2/3","number from 0 to 1","The flow between two peaks must fall below this share of the smaller peak for them to be independent.","Decision"
 "0_events","find_events: recession","0.1","number from 0 to 1, or NULL","How far down its recession a flow window must run, as a share of the rise. NULL leaves the published windows.","Decision"
