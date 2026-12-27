@@ -291,7 +291,7 @@ knitr::include_graphics(.f)
 
 **[Not traced to a published source]** The other methods (`dds`, `lbfgsb`, `nelder_mead`) minimise a weighted sum of the scaled losses, for each row of a weights matrix, refining the `starts` best of the initial samples under that row. The weight rows are normalised. The code cites no paper for this. The default rows are the identity (each loss alone) plus an equal-weight row. `scales` divide the losses (default 1). The compromise is the best scaled weighted sum under the last row of weights.
 
-**[Not traced to a published source]** `kge_loss` is $\sqrt{(r-1)^2 + (\alpha-1)^2 + (\beta-1)^2}$, that is 1 minus the Kling-Gupta efficiency in the form of Gupta et al. (2009): $r$ the correlation of simulated and observed flow, $\alpha = s_{sim}/s_{obs}$ the ratio of standard deviations, $\beta = \bar q_{sim}/\bar q_{obs}$ the ratio of means. The formula is in `pdm_objectives()`; `pdm_scorecard()` uses the same form. The code of `pdm_scorecard()` cites Gupta et al. (2009) for this form and the verifier recomputed it numerically, but the paper was not available to the authors of this book, the repository's source notes do not cover it, and `reach.validate` holds a second KGE form, so the label stays Not traced. `gof_metrics()$kge` is a different statistic, the 2012 form: it replaces $\alpha$ by $\gamma = (s_{sim}/\bar q_{sim})/(s_{obs}/\bar q_{obs})$, the ratio of coefficients of variation. The two disagree on the same data (see the example below and the defects file).
+**[Not traced to a published source]** `kge_loss` is $\sqrt{(r-1)^2 + (\alpha-1)^2 + (\beta-1)^2}$, that is 1 minus the Kling-Gupta efficiency in the form of Gupta et al. (2009): $r$ the correlation of simulated and observed flow, $\alpha = s_{sim}/s_{obs}$ the ratio of standard deviations, $\beta = \bar q_{sim}/\bar q_{obs}$ the ratio of means. The formula is in `pdm_objectives()`; `pdm_scorecard()` uses the same form. The code of `pdm_scorecard()` cites Gupta et al. (2009) for this form and the verifier recomputed it numerically, but the paper was not available to the authors of this book, the repository's source notes do not cover it, so the label stays Not traced. `reach.validate::kge()` and `gof_metrics()` give the same form. `kge(form = "2012")` is a different statistic: it replaces $\alpha$ by $\gamma = (s_{sim}/\bar q_{sim})/(s_{obs}/\bar q_{obs})$, the ratio of coefficients of variation. The two disagree on the same data (see the example below).
 
 `n_samples` (default 64 for `calibrate_pdm_multi()` and `log_pareto_calibration()`, 32 in the staged route) is the number of uniform random parameter sets evaluated before the search, for every method; the weight rows are separate. `starts` is 2 and `seed` 1.
 
@@ -473,10 +473,10 @@ The two KGE definitions, computed on the `nse` fit of this example:
 sim_n <- sim_of(fits_obj[["nse"]])[-seq_len(warm)]
 obs_n <- q[-seq_len(warm)]
 kge_gupta <- 1 - pdm_objectives(sim_n, obs_n, "kge_loss")[["kge_loss"]]
-kge_cv <- gof_metrics(obs_n, sim_n)[["kge"]]
+kge_cv <- kge(obs_n, sim_n, form = "2012")
 ```
 
-`1 - kge_loss` (Gupta form) is `r fmt(kge_gupta, 4)` and `gof_metrics()$kge` (coefficient of variation form) is `r fmt(kge_cv, 4)`. They differ by `r fmt(abs(kge_gupta - kge_cv), 4)` on the same data.
+`1 - kge_loss` (Gupta form) is `r fmt(kge_gupta, 4)` and `kge(form = "2012")` (coefficient of variation form) is `r fmt(kge_cv, 4)`. They differ by `r fmt(abs(kge_gupta - kge_cv), 4)` on the same data.
 
 ### Example 3: event versus continuous scoring {#sec-cal-ex-events}
 
