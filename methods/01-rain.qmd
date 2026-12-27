@@ -327,8 +327,8 @@ The Thiessen weights are each gauge's share of the area inside the boundary that
 ```{r}
 #| label: geometry
 b <- read_boundary(file.path(folder, "data", "boundary.csv"))
-cx <- seq(min(b$x) - s$grid_spacing_m, max(b$x) + s$grid_spacing_m, by = s$grid_spacing_m)
-cy <- seq(min(b$y) - s$grid_spacing_m, max(b$y) + s$grid_spacing_m, by = s$grid_spacing_m)
+cx <- seq(min(b$x) + s$grid_spacing_m / 2, max(b$x), by = s$grid_spacing_m)
+cy <- seq(min(b$y) + s$grid_spacing_m / 2, max(b$y), by = s$grid_spacing_m)
 inside <- which(catchment_mask(cx, cy, b), arr.ind = TRUE)
 d2 <- outer(cx[inside[, 1]], s$gauges$x, "-")^2 + outer(cy[inside[, 2]], s$gauges$y, "-")^2
 share <- tabulate(apply(d2, 1, which.min), nrow(s$gauges)) / nrow(inside)
