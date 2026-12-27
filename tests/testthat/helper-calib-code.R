@@ -1,6 +1,3 @@
-# The rating review's core as text, for tests that check what it writes or calls.
-rating_code <- function() deparse(.rating_core, width.cutoff = 500L)
-
 # The calibration modules' code as text: the starter script, and check_record(),
 # calibrate_site(), diagnose_site(), input_uncertainty(), postprocess_site() and their helpers
 # deparsed, for tests

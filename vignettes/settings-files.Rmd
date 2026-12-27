@@ -18,7 +18,7 @@ can be run again. There are five:
 
 | File | Drives | Read by | Made by |
 |---|---|---|---|
-| `rating.yml` | the rating's review: is the flow record sound? | [read_rating_settings()] | [new_catchment()] |
+| `rating.yml` | the rating's review: is the flow record sound? | `reach.rate::read_rating_settings()` | [new_catchment()] |
 | `rain.yml` | the rain comparison: which catchment rain to calibrate on | [reach.forcing::read_rain_settings()] | [new_catchment()] |
 | `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] |
 | `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | [new_catchment()] |
@@ -27,8 +27,8 @@ can be run again. There are five:
 Each has a template in the package, with a comment on every key:
 
 ```{r templates, eval = FALSE}
-system.file("examples", c("rating.yml", "site.yml", "postproc.yml", "basin.yml"),
-            package = "reach.hydro")
+system.file("examples", c("site.yml", "postproc.yml", "basin.yml"), package = "reach.hydro")
+system.file("examples", "rating.yml", package = "reach.rate")
 system.file("examples", "rain.yml", package = "reach.forcing")
 ```
 
@@ -37,7 +37,7 @@ script `system.file("examples", "settings_files.R", package = "reach.hydro")` go
 block in RStudio and commented throughout. On the practice catchment of
 `new_catchment(practice = TRUE)`, it:
 
-1. reviews the rating with [review_rating()] and compares the rain with [reach.forcing::compare_rain()];
+1. reviews the rating with `reach.rate::review_rating()` and compares the rain with [reach.forcing::compare_rain()];
 2. calibrates the catchment as a site, one call a module: [check_record()], then
    [calibrate_site()], [diagnose_site()] and [input_uncertainty()], and corrects its errors
    for forecasting with [postprocess_site()], when reach.postproc is installed;
@@ -276,7 +276,7 @@ the catchment, with a map. `radar_scan_only: true` lists the radar files' layout
 
 ### rating.yml
 
-[review_rating()] reads it, beside `rain.yml` in a catchment's folder (see [new_catchment()]),
+`reach.rate::review_rating()` reads it, beside `rain.yml` in a catchment's folder (see [new_catchment()]),
 and writes `2_rating`. The rain comparison reads `2_rating/handoff.yml` for its water balance,
 and calibration for the highest flow gauged, the rating's band and the flow off the curve. Each
 input left out leaves its check out.

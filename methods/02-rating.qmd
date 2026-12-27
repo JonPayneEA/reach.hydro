@@ -43,19 +43,19 @@ pr <- reach.hydro:::.rating_practice_data()
 
 Module 2 asks one question of a flow station: how far can its flow be trusted, and where? It reads the archived flow and the stage it was made from, reads the gaugings and the operational ratings export where they exist, and writes `2_rating/handoff.yml` for the modules that follow. The rain comparison reads it for its water balance. Calibration reads it for the rating's band, the flow to leave out and the highest flow gauged.
 
-**reach.hydro never applies a rating.** The calibration flow is read as it is archived. Module 2 reads the applied rating back from that flow and the stage, and checks it. It may fit a candidate rating from the gaugings, but the candidate is evidence for the hydrometry team who own the rating. It never replaces the archived flow, and nothing downstream is rated with it except one extra water-balance run in `1_rain` (`series/candidate_flow.csv`).
+**The pipeline never applies a rating to the archived record.** The calibration flow is read as it is archived. Module 2 reads the applied rating back from that flow and the stage, and checks it. It may fit a candidate rating from the gaugings, but the candidate is evidence for the hydrometry team who own the rating. It never replaces the archived flow, and nothing downstream is rated with it except one extra water-balance run in `1_rain` (`series/candidate_flow.csv`).
 
-All the rating arithmetic lives in the sibling package reach.rate. This chapter therefore describes two things: the reach.rate methods that module 2 calls (fitting, applying, uncertainty, the record check), and the reach.hydro code that decides what to call, with what, and what to hand on. Where reach.rate offers a method that `review_rating()` does not reach (a segmented fit, a constrained refit, versioned application), the chapter says so, because a reader running the pipeline will never meet it.
+All the rating arithmetic lives in the package reach.rate. This chapter therefore describes two things: the reach.rate methods that module 2 calls (fitting, applying, uncertainty, the record check), and the review itself, `review_rating()`, also in reach.rate, which decides what to call, with what, and what to hand on. Where reach.rate offers a method that `review_rating()` does not reach (a segmented fit, a constrained refit, versioned application), the chapter says so, because a reader running the pipeline will never meet it.
 
 Every worked example uses synthetic data, so it shows behaviour, not performance. The data for the hydro end-to-end example come from `new_catchment(practice = TRUE)`, the practice catchment of module 2. The data for the method examples are generated in the chunk from a fixed seed and a known true rating.
 
-**[Decision]** The boundary above (reach.hydro checks and never applies a rating) was set by the package authors. The design note `catchment-layout-design.md` says the candidate is never for use in place of the operational rating, and the code shows the rule: no reach.hydro function calls `apply_rating()` on the archived record. Only `review_rating()` calls it, and only to rate the candidate at the record's stages and to read the rating in force at the stages of the candidate's band. It has not been tuned, being a design rule. If it moved, the archived flow would no longer be the single source of rated flow.
+**[Decision]** The boundary above (the review checks and never applies a rating) was set by the package authors. The design note `catchment-layout-design.md` says the candidate is never for use in place of the operational rating, and the code shows the rule: no function of the pipeline calls `apply_rating()` on the archived record. Only `review_rating()` calls it, and only to rate the candidate at the record's stages and to read the rating in force at the stages of the candidate's band. It has not been tuned, being a design rule. If it moved, the archived flow would no longer be the single source of rated flow.
 
-Evidence: `R/rating_review.R`, `.rating_core()` (calls `reach.rate::check_flow_record()`, `fit_rating()`, and `apply_rating()` on the candidate and on the rating in force at the band's stages, never on the archived flow); `catchment-layout-design.md`, section "2_rating" (for the candidate not replacing the operational rating only). The call path is `review_rating()` to `.rating_core()`; nothing else in `R/` calls `apply_rating()` on the archived record.
+Evidence: `reach.rate/R/rating_review.R`, `.rating_core()` (calls `reach.rate::check_flow_record()`, `fit_rating()`, and `apply_rating()` on the candidate and on the rating in force at the band's stages, never on the archived flow); `catchment-layout-design.md`, section "2_rating" (for the candidate not replacing the operational rating only). The call path is `review_rating()` to `.rating_core()`; nothing else in `R/` calls `apply_rating()` on the archived record.
 
 ## What `review_rating()` fixes {#sec-rating-fixes}
 
-`review_rating()` exposes `r length(reach.hydro:::.rating_defaults())` settings (@sec-rating-settings). Everything else is fixed in code. A reader who wants a segmented fit, an absolute objective or an exponent bound cannot get one through `rating.yml`.
+`review_rating()` exposes `r length(reach.rate:::.rating_defaults())` settings (@sec-rating-settings). Everything else is fixed in code. A reader who wants a segmented fit, an absolute objective or an exponent bound cannot get one through `rating.yml`.
 
 ```{r}
 #| label: fixed
@@ -65,14 +65,14 @@ fixed <- data.frame(
              "Operational limits", "Record check tolerances"),
   fixed_at = c("reach.rate::fit_rating()", "independent limbs", "relative (fit_rating default)",
                "the rating in force's interior breakpoints that lie inside the gauged stage range; one limb if that fit fails",
-               "existing_rating", "n_boot = 0 when reach.rate has rating_uncertainty() (the band comes from it); candidate_boot only with an older reach.rate that lacks it", "1",
+               "existing_rating", "n_boot = 0 (the band comes from rating_uncertainty())", "1",
                "none", "none", "none, so stages beyond the gauged range are extrapolated and noted",
                "check_flow_record() defaults")
 )
 knitr::kable(fixed)
 ```
 
-Evidence: `R/rating_review.R`, `.rating_core()`, the `fit_rating()` call and its `error` fallback.
+Evidence: `reach.rate/R/rating_review.R`, `.rating_core()`, the `fit_rating()` call and its `error` fallback.
 
 ## Settings keys {#sec-rating-settings}
 
@@ -85,13 +85,13 @@ tab("rating.yml: ")
 
 **[Decision]** The defaults marked Decision in the table were set by the reach.hydro contributors. None has been tuned on real data that I could find in code, tests or notes: the tests use the practice data. Moving `dry_hours` or `dry_rain_mm` changes which steps count as dry and so how many months the dry-rise check can flag. Moving `candidate_boot` below 100 is refused. Setting it to 0 removes the band, and with it the band-based verdict and the `rating_band` handoff.
 
-Evidence: `R/rating_settings.R`, `.rating_defaults()`, `.check_rating_settings()`; `inst/examples/rating.yml`; `tests/testthat/test-rating-review.R` ("the rating template holds the defaults, key for key").
+Evidence: `reach.rate/R/rating_settings.R`, `.rating_defaults()`, `.check_rating_settings()`; `inst/examples/rating.yml`; `reach.rate/tests/testthat/test-rating_settings.R` ("the rating template holds the defaults, key for key").
 
 The settings are validated before anything runs. The next chunk reads the shipped template, then shows what a bad file reports.
 
 ```{r}
 #| label: settings-read
-s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach.hydro"))
+s <- read_rating_settings(system.file("examples", "rating.yml", package = "reach.rate"))
 s$candidate_rating
 bad <- tempfile("rating-")
 dir.create(bad)
@@ -457,7 +457,7 @@ legend("topleft", bty = "n", pch = c(NA, 16, NA, NA), lty = c(1, NA, 1, 1),
 par(op)
 ```
 
-Evidence: `reach.rate/R/rating_uncertainty.R`, `design/E2_separated_uncertainty.md`, `R/sensitivity.R` (`.sens_settings()`, `.sens_curve()`); `tests/testthat/test-rating_uncertainty.R`, `test-sensitivity.R`. The hand-off side is in `reach.hydro/R/rain_rating.R`, `.rain_candidate_band()`.
+Evidence: `reach.rate/R/rating_uncertainty.R`, `design/E2_separated_uncertainty.md`, `R/sensitivity.R` (`.sens_settings()`, `.sens_curve()`); `tests/testthat/test-rating_uncertainty.R`, `test-sensitivity.R`. The hand-off side is in `reach.rate/R/rating_review_inputs.R`, `.review_candidate_band()`.
 
 ## Checking the flow record {#sec-rating-record}
 
@@ -521,11 +521,11 @@ par(op)
 
 **[Decision]** `compare_gaugings_to_rating()` computes, for each gauging, the rating's prediction and the percentage residual 100 (Q_gauged − Q_pred)/Q_pred, and for each limb the median residual, the interquartile range and the share within `tol_rel` (default 0.10). It uses medians, not means, so one gauging at a stage where the prediction is near zero cannot dominate. Gaugings beyond the rating are extrapolated, counted apart, and left out of each limb's statistics. The author set the 10%; it is untuned.
 
-**[Decision]** `review_rating()` picks the *rating in force* as the one, among those that could be built from the export, whose latest limb starts last (`.rain_in_force()`). It tests all the gaugings against that rating, whatever their dates. Where the export holds several ratings for a station and the gaugings predate the latest, the residuals describe the latest rating's fit to older gaugings. If the rule picked another rating, the gauging residuals and so the verdict would change. The rule is the reach.hydro contributors'.
+**[Decision]** `review_rating()` picks the *rating in force* as the one, among those that could be built from the export, whose latest limb starts last (`.review_in_force()`). It tests all the gaugings against that rating, whatever their dates. Where the export holds several ratings for a station and the gaugings predate the latest, the residuals describe the latest rating's fit to older gaugings. If the rule picked another rating, the gauging residuals and so the verdict would change. The rule is the reach.hydro contributors'.
 
 `read_operational_ratings()` reads the export into limbs, drops grid-to-grid-only rows by default (`omit_g2g`), and marks an upper level of 999 or more as open-ended. `operational_rating_tables()` groups limbs into one `FlodeRatingTable` per `rating_key` (rating ID and curve ID together), and lists any rating it cannot build, with the reason, in `problems`: a missing level or coefficient, an upper level not above the lower, two limbs sharing a lower level, or limbs not contiguous.
 
-Evidence: `reach.rate/R/compare_gaugings.R`, `read_operational_ratings.R`; `reach.hydro/R/rain_rating.R`, `.rain_in_force()`, `.rain_gaugings()`; `tests/testthat/test-compare_gaugings.R`, `test-read_operational_ratings.R`.
+Evidence: `reach.rate/R/compare_gaugings.R`, `read_operational_ratings.R`; `reach.rate/R/rating_review_inputs.R`, `.review_in_force()`, `.review_gaugings()`; `tests/testthat/test-compare_gaugings.R`, `test-read_operational_ratings.R`.
 
 ## Whether the rating needs more work {#sec-rating-follow-up}
 
@@ -543,7 +543,7 @@ The order of verdicts is *fit a candidate rating*, then *get high-flow gaugings*
 
 The numbers 5, 0.8, 10, 0.05 and 0.1 were set by the reach.hydro contributors by judgement and have not been tuned on real stations in anything I could find. Raising `residual_pct` makes the module call fewer refits. Raising `band_share` demands more of the rating in force's flow to lie outside the band before calling one. The September cut-off (months 5 to 9 as summer) is hard-coded in `record_summary()`.
 
-Evidence: `reach.forcing/R/rating_follow_up.R`, `rating_follow_up()`; `reach.forcing/R/balance_diagnosis.R`, `record_summary()`, `.unknown_periods()`; `reach.forcing/tests/testthat/test-rating-follow-up.R`, `test-rating-review.R`.
+Evidence: `reach.utils/R/rating_follow_up.R`, `rating_follow_up()`; `reach.utils/R/rating_handoff.R`, `record_summary()`, `.unknown_periods()`; `reach.utils/tests/testthat/test-rating-follow-up.R`, `test-rating-review.R`.
 
 ## The candidate rating and its band {#sec-rating-candidate}
 
@@ -551,7 +551,7 @@ Evidence: `reach.forcing/R/rating_follow_up.R`, `rating_follow_up()`; `reach.for
 
 **[Decision]** `candidate_rating = auto` fits a candidate when the first-pass verdict (record and gaugings, before any band) is *fit a candidate rating*. `always` fits one whenever there are gaugings. `never` does not. **Justification in one line:** `auto` follows the verdict, so a station whose gaugings sit on its rating gets no refit to argue over; `always` is for a station where you want the band regardless; `never` is for a reviewer who wants the record check alone.
 
-When a candidate is fitted (`R/rating_review.R`, `.rating_core()`):
+When a candidate is fitted (`reach.rate/R/rating_review.R`, `.rating_core()`):
 
 1. Breakpoints are the interior `lower_level` values of the rating in force that lie strictly inside the gauged stage range, so the two compare limb by limb. If that fit fails (too few gaugings on a limb), the candidate has one limb, said in `candidate$notes`.
 2. It is fitted with `fit_rating(gaugings, controls = breaks, breakpoint_origin = "existing_rating", n_boot = 0L, seed = 1, quiet = TRUE)`: relative objective, independent limbs. (`n_boot` is `candidate_boot` instead where reach.rate has no `rating_uncertainty()`; the code tests for it.)
@@ -630,7 +630,7 @@ q_tables <- length(list.files(file.path(qdir, "tables"), pattern = "[.]csv$"))
 
 The run wrote `r q_plots` plot and `r q_tables` tables into `2_rating/`, beside `report.html`, `report.md`, `summary.md`, `handoff.yml` (@sec-rating-handoff), `settings_used.yml`, `series/candidate_flow.csv` and the `candidate_rating/` folder. `report.html` holds everything. `report.md` holds the same text. `summary.md` holds the headline alert, the follow-up table and the candidate's band sentence. In `report.html` an alert is a coloured line, green when no action is needed and red otherwise. In the Markdown files it is a bold quotation. The plot's reading note is written once, in `reach.forcing/inst/notes/rain_comparison_plots.R`, and has a `Good:` line and a `Worry if:` line. This section follows those lines and adds what the practice run shows.
 
-Evidence: `R/rating_review.R` (`.rating_report_blocks`, `.rating_core`, `.rating_finish`), `reach.utils/R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `reach.forcing/inst/notes/rain_comparison_plots.R`.
+Evidence: `reach.rate/R/rating_review.R` (`.rating_report_blocks`, `.rating_core`, `.rating_finish`), `reach.utils/R/report_blocks.R` (`report_alert`, `in_summary`, `read_plot_notes`), `reach.forcing/inst/notes/rain_comparison_plots.R`.
 
 ### The headline and the follow-up table
 
@@ -642,7 +642,7 @@ The report opens with one paragraph: the period of the flow record, checked agai
 
 The practice table has `r nrow(qfu)` rows, of which `r sum(qfu$status == "act")` are marked act. The two act rows say that limb 2 sits off the rating in force and that the rating in force lies outside the candidate's band for part of the flow. The rain module prints the same table with one more row first, from its own balance diagnosis (@sec-rain-report).
 
-Evidence: `reach.forcing/R/rating_follow_up.R` (`rating_follow_up`), `R/rating_review.R` (`.rating_report_blocks`; writes `rating_follow_up.csv`).
+Evidence: `reach.utils/R/rating_follow_up.R` (`rating_follow_up`), `reach.rate/R/rating_review.R` (`.rating_report_blocks`; writes `rating_follow_up.csv`).
 
 ### The flow record
 
@@ -676,7 +676,7 @@ The `start` and `end` columns in `record_periods.csv` are written as seconds sin
 
 The module can draw a second plot here, `record_curves.png`, but only when the record has more than one period or any run off the curve. With one period and nothing off the curve the plot would be a single line that says no more than the table, so the module leaves it out. The practice site draws none. When it is drawn, it shows every pair of stage and archived flow, coloured by period, with each period's curve. Red points are flow off the curve. Dashed lines mark the top of the rating and bankfull, where given. Good is one tight curve, or a few, each with its date in `record_revisions.csv`, and few red points. Stop at a period nobody can date to a rating revision, at red points in runs, which suggest infilled or edited flow, and at much flow above the top of the rating.
 
-Evidence: `reach.rate/R/check_flow_record.R` (`check_flow_record`, read only), `R/rating_review.R` (`.rating_core`: writes `record_checks.csv`, `record_periods.csv`, `record_revisions.csv`, `record_off_curve.csv` and draws `record_curves.png`), `reach.forcing/inst/notes/rain_comparison_plots.R` (`record_curves.png`).
+Evidence: `reach.rate/R/check_flow_record.R` (`check_flow_record`, read only), `reach.rate/R/rating_review.R` (`.rating_core`: writes `record_checks.csv`, `record_periods.csv`, `record_revisions.csv`, `record_off_curve.csv` and draws `record_curves.png`), `reach.forcing/inst/notes/rain_comparison_plots.R` (`record_curves.png`).
 
 ### The gaugings against the rating in force
 
@@ -697,7 +697,7 @@ knitr::kable(lm, digits = 2, col.names = c("Limb", "Gaugings", "Median residual,
 
 Read the median and the share together. A median near zero with a low share means the gaugings scatter widely about the rating. A large median with a low share is a rating that sits off. On the practice site limb 1 has a median of `r round(lm$median_residual_pct[1], 1)`% and `r lm$gaugings[1]` gaugings. Limb 2 has `r round(lm$median_residual_pct[2], 1)`% from `r lm$gaugings[2]` gaugings, and only `r round(100 * lm$share_within_tol[2])`% of them are within the tolerance. That is the row the follow-up table marks act. The data are made so that the true rating sits above the one in force at the top, so the report finds it.
 
-Evidence: `reach.rate/R/compare_gaugings.R` (`compare_gaugings_to_rating`, read only), `R/rain_rating.R` (`.rain_in_force`, `.rain_gaugings`), `R/rating_review.R` (writes `gaugings_vs_rating.csv`).
+Evidence: `reach.rate/R/compare_gaugings.R` (`compare_gaugings_to_rating`, read only), `reach.rate/R/rating_review_inputs.R` (`.review_in_force`, `.review_gaugings`), `reach.rate/R/rating_review.R` (writes `gaugings_vs_rating.csv`).
 
 ### A candidate rating from the gaugings
 
@@ -737,7 +737,7 @@ cat(sprintf("On the practice site the uncertainty sources assessed are %s; those
 
 The module also writes `series/candidate_flow.csv`, the flow the candidate gives from the record's stage, which the rain module reads for the balance on the candidate. The review page `candidate_rating/rating_report.html` is written by `reach.rate::rating_report()` only where rmarkdown, knitr and pandoc are available. The `export/` folder is written by `reach.rate::export_rating()`. Its own `README.txt` says what it holds: `rating.rds` and `assessment.rds` (the records, read back with `import_rating()`), the same content as CSV for reading without R (`limbs.csv`, `coefficients.csv`, `evidence.csv`, `history.csv`, `support.csv` and `assessment_checks.csv`), and `manifest.csv`, against which `import_rating()` checks every file. The lifecycle is recorded as it was. Exporting does not approve a rating, because approval is a decision for a person.
 
-Evidence: `R/rating_review.R` (`.rating_core`: the candidate block, `candidate_*.csv`, `candidate_band.png`; `.rating_report_blocks`), `R/rain_rating.R` (`.rain_candidate_band`, `.rain_band_label`, `.rain_band_summary`), `reach.rate` (`fit_rating`, `rating_uncertainty`, `compare_ratings`, `export_rating`, read only), `candidate_rating/export/README.txt` in the practice run, `reach.forcing/inst/notes/rain_comparison_plots.R` (`candidate_band.png`).
+Evidence: `reach.rate/R/rating_review.R` (`.rating_core`: the candidate block, `candidate_*.csv`, `candidate_band.png`; `.rating_report_blocks`), `reach.rate/R/rating_review_band.R` (`.review_candidate_band`, `.review_band_label`, `.review_band_summary`), `reach.rate` (`fit_rating`, `rating_uncertainty`, `compare_ratings`, `export_rating`, read only), `candidate_rating/export/README.txt` in the practice run, `reach.forcing/inst/notes/rain_comparison_plots.R` (`candidate_band.png`).
 
 ## The handoff {#sec-rating-handoff}
 
@@ -745,7 +745,7 @@ Evidence: `R/rating_review.R` (`.rating_core`: the candidate block, `candidate_*
 
 | Key | Holds |
 |---|---|
-| `module` | `name`, `run` (UTC), `reach.hydro` version, `headline`; plus `read` (checksums of earlier hand-offs read; none for module 2) |
+| `module` | `name`, `run` (UTC), `reach.rate` version, `headline`; plus `read` (checksums of earlier hand-offs read; none for module 2) |
 | `made_by`, `made_on`, `step_hours`, `period`, `stage` | provenance and the path of the stage file used |
 | `record` | the record check's findings as numbers: `revisions`, `revision_kinds`, `off_curve_share`, `above_top_share`, `bankfull_peaks`, `share_raised`, `share_lowered`, `dry_rise_months`, `winter_rise_months`, `stage_uncertainty_m`, `top_flow`, `unknown_periods` (NA written as null) |
 | `record_skipped` | why the record was not checked, or null |
@@ -772,7 +772,7 @@ data.frame(q = r$handoff$rating_band$q, lower = r$handoff$rating_band$lower,
 
 How the hand-off is read.
 
-- **The rain comparison** reads `2_rating/handoff.yml` through `reach.forcing::read_rating_handoff()`: the record summary (for `balance_diagnosis()` and `rating_follow_up()`), the limb table, the candidate's band rebuilt from `candidate_band.csv` over the gauged stages, the candidate's flow and the stage on its grid (averaged where its step is longer; NA where any value in the step is NA), the mask and the band. It writes the rating's mask and `rating_band` into its own `1_rain/handoff.yml`, and records the checksum of `2_rating/handoff.yml` it read.
+- **The rain comparison** reads `2_rating/handoff.yml` through `reach.utils::read_rating_handoff()`: the record summary (for `balance_diagnosis()` and `rating_follow_up()`), the limb table, the candidate's band rebuilt from `candidate_band.csv` over the gauged stages, the candidate's flow and the stage on its grid (averaged where its step is longer; NA where any value in the step is NA), the mask and the band. It writes the rating's mask and `rating_band` into its own `1_rain/handoff.yml`, and records the checksum of `2_rating/handoff.yml` it read.
 - **Calibration** takes the rating's band and mask from `1_rain/handoff.yml`. Where there is no rain comparison, it reads `2_rating/handoff.yml` directly for the band and the mask. In both cases `highest_gauged_m3s` comes from `2_rating/handoff.yml` unless given. A hand-off that cannot be read is a settings error. `peak_tolerance` above zero with no band anywhere is a settings error telling the user to set it to 0 or to give gaugings.
 - **Staleness.** Each module records the checksum of every hand-off it read. `catchment_status()` marks a module `out of date` when one of those has changed. `1_rain` records `2_rating`; `3_checks` records `1_rain` and `2_rating`; `calibrate_site()` reruns `check_record()` if `3_checks` is not `ok`. A rerun that changed nothing material still marks later modules.
 
@@ -794,7 +794,7 @@ knitr::include_graphics(.f)
 
 **[Decision]** Stopping only when action is needed, and letting `proceed` pass it, was set by the reach.hydro contributors. Nothing in the hand-off is gated in the sense of being blocked. Calibration's own hard stop is `3_checks`, not the rating.
 
-Evidence: `R/rating_review.R`, `.rating_finish()`, `.rating_handoff()`, `reach.forcing::read_rating_handoff()`; `reach.forcing/R/rain_stage_decide.R` (reads `2_rating` and records `read = "2_rating"`); `R/site_settings.R`; `catchment_modules.R` in reach.utils (`module_record()`, `catchment_status()`); `run_catchment.R` in flode (`.run_order`, `.gate_names`, `.run_gate()`); `catchment-layout-design.md`; `test-run-catchment.R` in flode, `test-catchment.R`.
+Evidence: `reach.rate/R/rating_review.R`, `.rating_finish()`, `.rating_handoff()`, `reach.utils::read_rating_handoff()`; `reach.forcing/R/rain_stage_decide.R` (reads `2_rating` and records `read = "2_rating"`); `R/site_settings.R`; `catchment_modules.R` in reach.utils (`module_record()`, `catchment_status()`); `run_catchment.R` in flode (`.run_order`, `.gate_names`, `.run_gate()`); `catchment-layout-design.md`; `test-run-catchment.R` in flode, `test-catchment.R`.
 
 ## The checks that stop the run {#sec-rating-stops}
 
@@ -817,7 +817,7 @@ Few things stop module 2. Most give a note and a skipped check.
 
 The checks in reach.rate that refuse (a rating failing a technical invariant, a stage beyond the numerical range, a rating outside its operational limits, a junction gap in an inverse) apply to the reach.rate functions and, through them, to `review_rating()` only where it calls them.
 
-Evidence: `R/rating_review.R` (`review_rating()`, `.rating_core()`); `R/rain_rating.R` (`.rain_record_skip()`); `run_catchment.R` in flode.
+Evidence: `reach.rate/R/rating_review.R` (`review_rating()`, `.rating_core()`); `reach.rate/R/rating_review_inputs.R` (`.review_record_skip()`); `run_catchment.R` in flode.
 
 ## Reference tables {#sec-rating-reference}
 

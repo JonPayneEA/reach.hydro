@@ -54,7 +54,7 @@ catchment's folder (see \code{\link[=new_catchment]{new_catchment()}}), a \code{
 from \verb{1_rain} beside it, once the comparison has run there. Settings read again in R take
 their rain from the comparison afresh.
 
-In a catchment's folder, \verb{2_rating/handoff.yml} beside \code{site.yml} (\code{\link[=review_rating]{review_rating()}})
+In a catchment's folder, \verb{2_rating/handoff.yml} beside \code{site.yml} (\code{reach.rate::review_rating()})
 gives \code{highest_gauged_m3s} when the file does not, and, when there is no rain comparison,
 the rating's band for the peak tolerance and the flow off the curve to leave out. With a
 rain comparison, those two come from its hand-off, which carries the rating's on.

@@ -20,13 +20,14 @@
 #' @import S7
 #' @importFrom data.table data.table
 #' @importFrom reach.forcing compare_rain find_events flow_quality fu_curve gauge_response
-#' @importFrom reach.forcing rain_setting_names rating_follow_up read_calibration_inputs
-#' @importFrom reach.forcing read_rating_handoff record_summary response_time_dmca screen_events
+#' @importFrom reach.forcing rain_setting_names read_calibration_inputs
+#' @importFrom reach.forcing response_time_dmca screen_events
 #' @importFrom reach.forcing water_balance
 #' @importFrom reach.utils align_series
 #' @importFrom reach.utils catchment_status convert_units fill_gaps in_summary module_catchment
 #' @importFrom reach.utils module_file module_finish module_handoff module_record
 #' @importFrom reach.utils preparation_notes read_flat_yaml read_hydro_series read_plot_notes
+#' @importFrom reach.utils read_rating_handoff
 #' @importFrom reach.utils report_alert report_code report_figure report_heading report_image
 #' @importFrom reach.utils report_list report_note report_table report_text settings_for_yaml
 #' @importFrom reach.utils with_seed write_report zero_negatives
