@@ -93,30 +93,6 @@ test_that("a run on two gauges that read alike", {
   expect_true(file.exists(file.path(dirname(out), "index.md")))
 })
 
-# Guards: the practice catchment runs, and its two faults are found. Regression: the hand-off
-# said "a excess" for a balance with too much flow.
-test_that("the practice catchment's faults are found", {
-  folder <- tempfile("rain-practice-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  f <- file.path(suppressMessages(new_catchment(folder, practice = TRUE)), "rain.yml")
-  utils::capture.output(x <- suppressWarnings(reach.forcing::compare_rain(f, report = FALSE)))
-  # Hill Farm is stamped three hours late, all year.
-  hill <- x$clocks[x$clocks$gauge == "hill_farm", ]
-  expect_identical(hill$verdict, "out all year")
-  expect_identical(c(hill$summer_lag_h, hill$winter_lag_h), c(3, 3))
-  expect_true(all(x$clocks$verdict[x$clocks$gauge != "hill_farm"] == "in step"))
-  # Church Green, blocked for three months, bends furthest on its double-mass curve and misses
-  # the most events.
-  r <- x$ranking
-  expect_identical(r$rain[which.max(r$double_mass_bend_pct)], "church_green")
-  expect_identical(r$rain[which.max(r$missed_events_pct)], "church_green")
-  # The averages are recommended, never a single gauge.
-  expect_true(all(x$recommended$series %in% x$built))
-  w <- grep("water balance does not close", x$handoff$warnings, value = TRUE)
-  expect_false(any(grepl("a excess", w, fixed = TRUE)))
-  expect_true(any(grepl("an excess|a deficit", w)))
-})
-
 # The rating module's hand-off, by hand, beside the rain module: hourly, the rating's limbs
 # with the top one 12% off and 15 gaugings over it, the candidate's flow at `share` of the
 # archived flow, and one period off the curve.
@@ -186,17 +162,4 @@ test_that("rain.yml's rating settings are refused, naming rating.yml", {
   expect_match(err, "stage_file, candidate_boot")
   expect_error(reach.forcing::compare_rain(s, report = FALSE), "belong in rating.yml")
   expect_false(dir.exists(file.path(site$folder, "2_rating")))
-})
-
-# ---- Random numbers -------------------------------------------------------------------------
-
-test_that("the practice data leave a session with no random state without one", {
-  name <- ".Random.seed"
-  old <- if (exists(name, envir = globalenv())) get(name, envir = globalenv())
-  on.exit(if (!is.null(old)) assign(name, old, envir = globalenv()))
-  set.seed(1)
-
-  rm(list = name, envir = globalenv())
-  .rain_practice_data()
-  expect_false(exists(name, envir = globalenv()))
 })

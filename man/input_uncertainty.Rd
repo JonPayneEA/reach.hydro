@@ -29,7 +29,8 @@ It never recalibrates: it stops, naming \code{\link[=calibrate_site]{calibrate_s
 been run. The runs are seeded, so the same model and settings give the same bands.
 }
 \examples{
-\donttest{
+\dontrun{
+library(flode)   # new_catchment() sets up the practice catchment
 folder <- new_catchment(file.path(tempdir(), "uncertainty_example"), practice = TRUE,
                       effort = "quick", stop_after_checks = FALSE)
 reach.forcing::compare_rain(folder)      # the rain the site modules use

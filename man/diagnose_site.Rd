@@ -38,7 +38,8 @@ It never recalibrates: it stops, naming \code{\link[=calibrate_site]{calibrate_s
 been run.
 }
 \examples{
-\donttest{
+\dontrun{
+library(flode)   # new_catchment() sets up the practice catchment
 folder <- new_catchment(file.path(tempdir(), "diagnostics_example"), practice = TRUE,
                       effort = "quick", stop_after_checks = FALSE)
 reach.forcing::compare_rain(folder)      # the rain the site modules use

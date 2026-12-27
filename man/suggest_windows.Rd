@@ -20,12 +20,12 @@ rain file.}
 
 \item{warmup_years}{Years of warm-up before the first scored year; 1 by default.}
 
-\item{write}{\code{TRUE} to write the suggestion into \code{site.yml} with \code{\link[=set_catchment]{set_catchment()}}. It is
+\item{write}{\code{TRUE} to write the suggestion into \code{site.yml}. It is
 \code{FALSE} by default: nothing is changed until you say so.}
 }
 \value{
 A \code{pdm_window_suggestion}, invisibly when printed: \code{calibration} and \code{validation}
-(each a list of \code{c(start, end)} pairs, as \code{\link[=set_catchment]{set_catchment()}} takes), \code{blocks} (one row a
+(each a list of \code{c(start, end)} pairs, as \code{flode::set_catchment()} takes), \code{blocks} (one row a
 block: role, start, end, years, floods, rain in mm a year), \code{years} (one row a water year: its
 role, missing flow, rain, runoff ratio, floods and highest flow), \code{warnings}, \code{notes},
 \code{whole_years} (\code{FALSE} for the split by time) and \code{written}.
@@ -60,12 +60,13 @@ the other. It does not know about a rating change, a gauge move or a catchment c
 a boundary on one by hand.
 }
 \examples{
-\donttest{
+\dontrun{
+library(flode)   # new_catchment() sets up the practice catchment
 folder <- new_catchment(file.path(tempdir(), "windows_example"), practice = TRUE)
 reach.forcing::compare_rain(folder)
 suggest_windows(folder)      # the practice record is two years, so it is split by time
 }
 }
 \seealso{
-\code{\link[=set_catchment]{set_catchment()}}, \code{\link[=read_site_settings]{read_site_settings()}}, \code{\link[=check_record]{check_record()}}
+\code{\link[=read_site_settings]{read_site_settings()}}, \code{\link[=check_record]{check_record()}}
 }

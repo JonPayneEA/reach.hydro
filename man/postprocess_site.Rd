@@ -61,7 +61,8 @@ It needs reach.postproc, and stops, naming the line that installs it, without it
 naming the function to run, when \verb{3_checks} or \verb{4_calibration} has not been run.
 }
 \examples{
-\donttest{
+\dontrun{
+library(flode)   # new_catchment() sets up the practice catchment
 if (requireNamespace("reach.postproc", quietly = TRUE)) {
   folder <- new_catchment(file.path(tempdir(), "postprocessing_example"), practice = TRUE,
                           effort = "quick", stop_after_checks = FALSE)

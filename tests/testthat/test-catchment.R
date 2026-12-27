@@ -2,7 +2,7 @@
 # Tool:         test_catchment
 # Description:  One folder a catchment, one folder a module: where the rain module's files
 #               go, the hand-off read under its new name and its old, catchment_status() and
-#               index.md, new_catchment(), and site.yml finding 1_rain beside it
+#               index.md, and site.yml finding 1_rain beside it
 # Flode Module: standalone; target reach.forcing
 # Author:       reach.hydro contributors
 # Created:      2026-12-05
@@ -45,38 +45,19 @@ test_that("the hand-off is read as handoff.yml, or as calibration_inputs.yml in 
   expect_error(reach.forcing::read_calibration_inputs(tempdir()), "No handoff.yml at")
 })
 
-test_that("new_catchment() sets up the settings and the data, and never overwrites", {
-  folder <- tempfile("catchment-")
-  on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  expect_message(new_catchment(folder), "compare_rain")
-  expect_true(all(file.exists(file.path(folder, c("rain.yml", "site.yml", "data/README.txt")))))
-  # rain.yml writes to the rain module; site.yml gives no rain, so it takes 1_rain's.
-  expect_identical(reach.forcing::read_rain_settings(folder)$output_folder,
-                   file.path(normalizePath(folder), "1_rain"))
-  site <- yaml::read_yaml(file.path(folder, "site.yml"))
-  expect_null(site$data$rain)
-  expect_null(site$rain_comparison)
-  writeLines("mine", file.path(folder, "site.yml"))
-  expect_message(new_catchment(folder), "Kept as they were.*site.yml")
-  expect_identical(readLines(file.path(folder, "site.yml")), "mine")
-})
-
 test_that("a catchment's site.yml takes its rain from 1_rain beside it", {
   folder <- tempfile("catchment-")
   on.exit(unlink(folder, recursive = TRUE), add = TRUE)
-  suppressMessages(new_catchment(folder, practice = TRUE))
+  file <- small_site_file(folder)
   # Before the comparison has run, there is no rain to take.
-  expect_error(read_site_settings(file.path(folder, "site.yml")), "Give a rain file")
+  expect_error(read_site_settings(file), "Give a rain file")
   module <- fake_rain_module(folder)
-  s <- read_site_settings(file.path(folder, "site.yml"))
+  s <- read_site_settings(file)
   expect_identical(names(s$rain), "thiessen")
   expect_identical(normalizePath(s$rain_comparison), normalizePath(module))
   # Rain given in site.yml wins: 1_rain is not read.
-  lines <- readLines(file.path(folder, "site.yml"))
-  at <- grep("^  # rain: not given", lines)
-  lines[at] <- "  rain: gauge_mill_lane.csv"
-  writeLines(lines, file.path(folder, "site.yml"))
-  given <- read_site_settings(file.path(folder, "site.yml"))
+  reach.utils::set_yaml_setting(file, "rain", "rain.csv", group = "data")
+  given <- read_site_settings(file)
   expect_null(given$calibration_inputs)
-  expect_identical(basename(given$rain[[1]]), "gauge_mill_lane.csv")
+  expect_identical(basename(given$rain[[1]]), "rain.csv")
 })

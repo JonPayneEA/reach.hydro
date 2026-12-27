@@ -7,15 +7,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include=FALSE}
-library(reach.hydro)
-knitr::opts_chunk$set(
-  error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
-  fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
-)
-pal <- c(blue = "#236b83", orange = "#a26421", grey = "#9aa7b0", red = "#B3261E")
-pct <- function(x) sprintf("%.0f%%", x)
-```
+<!-- Made from rain-comparison.Rmd.orig by dev/build_articles.R. Edit that file, not this one. -->
+
+
 
 Before a catchment is calibrated, its rain has to be chosen. There is rarely one obvious
 series: the gauges can be averaged several ways, and each gauge can carry its own fault. A
@@ -29,7 +23,7 @@ radar](rainfall.html). Here the subject is the comparison: what it checks, and w
 
 ## A practice catchment
 
-`new_catchment(practice = TRUE)` writes a made-up catchment that is ready to run. It is a 60
+`new_catchment(practice = TRUE)`, from `flode`, writes a made-up catchment that is ready to run. It is a 60
 km^2^ square, with two years of hourly rain, evaporation and flow. Four rain gauges each catch
 the rain with their own error: three inside the catchment, and West Moor 2 km outside.
 
@@ -39,10 +33,19 @@ Two gauges carry faults, on purpose:
 - **Church Green's** funnel is blocked from October to December 2011, so it records nothing
   while rain falls.
 
-```{r site}
+
+``` r
 folder <- file.path(tempdir(), "practice_rain")
 new_catchment(folder, practice = TRUE)
+#> Set up /tmp/articles/practice_rain. Next:
+#>   review_rating("/tmp/articles/practice_rain")
+#>   compare_rain("/tmp/articles/practice_rain")
+#>   reach.utils::catchment_status("/tmp/articles/practice_rain")
 list.files(file.path(folder, "data"))
+#>  [1] "boundary.csv"           "flow_15min.csv"         "flow.csv"              
+#>  [4] "gauge_church_green.csv" "gauge_hill_farm.csv"    "gauge_mill_lane.csv"   
+#>  [7] "gauge_west_moor.csv"    "gaugings.csv"           "pet.csv"               
+#> [10] "ratings.csv"            "stage.csv"
 ```
 
 The settings, `rain.yml`, are the template's with the practice filled in: the gauges as files
@@ -52,7 +55,8 @@ inverse-distance and the multiquadric). For a real catchment, `new_catchment()` 
 
 ## Running the comparison
 
-```{r run, results = "hide", message = FALSE, warning = FALSE}
+
+``` r
 x <- reach.forcing::compare_rain(folder)
 ```
 
@@ -66,21 +70,48 @@ rain module, `1_rain`:
 - `tables/`, `plots/` and `series/`, the averages built, ready for calibration;
 - `cache/`: the downloads and radar extracts, kept so a second run is quick.
 
-```{r layout}
+
+``` r
 list.files(file.path(folder, "1_rain"))
+#> [1] "handoff.yml"       "plots"             "report.html"      
+#> [4] "report.md"         "series"            "settings_used.yml"
+#> [7] "summary.md"        "tables"
 ```
 
 It writes the catchment's `index.md` too, which says what has been run and what is out of date:
 
-```{r status}
+
+``` r
 reach.utils::catchment_status(folder)
+#> Practice Brook
+#> 
+#>  Module           Run              Headline                             Status 
+#>  1_rain           2026-12-27 06:23 multiquadric recommended; 3 warnings ok     
+#>  2_rating         not run                                               not run
+#>  3_checks         not run                                               not run
+#>  4_calibration    not run                                               not run
+#>  5_diagnostics    not run                                               not run
+#>  6_uncertainty    not run                                               not run
+#>  7_postprocessing not run                                               not run
+#> 
+#> Start with: 1_rain/report.html
 ```
 
 It also returns the results. Printed, they give the recommendation and what calibration should
 know:
 
-```{r print}
+
+``` r
 x
+#> Rain comparison of 4 averages and 4 other series, written to /tmp/articles/practice_rain/1_rain
+#> Recommended for calibration:
+#>   1. multiquadric (places 1 to 2): first by the data
+#>   2. thiessen (places 1 to 2): next by the data, and not a near-copy of those above it
+#>   3. equal (places 3 to 4): next by the data, and not a near-copy of those above it
+#> For calibration to know:
+#>   - The water balance does not close: an excess of 1 mm a year, most likely rain. A rainfall factor may stand in for it in calibration; read the balance first.
+#>   - Gauge hill_farm's clock: out all year. The series is late by 3 h all year: a fixed offset in its clock.
+#>   - The balance would close on a catchment of 60.1 to 103.5 km2 against the 60.0 km2 given: check the boundary and the geology, as groundwater crossing it would also explain the gap.
 ```
 
 ## The ranking
@@ -95,9 +126,28 @@ Every series is judged against the same flow, on the steps every series has:
 
 Each measure ranks the series, and the overall place is the mean of the ranks.
 
-```{r ranking}
+
+``` r
 x$ranking[, c("rain", "place", "double_mass_bend_pct", "missed_events_pct",
               "response_r", "lag_h")]
+#>                      rain place double_mass_bend_pct missed_events_pct
+#> multiquadric multiquadric     1                  0.2               2.0
+#> thiessen         thiessen     2                  0.2               2.0
+#> equal               equal     3                  0.4               2.0
+#> idw                   idw     4                  0.1               2.0
+#> hill_farm       hill_farm     5                  3.0               2.0
+#> west_moor       west_moor     6                  1.9               2.0
+#> mill_lane       mill_lane     7                  1.7               2.0
+#> church_green church_green     8                  4.6              12.7
+#>              response_r lag_h
+#> multiquadric      0.725     2
+#> thiessen          0.726     2
+#> equal             0.709     2
+#> idw               0.722     2
+#> hill_farm         0.620    -1
+#> west_moor         0.615     2
+#> mill_lane         0.617     2
+#> church_green      0.601     2
 ```
 
 The averages come first, as they almost always do: a storm can miss one gauge, but rarely
@@ -106,36 +156,18 @@ here, in different columns.
 
 ## The blocked funnel
 
-```{r church, echo = FALSE}
-church <- x$ranking[x$ranking$rain == "church_green", ]
-```
 
-Church Green bends `r church$double_mass_bend_pct`% from the other series on its double-mass
-curve, the most of any, and misses `r pct(church$missed_events_pct)` of the events scored. A
+
+Church Green bends 4.6% from the other series on its double-mass
+curve, the most of any, and misses 13% of the events scored. A
 double-mass curve sets a series' running total, as a share of its whole, against the median
 series', so weather that falls on every gauge alike cancels out and only a change in one gauge
 remains. Drawn as a departure from the median series:
 
-```{r double-mass, echo = FALSE, fig.height = 3.4}
-series <- x$series[, setdiff(names(x$series), c("time", "flow", "pet"))]
-common <- stats::complete.cases(series)
-share <- function(v) {
-  v <- ifelse(common, v, 0)
-  cumsum(v) / sum(v)
-}
-reference <- share(apply(series, 1, stats::median))
-gauges <- c("mill_lane", "church_green", "hill_farm", "west_moor")
-dep <- vapply(gauges, function(g) 100 * (share(series[[g]]) - reference), numeric(nrow(series)))
-graphics::par(mar = c(3, 4.5, 1, 1))
-graphics::matplot(x$series$time, dep, type = "l", lty = 1, lwd = 2,
-                  col = c(pal[["grey"]], pal[["red"]], pal[["orange"]], pal[["blue"]]),
-                  xlab = "", ylab = "Departure from the median, %", xaxt = "n")
-graphics::axis.POSIXct(1, x$series$time)
-graphics::abline(h = 0, col = "grey60", lty = 2)
-graphics::legend("topright", c("Mill Lane", "Church Green", "Hill Farm", "West Moor"),
-                 col = c(pal[["grey"]], pal[["red"]], pal[["orange"]], pal[["blue"]]),
-                 lwd = 2, bty = "n", cex = 0.8)
-```
+<div class="figure">
+<img src="rain-comparison/double-mass-1.png" alt="Each gauge's departure from the median series, in percent, over the two years: Church Green rises until October 2011, then falls sharply"  />
+<p class="caption">plot of chunk double-mass</p>
+</div>
 
 Church Green runs ahead of the others until October 2011, then falls sharply through the
 blocked autumn. Each line is a share of its own total, so rain lost late in the record shows
@@ -146,18 +178,22 @@ Hill Farm's line is ragged, step to step, as its rain arrives three hours after 
 
 ## The late clock
 
-```{r lags, echo = FALSE}
-lag_of <- function(g) x$ranking$lag_h[x$ranking$rain == g]
-```
+
 
 Hill Farm's total is right; its fault is in the timing. The river's quick response follows
-the other gauges' rain by `r lag_of("mill_lane")` hours, and Hill Farm's by
-`r lag_of("hill_farm")`: the river appears to rise before Hill Farm records the rain that
+the other gauges' rain by 2 hours, and Hill Farm's by
+-1: the river appears to rise before Hill Farm records the rain that
 drives it. The comparison checks each gauge's clock against the others' (or against the radar,
 where there is one):
 
-```{r clocks}
+
+``` r
 x$clocks[, c("gauge", "verdict", "summer_lag_h", "winter_lag_h")]
+#>          gauge      verdict summer_lag_h winter_lag_h
+#> 1    mill_lane      in step            0            0
+#> 2 church_green      in step            0            0
+#> 3    hill_farm out all year            3            3
+#> 4    west_moor      in step            0            0
 ```
 
 A clock three hours late all year is a logger set wrong. One late only in summer is a logger
@@ -169,8 +205,22 @@ fix belongs upstream, in the data, before calibration.
 The comparison also rebuilds each recommended average without each of its gauges in turn, and
 asks whether the river follows it better or worse:
 
-```{r influence}
+
+``` r
 x$influence[, c("average", "gauge", "d_response_r", "verdict")]
+#>         average        gauge d_response_r     verdict
+#> 1  multiquadric    mill_lane  0.001127889 adds little
+#> 2  multiquadric church_green -0.015504606       helps
+#> 3  multiquadric    hill_farm -0.105031522       helps
+#> 4  multiquadric    west_moor  0.003642903 adds little
+#> 5      thiessen    mill_lane -0.008933433 adds little
+#> 6      thiessen church_green -0.003700632 adds little
+#> 7      thiessen    hill_farm -0.106212356       helps
+#> 8      thiessen    west_moor  0.001669028 adds little
+#> 9         equal    mill_lane  0.015368932       harms
+#> 10        equal church_green  0.013554793       harms
+#> 11        equal    hill_farm -0.087799995       helps
+#> 12        equal    west_moor  0.015926752       harms
 ```
 
 Hill Farm comes out as *helping* the averages, though its clock is wrong. A gauge three hours
@@ -186,8 +236,17 @@ check of its own, and why no one measure is enough on its own.
 
 ## What goes to calibration
 
-```{r recommended}
+
+``` r
 x$recommended[, c("series", "places_90pct", "why")]
+#>         series places_90pct
+#> 1 multiquadric       1 to 2
+#> 2     thiessen       1 to 2
+#> 3        equal       3 to 4
+#>                                                       why
+#> 1                                       first by the data
+#> 2 next by the data, and not a near-copy of those above it
+#> 3 next by the data, and not a near-copy of those above it
 ```
 
 Up to three averages are recommended, in order, each not a near-copy of one above it, with the
@@ -197,8 +256,10 @@ error to start from, the warnings, and the periods calibration should leave out 
 `handoff.yml`. The catchment's `site.yml`, beside `1_rain`, takes its rain from there when it
 gives none of its own; a `site.yml` elsewhere names the folder (`rain_comparison:`):
 
-```{r handoff}
+
+``` r
 names(reach.forcing::read_calibration_inputs(x$folder)$rain)
+#> [1] "multiquadric" "thiessen"     "equal"
 ```
 
 ## For a real catchment

@@ -45,7 +45,8 @@
 #' @seealso [check_record()], [diagnose_site()], [input_uncertainty()], [calibrate_project()]
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
+#' library(flode)   # new_catchment() sets up the practice catchment
 #' folder <- new_catchment(file.path(tempdir(), "calibration_example"), practice = TRUE,
 #'                       effort = "quick", stop_after_checks = FALSE)
 #' reach.forcing::compare_rain(folder)      # the rain the site modules use

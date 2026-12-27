@@ -338,8 +338,7 @@ reference:
   - read_postproc_settings
   - read_site_settings
   - scoring_inputs
-  - new_catchment
-  - set_catchment
+  - site_setting_groups
   - suggest_windows
 - title: CAMELS-GB
   desc: CAMELS-GB v2 catchments, as the Input_Analysis_Pipeline prepares them, as batch input.

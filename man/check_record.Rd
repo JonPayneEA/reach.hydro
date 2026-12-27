@@ -38,7 +38,8 @@ the report. Its record names the hand-offs of \verb{1_rain} and \verb{2_rating} 
 after changing the data files.
 }
 \examples{
-\donttest{
+\dontrun{
+library(flode)   # new_catchment() sets up the practice catchment
 folder <- new_catchment(file.path(tempdir(), "checks_example"), practice = TRUE,
                       effort = "quick", stop_after_checks = FALSE)
 reach.forcing::compare_rain(folder)      # the rain the site modules use
@@ -47,5 +48,6 @@ checks$wb$record
 }
 }
 \seealso{
-\code{\link[=calibrate_site]{calibrate_site()}}, \code{\link[=diagnose_site]{diagnose_site()}}, \code{\link[=input_uncertainty]{input_uncertainty()}}, \code{\link[=new_catchment]{new_catchment()}}
+\code{\link[=calibrate_site]{calibrate_site()}}, \code{\link[=diagnose_site]{diagnose_site()}}, \code{\link[=input_uncertainty]{input_uncertainty()}}; \code{flode::new_catchment()}
+sets up the folder
 }

@@ -50,7 +50,7 @@ Relative paths are taken from the folder the settings file is in; data files fro
 With \verb{rain_comparison:} naming the output folder of \code{\link[reach.forcing:compare_rain]{reach.forcing::compare_rain()}}, the rain comes from
 its \code{handoff.yml}: the series it recommends, the first to calibrate on, and its rain error
 unless \code{rain_error} is given. Give the rain that way or in \code{data: rain}, not both. In a
-catchment's folder (see \code{\link[=new_catchment]{new_catchment()}}), a \code{site.yml} that gives neither takes the rain
+catchment's folder (see \code{flode::new_catchment()}), a \code{site.yml} that gives neither takes the rain
 from \verb{1_rain} beside it, once the comparison has run there. Settings read again in R take
 their rain from the comparison afresh.
 

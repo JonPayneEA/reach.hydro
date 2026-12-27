@@ -10,7 +10,7 @@
 # Inputs:       Settings from read_site_settings() (the flow, PET and rain), and 3_checks'
 #               floods when they have been found
 # Outputs:      A pdm_window_suggestion; with write = TRUE, site.yml's calibration and validation
-# Dependencies: data.table (the floods), yaml (through set_catchment())
+# Dependencies: data.table (the floods), reach.utils (set_yaml_setting(), to write site.yml)
 # ============================================================ #
 
 #' Suggest the calibration and validation windows for a study
@@ -45,17 +45,18 @@
 #'   rain file.
 #' @param purpose `"floods"` or `"water_resources"`, as above.
 #' @param warmup_years Years of warm-up before the first scored year; 1 by default.
-#' @param write `TRUE` to write the suggestion into `site.yml` with [set_catchment()]. It is
+#' @param write `TRUE` to write the suggestion into `site.yml`. It is
 #'   `FALSE` by default: nothing is changed until you say so.
 #' @return A `pdm_window_suggestion`, invisibly when printed: `calibration` and `validation`
-#'   (each a list of `c(start, end)` pairs, as [set_catchment()] takes), `blocks` (one row a
+#'   (each a list of `c(start, end)` pairs, as `flode::set_catchment()` takes), `blocks` (one row a
 #'   block: role, start, end, years, floods, rain in mm a year), `years` (one row a water year: its
 #'   role, missing flow, rain, runoff ratio, floods and highest flow), `warnings`, `notes`,
 #'   `whole_years` (`FALSE` for the split by time) and `written`.
-#' @seealso [set_catchment()], [read_site_settings()], [check_record()]
+#' @seealso [read_site_settings()], [check_record()]
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
+#' library(flode)   # new_catchment() sets up the practice catchment
 #' folder <- new_catchment(file.path(tempdir(), "windows_example"), practice = TRUE)
 #' reach.forcing::compare_rain(folder)
 #' suggest_windows(folder)      # the practice record is two years, so it is split by time
@@ -75,14 +76,16 @@ suggest_windows <- function(settings, purpose = c("floods", "water_resources"),
                         purpose, warmup_years)
   plan$written <- FALSE
   if (write) {
-    set_catchment(s$home, calibration = .windows_arg(plan$calibration),
-                  validation = .windows_arg(plan$validation))
+    file <- file.path(s$home, "site.yml")
+    .check(file.exists(file), paste("There is no site.yml in", s$home, "to write the windows in"))
+    reach.utils::set_yaml_setting(file, "calibration", .windows_arg(plan$calibration))
+    reach.utils::set_yaml_setting(file, "validation", .windows_arg(plan$validation))
     plan$written <- TRUE
   }
   structure(plan, class = "pdm_window_suggestion")
 }
 
-# One pair as a pair, several as the list set_catchment() takes.
+# One pair as a pair, several as the list set_yaml_setting() takes.
 .windows_arg <- function(pairs) if (length(pairs) == 1L) pairs[[1L]] else pairs
 
 # The plan from the series alone, so it can be tested without files: time, flow (m3/s), rain (mm

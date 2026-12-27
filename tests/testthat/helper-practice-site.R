@@ -62,3 +62,20 @@ new_practice_site <- function(folder) {
   write_new(settings_file, template)
   invisible(settings_file)
 }
+
+# A small catchment folder: a site.yml of the few settings every site needs, hourly, and data
+# files of one row, enough for the settings to be read. With no `rain` the file gives none, so it
+# looks for 1_rain beside it. Returns the path of site.yml.
+small_site_file <- function(folder, rain = NULL) {
+  dir.create(file.path(folder, "data"), recursive = TRUE, showWarnings = FALSE)
+  for (f in c("flow.csv", "pet.csv", "rain.csv")) {
+    writeLines(c("time,value", "2010-10-01 00:00:00,1"), file.path(folder, "data", f))
+  }
+  file <- file.path(folder, "site.yml")
+  writeLines(c("site:", "  name: Small Brook", "  area_km2: 60",
+               "data:", "  folder: data", "  step_hours: 1", "  flow: flow.csv", "  pet: pet.csv",
+               if (!is.null(rain)) paste0("  rain: ", rain),
+               "calibration: ['2010-10-01', '2011-12-31 23:00']",
+               "validation: ['2012-01-01', '2012-09-28 23:00']"), file)
+  file
+}

@@ -56,10 +56,12 @@
 #'   ([recession_analysis()]), `gauge_response` ([reach.forcing::gauge_response()], or `NULL`),
 #'   `rain_compared` (with several rain files, their totals, or `NULL`), `handoff` and
 #'   `folder`.
-#' @seealso [calibrate_site()], [diagnose_site()], [input_uncertainty()], [new_catchment()]
+#' @seealso [calibrate_site()], [diagnose_site()], [input_uncertainty()]; `flode::new_catchment()`
+#'   sets up the folder
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
+#' library(flode)   # new_catchment() sets up the practice catchment
 #' folder <- new_catchment(file.path(tempdir(), "checks_example"), practice = TRUE,
 #'                       effort = "quick", stop_after_checks = FALSE)
 #' reach.forcing::compare_rain(folder)      # the rain the site modules use

@@ -72,18 +72,6 @@ test_that("settings changed in R are checked again", {
   expect_error(read_postproc_settings(s), "key_lead_h must be one of lead_times_h")
 })
 
-test_that("new_catchment() writes postproc.yml and never overwrites it", {
-  folder <- file.path(tempfile("catchment-"), "My_River")
-  on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)
-  suppressMessages(new_catchment(folder))
-  file <- file.path(folder, "postproc.yml")
-  expect_identical(readLines(file), readLines(template()))
-  writeLines("key_lead_h: 3", file)
-  said <- testthat::capture_messages(new_catchment(folder))
-  expect_match(said, "Kept as they were.*postproc.yml", all = FALSE)
-  expect_identical(readLines(file), "key_lead_h: 3")
-})
-
 # Guards: assess()'s criteria in model steps, from the hours reach.postproc sets for 15 minutes
 test_that("the criteria are 60 and 2 hours at any step", {
   # 15 minutes: 60 h is 240 steps and 2 h is 8, reach.postproc's own defaults.
