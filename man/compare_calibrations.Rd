@@ -3,6 +3,7 @@
 \name{compare_calibrations}
 \alias{compare_calibrations}
 \alias{plot.pdm_comparison}
+\alias{autoplot.pdm_comparison}
 \title{Compare calibrated models on the same data}
 \usage{
 compare_calibrations(
@@ -20,6 +21,8 @@ compare_calibrations(
 )
 
 \method{plot}{pdm_comparison}(x, event = 1, window = NULL, ...)
+
+\method{autoplot}{pdm_comparison}(object, event = 1, window = NULL, ...)
 }
 \arguments{
 \item{models}{Named list of models (see above); at least two.}
@@ -50,6 +53,8 @@ worked out from the observed flow in the windows; \code{NULL} for none.}
 \item{window}{Instead, a window to plot, by name.}
 
 \item{...}{Unused.}
+
+\item{object}{A \code{pdm_comparison}, for \code{autoplot()}.}
 }
 \value{
 A \code{pdm_comparison}: \code{parameters} (one row per parameter, one column per model, and

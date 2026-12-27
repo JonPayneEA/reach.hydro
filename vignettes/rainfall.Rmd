@@ -14,9 +14,13 @@ knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-pal <- c(blue = "#236b83", orange = "#a26421", green = "#5b8c3a", grey = "#9aa7b0",
-         dark = "#444444", purple = "#8a3b6b")
-rain_cols <- grDevices::colorRampPalette(c("#f7f7f7", "#9ecae1", "#3182bd", "#08306b"))(30)
+pal <- setNames(
+  c(reach.viz::flood_palette(), reach.viz::flood_colours())[c("blue", "orange", "green", "reference", "ink", "purple")],
+  c("blue", "orange", "green", "grey", "dark", "purple")
+)
+rain_cols <- grDevices::colorRampPalette(reach.viz::flood_colours(
+  c("paper", "band_outer", "simulated", "ink")
+))(30)
 f2 <- function(x) sprintf("%.2f", x)
 pct <- function(x) sprintf("%.0f%%", 100 * x)
 ```

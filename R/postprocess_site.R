@@ -297,8 +297,9 @@ postprocess_site <- function(settings, postproc = NULL) {
   }))
   data.table::fwrite(roots_out, out("roots.csv"))
 
-  colours <- c(none = "#0072B2", default = "#E69F00", family = "#009E73", fitted = "#CC79A7",
-               arma = "#D55E00")
+  group <- reach.viz::flood_palette()
+  colours <- c(none = .colour("simulated"), default = group[["orange"]], family = group[["green"]],
+               fitted = group[["purple"]], arma = group[["vermillion"]])
   .calib_png(out("roots.png"), function() {
     .pp_draw_roots(sets, checks, root_tables, colours, step_min, set_table)
   }, width = 600 * length(sets), height = 720)
@@ -812,18 +813,18 @@ print.pdm_postprocessing <- function(x, ...) {
 
 # The roots of each set on the complex plane, with the band of decay the checks accept.
 .pp_draw_roots <- function(sets, checks, root_tables, colours, step_min, set_table) {
-  graphics::par(mfrow = c(1, length(sets)), mar = c(4, 4, 4.5, 1), oma = c(2.2, 0, 0, 0))
+  reach.viz::flood_par(mfrow = c(1, length(sets)), mar = c(4, 4, 3.4, 1), oma = c(2.2, 0, 0, 0))
   th <- seq(0, 2 * pi, length.out = 400)
   r_short <- exp(-1 / (2 * 60 / step_min))
   r_long <- exp(-1 / (60 * 60 / step_min))
   for (n in names(sets)) {
-    graphics::plot(NA, xlim = c(-1.05, 1.05), ylim = c(-1.05, 1.05), asp = 1, las = 1,
-                   xlab = "Real part", ylab = "Imaginary part")
+    reach.viz::flood_plot(NA, xlim = c(-1.05, 1.05), ylim = c(-1.05, 1.05), asp = 1, grid = "none",
+                          xlab = "Real part", ylab = "Imaginary part")
     graphics::polygon(c(r_long * cos(th), rev(r_short * cos(th))),
-                      c(r_long * sin(th), rev(r_short * sin(th))), col = "#E5E5E5",
+                      c(r_long * sin(th), rev(r_short * sin(th))), col = .colour("grid"),
                       border = NA)
-    graphics::lines(cos(th), sin(th), col = "#999999")
-    graphics::abline(h = 0, v = 0, col = "#E5E5E5")
+    graphics::lines(cos(th), sin(th), col = .colour("reference"))
+    graphics::abline(h = 0, v = 0, col = .colour("grid"))
     r <- root_tables[[n]]
     graphics::points(r$root_real, r$root_imaginary, pch = 19, cex = 1.6, col = colours[[n]])
     a <- checks[[n]]
@@ -831,39 +832,39 @@ print.pdm_postprocessing <- function(x, ...) {
     hit <- r$display_order %in% bad
     if (any(hit)) {
       graphics::points(r$root_real[hit], r$root_imaginary[hit], pch = 1, cex = 3.2, lwd = 2,
-                       col = "#D55E00")
+                       col = .colour("flag"))
     }
     label <- ifelse(r$is_growing, "grows",
                     sprintf("%.1f h", r$effective_decay_time_steps * step_min / 60))
-    graphics::text(r$root_real, r$root_imaginary, label, cex = 0.85, col = "#333333",
+    graphics::text(r$root_real, r$root_imaginary, label, cex = 0.85, col = .colour("text"),
                    pos = ifelse(r$root_imaginary < 0, 1, 3))
     ok <- set_table$passed[set_table$set == n]
-    graphics::title(sprintf("%s%s\n%s", sets[[n]]@label, if (n == "arma") ", AR part" else "",
-                            if (ok) "passes every check" else {
-                              sub("^Fail: ", "fails: ", set_table$checks[set_table$set == n])
-                            }),
-                    cex.main = 0.95, col.main = if (ok) "#333333" else "#D55E00")
+    graphics::title(paste0(sets[[n]]@label, if (n == "arma") ", AR part" else ""), adj = 0,
+                    line = 1.6, cex.main = 1, font.main = 2, col.main = .colour("text"))
+    graphics::title(if (ok) "Passes every check" else {
+      sub("^Fail: ", "Fails: ", set_table$checks[set_table$set == n])
+    }, adj = 0, line = 0.5, cex.main = 0.85, font.main = 1,
+    col.main = .colour(if (ok) "soft" else "flag"))
   }
   graphics::mtext(paste("Each point is a root, labelled with how long its part of the error",
                         "takes to fall to 37%. Grey band: decay between 2 and 60 hours."),
-                  side = 1, outer = TRUE, line = 0.8, cex = 0.8, col = "#333333")
+                  side = 1, outer = TRUE, line = 0.8, cex = 0.8, col = .colour("text"))
 }
 
 # The error against lead time, with and without updating, over the validation window and its
 # floods.
 .pp_draw_leads <- function(scores, set_table, colours, key_lead_h, recommended) {
-  graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.5, 3, 1))
+  reach.viz::flood_par(mfrow = c(1, 2), mar = c(3.8, 4.5, 4.8, 1))
   for (which_part in c("validation window", "validation floods")) {
     s <- scores[scores$part == which_part, ]
     none <- s[s$set == s$set[1], ]
     top <- max(c(s$mae_updated, none$mae_none), na.rm = TRUE)
     if (!is.finite(top)) top <- 1
-    graphics::plot(none$lead_h, none$mae_none, type = "l", lwd = 2, lty = 2,
-                   col = colours[["none"]], ylim = c(0, top * 1.05), las = 1,
-                   xlab = "Lead time (hours)", ylab = "Mean absolute error (m3/s)",
-                   main = paste0(toupper(substring(which_part, 1, 1)), substring(which_part, 2)),
-                   cex.main = 1)
-    graphics::abline(v = key_lead_h, col = "#CC79A7", lty = 3)
+    reach.viz::flood_plot(none$lead_h, none$mae_none, type = "l", lwd = 2, lty = 2,
+                   col = colours[["none"]], ylim = c(0, top * 1.05),
+                   xlab = "Lead time (hours)", ylab = "Mean absolute error (m3/s)")
+    title <- paste0(toupper(substring(which_part, 1, 1)), substring(which_part, 2))
+    graphics::abline(v = key_lead_h, col = .colour("threshold"), lty = 2)
     for (n in set_table$set) {
       z <- s[s$set == n, ]
       passed <- set_table$passed[set_table$set == n]
@@ -871,93 +872,92 @@ print.pdm_postprocessing <- function(x, ...) {
                       lty = if (passed) 1 else 4, col = colours[[n]])
       graphics::points(z$lead_h, z$mae_updated, pch = 19, col = colours[[n]])
     }
-    if (which_part == "validation floods") {
+    if (which_part == "validation window") {
       tag <- ifelse(set_table$set %in% recommended, " (recommended)",
                     ifelse(set_table$passed, "", " (fails the checks)"))
-      graphics::legend("bottomright", bty = "n", cex = 0.85,
-                       lwd = c(2, ifelse(set_table$set %in% recommended, 3, 2)),
-                       lty = c(2, ifelse(set_table$passed, 1, 4)),
-                       col = c(colours[["none"]], colours[set_table$set]),
-                       legend = c("No updating", paste0(set_table$label, tag)))
+      reach.viz::flood_key(c("No updating", paste0(set_table$label, tag)),
+                           lwd = c(2, ifelse(set_table$set %in% recommended, 3, 2)),
+                           lty = c(2, ifelse(set_table$passed, 1, 4)),
+                           col = c(colours[["none"]], colours[set_table$set]), main = title)
+    } else {
+      graphics::title(title, adj = 0, font.main = 2, cex.main = 1)
     }
   }
 }
 
 # What each root contributes to the correction of a steady error of 1, lead time by lead time.
 .pp_draw_contributions <- function(contributions, set_table, colours) {
-  graphics::par(mfrow = c(1, nrow(set_table)), mar = c(4.2, 4.5, 3, 1))
+  reach.viz::flood_par(mfrow = c(1, nrow(set_table)), mar = c(3.8, 4.5, 3.4, 1))
   for (n in set_table$set) {
     z <- contributions[contributions$set == n, ]
     total <- stats::aggregate(contribution ~ lead_h, z, sum)
-    graphics::plot(total$lead_h, total$contribution, type = "l", lwd = 3, col = colours[[n]],
-                   ylim = range(c(0, z$contribution, total$contribution)), las = 1,
-                   xlab = "Lead time (hours)", ylab = "Correction of an error of 1",
-                   main = set_table$label[set_table$set == n], cex.main = 1)
-    graphics::abline(h = 0, col = "#999999")
+    reach.viz::flood_plot(total$lead_h, total$contribution, type = "l", lwd = 3, col = colours[[n]],
+                   ylim = range(c(0, z$contribution, total$contribution)),
+                   xlab = "Lead time (hours)", ylab = "Correction of an error of 1")
+    graphics::abline(h = 0, col = .colour("reference"))
     for (k in unique(z$root)) {
       graphics::lines(z$lead_h[z$root == k], z$contribution[z$root == k], lty = k + 1,
-                      col = "#333333")
+                      col = .colour("text"))
     }
-    if (n == set_table$set[1]) {
-      graphics::legend("right", bty = "n", cex = 0.8,
-                       lty = c(1, unique(z$root) + 1), lwd = c(3, rep(1, length(unique(z$root)))),
-                       col = c(colours[[n]], rep("#333333", length(unique(z$root)))),
-                       legend = c("All roots", paste("Root", unique(z$root))))
-    }
+    reach.viz::flood_key(c("All roots", paste("Root", unique(z$root))),
+                         lty = c(1, unique(z$root) + 1),
+                         lwd = c(3, rep(1, length(unique(z$root)))),
+                         col = c(colours[[n]], rep(.colour("text"), length(unique(z$root)))),
+                         main = set_table$label[set_table$set == n])
   }
 }
 
 # The error's autocorrelation and partial autocorrelation, by part of the record.
 .pp_draw_structure <- function(structure_table, dt) {
-  graphics::par(mfrow = c(1, 2), mar = c(4.2, 4.5, 3, 1))
-  part_colours <- c("whole record" = "#000000", floods = "#0072B2", "rising limbs" = "#D55E00",
-                    recessions = "#009E73")
+  reach.viz::flood_par(mfrow = c(1, 2), mar = c(3.8, 4.5, 3.4, 1))
+  group <- reach.viz::flood_palette()
+  part_colours <- c("whole record" = .colour("text"), floods = group[["blue"]],
+                    "rising limbs" = group[["vermillion"]], recessions = group[["green"]])
   for (what in c("acf", "pacf")) {
-    graphics::plot(NA, xlim = range(structure_table$lag_h), ylim = c(-0.5, 1), las = 1,
-                   xlab = "Lag (hours)", ylab = if (what == "acf") "Autocorrelation" else {
-                     "Partial autocorrelation"
-                   }, main = if (what == "acf") "How long the error persists" else {
-                     "What each lag adds"
-                   }, cex.main = 1)
-    graphics::abline(h = 0, col = "#999999")
+    reach.viz::flood_plot(NA, xlim = range(structure_table$lag_h), ylim = c(-0.5, 1),
+                          xlab = "Lag (hours)", ylab = if (what == "acf") "Autocorrelation" else {
+                            "Partial autocorrelation"
+                          })
+    graphics::abline(h = 0, col = .colour("reference"))
     for (n in unique(structure_table$part)) {
       z <- structure_table[structure_table$part == n, ]
       graphics::lines(z$lag_h, z[[what]], lwd = 2, col = part_colours[[n]])
     }
-    if (what == "acf") {
-      parts <- unique(structure_table$part)
-      graphics::legend("bottomleft", bty = "n", cex = 0.85, lwd = 2,
-                       col = part_colours[parts], legend = parts)
-    }
+    parts <- unique(structure_table$part)
+    reach.viz::flood_key(parts, lty = 1, col = part_colours[parts], main = if (what == "acf") {
+      "How long the error persists"
+    } else {
+      "What each lag adds"
+    })
   }
 }
 
 # Each validation flood's peak timing error against the gain from updating.
 .pp_draw_timing <- function(timing, label, key_lead_h) {
-  graphics::par(mar = c(4.2, 4.5, 3, 1))
-  graphics::plot(timing$timing_error_h, timing$gain_pct, pch = 19, col = "#0072B2", las = 1,
+  reach.viz::flood_par(mar = c(3.8, 4.5, 2.4, 1))
+  reach.viz::flood_plot(timing$timing_error_h, timing$gain_pct, pch = 19,
+                        col = .colour("simulated"),
                  cex = 1 + 2 * timing$observed_peak / max(timing$observed_peak, na.rm = TRUE),
                  xlab = "Model's peak timing error (hours, positive when late)",
                  ylab = sprintf("Gain from updating at %g hours (%%)", key_lead_h),
-                 main = sprintf("Validation floods, %s", label), cex.main = 1)
-  graphics::abline(h = 0, v = 0, col = "#999999")
+                 main = sprintf("Validation floods, %s", label),
+                 sub = "The larger the point, the larger the flood", grid = "xy")
+  graphics::abline(h = 0, v = 0, col = .colour("reference"))
 }
 
 # Proof of concept: event-triggered AR against a set, from origins on each validation flood's
 # rising limb.
 .pp_draw_et_ar <- function(summary, label, colour) {
-  graphics::par(mar = c(4.2, 4.5, 3, 1))
+  reach.viz::flood_par(mar = c(3.8, 4.5, 3.4, 1))
   top <- max(unlist(summary[c("mae_none", "mae_set", "mae_et_ar")]), na.rm = TRUE)
-  graphics::plot(summary$lead_h, summary$mae_none, type = "l", lwd = 2, lty = 2, las = 1,
-                 col = "#0072B2", ylim = c(0, top * 1.05), xlab = "Lead time (hours)",
-                 ylab = "Mean absolute error (m3/s)",
-                 main = "Proof of concept, not for operational use: event-triggered AR",
-                 cex.main = 1)
+  reach.viz::flood_plot(summary$lead_h, summary$mae_none, type = "l", lwd = 2, lty = 2,
+                 col = .colour("simulated"), ylim = c(0, top * 1.05), xlab = "Lead time (hours)",
+                 ylab = "Mean absolute error (m3/s)")
   graphics::lines(summary$lead_h, summary$mae_set, lwd = 2, col = colour)
-  graphics::lines(summary$lead_h, summary$mae_et_ar, lwd = 2, lty = 4, col = "#D55E00")
-  graphics::legend("topleft", bty = "n", cex = 0.85, lwd = 2, lty = c(2, 1, 4),
-                   col = c("#0072B2", colour, "#D55E00"),
-                   legend = c("No updating", label, "Event-triggered AR"))
+  graphics::lines(summary$lead_h, summary$mae_et_ar, lwd = 2, lty = 4, col = .colour("alternative"))
+  reach.viz::flood_key(c("No updating", label, "Event-triggered AR"), lty = c(2, 1, 4),
+                       col = c(.colour("simulated"), colour, .colour("alternative")),
+                       main = "Proof of concept, not for operational use: event-triggered AR")
 }
 
 # Proof of concept 4: event-triggered AR, switched from a steady to an event set when the rain

@@ -278,7 +278,7 @@ autoplot.pdm_recession <- function(object, ...) {
   names <- if (is.null(y)) "Observed" else c("First", "Second")
   layers <- lapply(seq_along(all), function(i) {
     r <- all[[i]]
-    col <- .pdm_roles[[roles[i]]]
+    col <- .colour(roles[i])
     q <- exp(seq(log(min(r$bins$flow)), log(max(r$bins$flow)), length.out = 20))
     rbind(
       .layer(r$points$flow, r$points$rate, paste0(".", names[i], " points"),
@@ -296,7 +296,7 @@ autoplot.pdm_recession <- function(object, ...) {
   q <- exp(seq(log(q[1]), log(q[2]), length.out = 20))
   guide <- unlist(lapply(c(1, 5 / 3, 2), function(s) c(at * (q / mid)^s, NA)))
   layers[[length(layers) + 1L]] <- .layer(
-    rep(c(q, NA), 3), guide, "Store slopes 1, 1.67, 2", .pdm_roles[["reference"]], lty = 3,
+    rep(c(q, NA), 3), guide, "Store slopes 1, 1.67, 2", .colour("reference"), lty = 3,
     lwd = 1
   )
   list(series = do.call(rbind, layers), xlab = "Flow Q (m3/s)",

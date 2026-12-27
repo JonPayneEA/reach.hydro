@@ -1,5 +1,10 @@
 # reach.hydro (development version)
 
+- **Charts take the Flode style from `reach.viz`.** Observed flow is black and the model is blue in every chart; some were grey and teal. Titles and legends sit at the top left, and rain has a panel of its own above the flow. This covers `plot()`, `autoplot()`, the project report, the workflow's reports, the app and the articles.
+- `theme_pdm()`, `pdm_colours()` and `pdm_palette()` are gone. Use `reach.viz::theme_flood()`, `flood_colours()` and `flood_palette()`. There is no wrapper here: `library(flode)` attaches both packages. `pdm_save()` stays.
+- **`ggplot2` is now needed**, through `reach.viz`. It was optional.
+- `compare_calibrations()`, `event_run()` and `fit_well_level()` results have an `autoplot()` method.
+- The warning lead time chart joins each crossing's two forecasts, and the annual maxima chart says what its lines are.
 - **Floods whose rain eases but never stops are found.** `reach.forcing::find_events()` used to drop them. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change where such a flood is found. `join_rain = FALSE` keeps the published behaviour.
 - **Water years start at 09:00 GMT on 1 October, as the hydrometric day does.** They started at midnight. This changes the annual maxima, QMED, the wettest years, the stress tests and `suggest_windows()` for sub-daily records, but only through the nine hours before 09:00 on 1 October. Daily values go by their date, as before. A record that starts at midnight on 1 October does not gain a year for its first nine hours.
 - `camels_windows()` starts its windows at 09:00, so they move by nine hours. The years in each are the same.

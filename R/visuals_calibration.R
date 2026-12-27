@@ -9,7 +9,7 @@
 # Modified:     2026-11-08 - First version (standard visuals, part 2)
 # Tier:         1
 # Inputs:       A calibration project; event tables; calibration_checks() results
-# Outputs:      Plots in the reach.hydro house style
+# Outputs:      Plots in the Flode chart style
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
 
@@ -38,7 +38,8 @@
 #' Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
 #' events ([reach.forcing::screen_events()]) are drawn hollow, in the colour of the reason that set them aside
 #' (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
-#' [pdm_colours()]); when the table has a `period` column (from [calibration_checks()]), the
+#' [reach.viz::flood_colours()]); when the table has a `period` column (from
+#' [calibration_checks()]), the
 #' others are coloured by window.
 #'
 #' @param x,object An event table.
@@ -53,7 +54,7 @@
 #' events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
 #' plot(events)
 #' plot(event_scores(events, flow * 0.9, flow), type = "peaks")
-#' @seealso [reach.forcing::find_events()], [calibration_checks()], [pdm_colours()]
+#' @seealso [reach.forcing::find_events()], [calibration_checks()], [reach.viz::flood_colours()]
 #' @export
 plot.pdm_events <- function(x, type = c("balance", "peaks", "timing"), max_ratio = 1, ...) {
   .draw_base(.events_spec(x, match.arg(type), max_ratio))
@@ -93,13 +94,13 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 .event_groups <- function(x) {
   used <- if ("use" %in% names(x)) x$use %in% TRUE else rep(TRUE, nrow(x))
   window <- if ("period" %in% names(x)) x$period else rep("events", nrow(x))
-  colour <- c(calibration = "#000000", validation = .pdm_roles[["validation"]],
-              wettest = .pdm_roles[["alternative"]], outside = .pdm_roles[["reference"]],
-              events = .pdm_roles[["observed"]])
+  colour <- c(calibration = .colour("observed"), validation = .colour("validation"),
+              wettest = .colour("alternative"), outside = .colour("reference"),
+              events = .colour("observed"))
   label <- ifelse(used, ifelse(window == "events", "Events",
                                paste(toupper(substring(window, 1, 1)), substring(window, 2),
                                      sep = "")), "Screened out")
-  out_colour <- ifelse(used, unname(colour[window]), .pdm_roles[["reference"]])
+  out_colour <- ifelse(used, unname(colour[window]), .colour("reference"))
   if ("flags" %in% names(x)) {
     reason_role <- c(flagged_peak = "flagged_peak", flagged_rise = "flagged_rise", flagged_rain = "flagged_rain",
                      gaps = "gap", quickflow_above_rain = "quickflow_above_rain",
@@ -109,7 +110,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
       first <- names(.screen_reasons)[names(.screen_reasons) %in% raised][1]
       if (!is.na(first)) {
         label[i] <- unname(.screen_reasons[first])
-        out_colour[i] <- unname(.pdm_roles[reason_role[first]])
+        out_colour[i] <- .colour(reason_role[first])
       }
     }
   }
@@ -137,7 +138,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
     limit <- r == max_ratio
     .layer(line, line * r,
            if (limit) sprintf("Runoff ratio %g (limit)", r) else paste0(".ratio ", r),
-           if (limit) .pdm_roles[["threshold"]] else .pdm_roles[["grid"]],
+           if (limit) .colour("threshold") else .colour("grid"),
            lty = if (limit) 2 else 1, lwd = 1.2)
   }))
   above <- sum(x$runoff_ratio[ok] > max_ratio, na.rm = TRUE)
@@ -154,9 +155,9 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
   ok <- is.finite(x$observed_peak) & is.finite(x$simulated_peak)
   pts <- .event_points(x$observed_peak[ok], x$simulated_peak[ok], groups[ok, ])
   top <- max(c(pts$x, pts$y)) * 1.05
-  band <- rbind(.layer(c(0, top), c(0, top), "1:1", .pdm_roles[["reference"]], lwd = 1.2),
+  band <- rbind(.layer(c(0, top), c(0, top), "1:1", .colour("reference"), lwd = 1.2),
                 .layer(c(0, top, NA, 0, top), c(0, top * 1.2, NA, 0, top * 0.8),
-                       "Within 20%", .pdm_roles[["reference"]], lty = 2, lwd = 1))
+                       "Within 20%", .colour("reference"), lty = 2, lwd = 1))
   ratio <- x$simulated_peak[ok] / x$observed_peak[ok]
   within <- abs(ratio - 1) <= 0.2
   list(series = rbind(band, pts), log = "", ylim = c(0, top),
@@ -168,7 +169,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 .spec_timing <- function(x, groups) {
   ok <- is.finite(x$observed_peak) & is.finite(x$timing_error_h)
   list(series = .event_points(x$observed_peak[ok], x$timing_error_h[ok], groups[ok, ]),
-       hlines = data.frame(panel = 1L, y = 0, label = "", colour = .pdm_roles[["reference"]]),
+       hlines = data.frame(panel = 1L, y = 0, label = "", colour = .colour("reference")),
        log = "", xlab = "Observed peak (m3/s)", ylab = "Simulated peak late by (h)",
        title = "Event timing",
        subtitle = sprintf("Median %+.1f h; positive is late",
@@ -229,10 +230,10 @@ autoplot.pdm_calibration_checks <- function(object, type = c("bounds", "peaks", 
   flagged <- !is.na(p$at_bound)
   series <- rbind(
     .layer(rep(c(0, 1, NA), nrow(p)), rep(y, each = 3) + c(0, 0, NA), ".range",
-           .pdm_roles[["grid"]], lwd = 3),
+           .colour("grid"), lwd = 3),
     if (any(!flagged)) .layer(pos[!flagged], y[!flagged], "Within its range",
-                              .pdm_roles[["simulated"]], geom = "point", lwd = 2.6),
-    if (any(flagged)) .layer(pos[flagged], y[flagged], "At a bound", .pdm_roles[["flag"]],
+                              .colour("simulated"), geom = "point", lwd = 2.6),
+    if (any(flagged)) .layer(pos[flagged], y[flagged], "At a bound", .colour("flag"),
                              geom = "point", lwd = 3)
   )
   labels <- sprintf("%s = %s", p$path, signif(p$value, 3))
@@ -352,7 +353,7 @@ autoplot.pdm_calibration_path <- function(object, type = c("stages", "starts", "
 
 .spec_stages <- function(x) {
   s <- x$stages
-  pal <- pdm_palette(3)
+  pal <- .series_colours(3)
   series <- rbind(
     .layer(s$step, s$nse, "NSE", pal[[1]], lwd = 1.8),
     .layer(s$step, s$nse, ".nse points", pal[[1]], geom = "point", lwd = 2.4),
@@ -373,8 +374,8 @@ autoplot.pdm_calibration_path <- function(object, type = c("stages", "starts", "
   stages <- x$stages
   series <- rbind(
     if (any(!s$best)) .layer(s$step[!s$best], s$objective[!s$best], "Other starts",
-                             .pdm_roles[["reference"]], geom = "open", lwd = 2.4),
-    .layer(s$step[s$best], s$objective[s$best], "Best start", .pdm_roles[["simulated"]],
+                             .colour("reference"), geom = "open", lwd = 2.4),
+    .layer(s$step[s$best], s$objective[s$best], "Best start", .colour("simulated"),
            geom = "point", lwd = 2.6)
   )
   list(series = series, log = "", xlab = "", ylab = "Objective (lower is better)",
@@ -387,8 +388,8 @@ autoplot.pdm_calibration_path <- function(object, type = c("stages", "starts", "
   w <- x$windows
   .check(!is.null(w), "The candidate has not been validated yet")
   metrics <- c("nse", "log_nse", "kge")
-  colours <- c(calibration = "#000000", validation = .pdm_roles[["validation"]],
-               test = .pdm_roles[["alternative"]])
+  colours <- c(calibration = .colour("observed"), validation = .colour("validation"),
+               test = .colour("alternative"))
   windows <- intersect(names(colours), unique(w$window))
   offset <- (seq_along(windows) - (length(windows) + 1) / 2) * 0.12
   series <- do.call(rbind, lapply(seq_along(windows), function(i) {

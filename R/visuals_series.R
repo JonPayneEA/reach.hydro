@@ -18,7 +18,7 @@
 #' Gathers a simulation and what belongs with it (observed flow, rain, times, the calibration
 #' and validation windows, warning thresholds and an optional second run) for the standard run
 #' plots. `plot()` draws them in base R and `autoplot()` returns a ggplot; both draw the same
-#' figure in the reach.hydro house style ([pdm_colours()]).
+#' figure in the Flode chart style ([reach.viz::theme_flood()]).
 #'
 #' | `type` | Shows |
 #' |---|---|
@@ -73,8 +73,8 @@
 #' plot(s)
 #' plot(s, period = c(3000, 3400))
 #' plot(s, type = "duration")
-#' if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::autoplot(s, type = "volume")
-#' @seealso [pdm_colours()], [pdm_save()]
+#' ggplot2::autoplot(s, type = "volume")
+#' @seealso [reach.viz::flood_colours()], [pdm_save()]
 #' @export
 pdm_series <- function(simulated, observed = NULL, rain = NULL, time = NULL, dt = 1,
                        windows = NULL, thresholds = NULL, alternative = NULL, labels = NULL,
@@ -243,14 +243,14 @@ print.pdm_series <- function(x, ...) {
   lwd <- c(observed = 0.9, simulated = 1.5, alternative = 1.5)
   # Runs first and observed last, so the measured line sits on top.
   series <- do.call(rbind, lapply(rev(names(flows)), function(r) {
-    .layer(xv, flows[[r]][rows], x$labels[[r]], .pdm_roles[[r]], lwd = lwd[[r]])
+    .layer(xv, flows[[r]][rows], x$labels[[r]], .colour(r), lwd = lwd[[r]])
   }))
   pk <- x$responses$windows
   if (!is.null(pk)) {
     keep <- is.finite(pk$peak) & pk$peak >= rows[1] & pk$peak <= rows[length(rows)]
     if (any(keep)) {
       series <- rbind(series, .layer(xv[pk$peak[keep] - rows[1] + 1L], pk$peak_flow[keep],
-                                     "Principal peak", .pdm_roles[["observed"]], geom = "point"))
+                                     "Principal peak", .colour("observed"), geom = "point"))
     }
   }
   peak <- max(c(series$y, x$thresholds), na.rm = TRUE)
@@ -259,7 +259,7 @@ print.pdm_series <- function(x, ...) {
     series = series, bands = .series_bands(x, rows, xv), rain = rain$layer, rain_axis = TRUE,
     hlines = if (length(x$thresholds)) {
       data.frame(panel = 1L, y = unname(x$thresholds), label = names(x$thresholds),
-                 colour = .pdm_roles[["threshold"]])
+                 colour = .colour("threshold"))
     },
     xlab = if (is.null(x$time)) "Hours" else "", ylab = "Flow (m3/s)", log = "",
     title = "Hydrograph", subtitle = rain$note, legend = unname(x$labels[names(flows)])
@@ -287,7 +287,7 @@ print.pdm_series <- function(x, ...) {
       if (!length(first)) return(NULL)
       data.frame(panel = 1L, xmin = xv[first[1L]], xmax = xv[first[length(first)]],
                  label = paste(toupper(substring(name, 1, 1)), substring(name, 2), sep = ""),
-                 fill = grDevices::adjustcolor(.pdm_roles[[role]], .band_alpha[[role]]))
+                 fill = grDevices::adjustcolor(.colour(role), .band_alpha[[role]]))
     })
   }), recursive = FALSE)
   if (is.null(bands)) bands <- list()
@@ -318,11 +318,11 @@ print.pdm_series <- function(x, ...) {
   }
   w <- r$windows
   list(clip(r$episodes$start, r$episodes$end, "DMCA episode",
-            grDevices::adjustcolor(.pdm_roles[["grid"]], 0.7)),
+            grDevices::adjustcolor(.colour("grid"), 0.7)),
        clip(w$start[!w$excluded], w$end[!w$excluded], "Flood response",
-            grDevices::adjustcolor(.pdm_roles[["simulated"]], 0.22)),
+            grDevices::adjustcolor(.colour("simulated"), 0.22)),
        clip(w$start[w$excluded], w$end[w$excluded], "Response not scored",
-            grDevices::adjustcolor(.pdm_roles[["calibration"]], 0.3)))
+            grDevices::adjustcolor(.colour("calibration"), 0.3)))
 }
 
 # Flow duration curves from 500 quantiles of the steps where observed and simulated both exist.
@@ -333,7 +333,7 @@ print.pdm_series <- function(x, ...) {
   p <- seq(0.1, 99.9, length.out = 500)
   series <- do.call(rbind, lapply(names(flows), function(r) {
     q <- stats::quantile(flows[[r]][rows][ok], 1 - p / 100, names = FALSE)
-    .layer(p, q, x$labels[[r]], .pdm_roles[[r]], lwd = 1.5)
+    .layer(p, q, x$labels[[r]], .colour(r), lwd = 1.5)
   }))
   list(series = series, xlab = "Percentage of time flow is exceeded", ylab = "Flow (m3/s)",
        log = "y", title = "Flow duration curve",
@@ -349,7 +349,7 @@ print.pdm_series <- function(x, ...) {
   totals <- vapply(flows, function(f) sum(f[rows][ok]) * to_mm3, numeric(1))
   series <- do.call(rbind, lapply(names(flows), function(r) {
     .layer(xv, cumsum(ifelse(ok, flows[[r]][rows], 0)) * to_mm3, x$labels[[r]],
-           .pdm_roles[[r]], lwd = 1.5)
+           .colour(r), lwd = 1.5)
   }))
   note <- paste(vapply(setdiff(names(flows), "observed"), function(r) {
     sprintf("%s %+.1f%%", x$labels[[r]], 100 * (totals[[r]] / totals[["observed"]] - 1))
@@ -366,10 +366,10 @@ print.pdm_series <- function(x, ...) {
   runs <- intersect(c("simulated", "alternative"), names(.series_flows(x)))
   series <- do.call(rbind, lapply(runs, function(r) {
     res <- x[[r]][rows] - x$observed[rows]
-    rbind(.layer(xv, res, x$labels[[r]], grDevices::adjustcolor(.pdm_roles[[r]], 0.35),
+    rbind(.layer(xv, res, paste0(".", x$labels[[r]]), grDevices::adjustcolor(.colour(r), 0.35),
                  lwd = 0.6),
           .layer(xv, .running_mean(res, span), paste(x$labels[[r]], "30-day mean"),
-                 .pdm_roles[[r]], lwd = 1.8))
+                 .colour(r), lwd = 1.8))
   }))
   # Storm spikes would flatten the running means, which are the point: the axis spans the
   # middle 98% of the residuals.
@@ -377,10 +377,11 @@ print.pdm_series <- function(x, ...) {
   ylim <- stats::quantile(raw, c(0.01, 0.99), na.rm = TRUE, names = FALSE)
   ylim <- range(ylim, 0, series$y[grepl("30-day mean$", series$label)], na.rm = TRUE)
   list(series = series, bands = .series_bands(x, rows, xv), ylim = ylim,
-       hlines = data.frame(panel = 1L, y = 0, label = "", colour = .pdm_roles[["reference"]]),
+       hlines = data.frame(panel = 1L, y = 0, label = "", colour = .colour("reference")),
        xlab = if (is.null(x$time)) "Hours" else "", ylab = "Simulated - observed (m3/s)",
        log = "", title = "Residuals",
-       subtitle = "Axis spans the middle 98% of residuals; storm peaks run off the scale")
+       subtitle = paste("Pale lines: each step. The axis spans the middle 98%; storm peaks run off",
+                        "the scale"))
 }
 
 # A centred running mean that ignores missing values and needs half the window present.

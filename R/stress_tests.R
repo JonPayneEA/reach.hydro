@@ -242,7 +242,7 @@ autoplot.pdm_parameter_drift <- function(object, ...) {
 # Each parameter's place in its range, period by period, one line each.
 .drift_spec <- function(x) {
   p <- names(x$lower)
-  colours <- unname(pdm_palette(max(2L, length(p))))[seq_along(p)]
+  colours <- .series_colours(length(p))
   series <- do.call(rbind, lapply(seq_along(p), function(i) {
     v <- (x$parameters[[p[i]]] - x$lower[[i]]) / (x$upper[[i]] - x$lower[[i]])
     .layer(x$parameters$period, v, p[i], colours[i], lwd = 1.8)

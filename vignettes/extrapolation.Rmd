@@ -13,7 +13,9 @@ knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
-pal <- c("#444444", "#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#b23b3b", "#9aa7b0")
+pal <- unname(c(reach.viz::flood_palette(), reach.viz::flood_colours())[
+  c("ink", "blue", "orange", "green", "purple", "vermillion", "reference")
+])
 old <- options(reach.hydro.user = "Ann Custodian", reach.hydro.role = "custodian")
 f1 <- function(x) sprintf("%.1f", x)
 f0 <- function(x) sprintf("%.0f", x)

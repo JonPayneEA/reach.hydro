@@ -13,7 +13,10 @@ knitr::opts_chunk$set(
   error = FALSE, collapse = TRUE, comment = "#>", fig.width = 8,
   fig.height = 3.8, dpi = 110
 )
-pal <- c(blue = "#236b83", orange = "#a26421", grey = "#9aa7b0", red = "#B3261E")
+pal <- setNames(
+  c(reach.viz::flood_palette(), reach.viz::flood_colours())[c("blue", "orange", "reference", "vermillion")],
+  c("blue", "orange", "grey", "red")
+)
 pct <- function(x) sprintf("%.0f%%", x)
 ```
 

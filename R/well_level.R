@@ -95,27 +95,37 @@ print.pdm_well_fit <- function(x, ...) {
 
 #' @param type `"series"`, the modelled level through time with the readings, or `"scatter"`,
 #'   the readings against the modelled level.
-#' @param ... Passed to [graphics::plot()].
+#' @param object A `pdm_well_fit`, for `autoplot()`.
+#' @param ... Unused.
 #' @rdname fit_well_level
 #' @export
 plot.pdm_well_fit <- function(x, type = c("series", "scatter"), ...) {
-  type <- match.arg(type)
+  .draw_base(.well_spec(x, match.arg(type)))
+  invisible(x)
+}
+
+#' @rdname fit_well_level
+#' @exportS3Method ggplot2::autoplot
+autoplot.pdm_well_fit <- function(object, type = c("series", "scatter"), ...) {
+  .draw_gg(.well_spec(object, match.arg(type)))
+}
+
+.well_spec <- function(x, type) {
   read <- is.finite(x$observed)
   if (type == "series") {
     at <- x$time %||% seq_along(x$modelled)
-    span <- range(x$modelled, x$observed[read])
-    # Headroom above the data for the legend
-    graphics::plot(at, x$modelled, type = "l", col = "#1f5f7a", lwd = 1.5, las = 1,
-                   ylim = span + c(0, 0.18 * diff(span)), xlab = "",
-                   ylab = "Well level (m)", ...)
-    graphics::points(at[read], x$observed[read], pch = 16, cex = 0.6, col = "#b5651d")
-    graphics::legend("top", c("modelled", "observed"), col = c("#1f5f7a", "#b5651d"),
-                     lty = c(1, NA), pch = c(NA, 16), bty = "n", horiz = TRUE, cex = 0.85)
-  } else {
-    graphics::plot(x$modelled[read], x$observed[read], pch = 16, cex = 0.6, col = "#b5651d",
-                   las = 1, xlab = "Modelled well level (m)", ylab = "Observed well level (m)",
-                   ...)
-    graphics::abline(0, 1, col = "#1f5f7a", lwd = 1.5)
+    return(list(
+      series = rbind(.layer(at, x$modelled, "Modelled", .colour("simulated")),
+                     .layer(at[read], x$observed[read], "Observed", .colour("observed"),
+                            geom = "point", lwd = 1.4)),
+      legend = c("Observed", "Modelled"), log = "", zero = FALSE, title = "Well level",
+      xlab = if (is.null(x$time)) "Step" else "", ylab = "Well level (m)"
+    ))
   }
-  invisible(x)
+  ends <- range(x$modelled[read], x$observed[read])
+  list(series = rbind(.layer(ends, ends, "One to one", .colour("reference")),
+                      .layer(x$modelled[read], x$observed[read], "Reading", .colour("simulated"),
+                             geom = "point", lwd = 1.4)),
+       log = "", zero = FALSE, title = "Well level, observed against modelled",
+       xlab = "Modelled well level (m)", ylab = "Observed well level (m)")
 }

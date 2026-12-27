@@ -14,8 +14,10 @@ knitr::opts_chunk$set(
   fig.height = 4, dpi = if (nzchar(Sys.getenv("IN_PKGDOWN"))) 110 else 60
 )
 logger::log_threshold(logger::WARN, namespace = "reach.hydro")
-pal <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#444444")
-grey <- "#9aa7b0"
+pal <- unname(c(reach.viz::flood_palette(), reach.viz::flood_colours())[
+  c("blue", "orange", "green", "purple", "ink")
+])
+grey <- reach.viz::flood_colours("reference")
 ```
 
 The standard PDM assumes every drop that reaches groundwater leaves by the river gauge. Some
@@ -49,7 +51,7 @@ The extension will fit either, and calibrate the error into the groundwater.
 par(mar = c(0.5, 0.5, 0.5, 0.5))
 plot(NA, xlim = c(0, 10), ylim = c(0, 10), axes = FALSE, xlab = "", ylab = "", asp = 1)
 # the store
-rect(3, 1.2, 7, 8.2, border = "#444444", lwd = 1.5)
+rect(3, 1.2, 7, 8.2, border = reach.viz::flood_colours("ink"), lwd = 1.5)
 rect(3, 1.2, 7, 5.4, col = adjustcolor(pal[1], 0.25), border = NA)
 segments(3, 5.4, 7, 5.4, col = pal[1], lwd = 2)
 text(5, 6.9, "Groundwater store", cex = 0.85)
@@ -57,12 +59,12 @@ text(5, 6.9, "Groundwater store", cex = 0.85)
 segments(7, 4.2, 9.4, 4.2, col = pal[1], lwd = 2.5)
 arrows(8.8, 4.2, 9.5, 4.2, length = 0.08, col = pal[1], lwd = 2.5)
 text(7.95, 4.75, "baseflow to\nthe river", cex = 0.7)
-text(6.95, 4.2, "S = 0", pos = 2, cex = 0.65, col = "#444444", offset = 0.1)
+text(6.95, 4.2, "S = 0", pos = 2, cex = 0.65, col = reach.viz::flood_colours("ink"), offset = 0.1)
 segments(7, 2.2, 9.4, 2.2, col = pal[2], lwd = 2.5)
 arrows(8.8, 2.2, 9.5, 2.2, length = 0.08, col = pal[2], lwd = 2.5)
 text(8.3, 1.75, "underflow, below the gauge", cex = 0.7)
 arrows(7.5, 4.15, 7.5, 2.25, code = 3, length = 0.05, col = grey)
-text(7.55, 3.2, "Dbu", pos = 4, cex = 0.7, col = "#444444")
+text(7.55, 3.2, "Dbu", pos = 4, cex = 0.7, col = reach.viz::flood_colours("ink"))
 # springs
 arrows(9.1, 4.2, 9.6, 5.6, length = 0.08, col = pal[4], lwd = 2)
 text(9.5, 6.1, "springs: alpha_b\nof the outflow", cex = 0.7)
@@ -72,7 +74,7 @@ text(4.2, 9.8, "recharge", cex = 0.75)
 arrows(5.8, 5.2, 5.8, 9.6, length = 0.08, col = pal[5], lwd = 2.5)
 text(5.8, 9.8, "abstraction", cex = 0.75)
 # well
-rect(1, 1.2, 1.6, 9, border = "#444444")
+rect(1, 1.2, 1.6, 9, border = reach.viz::flood_colours("ink"))
 rect(1, 1.2, 1.6, 5.4, col = adjustcolor(pal[1], 0.25), border = NA)
 segments(0.6, 9, 2, 9, lwd = 2)
 text(0.4, 9.4, "ground at the well, hw", cex = 0.7, pos = 4)

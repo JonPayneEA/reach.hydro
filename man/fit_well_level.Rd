@@ -3,11 +3,14 @@
 \name{fit_well_level}
 \alias{fit_well_level}
 \alias{plot.pdm_well_fit}
+\alias{autoplot.pdm_well_fit}
 \title{Fit the well level to an observed well}
 \usage{
 fit_well_level(x, well, smax_b = NULL, time = NULL)
 
 \method{plot}{pdm_well_fit}(x, type = c("series", "scatter"), ...)
+
+\method{autoplot}{pdm_well_fit}(object, type = c("series", "scatter"), ...)
 }
 \arguments{
 \item{x}{A \code{\link[=run_pdm]{run_pdm()}} result, or its \code{output} data frame, with a \code{groundwater_mm} column.}
@@ -22,7 +25,9 @@ fit_well_level(x, well, smax_b = NULL, time = NULL)
 \item{type}{\code{"series"}, the modelled level through time with the readings, or \code{"scatter"},
 the readings against the modelled level.}
 
-\item{...}{Passed to \code{\link[graphics:plot.default]{graphics::plot()}}.}
+\item{...}{Unused.}
+
+\item{object}{A \code{pdm_well_fit}, for \code{autoplot()}.}
 }
 \value{
 A list, classed \code{pdm_well_fit}: \code{ys} (m/mm), \code{hw} (m), \code{smax_b} (mm),

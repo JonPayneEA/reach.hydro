@@ -227,14 +227,15 @@ diagnose_site <- function(settings) {
                                            dt_hours = dt)
   data.table::fwrite(threshold_scores, out("thresholds_validation.csv"))
   .calib_png(out("thresholds_validation.png"), function() {
-    graphics::par(mar = c(4, 4.5, 2, 1))
+    reach.viz::flood_par(mar = c(3, 4.4, 3.4, 1))
     counts <- rbind(Hits = threshold_scores$hits, Misses = threshold_scores$misses,
                     `False alarms` = threshold_scores$false_alarms)
-    graphics::barplot(counts, beside = TRUE, names.arg = threshold_scores$threshold,
-                      border = NA, col = c("#1B6F80", "#B3261E", "#E3A51C"),
-                      ylab = "Number of crossings",
-                      main = "Threshold crossings in the validation years",
-                      legend.text = TRUE, args.legend = list(bty = "n", x = "topright"))
+    reach.viz::flood_bars(counts, beside = TRUE, names.arg = threshold_scores$threshold,
+                      col = .colour(c("simulated", "alternative", "validation")),
+                      ylab = "Number of crossings")
+    reach.viz::flood_key(rownames(counts), pch = 15, pt.cex = 1.8,
+                         col = .colour(c("simulated", "alternative", "validation")),
+                         main = "Threshold crossings in the validation years")
   })
 
   # Warning lead time: for each crossing, how long before it a forecast first showed the river
@@ -266,18 +267,20 @@ diagnose_site <- function(settings) {
     data.table::fwrite(lead_times, out("warning_lead_time.csv"))
     .calib_png(out("warning_lead_time.png"), function() {
       k <- seq_len(nrow(lead_times))
-      graphics::par(mar = c(4, 11, 2, 1))
-      graphics::plot(c(0, horizon_h), range(c(0.5, k + 0.5)), type = "n", yaxt = "n",
-                     xlab = "Hours of notice before the crossing", ylab = "",
-                     main = "Warning lead time (rain as it fell)")
-      graphics::axis(2, at = k, las = 1, cex.axis = 0.75,
+      reach.viz::flood_par(mar = c(3.8, 11, 3.4, 1))
+      reach.viz::flood_plot(c(0, horizon_h), range(c(0.5, k + 0.5)), type = "n", yaxt = "n",
+                            xlab = "Hours of notice before the crossing", ylab = "", grid = "x")
+      graphics::axis(2, at = k, las = 1, lwd = 0, cex.axis = 0.75,
                      labels = sprintf("%s %s", format(lead_times$time, "%d %b %Y"),
                                       lead_times$threshold))
-      graphics::abline(h = k, col = "grey92")
-      graphics::points(lead_times$not_updated_lead_h, k, pch = 1, cex = 1.4, col = "#46525E")
-      graphics::points(lead_times$updated_lead_h, k, pch = 19, col = "#1B6F80")
-      graphics::legend("bottomright", bty = "n", pch = c(19, 1),
-                       col = c("#1B6F80", "#46525E"), c("Updated forecast", "Not updated"))
+      graphics::segments(lead_times$not_updated_lead_h, k, lead_times$updated_lead_h, k,
+                         col = .colour("pale"), lwd = 2)
+      graphics::points(lead_times$not_updated_lead_h, k, pch = 1, cex = 1.4,
+                       col = .colour("reference"))
+      graphics::points(lead_times$updated_lead_h, k, pch = 19, col = .colour("simulated"))
+      reach.viz::flood_key(c("Updated forecast", "Not updated"), pch = c(19, 1),
+                           col = .colour(c("simulated", "reference")),
+                           main = "Warning lead time (rain as it fell)")
     })
   }
 
@@ -296,18 +299,25 @@ diagnose_site <- function(settings) {
     data.table::fwrite(maxima, out("annual_maxima.csv"))
     .calib_png(out("annual_maxima.png"), function() {
       top <- max(c(maxima$observed, maxima$modelled), na.rm = TRUE) * 1.1
-      graphics::par(mar = c(4.5, 4.5, 2, 1))
-      graphics::plot(maxima$observed, maxima$modelled, xlim = c(0, top), ylim = c(0, top),
+      reach.viz::flood_par()
+      over <- if (is.null(hg)) rep(FALSE, nrow(maxima)) else maxima$observed > hg
+      reach.viz::flood_plot(maxima$observed, maxima$modelled, xlim = c(0, top), ylim = c(0, top),
                      pch = 19, cex = 1.3, xlab = "Observed annual maximum (m3/s)",
                      ylab = "Modelled annual maximum (m3/s)",
-                     col = ifelse(isTRUE(!is.null(hg)) & maxima$observed > (hg %||% Inf),
-                                  "#E3A51C", "#1B6F80"),
-                     main = "Annual maxima, observed and modelled")
-      graphics::abline(0, 1, col = "#13212E")
-      graphics::abline(0, 1.2, col = "grey70")
-      graphics::abline(0, 0.8, col = "grey70")
-      if (!is.null(hg)) graphics::abline(v = hg, h = hg, lty = 2, col = "#E3A51C")
-      graphics::text(maxima$observed, maxima$modelled, maxima$water_year, pos = 4, cex = 0.7)
+                     col = .colour(ifelse(over, "flag", "simulated")), grid = "xy")
+      graphics::abline(0, 1, col = .colour("reference"))
+      graphics::abline(0, 1.2, lty = 2, col = .colour("reference"))
+      graphics::abline(0, 0.8, lty = 2, col = .colour("reference"))
+      if (!is.null(hg)) graphics::abline(v = hg, h = hg, lty = 2, col = .colour("threshold"))
+      graphics::text(maxima$observed, maxima$modelled, maxima$water_year, pos = 4, cex = 0.7,
+                     col = .colour("soft"))
+      reach.viz::flood_key(c("Water year", if (any(over)) "Above the highest gauging",
+                             "One to one", "Within 20%", if (!is.null(hg)) "Highest gauging"),
+                           pch = c(19, if (any(over)) 19, NA, NA, if (!is.null(hg)) NA),
+                           lty = c(NA, if (any(over)) NA, 1, 2, if (!is.null(hg)) 2), lwd = 1.5,
+                           col = .colour(c("simulated", if (any(over)) "flag", "reference",
+                                         "reference", if (!is.null(hg)) "threshold")),
+                           main = "Annual maxima, observed and modelled")
     })
   }
 
@@ -332,15 +342,18 @@ diagnose_site <- function(settings) {
     }, numeric(1))
     obs_m <- mean_by(flow)
     sim_m <- mean_by(simulated)
-    graphics::par(mar = c(4, 4.5, 2, 1))
-    graphics::plot(seq_along(order_m), obs_m, type = "b", pch = 19, lwd = 2, col = "#46525E",
+    reach.viz::flood_par(mar = c(2.8, 4.4, 3.4, 1))
+    reach.viz::flood_plot(seq_along(order_m), obs_m, type = "b", pch = 19, lwd = 2,
+                   col = .colour("observed"),
                    ylim = c(0, max(c(obs_m, sim_m), na.rm = TRUE) * 1.1), xaxt = "n",
-                   xlab = "", ylab = "Mean flow (m3/s)",
-                   main = "Flow through the year, validation years")
-    graphics::axis(1, at = seq_along(order_m), labels = month.abb[order_m])
-    graphics::lines(seq_along(order_m), sim_m, type = "b", pch = 17, lwd = 2, col = "#1B6F80")
-    graphics::legend("topright", bty = "n", c("Observed", "Model"), pch = c(19, 17),
-                     col = c("#46525E", "#1B6F80"), lwd = 2)
+                   xlab = "", ylab = "Mean flow (m3/s)")
+    graphics::axis(1, at = seq_along(order_m), labels = month.abb[order_m],
+                   col = .colour("reference"))
+    graphics::lines(seq_along(order_m), sim_m, type = "b", pch = 17, lwd = 2,
+                    col = .colour("simulated"))
+    reach.viz::flood_key(c("Observed", "Model"), pch = c(19, 17), lty = 1,
+                         col = .colour(c("observed", "simulated")),
+                         main = "Flow through the year, validation years")
   })
 
   # Recessions again, of the model's flow: does the model drain as the river does?
@@ -446,21 +459,24 @@ diagnose_site <- function(settings) {
     data.table::fwrite(compared, out("regional_parameters.csv"))
     .calib_png(out("regional_parameters.png"), function() {
       k <- seq_along(shared)
-      graphics::par(mar = c(4.5, 11, 2, 1))
-      graphics::plot(c(0, 1), c(0.5, length(k) + 0.5), type = "n", yaxt = "n", ylab = "",
-                     xlab = "Place in the search range (0 lower limit, 1 upper)",
-                     main = "This site among similar catchments")
-      graphics::axis(2, at = k, labels = shared, las = 1, cex.axis = 0.8)
-      graphics::abline(h = k, col = "grey92")
+      reach.viz::flood_par(mar = c(3.8, 11, 3.4, 1))
+      reach.viz::flood_plot(c(0, 1), c(0.5, length(k) + 0.5), type = "n", yaxt = "n", ylab = "",
+                            xlab = "Place in the search range (0 lower limit, 1 upper)",
+                            grid = "x")
+      graphics::axis(2, at = k, labels = shared, las = 1, lwd = 0, cex.axis = 0.8)
+      graphics::abline(h = k, col = .colour("grid"))
+      reach.viz::flood_key(c("This site", "Similar catchment"), pch = 19, pt.cex = c(1.6, 1),
+                           col = c(.colour("simulated"), .tint("reference", 0.6)),
+                           main = "This site among similar catchments")
       for (i in k) {
         v <- neighbours[[shared[i]]]
         v <- v[is.finite(v)]
         if (length(v)) {
           graphics::points(pmin(pmax(place(v, shared[i]), 0), 1), rep(i, length(v)),
-                           pch = 19, col = grDevices::adjustcolor("#46525E", 0.45))
+                           pch = 19, col = .tint("reference", 0.6))
         }
         graphics::points(place(site_p[[shared[i]]], shared[i]), i, pch = 19, cex = 1.6,
-                         col = "#1B6F80")
+                         col = .colour("simulated"))
       }
     })
     same <- if (all(c("recharge", "distribution", "groundwater") %in% names(neighbours))) {

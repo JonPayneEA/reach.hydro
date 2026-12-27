@@ -288,9 +288,22 @@ print.pdm_comparison <- function(x, ...) {
 #' @param x A `pdm_comparison`.
 #' @param event Which of the largest floods to plot, 1 for the largest.
 #' @param window Instead, a window to plot, by name.
+#' @param object A `pdm_comparison`, for `autoplot()`.
 #' @param ... Unused.
 #' @export
 plot.pdm_comparison <- function(x, event = 1, window = NULL, ...) {
+  .draw_base(.comparison_spec(x, event, window))
+  invisible(x)
+}
+
+#' @rdname compare_calibrations
+#' @exportS3Method ggplot2::autoplot
+autoplot.pdm_comparison <- function(object, event = 1, window = NULL, ...) {
+  .draw_gg(.comparison_spec(object, event, window))
+}
+
+# One flood, or one window, with observed flow on top of every model.
+.comparison_spec <- function(x, event, window) {
   names <- names(x$models)
   rows <- if (!is.null(window)) {
     .check(window %in% names(x$windows), "window must name one of the comparison's windows")
@@ -303,15 +316,15 @@ plot.pdm_comparison <- function(x, event = 1, window = NULL, ...) {
     seq.int(max(1L, e$flow_start - pad), min(nrow(x$series), e$flow_end + pad))
   }
   s <- x$series[rows, ]
-  colours <- c("#236b83", "#a26421", "#5b8c3a", "#8a3b6b", "#5f5f5f")
-  ylim <- range(unlist(s[c("observed", names)]), na.rm = TRUE)
-  graphics::plot(s$time, s$observed, type = "l", lwd = 2, col = "black", ylim = ylim,
-                 xlab = "", ylab = "Flow (m3/s)",
-                 main = if (is.null(window)) sprintf("Flood %d", event) else window)
-  for (i in seq_along(names)) {
-    graphics::lines(s$time, s[[names[i]]], col = colours[(i - 1) %% 5 + 1], lwd = 1.5)
-  }
-  graphics::legend("topright", c("observed", names), bty = "n", lwd = c(2, rep(1.5, length(names))),
-                   col = c("black", colours[(seq_along(names) - 1) %% 5 + 1]))
-  invisible(x)
+  # Past six models the colours start again, dashed.
+  group <- unname(reach.viz::flood_palette())
+  k <- seq_along(names) - 1L
+  models <- lapply(rev(k), function(i) {
+    .layer(s$time, s[[names[i + 1L]]], names[i + 1L], group[i %% 6L + 1L], lty = i %/% 6L + 1L)
+  })
+  observed <- .layer(s$time, s$observed, "Observed", .colour("observed"), lwd = 2)
+  list(series = do.call(rbind, c(models, list(observed))), xlab = "", ylab = "Flow (m3/s)",
+       log = "", legend = c("Observed", names),
+       title = if (is.null(window)) sprintf("Flood %d", event) else
+         paste0(toupper(substring(window, 1, 1)), substring(window, 2)))
 }

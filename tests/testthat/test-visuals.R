@@ -1,5 +1,5 @@
-# Tests for the house style (pdm_colours(), pdm_palette(), theme_pdm(), pdm_save()) and the
-# standard run plots (pdm_series()).
+# Tests for the chart style (.colours() on top of reach.viz), pdm_save() and the standard run plots
+# (pdm_series()).
 
 # A year of hourly flow with a second run, rain, both windows and a threshold.
 visuals_series <- function() {
@@ -16,18 +16,48 @@ visuals_series <- function() {
              labels = c(simulated = "Model"))
 }
 
-# Guards: every role has one Okabe-Ito colour, and bad requests are refused
-test_that("pdm_colours gives fixed roles and pdm_palette a fixed order", {
-  all <- pdm_colours()
-  expect_true(all(c("observed", "simulated", "rain", "alternative", "calibration", "validation",
-                    "threshold", "flag", "reference") %in% names(all)))
-  expect_equal(unname(pdm_colours("observed")), "#000000")
-  expect_equal(unname(pdm_colours("simulated")), "#0072B2")
-  expect_match(unname(pdm_colours("rain", alpha = 0.5)), "^#56B4E9[0-9A-F]{2}$")
-  expect_error(pdm_colours("nope"), "Unknown role")
-  expect_error(pdm_colours(alpha = 2), "alpha")
-  expect_equal(unname(pdm_palette(3)), c("#0072B2", "#D55E00", "#009E73"))
-  expect_error(pdm_palette(9), "n must be")
+# Guards: the roles reach.viz defines keep its colours here, and a mistyped role gives NA, not a
+# neighbour's colour
+test_that("the roles follow reach.viz", {
+  shared <- c("observed", "simulated", "rain", "alternative", "threshold", "reference")
+  expect_equal(.colours()[shared], reach.viz::flood_colours(shared))
+  expect_false(anyNA(.colours()))
+  expect_equal(.colour(c("simulated", "observed")), c("#0072B2", "#000000"))
+  expect_true(is.na(.colour("observe")))
+  expect_equal(.series_colours(3), unname(reach.viz::flood_palette(3)))
+  expect_false(anyDuplicated(.series_colours(8)) > 0)
+  expect_error(.series_colours(9), "at most 8 series")
+  expect_length(unique(.size_colours(4)), 4)
+})
+
+# Guards: every role named in the code exists, so no chart draws in a missing colour, and
+# reach.viz holds all the colours
+test_that("the code names real roles and holds no colours", {
+  folder <- testthat::test_path("..", "..", "R")
+  skip_if_not(file.exists(file.path(folder, "style.R")), "the source is not here")
+  code <- lapply(list.files(folder, full.names = TRUE), readLines)
+  code <- sub("^\\s*#.*", "", unlist(code))
+  expect_equal(grep("#[0-9A-Fa-f]{6}\\b|[\"']gr[ea]y[0-9]+[\"']", code, value = TRUE), character(0))
+  calls <- "(?<=\\.colour\\(\"|\\.tint\\(\")\\w+"
+  named <- unlist(regmatches(code, gregexpr(calls, code, perl = TRUE)))
+  expect_gt(length(named), 50)
+  expect_equal(setdiff(named, names(.colours())), character(0))
+})
+
+# Guards: rain has its own panel above the flow, with the depths running down, in both renderers.
+# Dropping the rain from a description used to leave spec$rain finding rain_axis.
+test_that("a hydrograph draws its rain above the flow", {
+  s <- visuals_series()
+  g <- ggplot2::ggplot_build(ggplot2::autoplot(s))
+  rain <- ggplot2::layer_data(ggplot2::autoplot(s), 1)
+  expect_equal(nrow(g$layout$layout), 2)
+  expect_equal(unique(as.integer(rain$PANEL)), 1L)
+  expect_equal(-min(rain$ymin), max(.series_spec(s, "hydrograph", NULL)$rain$depth))
+  expect_true(all(rain$ymax == 0))
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  expect_no_warning(plot(s))
+  expect_equal(graphics::par("mfrow"), c(1L, 1L))
 })
 
 # Guards: inputs are checked, windows given as times become rows, and print summarises
@@ -99,13 +129,11 @@ test_that("plot and autoplot draw every type", {
   }
   expect_identical(plot(s, period = "calibration"), s)
   expect_identical(plot(pdm_series(1:50 / 10)), pdm_series(1:50 / 10))
-  skip_if_not_installed("ggplot2")
   for (type in c("hydrograph", "duration", "volume", "residuals")) {
     g <- ggplot2::autoplot(s, type = type)
     expect_s3_class(g, "ggplot")
     expect_silent(ggplot2::ggplot_build(g))
   }
-  expect_s3_class(theme_pdm(), "theme")
 })
 
 # Guards: figures are written at the preset size, in the format of the file's extension
@@ -124,7 +152,6 @@ test_that("pdm_save writes PNG, PDF and SVG at the presets", {
   expect_true(file.exists(pdm_save(function() plot(1:3), file.path(dir, "c.svg"))))
   expect_error(pdm_save(s, file.path(dir, "d.jpg")), "must end in")
   expect_error(pdm_save(s, file.path(dir, "e.png"), preset = "poster"), "preset must be")
-  skip_if_not_installed("ggplot2")
   expect_true(file.exists(pdm_save(ggplot2::autoplot(s), file.path(dir, "f.png"),
                                    preset = "slide")))
 })
@@ -149,18 +176,16 @@ flags_fixture <- function() {
 }
 
 test_that("a flood set aside for flagged rain is drawn in its own colour", {
-  skip_if_not_installed("ggplot2")
   f <- flags_fixture()
   ev <- f$events
   i <- which(!ev$use)[1]
   ev$flags[i] <- "flagged_rain"
   g <- .event_groups(ev)
   expect_identical(g$label[i], "Flagged rain")
-  expect_identical(g$colour[i], unname(pdm_colours("flagged_rain")))
+  expect_identical(g$colour[i], .colour("flagged_rain"))
 })
 
 test_that("set-aside floods are told apart by reason, hollow, in the reason's colour", {
-  skip_if_not_installed("ggplot2")
   f <- flags_fixture()
   g <- .event_groups(f$events)
   out <- !f$events$use
@@ -168,8 +193,8 @@ test_that("set-aside floods are told apart by reason, hollow, in the reason's co
   expect_true(all(g$geom[!out] == "point"))
   expect_true("Flagged peak" %in% g$label)
   expect_true("Flagged rise" %in% g$label)
-  expect_identical(unique(g$colour[g$label == "Flagged peak"]), unname(pdm_colours("flagged_peak")))
-  expect_identical(unique(g$colour[g$label == "Flagged rise"]), unname(pdm_colours("flagged_rise")))
+  expect_identical(unique(g$colour[g$label == "Flagged peak"]), .colour("flagged_peak"))
+  expect_identical(unique(g$colour[g$label == "Flagged rise"]), .colour("flagged_rise"))
   # A table with no flags column keeps the single hollow group.
   plain <- f$events[, setdiff(names(f$events), "flags")]
   expect_true(all(.event_groups(plain)$label[!plain$use] == "Screened out"))
@@ -177,7 +202,6 @@ test_that("set-aside floods are told apart by reason, hollow, in the reason's co
 })
 
 test_that("flow_quality draws the band, year and record plots", {
-  skip_if_not_installed("ggplot2")
   f <- flags_fixture()
   fq <- flow_quality(f$time, f$flow, f$code)
   expect_true(is.data.frame(fq$record))
@@ -198,7 +222,6 @@ test_that("flow_quality draws the band, year and record plots", {
 })
 
 test_that("the flow quality plots refuse what they cannot draw", {
-  skip_if_not_installed("ggplot2")
   f <- flags_fixture()
   fq <- flow_quality(f$time, f$flow, f$code)
   expect_error(ggplot2::autoplot(fq, "record", events = f$events, event = 99999L), "row of one event")
@@ -206,4 +229,14 @@ test_that("the flow quality plots refuse what they cannot draw", {
   expect_error(ggplot2::autoplot(fq, "record", from = "2030-01-01", to = "2030-02-01"), "no record")
   none <- flow_quality(f$time, f$flow, NULL)
   expect_error(ggplot2::autoplot(none, "band"), "nothing to plot")
+})
+
+# Guards: a name defined twice at the top level silently replaces the first (the chart colours
+# once took the name of the project log's roles)
+test_that("no name is defined twice in the source", {
+  folder <- testthat::test_path("..", "..", "R")
+  skip_if_not(file.exists(file.path(folder, "style.R")), "the source is not here")
+  lines <- unlist(lapply(list.files(folder, full.names = TRUE), readLines))
+  found <- regmatches(lines, regexpr("^[.A-Za-z][.A-Za-z0-9_]*(?= <- )", lines, perl = TRUE))
+  expect_equal(unique(found[duplicated(found)]), character(0))
 })

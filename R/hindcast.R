@@ -405,7 +405,7 @@ autoplot.pdm_hindcast_scores <- function(object, ...) {
          paste("scores has no column", metric))
   methods <- methods %||% unique(scores$method)
   if (metric == "skill") methods <- setdiff(methods, "persistence")
-  col <- col %||% pdm_palette(min(length(methods), 8L))
+  col <- col %||% .series_colours(min(length(methods), 8L))
   col <- rep_len(col, length(methods))
   x <- if (ratio) scores$lead_ratio else scores$lead_h
   .check(!ratio || any(is.finite(x)), "scores have no lead_ratio")
@@ -417,7 +417,7 @@ autoplot.pdm_hindcast_scores <- function(object, ...) {
   list(
     series = series, ylim = ylim, log = "",
     hlines = if (metric == "skill") {
-      data.frame(panel = 1L, y = 0, label = "", colour = .pdm_roles[["reference"]])
+      data.frame(panel = 1L, y = 0, label = "", colour = .colour("reference"))
     },
     xlab = if (ratio) "Lead time / time to peak" else "Lead time (h)", ylab = metric,
     title = paste("Hindcast", metric, "by lead time")

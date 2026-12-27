@@ -87,7 +87,7 @@ invisibly. \code{autoplot()}: a ggplot.
 Gathers a simulation and what belongs with it (observed flow, rain, times, the calibration
 and validation windows, warning thresholds and an optional second run) for the standard run
 plots. \code{plot()} draws them in base R and \code{autoplot()} returns a ggplot; both draw the same
-figure in the reach.hydro house style (\code{\link[=pdm_colours]{pdm_colours()}}).
+figure in the Flode chart style (\code{\link[reach.viz:theme_flood]{reach.viz::theme_flood()}}).
 }
 \details{
 \tabular{ll}{
@@ -117,8 +117,8 @@ s <- pdm_series(sim, obs, rain = forcing$rain, time = forcing$time,
 plot(s)
 plot(s, period = c(3000, 3400))
 plot(s, type = "duration")
-if (requireNamespace("ggplot2", quietly = TRUE)) ggplot2::autoplot(s, type = "volume")
+ggplot2::autoplot(s, type = "volume")
 }
 \seealso{
-\code{\link[=pdm_colours]{pdm_colours()}}, \code{\link[=pdm_save]{pdm_save()}}
+\code{\link[reach.viz:flood_colours]{reach.viz::flood_colours()}}, \code{\link[=pdm_save]{pdm_save()}}
 }

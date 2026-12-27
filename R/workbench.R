@@ -243,12 +243,12 @@ print.pdm_workbench <- function(x, ...) {
   shown <- rows >= min(ev$rain_start, ev$flow_start) - round(12 / wb$model@dt)
   x <- if (is.null(wb$time)) rows[shown] else wb$time[rows[shown]]
   series <- rbind(
-    .layer(x, wb$observed[rows[shown]], "Observed", .pdm_roles[["observed"]], geom = "point",
+    .layer(x, wb$observed[rows[shown]], "Observed", .colour("observed"), geom = "point",
            lwd = 1.1, panel = e),
-    .layer(x, wb$base[[e]][shown], paste("Entry", wb$parent), .pdm_roles[["simulated"]],
+    .layer(x, wb$base[[e]][shown], paste("Entry", wb$parent), .colour("simulated"),
            panel = e),
     if (!is.null(trial)) {
-      .layer(x, trial$runs[[e]][shown], "Trial", .pdm_roles[["alternative"]], panel = e)
+      .layer(x, trial$runs[[e]][shown], "Trial", .colour("alternative"), panel = e)
     }
   )
   step <- if (is.null(wb$time)) 1 else wb$model@dt * 3600

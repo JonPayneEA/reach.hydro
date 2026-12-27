@@ -111,6 +111,11 @@ test_that("compare_calibrations sets models side by side", {
   expect_output(print(cmp), "Parameters that differ")
   expect_silent(plot(cmp))
   expect_silent(plot(cmp, window = "late"))
+  # Both renderers draw one description, with observed flow on top and first in the legend.
+  spec <- .comparison_spec(cmp, 1, NULL)
+  expect_equal(spec$legend, c("Observed", "pdm_for_pcs", "same", "other"))
+  expect_equal(utils::tail(spec$series$label, 1), "Observed")
+  expect_no_error(ggplot2::ggplotGrob(ggplot2::autoplot(cmp)))
   expect_error(compare_calibrations(list(a = inp), forcing, observed), "two or more")
   hourly <- read_pdm_inp(inp, dt = 1)
   expect_error(compare_calibrations(list(a = inp, b = hourly), forcing, observed), "step")
