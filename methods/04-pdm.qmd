@@ -17,7 +17,7 @@ nosci <- function(x) format(x, scientific = FALSE, trim = TRUE)
 
 # One practice site for the whole chapter.
 site <- file.path(tempdir(), "pdm-practice")
-invisible(capture.output(new_site(site, practice = TRUE)))
+invisible(capture.output(book_site(site)))
 read_series <- function(name) {
   d <- read.csv(file.path(site, "data", paste0(name, ".csv")))
   d$time <- as.POSIXct(d$time, tz = "UTC")
@@ -75,7 +75,7 @@ This chapter describes the rainfall-runoff model that every later module calibra
 
 The chapter says plainly where the code follows Moore (2007) or another cited source and where it departs. A departure is labelled **[Adapted]** with the change and the reason, or **[Not traced to a published source]** with what was found. How the parameters are searched is the subject of the calibration chapter. Here only what a configuration is, and how the search ranges for it are defined, is described.
 
-The chapter's reader is a reviewer who must decide whether to trust the methods, and a new analyst who must run the pipeline. Every number in a worked example is drawn from output at render time. The example data are synthetic, from the practice site that `new_site(practice = TRUE)` writes, so each example shows behaviour and not performance.
+The chapter's reader is a reviewer who must decide whether to trust the methods, and a new analyst who must run the pipeline. Every number in a worked example is drawn from output at render time. The example data are synthetic, from the practice site that `book_site()` in `helpers.R` writes, so each example shows behaviour and not performance.
 
 ### How the labels were applied
 

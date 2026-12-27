@@ -4,7 +4,7 @@
 - where: "R/calib_common.R .calib_quiet(); used by calibrate_site(), diagnose_site(), input_uncertainty(), postprocess_site()"
   observed: "While the module runs, reach.hydro.user becomes the operating-system user name (USERNAME, USER or analyst) and the role becomes custodian. The practice project's 36 entries carry the name analyst. A person who declared another name and ran calibrate_site() is recorded as the system user, and if that person is a Steward they cannot sign off the result."
   expected: "The declared identity kept when it is set, or the replacement stated in the module's report."
-- where: "R/calib_calibrate.R calibrate_site(), handoff; R/catchment.R catchment_status()"
+- where: "R/calib_calibrate.R calibrate_site(), handoff; reach.utils/R/catchment_modules.R catchment_status()"
   observed: "handoff.yml and catchment_status() carry no sign-off status. After sign_off_project() neither changes, and modules 5 to 7 run on a candidate that is not signed off. postprocess_site() writes adopted: false."
   expected: "The sign-off status read by downstream modules and shown in the status, or a note that the hand-off never reflects it."
 - where: "R/project_read.R verify_project(), .verify_chain()"

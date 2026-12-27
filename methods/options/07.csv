@@ -9,6 +9,7 @@ module,option,default,allowed,effect,label
 7_postprocessing,postproc.yml: candidates,"[default, family, fitted, arma]","one or more of default, family, fitted, arma, each once","Candidate sets built; kept in this order, simplest first, which breaks near ties",4
 7_postprocessing,postproc.yml: order,3,2 or 3,"AR order of the fitted set, the AR part of the ARMA set, and the refits in the diagnostics",4
 7_postprocessing,postproc.yml: ma_order,1,1 or 2,MA order of the ARMA set,4
+7_postprocessing,postproc.yml: refit_on_both,true,true or false,"Refits the recommended set, if fitted, to the calibration and validation floods together",4
 7_postprocessing,postproc.yml: propwet,null,"fraction 0 to 1, or null; with dplbar and dpsbar all or none","FEH descriptor; when given, feh_time_to_peak() is called and compared with the model's time to peak (check only)",4
 7_postprocessing,postproc.yml: dplbar,null,"km above 0, or null","FEH descriptor, as propwet",4
 7_postprocessing,postproc.yml: dpsbar,null,"m/km above 0, or null","FEH descriptor, as propwet",4

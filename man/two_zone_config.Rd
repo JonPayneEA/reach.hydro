@@ -18,6 +18,14 @@ FlodeMultiZoneState(states = list())
 \item{share}{Starting share of the catchment area for the fast zone.}
 
 \item{names}{Names of the two zones.}
+
+\item{zones}{For the model class: a named list of two or more \code{FlodePdmModel}, one a zone.}
+
+\item{area_km2}{For the model class: the catchment area, km2, which the zone areas add up to.}
+
+\item{dt}{For the model class: the time step, in hours, shared by every zone.}
+
+\item{states}{For the state class: the state of each zone, in a list.}
 }
 \value{
 \code{two_zone_config()}: a multi-zone configuration for \code{\link[=pdm_from_config]{pdm_from_config()}}.

@@ -15,7 +15,7 @@ have_site <- file.exists(file.path(site_dir, "4_calibration", "handoff.yml"))
 ensure_site <- function() {
   if (file.exists(file.path(site_dir, "4_calibration", "handoff.yml"))) return(invisible(NULL))
   unlink(site_dir, recursive = TRUE)
-  file <- new_site(site_dir, practice = TRUE)
+  file <- book_site(site_dir)
   s <- read_site_settings(file)
   s$stop_after_checks <- FALSE
   s$effort <- "quick"

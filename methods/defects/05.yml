@@ -17,7 +17,7 @@
 - where: "R/calib_diagnose.R, recession_analysis calls"
   observed: "No tryCatch: fewer than ten recession points in the river or the model flow stops the whole module after the earlier outputs are written but before the hand-off."
   expected: "A note in the report and a hand-off without the recession slopes."
-- where: "R/calib_diagnose.R, R/flow_markers.R, R/water_balance.R, R/recession.R, R/coarse.R"
+- where: "R/calib_diagnose.R, R/flow_markers.R, reach.forcing/R/water_balance.R, R/recession.R, R/coarse.R"
   observed: "A complete year is 0.9 x 8760 / step steps in diagnose_site, 0.9 x 365.25 x 24 / step in flow_markers, 8766 / step in water_balance. Missing flow in a block: more than 10 per cent in recession (missing rain is zero), any missing step in .coarsen (rain sums to NA)."
   expected: "One stated rule of a complete year and of a complete block."
 - where: "R/calib_common.R .calib_crossings versus R/thresholds.R .find_events"

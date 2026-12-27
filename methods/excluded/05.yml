@@ -1,5 +1,5 @@
-- method: "balance_diagnosis(), fc_range() and the helpers in R/rain_diagnosis.R and R/rain_influence.R"
-  reason: "Called from compare_rain() (R/rain_stage_decide.R) and review_rating(), not from diagnose_site(). Module 1 and 2 methods. balance_diagnosis() and fc_range() are summarised in 05 because they change the rainfall-factor decision; the rest is left to chapters 01 and 02."
+- method: "balance_diagnosis(), fc_range() and the helpers in reach.forcing/R/rain_diagnosis.R and reach.forcing/R/rain_influence.R"
+  reason: "Called from compare_rain() (reach.forcing/R/rain_stage_decide.R) and review_rating(), not from diagnose_site(). Module 1 and 2 methods. balance_diagnosis() and fc_range() are summarised in 05 because they change the rainfall-factor decision; the rest is left to chapters 01 and 02."
 - method: "water_balance() as a module 3 check"
   reason: "check_record() calls it with its flags (module 3). Module 5 uses only its record row for the optional regional comparison."
 - method: "gauge_response()"

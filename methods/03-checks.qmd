@@ -291,11 +291,11 @@ Evidence: `reach.forcing/R/water_balance.R`, `.balance_row()`, `.ratio_change()`
 
 ## Worked example on the practice site {#sec-checks-example}
 
-The data are synthetic: `new_site(practice = TRUE)` writes hourly flow, PET, catchment rain and two single gauges from `synthetic_catchment()`. The examples show how the checks behave, not how well they perform on a real catchment.
+The data are synthetic: `book_site()` in `helpers.R` writes hourly flow, PET, catchment rain and two single gauges from `synthetic_catchment()`. The examples show how the checks behave, not how well they perform on a real catchment.
 
 ```{r}
 #| label: practice
-site <- suppressMessages(new_site(file.path(tempdir(), "checks_main"), practice = TRUE))
+site <- suppressMessages(book_site(file.path(tempdir(), "checks_main")))
 s <- read_site_settings(site)
 keys <- c("area_km2", "step_hours", "stop_after_checks", "check_max_missing_pct",
           "check_min_floods", "check_max_set_aside_pct", "event_max_flagged_rise_pct",
@@ -366,16 +366,18 @@ note_row <- function(flag, provoked, measured, limit, x, e) {
 }
 ```
 
-**small_rise.** The practice record already holds one flood whose rise is lost in its baseflow. The sweep shows how the limit moves the count.
+**small_rise.** No flood of the practice record rises by less than a fifth of its baseflow. Raise the limit just past the smallest rise, and that flood is set aside. The sweep shows how the limit moves the count.
 
 ```{r}
 #| label: flag-small-rise
-small <- screen_events(ev, flow, highest_gauged_m3s = gauged)
-ev[ev$flags == "small_rise", c("event", "peak_flow", "rise_ratio", "flags", "use")]
+smallest <- min(ev$rise_ratio, na.rm = TRUE)
+small_limit <- 1.01 * smallest
+small <- screen_events(ev, flow, highest_gauged_m3s = gauged, min_rise = small_limit)
+small[small$flags == "small_rise", c("event", "peak_flow", "rise_ratio", "flags", "use")]
 sweep <- sapply(c(0.1, 0.2, 0.5, 1), function(m) sum(!screen_events(ev, flow, min_rise = m)$use))
 data.frame(min_rise = c(0.1, 0.2, 0.5, 1), set_aside = sweep)
 e <- which(small$flags == "small_rise")
-note_row("small_rise", "the practice record itself", small$rise_ratio[e], formals(screen_events)$min_rise, small, e)
+note_row("small_rise", "the limit raised past the smallest rise", small$rise_ratio[e], signif(small_limit, 3), small, e)
 ```
 
 Why a fifth: below it the peak's size and timing are within the noise of the baseflow. The sweep is the practical cost: raising the limit to `0.5` sets aside `r sweep[3]` floods and to `1` sets aside `r sweep[4]`.
@@ -492,7 +494,7 @@ do.call(rbind, rows) |> `rownames<-`(NULL)
 ```{r}
 #| label: fig-event-screen
 #| echo: false
-#| fig-cap: "The floods of the practice record on its flow, drawn on a log axis. Each point is a flood's peak. Floods kept are grey, the flood set aside for a small rise is hollow red, and the largest flood is above the highest gauged flow (dashed line), which flags it and keeps it."
+#| fig-cap: "The floods of the practice record on its flow, drawn on a log axis. Each point is a flood's peak. Floods kept are grey, the flood set aside for more quick flow than rain is hollow red, and the largest flood is above the highest gauged flow (dashed line), which flags it and keeps it."
 #| fig-width: 6.5
 #| fig-height: 3.6
 tm <- checks$forcing$time
@@ -515,7 +517,7 @@ A copy of the practice site, with the 60 highest flows coded `Estimated`, and ab
 
 ```{r}
 #| label: coded-site
-coded <- suppressMessages(new_site(file.path(tempdir(), "checks_coded"), practice = TRUE))
+coded <- suppressMessages(book_site(file.path(tempdir(), "checks_coded")))
 fl_file <- file.path(dirname(coded), "data", "flow.csv")
 dd <- data.table::fread(fl_file)
 dd$quality <- "Good"
@@ -594,7 +596,7 @@ A third copy, with every flow doubled (so there is more flow than rain) and a lo
 
 ```{r}
 #| label: stopped-site
-bad <- suppressMessages(new_site(file.path(tempdir(), "checks_stopped"), practice = TRUE))
+bad <- suppressMessages(book_site(file.path(tempdir(), "checks_stopped")))
 bf <- file.path(dirname(bad), "data", "flow.csv")
 bd <- data.table::fread(bf)
 bd$value <- 2 * bd$value

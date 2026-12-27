@@ -51,7 +51,7 @@ Every number in this chapter is pulled from a run on the practice catchment. The
 
 ## How the module is run
 
-A catchment folder is made with `new_catchment()`. The practice catchment, `new_catchment(folder, practice = TRUE)`, writes `rain.yml`, `rating.yml`, `site.yml`, `postproc.yml` and a `data/` folder holding two years of hourly synthetic flow, PET and rain at four gauges. The book's rules name `new_site(practice = TRUE)` for the practice site. That function makes the calibration site, with two gauges and no `rain.yml` or boundary, so it cannot drive this module. `new_catchment(practice = TRUE)` uses the same synthetic generator and does.
+A catchment folder is made with `new_catchment()`. The practice catchment, `new_catchment(folder, practice = TRUE)`, writes `rain.yml`, `rating.yml`, `site.yml`, `postproc.yml` and a `data/` folder holding two years of hourly synthetic flow, PET and rain at four gauges. The calibration chapters use a different practice site: six years, two gauges, and no `rain.yml` or boundary, so it cannot drive this module. Both come from the same synthetic generator.
 
 The module is `compare_rain(folder)`. It accepts a folder, a `rain.yml` path or settings from `read_rain_settings()`. `run_catchment(folder)` calls it in order after `review_rating()`, because the rain module reads the rating module's `handoff.yml` for its balance and its mask. `run_catchment()` then stops after `1_rain` and prints the first series and the warnings, until it is called again or told `proceed = "rain"`. It also stops, whatever `proceed` says, when the comparison ended early to ask for a gauge search or for radar layouts.
 
@@ -327,8 +327,8 @@ The Thiessen weights are each gauge's share of the area inside the boundary that
 ```{r}
 #| label: geometry
 b <- read_boundary(file.path(folder, "data", "boundary.csv"))
-cx <- seq(min(b$x) - s$grid_spacing_m, max(b$x) + s$grid_spacing_m, by = s$grid_spacing_m)
-cy <- seq(min(b$y) - s$grid_spacing_m, max(b$y) + s$grid_spacing_m, by = s$grid_spacing_m)
+cx <- seq(min(b$x) + s$grid_spacing_m / 2, max(b$x), by = s$grid_spacing_m)
+cy <- seq(min(b$y) + s$grid_spacing_m / 2, max(b$y), by = s$grid_spacing_m)
 inside <- which(catchment_mask(cx, cy, b), arr.ind = TRUE)
 d2 <- outer(cx[inside[, 1]], s$gauges$x, "-")^2 + outer(cy[inside[, 2]], s$gauges$y, "-")^2
 share <- tabulate(apply(d2, 1, which.min), nrow(s$gauges)) / nrow(inside)

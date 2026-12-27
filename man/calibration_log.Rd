@@ -268,6 +268,8 @@ do not depend on timing within the coarse step, such as the slow stores.}
 
 \item{boxcox_lambda}{For log_auto_calibration() with \code{objective = "boxcox"}: the power.}
 
+\item{flood_settings, constraint}{For log_auto_calibration(): passed to \code{\link[=calibrate_pdm]{calibrate_pdm()}}.}
+
 \item{refers_to}{Optional id of the entry a note concerns.}
 
 \item{entry}{Id of the structure, trial or automatic calibration proposed as candidate.}

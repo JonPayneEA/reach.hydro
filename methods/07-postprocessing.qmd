@@ -281,7 +281,7 @@ The data are synthetic (the practice site), so the example shows behaviour, not 
 #| cache: true
 #| warning: false
 home <- file.path(tempfile("site7-"), "Practice")
-site_file <- suppressMessages(new_site(home, practice = TRUE))
+site_file <- suppressMessages(book_site(home))
 s <- read_site_settings(site_file)
 s$stop_after_checks <- FALSE
 s$calibration_mode <- "manual"
@@ -823,7 +823,7 @@ Plots written: `roots.png`, `lead_times.png`, `root_contributions.png`, `error_a
 ```{r}
 #| label: gates
 fresh <- file.path(tempfile("gate-"), "Practice")
-fresh_file <- suppressMessages(new_site(fresh, practice = TRUE))
+fresh_file <- suppressMessages(book_site(fresh))
 tryCatch(postprocess_site(read_site_settings(fresh_file)), error = function(e) cat(conditionMessage(e), "\n"))
 ```
 
