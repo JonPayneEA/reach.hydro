@@ -236,10 +236,10 @@ test_that("the walkthrough and the getting-started script parse and call functio
   for (f in files) {
     code <- parse(f, keep.source = FALSE)
     called <- unique(all.names(code, functions = TRUE, unique = TRUE))
-    # Every function the script names is one reach.hydro or reach.forcing exports. run_catchment() is
-    # flode's, catchment_status() reach.utils' and review_rating() reach.rate's.
-    mine <- intersect(called, c("new_catchment", "set_catchment", "compare_rain",
-                                "check_record", "calibrate_site", "diagnose_site",
+    # Every function the script names is one reach.hydro or reach.forcing exports. run_catchment(),
+    # new_catchment() and set_catchment() are flode's, catchment_status() reach.utils' and
+    # review_rating() reach.rate's.
+    mine <- intersect(called, c("compare_rain", "check_record", "calibrate_site", "diagnose_site",
                                 "input_uncertainty", "postprocess_site", "read_site_settings",
                                 "pdm_presets", "pdm_from_config", "synthetic_catchment",
                                 "run_pdm", "initial_state", "pdm_scorecard", "pdm_series",

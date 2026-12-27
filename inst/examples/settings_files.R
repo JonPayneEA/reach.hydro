@@ -23,7 +23,7 @@
 # Inputs:       None: the practice catchment is made by new_catchment(practice = TRUE)
 # Outputs:      A catchment folder in tempdir(): the settings files, the practice data and the
 #               modules 1_rain to 7_postprocessing; a batch of one basin beside it
-# Dependencies: reach.hydro (0.76.0 or later), reach.rate for the rating's review, reach.postproc
+# Dependencies: flode, reach.hydro (0.84.0 or later), reach.rate for the rating's review, reach.postproc
 #               for the error correction
 # ============================================================ #
 #
@@ -60,9 +60,7 @@
 #   vignette("settings-files", package = "reach.hydro") explains the same steps in prose, with a
 #   table of every key in each file.
 
-library(reach.hydro)
-library(reach.forcing)   # compare_rain() and rain.yml
-library(reach.rate)      # review_rating() and rating.yml
+library(flode)   # attaches reach.hydro and the packages of the other steps
 
 
 # ============================================================================================
@@ -72,7 +70,7 @@ library(reach.rate)      # review_rating() and rating.yml
 # ---- 1. Make the folder ---------------------------------------------------------------------
 
 # new_catchment() writes the folder every module works in: a data folder, and a settings file
-# a module, each copied from the package's template with a comment on every key: rating.yml,
+# a module, each copied from its own package's template with a comment on every key: rating.yml,
 # rain.yml and site.yml. With practice = TRUE the data folder holds a made-up catchment, and
 # each file is filled in for it:
 #   - two years of hourly flow, potential evaporation (PET) and rain over a 60 km2 square;

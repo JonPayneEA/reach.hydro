@@ -55,7 +55,7 @@ A catchment folder is made with `new_catchment()`. The practice catchment, `new_
 
 The module is `compare_rain(folder)`. It accepts a folder, a `rain.yml` path or settings from `read_rain_settings()`. `run_catchment(folder)` calls it in order after `review_rating()`, because the rain module reads the rating module's `handoff.yml` for its balance and its mask. `run_catchment()` then stops after `1_rain` and prints the first series and the warnings, until it is called again or told `proceed = "rain"`. It also stops, whatever `proceed` says, when the comparison ended early to ask for a gauge search or for radar layouts.
 
-Evidence: `reach.forcing/R/compare_rain.R` (`compare_rain`), `R/catchment.R` (`new_catchment`), `R/rain_site.R` (`new_rain_site`, `.rain_practice_data`), `run_catchment.R` in flode (`.run_order`, `.run_gate`, `.run_rain_finding`), `test-run-catchment.R` in flode ("it runs the rating, then stops at the rain gate", "a rain comparison that ended early stops the run").
+Evidence: `reach.forcing/R/compare_rain.R` (`compare_rain`), `new_catchment.R` (`new_catchment`) and `practice_catchment.R` (`.rain_practice_data`) in flode, `run_catchment.R` in flode (`.run_order`, `.run_gate`, `.run_rain_finding`), `test-run-catchment.R` in flode ("it runs the rating, then stops at the rain gate", "a rain comparison that ended early stops the run").
 
 Inside, `compare_rain()` runs four stages on a shared pool of named values: `data` (boundary, gauges, files on one step, long-term average, averages, radar), `checks` (every series together, then seven checks), `decide` (ranking, recommendation, drop-one-gauge, radar by season, the balance, the handoff) and `report` (plots and `report.html`), then `settings_used.yml`.
 
@@ -306,7 +306,7 @@ The data here are synthetic, so the example shows behaviour, not performance. `n
 ```{r}
 #| label: practice
 folder <- file.path(base, "practice")
-invisible(suppressMessages(new_catchment(folder, practice = TRUE)))
+invisible(suppressMessages(flode::new_catchment(folder, practice = TRUE)))
 x <- run_rain(folder, drop_one = TRUE)
 s <- read_rain_settings(folder)
 s$gauges
@@ -444,7 +444,7 @@ Church Green's funnel is blocked from October to December 2011, and the practice
 ```{r}
 #| label: missing
 folder2 <- file.path(base, "practice_missing")
-invisible(suppressMessages(new_catchment(folder2, practice = TRUE)))
+invisible(suppressMessages(flode::new_catchment(folder2, practice = TRUE)))
 path <- file.path(folder2, "data", "gauge_church_green.csv")
 d <- data.table::fread(path)
 t <- as.POSIXct(d$time, tz = "UTC")

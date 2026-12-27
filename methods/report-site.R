@@ -6,7 +6,7 @@ report_site <- function(root = "_reportsite") {
   if (!file.exists(file.path(site, "7_postprocessing", "handoff.yml"))) {
     unlink(site, recursive = TRUE)
     dir.create(root, showWarnings = FALSE, recursive = TRUE)
-    invisible(suppressMessages(reach.hydro::new_catchment(site, practice = TRUE)))
+    invisible(suppressMessages(flode::new_catchment(site, practice = TRUE)))
     invisible(utils::capture.output(suppressWarnings(suppressMessages(
       flode::run_catchment(site, proceed = TRUE)))))
   }

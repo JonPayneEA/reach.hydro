@@ -13,3 +13,4 @@
 ^reach\.hydro\.Rproj$
 ^dev$
 ^data-raw$
+\.orig$

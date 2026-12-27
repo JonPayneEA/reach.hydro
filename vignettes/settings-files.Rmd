@@ -7,10 +7,9 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-```{r setup, include=FALSE}
-library(reach.hydro)
-knitr::opts_chunk$set(error = FALSE, collapse = TRUE, comment = "#>")
-```
+<!-- Made from settings-files.Rmd.orig by dev/build_articles.R. Edit that file, not this one. -->
+
+
 
 The work that runs from RStudio or in a batch reads its settings from YAML files, not from
 arguments typed at the console. A settings file sits beside the data, says what was run, and
@@ -18,15 +17,16 @@ can be run again. There are five:
 
 | File | Drives | Read by | Made by |
 |---|---|---|---|
-| `rating.yml` | the rating's review: is the flow record sound? | `reach.rate::read_rating_settings()` | [new_catchment()] |
-| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [reach.forcing::read_rain_settings()] | [new_catchment()] |
-| `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | [new_catchment()] |
-| `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | [new_catchment()] |
+| `rating.yml` | the rating's review: is the flow record sound? | `reach.rate::read_rating_settings()` | `flode::new_catchment()` |
+| `rain.yml` | the rain comparison: which catchment rain to calibrate on | [reach.forcing::read_rain_settings()] | `flode::new_catchment()` |
+| `site.yml` | one site's checks, calibration, diagnostics and uncertainty | [read_site_settings()] | `flode::new_catchment()` |
+| `postproc.yml` | the error correction: which AR set to recommend for forecasting | [read_postproc_settings()] | `flode::new_catchment()` |
 | `basin.yml` | one basin's calibration in a batch | [calibrate_batch()], basin by basin | a copy of the template, or [camels_batch_folders()] |
 
-Each has a template in the package, with a comment on every key:
+Each has a template in the package that reads it, with a comment on every key:
 
-```{r templates, eval = FALSE}
+
+``` r
 system.file("examples", c("site.yml", "postproc.yml", "basin.yml"), package = "reach.hydro")
 system.file("examples", "rating.yml", package = "reach.rate")
 system.file("examples", "rain.yml", package = "reach.forcing")
@@ -49,7 +49,7 @@ It takes about five minutes.
 
 `rain.yml` and `site.yml` work the same way:
 
-1. **Make the folder.** `new_catchment("My_River")` writes both settings files and a `data`
+1. **Make the folder.** `new_catchment("My_River")`, from `flode`, writes the settings files and a `data`
    folder: one folder for the catchment, in which each module writes a numbered folder of its
    own (`1_rain` for the rain comparison) and `index.md` says what has been run.
    It takes `practice = TRUE` for made-up data that is ready to run, and settings by name
@@ -72,11 +72,53 @@ and [calibration_app()] take a basin's folder as they take a catchment's.
 
 The practice catchment from [Comparing catchment rain](rain-comparison.html) serves here too:
 
-```{r rain}
+
+``` r
 folder <- file.path(tempdir(), "settings_practice")
 rain_file <- file.path(new_catchment(folder, practice = TRUE), "rain.yml")
+#> Set up /tmp/articles/settings_practice. Next:
+#>   review_rating("/tmp/articles/settings_practice")
+#>   compare_rain("/tmp/articles/settings_practice")
+#>   reach.utils::catchment_status("/tmp/articles/settings_practice")
 rain <- reach.forcing::read_rain_settings(rain_file)
 rain
+#> Rain settings from /tmp/articles/settings_practice/rain.yml
+#>   area_km2                60
+#>   step_hours              1
+#>   catchment_boundary      boundary.csv
+#>   grid_spacing_m          500
+#>   data_folder             /tmp/articles/settings_practice/data
+#>   output_folder           /tmp/articles/settings_practice/1_rain
+#>   flow_file               flow.csv
+#>   pet_file                pet.csv
+#>   temperature_file        (none)
+#>   latitude                (none)
+#>   period_from             2010-10-01
+#>   period_to               2012-09-29
+#>   year_start_month        1
+#>   gauge_source            files
+#>   search_radius_km        (none)
+#>   gauge_ids               (none)
+#>   gauges                  4 gauges: mill_lane, church_green, hill_farm, west_moor
+#>   thiessen_weights        (none)
+#>   rain_methods            thiessen, equal, idw, multiquadric
+#>   drop_one_gauge          TRUE
+#>   lta_rain_file           (none)
+#>   lta_correction          none
+#>   correction_from         2010-10-01
+#>   correction_to           2024-10-01
+#>   radar_folder            (none)
+#>   radar_pattern           ^[0-9]{14}.*\.nc$
+#>   radar_scan_only         FALSE
+#>   radar_processed_folder  (none)
+#>   radar_polygon_id        (none)
+#>   other_rain_files        (none)
+#>   event_max_response_h    150
+#>   event_independent       TRUE
+#>   event_rain_min          (none)
+#>   event_max_rain_gap_h    (none)
+#>   missed_share            0.25
+#>   missed_min_mm           2
 ```
 
 Every setting is listed, with its default where the file leaves it out. `rain.yml` groups its
@@ -89,10 +131,13 @@ list, named as the script names them.
 A reader collects every problem before it stops, so the file is fixed once rather than once a
 run. A key the reader does not know is refused by name:
 
-```{r unknown, error = TRUE}
+
+``` r
 misspelt <- file.path(tempdir(), "misspelt.yml")
 writeLines(c("catchment:", "  area_km2: 60", "  grid_spaceing_m: 250"), misspelt)
 reach.forcing::read_rain_settings(misspelt)
+#> Error:
+#> ! Settings the script does not know: catchment: grid_spaceing_m. Check the spelling against rain.yml.
 ```
 
 `site.yml` does the same, inside `site:` and `data:` too. Without the check, `effrot: quick`
@@ -104,12 +149,17 @@ so a misspelt key there takes its default. Read a basin's file against the templ
 
 Change the list, then pass it back. It is checked again, as a file would be:
 
-```{r change, error = TRUE}
+
+``` r
 rain$lta_correction <- "sometimes"
 reach.forcing::read_rain_settings(rain)
+#> Error:
+#> ! The rain settings in /tmp/articles/settings_practice/rain.yml need fixing:
+#>   - lta_correction must be none, relative or absolute.
 ```
 
-```{r change-ok}
+
+``` r
 rain$lta_correction <- "none"
 rain$drop_one_gauge <- FALSE      # quicker, for this article
 rain <- reach.forcing::read_rain_settings(rain)
@@ -125,12 +175,59 @@ says so, and the changes made in R are lost. Change the file or the list, not bo
 
 The comparison writes its decision to `handoff.yml` in its output folder, `1_rain` by default:
 
-```{r compare, results = "hide", message = FALSE}
+
+``` r
 x <- reach.forcing::compare_rain(rain, report = FALSE)
 ```
 
-```{r handoff}
+
+``` r
 writeLines(readLines(file.path(x$folder, "handoff.yml")))
+#> # The rain comparison's hand-off to calibration, written by compare_rain().
+#> # A site.yml beside this folder (in the catchment's folder), or naming it
+#> # (rain_comparison: ...), takes its rain from here: the first series calibrates, the
+#> # others are compared. Paths are relative to this file's folder. Edit rain.yml and run
+#> # the comparison again rather than this file.
+#> module:
+#>   name: 1_rain
+#>   run: 2026-12-27 06:24
+#>   reach.forcing: 0.4.0
+#>   headline: multiquadric recommended; 3 warnings
+#> made_by: compare_rain(), reach.forcing 0.4.0
+#> made_on: '2026-12-27'
+#> period:
+#>   - '2010-10-01'
+#>   - '2012-09-29'
+#> step_hours: 1.0
+#> rain:
+#>   multiquadric: series/multiquadric.csv
+#>   thiessen: series/thiessen.csv
+#>   equal: series/equal.csv
+#> rain_error: 0.066
+#> warnings:
+#>   - 'The water balance does not close: an excess of 1 mm a year, most likely rain.
+#>     A rainfall factor may stand in for it in calibration; read the balance first.'
+#>   - 'Gauge hill_farm''s clock: out all year. The series is late by 3 h all year: a
+#>     fixed offset in its clock.'
+#>   - 'The balance would close on a catchment of 60.1 to 103.5 km2 against the 60.0
+#>     km2 given: check the boundary and the geology, as groundwater crossing it would
+#>     also explain the gap.'
+#> mask:
+#>   - from: 2011-01-22 03:00
+#>     to: 2011-01-24 15:00
+#>     reason: an event multiquadric missed
+#>   - from: 2011-11-27 17:00
+#>     to: 2011-12-02 08:00
+#>     reason: an event multiquadric missed
+#> rainfall_factor:
+#>   decision: searched
+#>   range:
+#>     - 1.0
+#>     - 1.05
+#>   reason: 'the balance shows an excess and the rain is likely as its cause: searched
+#>     where the balance (1.001 to 1.312) and the rain evidence (0.977 to 1.050) agree,
+#>     widened to include 1'
+#>   review: no
 ```
 
 Never edit this file. Change `rain.yml` and run the comparison again, so the decision and its
@@ -138,7 +235,8 @@ evidence stay together. A site's `site.yml` names the folder, not the series. In
 folder it need not even do that: with no `rain:` line and no `rain_comparison:`, the rain comes
 from `1_rain` beside it. Here the folder is named, to show the key:
 
-```{r site-file}
+
+``` r
 writeLines(c(
   "site:",
   "  name: Practice Brook",
@@ -154,6 +252,31 @@ writeLines(c(
   "choices: auto"), file.path(folder, "site.yml"))
 site <- read_site_settings(file.path(folder, "site.yml"))
 site
+#> Settings for calibrating Practice Brook, from site.yml
+#>   Area:         60 km2; data every 1 hours
+#>   Flow:         /tmp/articles/settings_practice/data/flow.csv
+#>   Evaporation:  /tmp/articles/settings_practice/data/pet.csv
+#>   Rain multiquadric: /tmp/articles/settings_practice/1_rain/series/multiquadric.csv (calibrates)
+#>   Rain thiessen: /tmp/articles/settings_practice/1_rain/series/thiessen.csv
+#>   Rain equal:    /tmp/articles/settings_practice/1_rain/series/equal.csv
+#>   Rain from:    the rain comparison in /tmp/articles/settings_practice/1_rain
+#>   It warns:
+#>     - The water balance does not close: an excess of 1 mm a year, most likely rain. A rainfall factor may stand in for it in calibration; read the balance first.
+#>     - Gauge hill_farm's clock: out all year. The series is late by 3 h all year: a fixed offset in its clock.
+#>     - The balance would close on a catchment of 60.1 to 103.5 km2 against the 60.0 km2 given: check the boundary and the geology, as groundwater crossing it would also explain the gap.
+#>   Calibration:  2010-10-01 to 2011-12-31 23:00
+#>   Validation:   2012-01-01 to 2012-09-28 23:00
+#>   Effort:       standard
+#>   Calibration:  auto (the search proposes the candidate)
+#>   Rain factor:  searched from 1; 1.05 (auto, from the rain comparison: the balance shows an excess and the rain is likely as its cause: searched where the balance (1.001 to 1.312) and the rain evidence (0.977 to 1.050) agree, widened to include 1)
+#>   Choices:      auto
+#>   Rain error:   storms 7% out, typically, from the rain comparison
+#>   Forecasts:    the PDM's flow, through the rating, to stage
+#>   Peaks:        scored as they stand (auto, for forecast_use stage: none, as the rating's error cancels where the forecasts go back through the same rating)
+#>   Left out:     2 from the rain comparison
+#>   Output:       /tmp/articles/settings_practice
+#>   Events report: written with the checks
+#>   Stops after checking the data (stop_after_checks is TRUE).
 ```
 
 Those twelve lines are a whole `site.yml`; every other key takes its default. From
@@ -182,19 +305,23 @@ A setting you give wins either way. Today one setting depends on `choices`: `rai
 Under `auto` it takes the comparison's decision, shown above as searched from 1 to 1.073.
 Under `manual` it is fixed at 1:
 
-```{r choices}
+
+``` r
 site$choices <- "manual"
 site <- read_site_settings(site)
 site$rainfall_factor_reason
+#> [1] "fixed at 1, the default under choices: manual"
 ```
 
 Given in the settings, it wins under either:
 
-```{r given}
+
+``` r
 site$choices <- "auto"
 site$rainfall_factor <- c(0.95, 1.10)
 site <- read_site_settings(site)
 site$rainfall_factor_reason
+#> [1] "a range given in the settings"
 ```
 
 `rainfall_factor: auto` asks for the comparison's decision whatever `choices` says.
@@ -221,7 +348,8 @@ keys are scored alike:
 the decisions. [calibrate_site()] and [calibrate_batch()] both call it. Here it builds the
 practice site's, and then a basin's with the same comparison and `choices: auto`:
 
-```{r scoring}
+
+``` r
 site$rainfall_factor <- NULL       # back to the comparison's decision
 site <- read_site_settings(site)
 flow <- reach.utils::read_hydro_series(site$flow)
@@ -230,11 +358,20 @@ decisions <- function(z) {
   do.call(rbind, lapply(z$decisions, function(d) data.frame(d[c("name", "chosen", "review")])))
 }
 decisions(from_site)
+#>                  name                                  chosen review
+#> 1     rainfall factor            searched over 1.000 to 1.050  FALSE
+#> 2      peak tolerance                                    none  FALSE
+#> 3                mask 1.6% of the calibration window left out  FALSE
+#> 4             choices                                    auto  FALSE
+#> 5 the rain comparison                                it warns   TRUE
+#> 6 the rain comparison                                it warns   TRUE
+#> 7 the rain comparison                                it warns   TRUE
 
 basin <- list(choices = "auto",
               calibration_inputs = reach.forcing::read_calibration_inputs(file.path(folder, "1_rain")))
 from_basin <- scoring_inputs(basin, flow$time, site$calibration)
 identical(decisions(from_site), decisions(from_basin))
+#> [1] TRUE
 ```
 
 The mask leaves out the event the Thiessen average missed, which falls inside this calibration
@@ -276,7 +413,7 @@ the catchment, with a map. `radar_scan_only: true` lists the radar files' layout
 
 ### rating.yml
 
-`reach.rate::review_rating()` reads it, beside `rain.yml` in a catchment's folder (see [new_catchment()]),
+`reach.rate::review_rating()` reads it, beside `rain.yml` in a catchment's folder (see `flode::new_catchment()`),
 and writes `2_rating`. The rain comparison reads `2_rating/handoff.yml` for its water balance,
 and calibration for the highest flow gauged, the rating's band and the flow off the curve. Each
 input left out leaves its check out.

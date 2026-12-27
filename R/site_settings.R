@@ -66,6 +66,20 @@
   mask_periods = "mask_periods",
   choices = "choices")
 
+#' The settings `site.yml` may hold, and the heading each sits under
+#'
+#' For a function that writes the file, such as `flode::set_catchment()`.
+#'
+#' @return A character vector named by setting: the setting's group, `"site"` or `"data"`, or `""`
+#'   for one at the top level.
+#' @seealso [read_site_settings()]
+#' @export
+#' @examples
+#' site_setting_groups()[c("area_km2", "step_hours", "effort")]
+site_setting_groups <- function() {
+  vapply(.site_keys, function(path) if (length(path) == 2) path[1] else "", "")
+}
+
 # The flood-response block of site.yml: absent or false is off (the default, so no existing run
 # changes); true is on with the defaults; a map is on, with `refine` (stage C, default false),
 # `enabled` (default true) and any flood-response setting, checked here. Returns a list of
@@ -125,7 +139,7 @@
 #' With `rain_comparison:` naming the output folder of [reach.forcing::compare_rain()], the rain comes from
 #' its `handoff.yml`: the series it recommends, the first to calibrate on, and its rain error
 #' unless `rain_error` is given. Give the rain that way or in `data: rain`, not both. In a
-#' catchment's folder (see [new_catchment()]), a `site.yml` that gives neither takes the rain
+#' catchment's folder (see `flode::new_catchment()`), a `site.yml` that gives neither takes the rain
 #' from `1_rain` beside it, once the comparison has run there. Settings read again in R take
 #' their rain from the comparison afresh.
 #'
@@ -559,7 +573,7 @@ read_site_settings <- function(x) {
       if (ck$missing_data) {
         paste0("Put the data files in ", ck$data_dir, ", or change the file names in ",
                basename(file), " to match yours. To practise first on made-up data that is ",
-               "ready to run: new_catchment(\"Practice\", practice = TRUE).")
+               "ready to run: flode::new_catchment(\"Practice\", practice = TRUE).")
       })
     stop("The settings in ", basename(file), " need fixing:\n",
          paste0("- ", problems, collapse = "\n"),

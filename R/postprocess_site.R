@@ -68,7 +68,8 @@
 #' @seealso [calibrate_site()], [read_postproc_settings()], [ar_from_response_time()]
 #' @export
 #' @examples
-#' \donttest{
+#' \dontrun{
+#' library(flode)   # new_catchment() sets up the practice catchment
 #' if (requireNamespace("reach.postproc", quietly = TRUE)) {
 #'   folder <- new_catchment(file.path(tempdir(), "postprocessing_example"), practice = TRUE,
 #'                           effort = "quick", stop_after_checks = FALSE)

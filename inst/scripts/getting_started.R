@@ -90,12 +90,12 @@ plot(pdm_series(fitted_run, river$observed, rain = river$forcing$rain,
 # ---- 5. Your own catchment -------------------------------------------------------------------------
 
 # The steps above are what a study does, with real data and many checks in between. A study has
-# a folder, made by new_catchment(), and four functions do most of the work:
+# a folder, made by new_catchment(), and four functions do most of the work. They
+# come with library(flode), which attaches this package too:
 #
 #   new_catchment()     makes the folder and its settings files, with the settings you give
 #   set_catchment()     changes a setting by name, later
-#   run_catchment()     runs each module in order, and stops where you must read first; it is in
-#                       the flode package, so library(flode)
+#   run_catchment()     runs each module in order, and stops where you must read first
 #   catchment_status()  says what has run and what is out of date
 #
 # The modules, in order, and what each answers:
