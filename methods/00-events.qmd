@@ -150,10 +150,13 @@ Evidence: `reach.forcing/R/events.R`, `find_events()` (`rain_min`).
 
 1. The rain window ends where rain last exceeds `rain_min` in or after the core, and starts where it first does, never earlier than the previous rain window's end. Rain at or below `rain_min` delimits it.
 2. The flow window starts at the first rising step of the flow fluctuation (negative, before the flow's centre of mass) at or after the rain start, and ends where the fluctuation has turned positive (the recession) and then ends. It cannot run past the next rain event's start plus $T_r$.
-3. An event is dropped if its rain window does not start by its end, has no dry step either side (rain at or below `rain_min` before the start and after the end), or runs off the record. It is dropped if its flow window does not end after it starts, does not start on a rising step and end on a falling one, or leads its rain.
-4. Events whose rain windows or flow windows overlap the next one are merged into one spanning all of them. The reference code takes the end of the last; this is the one deliberate difference the package records. None of the three reference records had overlapping events, so the difference was not exercised there.
+3. Rain windows that touch, with rain above `rain_min` on both sides of the join, become one (`join_rain`, on by default). A joined event also takes in the event before it, if that event's flow is still rising when the joined event's flow window may begin. The published method does neither.
+4. An event is dropped if its rain window does not start by its end, has no dry step either side (rain at or below `rain_min` before the start and after the end), or runs off the record. It is dropped if its flow window does not end after it starts, does not start on a rising step and end on a falling one, or leads its rain.
+5. Events whose rain windows or flow windows overlap the next one are merged into one spanning all of them. The reference code takes the end of the last. None of the three reference records had overlapping events, so the difference was not exercised there.
 
-Evidence: `reach.forcing/R/events.R`, `.dmca_esr()`, `.rain_ends()`, `.rain_starts()`, `.flow_ends()`, `.flow_starts()`, `.merge_overlaps()`; `reach.forcing/tests/testthat/test-events.R`, "find_events finds known storms", "overlapping events merge".
+**[Decision]** Joining touching rain windows was set by the package authors. The published method can cut a long spell of rain into two events with no dry step between them. Each then fails the rule that an event has a dry step either side, both are dropped, and the flood they caused is lost. With the join the flood is found, as one event. `join_rain = FALSE` gives the published rule.
+
+Evidence: `reach.forcing/R/events.R`, `.dmca_esr()`, `.rain_ends()`, `.rain_starts()`, `.touching_rain()`, `.rising_into()`, `.flow_ends()`, `.flow_starts()`, `.merge_overlaps()`; `reach.forcing/tests/testthat/test-events.R`, "find_events finds known storms", "rain events that touch are joined, not dropped", "every published event keeps its rain when rain events are joined", "overlapping events merge".
 
 ### Step 4: one event per flood, the independence rule {#sec-events-independent}
 
@@ -165,7 +168,7 @@ Take the events in order of flow-window start. Each is joined to the flood befor
 2. its peak is at least $\max(s\,T_r,\ \Delta t)$ from the flood's peak, where $s$ is `separation`, 3 by default;
 3. the lowest flow between the two peaks is below `trough` times the smaller peak, `trough` being 2/3 by default.
 
-A joined flood spans all its parts, its largest peak stands, and its rain, peak and volumes are worked out afresh. `independent = FALSE` gives the published method's events, one for each burst.
+A joined flood spans all its parts, its largest peak stands, and its rain, peak and volumes are worked out afresh. `independent = FALSE` gives an event for each burst of rain.
 
 **[Decision]** The values 3 response times and 2/3 were fixed by the package authors. No tuning on real data is recorded. If `separation` rises, more events join into long floods. If `trough` falls, a deeper dip is needed before two peaks count as separate. The consequence is that the count of floods, and so the set module 4 can fit and module 3 can count against its minimum, moves with these two numbers.
 
@@ -468,8 +471,8 @@ The routine as published gives an event for each burst of rain. The default merg
 #| label: ex-merge
 args <- list(fc$rain, flow, fc$time, dt = 1, area_km2 = area)
 variants <- list(
-  "published routine" = c(args, independent = FALSE, recession = list(NULL)),
-  "published, recession walk" = c(args, independent = FALSE),
+  "published routine" = c(args, independent = FALSE, join_rain = FALSE, recession = list(NULL)),
+  "published, recession walk" = c(args, independent = FALSE, join_rain = FALSE),
   "merged, published windows" = c(args, independent = TRUE, recession = list(NULL)),
   "merged, recession walk (default)" = args)
 counts <- do.call(rbind, lapply(names(variants), function(v) {
@@ -492,12 +495,12 @@ c(parts_in_widest_flood = parts[pick], floods_made_of_one_event = sum(parts == 1
   floods_made_of_several = sum(parts > 1))
 ```
 
-The widest merged flood joins `r parts[pick]` events of the published routine. `r sum(parts > 1)` of the `r nrow(ev)` floods are made of more than one, and `r sum(parts == 1)` stand alone.
+The widest merged flood joins `r parts[pick]` events, one per burst. `r sum(parts > 1)` of the `r nrow(ev)` floods are made of more than one, and `r sum(parts == 1)` stand alone.
 
 ```{r}
 #| label: fig-merge
 #| echo: false
-#| fig-cap: "Independent merging, before and after, for the widest merged flood of the record. Top, rain. Middle, the events of the published routine, shaded in alternating tones, each with its peak. Bottom, the one flood the default makes of them. The merged window spans all its parts and keeps the largest peak."
+#| fig-cap: "Independent merging, before and after, for the widest merged flood of the record. Top, rain. Middle, the events before merging, one per burst, shaded in alternating tones, each with its peak. Bottom, the one flood the default makes of them. The merged window spans all its parts and keeps the largest peak."
 #| fig-width: 6.5
 #| fig-height: 4.6
 a0 <- max(1, ev$flow_start[pick] - 48); b0 <- min(nrow(fc), ev$flow_end[pick] + 48)

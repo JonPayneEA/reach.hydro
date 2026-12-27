@@ -16,7 +16,7 @@ BugReports: https://github.com/JonPayneEA/reach.hydro/issues
 Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: S7 (>= 0.2.0), checkmate, collapse, data.table (>= 1.15.0), yaml (>= 2.3.0),
-        logger (>= 0.3.0), parallel, reach.forcing (>= 0.4.0),
+        logger (>= 0.3.0), parallel, reach.forcing (>= 0.8.0),
         reach.utils (>= 0.9.0),
         reach.validate (>= 0.2.0), stats, tools, utils
 LinkingTo: cpp11

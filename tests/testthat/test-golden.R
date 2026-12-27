@@ -310,7 +310,8 @@ test_that(
         old <- options(reach.hydro.engine = engine, reach.forcing.engine = engine)
         ev <- find_events(series$rain_mm, series$flow_m3s, dt = ec$dt, rain_min = ec$rain_min,
                           max_response_h = ec$h_max * ec$dt, area_km2 = ec$area_km2,
-                          independent = FALSE, recession = NULL, foot = FALSE)
+                          independent = FALSE, recession = NULL, foot = FALSE,
+                          join_rain = FALSE)
         sc <- event_scores(ev, series$simulated_m3s, series$flow_m3s)
         options(old)
         label <- paste(ec$case, engine)
