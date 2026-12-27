@@ -129,12 +129,12 @@
                   boxcox_offset = 0, mean_error = mu, operational = FALSE))
 }
 
-# Item 11: a set fitted to each water year's floods (October to September), from the whole
+# Item 11: a set fitted to each water year's floods (from 09:00 GMT on 1 October), from the whole
 # record: does the fitted set hold still from year to year?
 .pp_yearly <- function(rp, pp, floods, errors, time, dt, step_min, crit, out) {
   complete <- floods[floods$complete, , drop = FALSE]
   if (!nrow(complete)) return(NULL)
-  year <- .year_name(reach.utils::water_year(time[complete$peak]))
+  year <- .year_name(reach.utils::water_year(time[complete$peak], daily = dt >= 24))
   rows <- lapply(sort(unique(year)), function(y) {
     f <- complete[year == y, , drop = FALSE]
     segments <- lapply(seq_len(nrow(f)), function(i) errors[f$start[i]:f$end[i]])

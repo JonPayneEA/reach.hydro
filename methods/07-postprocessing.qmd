@@ -267,7 +267,7 @@ Each is evidence, never a set to deploy. All are **[Decision]** unless marked, s
 - Error structure: ACF and PACF of the errors over the whole record, floods, rising limbs and recessions. The Ljung-Box statistic of the one-step leftover after updating is worked from the autocorrelation with missing steps passed over, with `order + ma` degrees of freedom removed, and is held equal to `stats::Box.test()` on a complete series. **[Not traced to a published source]**.
 - Timing against gain: each flood's peak timing error against the gain from updating.
 - Box-Cox (`boxcox_lambda`, offset 0) and a subtracted mean: sets refitted on transformed or centred errors. **[Not traced to a published source]**: the code says "as FEWS documents it" and the plan names the FEWS wiki, which was not read here. Diagnostic until FEWS's handling is confirmed.
-- Year by year: a set fitted per water year (October to September).
+- Year by year: a set fitted per water year (from 09:00 GMT on 1 October).
 - Warnings with updating, by `pdm_threshold_scores()`.
 - Innovation band: the update plus or minus the 95% normal quantile times sigma times the root of the summed squared impulse weights, with sigma the root mean square of the one-step innovations in the calibration window. **[Not traced to a published source]**. It is as wide in a flood as out of one.
 - Rain 10% out and the correction each of the latest 30 calibration runs needs, with the judged set held fixed.

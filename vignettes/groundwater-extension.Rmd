@@ -210,7 +210,7 @@ abline(h = 0, lty = 2, col = grey)
 ```
 
 ```{r record-numbers, include=FALSE}
-water_year <- as.integer(format(forcing$time, "%Y")) + (month >= 10)
+water_year <- reach.utils::water_year_label(reach.utils::record_water_year(forcing$time))
 dry_days <- tapply(observed < 0.005, water_year, sum)
 ```
 
@@ -328,7 +328,8 @@ knitr::kable(dry_table,
 ```
 
 ```{r dry-plot, echo=FALSE, fig.height=3.8, fig.cap="The driest test summer, May to December: observed flow and the model with fa held at 1, on a log scale. The model dries up about ten days before the river and starts again with it."}
-dry_year <- as.integer(names(which.max(dry_table["observed", 8:10])))
+# The summer of water year 2020/21 is in 2021.
+dry_year <- as.integer(substr(names(which.max(dry_table["observed", 8:10])), 1, 4)) + 1L
 year_of <- as.integer(format(forcing$time, "%Y"))
 window <- year_of == dry_year & month %in% 5:12
 par(mar = c(2.6, 5.2, 1, 0.8), mgp = c(3.6, 0.7, 0))

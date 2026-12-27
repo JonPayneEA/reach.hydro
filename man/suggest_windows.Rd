@@ -32,7 +32,7 @@ role, missing flow, rain, runoff ratio, floods and highest flow), \code{warnings
 }
 \description{
 Reads the record the settings point at and proposes the windows to calibrate on and to check
-on, in whole water years (1 October to 30 September). The rules:
+on, in whole water years (from 09:00 GMT on 1 October; by date for daily data). The rules:
 }
 \details{
 \itemize{

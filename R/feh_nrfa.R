@@ -87,7 +87,7 @@
     stop("Annual maxima in ", basename(path), " have a date or flow that cannot be read.",
          call. = FALSE)
   }
-  year <- reach.utils::water_year(when - 9 * 3600)
+  year <- reach.utils::water_year(when)
   if (anyDuplicated(year)) {
     stop("Annual maxima in ", basename(path), " have two peaks in water year ",
          paste(unique(year[duplicated(year)]), collapse = ", "), ".", call. = FALSE)

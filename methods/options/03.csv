@@ -65,7 +65,7 @@ module,option,default,allowed,effect,label
 3_checks,flow_quality(few),0.01,number,Verdict: flags are few when under this share of the steps. Untuned.,Decision
 3_checks,flow_markers(observed),none (required),numeric flow with at least two finite values,The flow whose markers are wanted.,Not traced to a published source
 3_checks,flow_markers(dt),none (required),positive hours,"Time step, for the number of steps in a year.",Not traced to a published source
-3_checks,flow_markers(time),NULL,"POSIXct, or NULL","Gives water years from 1 October; without it, years are blocks of 365.25 days from the start.",Not traced to a published source
+3_checks,flow_markers(time),NULL,"POSIXct, or NULL","Gives water years from 09:00 GMT on 1 October, or by date for daily values; without it, years are blocks of 365.25 days from the start.",Not traced to a published source
 3_checks,flow_markers(markers),"QMED, Q1, Q5","QMED, a multiple such as 0.5QMED, or Q<p> with p a percentage between 0 and 100",QMED is the median of the annual maxima of complete water years. Q<p> is the flow exceeded p per cent of the time (type 7 quantile).,Not traced to a published source
 3_checks,flow_markers(complete),0.9,number above 0 and up to 1,Share of a water year's steps that must be observed for its maximum to count towards QMED. Untuned.,Decision
 3_checks,flow_markers: warning below 10 complete years,10,none,"A warning, not a stop. Fewer than 2 complete years stops.",Decision

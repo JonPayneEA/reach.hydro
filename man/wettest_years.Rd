@@ -22,7 +22,7 @@ A data frame with one row per counted year, wettest first: \code{water_year},
 \code{first_row}, \code{last_row} (within \code{rows}), \code{start}, \code{end}, \code{peak_m3s} and \code{held}.
 }
 \description{
-Ranks the water years (1 October to 30 September) of a record by their highest observed
+Ranks the water years (from 09:00 GMT on 1 October) of a record by their highest observed
 flow and marks the \code{n} largest. A calibration project holds these years back: they are left
 out of calibration and validation scoring and scored once, with the test, so the record
 shows how the calibration does on floods larger than those it was fitted to. This is

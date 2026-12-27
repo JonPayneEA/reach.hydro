@@ -16,7 +16,7 @@
 #' Suggest the calibration and validation windows for a study
 #'
 #' Reads the record the settings point at and proposes the windows to calibrate on and to check
-#' on, in whole water years (1 October to 30 September). The rules:
+#' on, in whole water years (from 09:00 GMT on 1 October; by date for daily data). The rules:
 #'
 #' - A water year must be whole (to within 2% of its steps) and have at most 20% of its flow
 #'   missing to be used. Other years
@@ -95,10 +95,10 @@ suggest_windows <- function(settings, purpose = c("floods", "water_resources"),
   step <- dt * 3600
   label <- function(t) format(t, "%Y-%m-%d %H:%M", tz = "UTC")
   stamp <- function(t) sub(" 00:00$", "", label(t))
-  starts <- function(y) as.POSIXct(sprintf("%d-10-01", y), tz = "UTC")
-  year <- reach.utils::water_year(time)
-  first_year <- min(year)
-  last_year <- max(year)
+  starts <- function(y) reach.utils::water_year_seq(y, y, daily = dt >= 24)
+  year <- reach.utils::record_water_year(time)
+  first_year <- min(year, na.rm = TRUE)
+  last_year <- max(year, na.rm = TRUE)
   years <- do.call(rbind, lapply(seq(first_year, last_year), function(y) {
     rows <- which(year == y)
     # Whole: the record covers the year, to within 2% of its steps (a few days short at an end).

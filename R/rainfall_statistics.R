@@ -287,9 +287,9 @@ idf_empirical <- function(rain,
         amax_depth = max(acc, na.rm = TRUE)
       )
     } else {
-      dt <- data.table::data.table(acc = acc, date = as.Date(dates))
-      dt[, water_year := reach.utils::water_year(date, water_year_start)]
-      wy_max <- dt[, .(amax_depth = max(acc, na.rm = TRUE)), by = water_year]
+      dt <- data.table::data.table(
+        acc = acc, water_year = reach.utils::record_water_year(dates, water_year_start))
+      wy_max <- dt[!is.na(water_year), .(amax_depth = max(acc, na.rm = TRUE)), by = water_year]
       wy_max[, duration := d]
       rows[[di]] <- wy_max[, .(duration, water_year, amax_depth)]
     }

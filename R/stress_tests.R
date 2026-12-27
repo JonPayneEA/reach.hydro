@@ -17,12 +17,12 @@
 # Water years with at least `min_share` of their steps observed, with their rain totals.
 .usable_years <- function(forcing, observed, min_share = 0.9) {
   .check("time" %in% names(forcing), "The stress tests need a time column in forcing")
-  wy <- reach.utils::water_year(forcing$time)
+  wy <- reach.utils::record_water_year(forcing$time)
   years <- sort(unique(wy))
-  steps <- tabulate(match(wy, years))
+  steps <- tabulate(match(wy, years), length(years))
   full <- max(steps)
-  obs_share <- vapply(years, function(y) mean(is.finite(observed[wy == y])), numeric(1))
-  rain <- vapply(years, function(y) sum(forcing$rain[wy == y]), numeric(1))
+  obs_share <- vapply(years, function(y) mean(is.finite(observed[wy %in% y])), numeric(1))
+  rain <- vapply(years, function(y) sum(forcing$rain[wy %in% y]), numeric(1))
   ok <- steps >= 0.95 * full & obs_share >= min_share
   data.frame(water_year = years[ok], rain_mm = rain[ok])
 }
@@ -132,7 +132,7 @@ split_sample_test <- function(config, forcing, observed, lower, upper,
     list(early = years$water_year[seq_len(half)],
          late = years$water_year[seq.int(half + 1L, nrow(years))])
   }
-  wy <- reach.utils::water_year(forcing$time)
+  wy <- reach.utils::record_water_year(forcing$time)
   fits <- lapply(names(groups), function(g) {
     calibrate_pdm(config, forcing, .only_years(observed, wy, groups[[g]]), lower, upper,
                   log_offset = log_offset, start = start, start_flow = .first_flow_of(observed),
@@ -178,7 +178,7 @@ parameter_drift <- function(config, forcing, observed, lower, upper, periods = 3
   years <- .usable_years(forcing, observed, min_share)$water_year
   .check(length(years) >= periods, "Fewer complete water years than periods")
   block <- cut(seq_along(years), periods, labels = FALSE)
-  wy <- reach.utils::water_year(forcing$time)
+  wy <- reach.utils::record_water_year(forcing$time)
   rows <- lapply(seq_len(periods), function(p) {
     yrs <- years[block == p]
     obs <- .only_years(observed, wy, yrs)

@@ -15,7 +15,7 @@
 
 #' Wettest water years
 #'
-#' Ranks the water years (1 October to 30 September) of a record by their highest observed
+#' Ranks the water years (from 09:00 GMT on 1 October) of a record by their highest observed
 #' flow and marks the `n` largest. A calibration project holds these years back: they are left
 #' out of calibration and validation scoring and scored once, with the test, so the record
 #' shows how the calibration does on floods larger than those it was fitted to. This is
@@ -52,12 +52,12 @@ wettest_years <- function(time, observed, n = 2, rows = seq_along(observed), min
   .check(length(time) > 1L, "wettest_years needs at least two times")
   step_h <- as.numeric(time[2L] - time[1L], units = "hours")
   rows <- sort(unique(as.integer(rows)))
-  year <- reach.utils::water_year(time[rows])
+  year <- reach.utils::record_water_year(time)[rows]
   # One row per water year: its span within rows, how much of it is observed, and its peak.
   table <- do.call(rbind, lapply(split(rows, year), function(r) {
     q <- observed[r]
     seen <- sum(is.finite(q))
-    data.frame(water_year = .year_name(reach.utils::water_year(time[r[1L]])),
+    data.frame(water_year = .year_name(year[match(r[1L], rows)]),
                first_row = min(r), last_row = max(r),
                start = .format_time(time[min(r)]), end = .format_time(time[max(r)]),
                peak_m3s = if (seen) max(q, na.rm = TRUE) else NA_real_,

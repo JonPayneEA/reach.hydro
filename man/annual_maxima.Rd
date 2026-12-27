@@ -19,5 +19,6 @@ A \code{data.table} with columns \code{water_year} (integer, the year it starts 
 \code{annual_max}.
 }
 \description{
-Extracts the maximum flow value for each water year from a dated flow series.
+Extracts the maximum flow value for each water year from a dated flow series. Water years
+start at 09:00 GMT, and daily values go by their date.
 }
