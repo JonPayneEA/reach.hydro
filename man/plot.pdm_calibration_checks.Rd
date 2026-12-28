@@ -14,7 +14,7 @@
 
 \item{type}{One of the plots above.}
 
-\item{...}{Passed to \code{\link[=plot.pdm_events]{plot.pdm_events()}} for the event plots.}
+\item{...}{Passed to \code{\link[reach.forcing:plot.pdm_events]{reach.forcing::plot.pdm_events()}} for the event plots.}
 }
 \value{
 \code{plot()}: \code{x}, invisibly. \code{autoplot()}: a ggplot.
@@ -26,7 +26,7 @@
 \tabular{ll}{
    \code{type} \tab Shows \cr
    \code{bounds} \tab where each parameter sits within its search range; one at an end is flagged \cr
-   \code{peaks}, \code{timing}, \code{balance} \tab the project's events by window, as \code{\link[=plot.pdm_events]{plot.pdm_events()}} draws \cr
+   \code{peaks}, \code{timing}, \code{balance} \tab the project's events by window, as \code{\link[reach.forcing:plot.pdm_events]{reach.forcing::plot.pdm_events()}} draws \cr
 }
 
 
@@ -42,5 +42,5 @@ plot(checks, type = "peaks")
 }
 }
 \seealso{
-\code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[=plot.pdm_events]{plot.pdm_events()}}
+\code{\link[=calibration_checks]{calibration_checks()}}, \code{\link[reach.forcing:plot.pdm_events]{reach.forcing::plot.pdm_events()}}
 }

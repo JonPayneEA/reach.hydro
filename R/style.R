@@ -26,11 +26,8 @@
     calibration = flood[["reference"]], validation = group[["orange"]],
     # The verdict on a run in the project's log.
     better = group[["green"]], worse = group[["vermillion"]],
-    # Why a flood was set aside (reach.forcing::screen_events()): drawn hollow, and the same
-    # colour in every figure and report.
-    flag = flood[["alternative"]], flagged_peak = group[["vermillion"]],
-    flagged_rise = group[["orange"]], flagged_rain = group[["sky"]], gap = flood[["reference"]],
-    quickflow_above_rain = group[["purple"]], small_rise = group[["green"]]
+    # Why a flood was set aside: reach.forcing gives each reason its colour.
+    flag = flood[["alternative"]], reach.forcing::event_flag_colours()
   )
 }
 
@@ -55,3 +52,10 @@
   ends <- reach.viz::flood_colours(c("band_inner", "simulated", "ink"))
   grDevices::colorRampPalette(ends)(n + 1L)[seq_len(n)]
 }
+
+# One series of a chart, and the two ways to draw a chart's description.
+.layer <- function(...) reach.viz::flood_layer(...)
+
+.draw_base <- function(spec) reach.viz::flood_draw(spec)
+
+.draw_gg <- function(spec) reach.viz::flood_ggplot(spec)

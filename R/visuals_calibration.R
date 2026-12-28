@@ -1,180 +1,16 @@
 # ============================================================ #
 # Tool:         visuals_calibration
-# Description:  Standard calibration and event plots: the path through the stages, starts,
-#               windows, parameters within their bounds, event rain against quick flow, peaks
-#               and timing, in base R (plot) and ggplot2 (autoplot)
+# Description:  Standard calibration and plots: the path through the stages, starts, windows and
+#               parameters within their bounds, in base R (plot) and ggplot2 (autoplot)
 # Flode Module: reach.hydro
 # Author:       reach.hydro contributors
 # Created:      2026-11-08
 # Modified:     2026-11-08 - First version (standard visuals, part 2)
 # Tier:         1
-# Inputs:       A calibration project; event tables; calibration_checks() results
+# Inputs:       A calibration project; calibration_checks() results
 # Outputs:      Plots in the Flode chart style
 # Dependencies: graphics; ggplot2 (suggested)
 # ============================================================ #
-
-# ---- Events ------------------------------------------------------------------------------
-
-# Event tables carry the class pdm_events, so plot() and autoplot() find them.
-.as_events <- function(x) {
-  class(x) <- unique(c("pdm_events", setdiff(class(x), "pdm_events")))
-  x
-}
-
-#' Plot a table of events
-#'
-#' Event tables from [reach.forcing::find_events()], [reach.forcing::screen_events()], [event_scores()] and the `events` of
-#' [calibration_checks()] draw three standard plots:
-#'
-#' | `type` | Shows | Needs |
-#' |---|---|---|
-#' | `balance` | each event's rain against its quick flow, runoff-ratio lines | [reach.forcing::find_events()] |
-#' | `peaks` | simulated against observed peak, with 1:1 and a 20% band | [event_scores()] |
-#' | `timing` | the timing error of each peak against its size | [event_scores()] |
-#'
-#' **The balance plot** is a check on the data before it is a check on the model. An event
-#' can shed no more quick flow than the rain that fell, so a point above the runoff-ratio line
-#' of `max_ratio` means the rain record missed that storm, the area is wrong, or the flow is.
-#' Points far below the rest mark rain the gauges recorded but the river did not feel. Screened
-#' events ([reach.forcing::screen_events()]) are drawn hollow, in the colour of the reason that set them aside
-#' (a flagged peak, a flagged rise, gaps, quick flow above rain or a small rise; see
-#' [reach.viz::flood_colours()]); when the table has a `period` column (from
-#' [calibration_checks()]), the
-#' others are coloured by window.
-#'
-#' @param x,object An event table.
-#' @param type One of the plots above.
-#' @param max_ratio Runoff ratio drawn as the limit on the balance plot.
-#' @param ... Not used.
-#' @return `plot()`: `x`, invisibly. `autoplot()`: a ggplot.
-#' @examples
-#' rain <- synthetic_rain("2021-01-01", years = 1, dt = 1, seed = 2)
-#' config <- modifyList(pdm_presets("standard"), list(area_km2 = 20))
-#' flow <- run_pdm(pdm_from_config(config), rain[c("rain", "pet")])$output$q_m3s
-#' events <- reach.forcing::find_events(rain$rain, flow, rain$time, dt = 1, area_km2 = 20)
-#' plot(events)
-#' plot(event_scores(events, flow * 0.9, flow), type = "peaks")
-#' @seealso [reach.forcing::find_events()], [calibration_checks()], [reach.viz::flood_colours()]
-#' @export
-plot.pdm_events <- function(x, type = c("balance", "peaks", "timing"), max_ratio = 1, ...) {
-  .draw_base(.events_spec(x, match.arg(type), max_ratio))
-  invisible(x)
-}
-
-#' @rdname plot.pdm_events
-#' @exportS3Method ggplot2::autoplot
-autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), max_ratio = 1,
-                                ...) {
-  .draw_gg(.events_spec(object, match.arg(type), max_ratio))
-}
-
-.events_spec <- function(x, type, max_ratio) {
-  need <- switch(type, balance = c("rain_mm", "quickflow_mm"),
-                 peaks = c("observed_peak", "simulated_peak"),
-                 timing = c("observed_peak", "timing_error_h"))
-  .check(all(need %in% names(x)), paste0(
-    "A ", type, " plot needs ", paste(need, collapse = " and "), ": ",
-    if (type == "balance") "events from find_events()" else "events scored by event_scores()"
-  ))
-  groups <- .event_groups(x)
-  switch(type,
-    balance = .spec_balance(x, groups, max_ratio),
-    peaks = .spec_peaks(x, groups),
-    timing = .spec_timing(x, groups)
-  )
-}
-
-# Which group each event is drawn in: its window when known, hollow when screened out, and then
-# by the first reason that set it aside when the table says why (flags).
-.screen_reasons <- c(flagged_peak = "Flagged peak", flagged_rise = "Flagged rise",
-                     flagged_rain = "Flagged rain",
-                     gaps = "Gaps in the flow", quickflow_above_rain = "Quick flow above rain",
-                     small_rise = "Small rise")
-
-.event_groups <- function(x) {
-  used <- if ("use" %in% names(x)) x$use %in% TRUE else rep(TRUE, nrow(x))
-  window <- if ("period" %in% names(x)) x$period else rep("events", nrow(x))
-  colour <- c(calibration = .colour("observed"), validation = .colour("validation"),
-              wettest = .colour("alternative"), outside = .colour("reference"),
-              events = .colour("observed"))
-  label <- ifelse(used, ifelse(window == "events", "Events",
-                               paste(toupper(substring(window, 1, 1)), substring(window, 2),
-                                     sep = "")), "Screened out")
-  out_colour <- ifelse(used, unname(colour[window]), .colour("reference"))
-  if ("flags" %in% names(x)) {
-    reason_role <- c(flagged_peak = "flagged_peak", flagged_rise = "flagged_rise", flagged_rain = "flagged_rain",
-                     gaps = "gap", quickflow_above_rain = "quickflow_above_rain",
-                     small_rise = "small_rise")
-    for (i in which(!used)) {
-      raised <- strsplit(x$flags[i], "; ", fixed = TRUE)[[1]]
-      first <- names(.screen_reasons)[names(.screen_reasons) %in% raised][1]
-      if (!is.na(first)) {
-        label[i] <- unname(.screen_reasons[first])
-        out_colour[i] <- .colour(reason_role[first])
-      }
-    }
-  }
-  data.frame(label = label, colour = out_colour, geom = ifelse(used, "point", "open"))
-}
-
-# Points in groups, one layer per group, in a fixed order.
-.event_points <- function(xv, yv, groups) {
-  order <- c("Events", "Calibration", "Validation", "Wettest", "Outside", unname(.screen_reasons),
-             "Screened out")
-  present <- intersect(order, unique(groups$label))
-  do.call(rbind, lapply(rev(present), function(g) {
-    k <- groups$label == g
-    .layer(xv[k], yv[k], g, groups$colour[k][1], geom = groups$geom[k][1], lwd = 2.2)
-  }))
-}
-
-.spec_balance <- function(x, groups, max_ratio) {
-  ok <- is.finite(x$rain_mm) & x$rain_mm > 0 & is.finite(x$quickflow_mm) & x$quickflow_mm > 0
-  .check(any(ok), "No event has both rain and quick flow to plot")
-  pts <- .event_points(x$rain_mm[ok], x$quickflow_mm[ok], groups[ok, ])
-  line <- range(pts$x)
-  ratios <- unique(c(max_ratio, 0.5, 0.1))
-  guides <- do.call(rbind, lapply(ratios, function(r) {
-    limit <- r == max_ratio
-    .layer(line, line * r,
-           if (limit) sprintf("Runoff ratio %g (limit)", r) else paste0(".ratio ", r),
-           if (limit) .colour("threshold") else .colour("grid"),
-           lty = if (limit) 2 else 1, lwd = 1.2)
-  }))
-  above <- sum(x$runoff_ratio[ok] > max_ratio, na.rm = TRUE)
-  list(series = rbind(guides, pts), log = "xy", xlab = "Event rain (mm)",
-       ylab = "Event quick flow (mm)", title = "Event rain and quick flow",
-       subtitle = sprintf(paste("%d events, %d above a runoff ratio of %g%s.",
-                                "Grey lines: ratios 0.5 and 0.1"),
-                          sum(ok), above, max_ratio,
-                          if (sum(!ok)) sprintf("; %d without rain or quick flow", sum(!ok)) else
-                            ""))
-}
-
-.spec_peaks <- function(x, groups) {
-  ok <- is.finite(x$observed_peak) & is.finite(x$simulated_peak)
-  pts <- .event_points(x$observed_peak[ok], x$simulated_peak[ok], groups[ok, ])
-  top <- max(c(pts$x, pts$y)) * 1.05
-  band <- rbind(.layer(c(0, top), c(0, top), "1:1", .colour("reference"), lwd = 1.2),
-                .layer(c(0, top, NA, 0, top), c(0, top * 1.2, NA, 0, top * 0.8),
-                       "Within 20%", .colour("reference"), lty = 2, lwd = 1))
-  ratio <- x$simulated_peak[ok] / x$observed_peak[ok]
-  within <- abs(ratio - 1) <= 0.2
-  list(series = rbind(band, pts), log = "", ylim = c(0, top),
-       xlab = "Observed peak (m3/s)", ylab = "Simulated peak (m3/s)", title = "Event peaks",
-       subtitle = sprintf("%d of %d peaks within 20%%; median error %+.0f%%", sum(within),
-                          sum(ok), 100 * stats::median(ratio - 1)))
-}
-
-.spec_timing <- function(x, groups) {
-  ok <- is.finite(x$observed_peak) & is.finite(x$timing_error_h)
-  list(series = .event_points(x$observed_peak[ok], x$timing_error_h[ok], groups[ok, ]),
-       hlines = data.frame(panel = 1L, y = 0, label = "", colour = .colour("reference")),
-       log = "", xlab = "Observed peak (m3/s)", ylab = "Simulated peak late by (h)",
-       title = "Event timing",
-       subtitle = sprintf("Median %+.1f h; positive is late",
-                          stats::median(x$timing_error_h[ok])))
-}
 
 # ---- Calibration checks ------------------------------------------------------------------
 
@@ -185,7 +21,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 #' | `type` | Shows |
 #' |---|---|
 #' | `bounds` | where each parameter sits within its search range; one at an end is flagged |
-#' | `peaks`, `timing`, `balance` | the project's events by window, as [plot.pdm_events()] draws |
+#' | `peaks`, `timing`, `balance` | the project's events by window, as [reach.forcing::plot.pdm_events()] draws |
 #'
 #' A parameter at an end of its range is the clearest warning sign a calibration gives: the
 #' search wanted to go further than a sensible value, usually to make up for something the
@@ -193,7 +29,7 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 #'
 #' @param x,object A result of [calibration_checks()].
 #' @param type One of the plots above.
-#' @param ... Passed to [plot.pdm_events()] for the event plots.
+#' @param ... Passed to [reach.forcing::plot.pdm_events()] for the event plots.
 #' @return `plot()`: `x`, invisibly. `autoplot()`: a ggplot.
 #' @examples
 #' \dontrun{
@@ -201,12 +37,12 @@ autoplot.pdm_events <- function(object, type = c("balance", "peaks", "timing"), 
 #' plot(checks)
 #' plot(checks, type = "peaks")
 #' }
-#' @seealso [calibration_checks()], [plot.pdm_events()]
+#' @seealso [calibration_checks()], [reach.forcing::plot.pdm_events()]
 #' @export
 plot.pdm_calibration_checks <- function(x, type = c("bounds", "peaks", "timing", "balance"),
                                         ...) {
   type <- match.arg(type)
-  if (type == "bounds") .draw_base(.bounds_spec(x)) else plot(.as_events(x$events), type, ...)
+  if (type == "bounds") .draw_base(.bounds_spec(x)) else plot(x$events, type, ...)
   invisible(x)
 }
 
@@ -216,7 +52,7 @@ autoplot.pdm_calibration_checks <- function(object, type = c("bounds", "peaks", 
                                                              "balance"), ...) {
   type <- match.arg(type)
   if (type == "bounds") .draw_gg(.bounds_spec(object)) else
-    autoplot.pdm_events(.as_events(object$events), type, ...)
+    ggplot2::autoplot(object$events, type, ...)
 }
 
 # Each parameter's place in its range, 0 at the lower end and 1 at the upper, on the scale the
