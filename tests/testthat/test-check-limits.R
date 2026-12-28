@@ -14,6 +14,17 @@
 test_that("check_record() hands on what stops a calibration and what is only noted", {
   file <- new_practice_site(file.path(tempdir(), "checks_limits"))
   on.exit(unlink(dirname(file), recursive = TRUE), add = TRUE)
+  # The gauge catches a tenth of the rain in the week to the largest flood, so that flood has more
+  # quick flow than rain and is set aside.
+  data_file <- function(name) {
+    list.files(file.path(dirname(file), "data"), pattern = name, full.names = TRUE)[1]
+  }
+  flow <- data.table::fread(data_file("flow"))
+  rain <- data.table::fread(data_file("rain"))
+  lead <- as.numeric(difftime(flow[[1]][which.max(flow[[2]])], rain[[1]], units = "days"))
+  storm <- which(lead >= 0 & lead <= 7)
+  data.table::set(rain, storm, 2L, rain[[2]][storm] / 10)
+  data.table::fwrite(rain, data_file("rain"))
   settings <- read_site_settings(file)
   settings$check_min_floods <- 100000
   settings$check_max_set_aside_pct <- 0
@@ -21,7 +32,8 @@ test_that("check_record() hands on what stops a calibration and what is only not
   expect_match(unlist(out$handoff$stops), "Only [0-9]+ floods? kept")
   expect_length(out$handoff$notes, 1L)
   expect_match(unlist(out$handoff$notes), "set aside")
-  # The default limits are met by the practice record.
+  expect_gt(out$handoff$events$by_reason$quickflow_above_rain, 0L)
+  # The default limits are met all the same.
   out <- suppressMessages(check_record(read_site_settings(file)))
   expect_length(out$handoff$stops, 0L)
 })
