@@ -95,7 +95,7 @@ rain
 #>   latitude                (none)
 #>   period_from             2010-10-01
 #>   period_to               2012-09-29
-#>   year_start_month        1
+#>   year_start_month        10
 #>   gauge_source            files
 #>   search_radius_km        (none)
 #>   gauge_ids               (none)

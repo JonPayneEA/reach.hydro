@@ -530,7 +530,7 @@ print.pdm_record_checks <- function(x, ...) {
 .set_aside_reasons <- function(events) {
   out <- list()
   for (r in c("small_rise", "quickflow_above_rain", "gaps", "flagged_peak", "flagged_rise",
-              "flagged_rain")) {
+              "flagged_rain", "missing_rain")) {
     out[[r]] <- sum(grepl(r, events$flags, fixed = TRUE) & !events$use)
   }
   out

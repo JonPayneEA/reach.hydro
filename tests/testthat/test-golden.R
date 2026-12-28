@@ -318,8 +318,15 @@ test_that(
         for (p in c("rain_start", "rain_end", "flow_start", "flow_end", "peak_row")) {
           expect_identical(as.numeric(ev[[p]]) - 1, as.numeric(want[[p]]), label = label)
         }
-        for (col in c("rain_mm", "peak_flow", "flow_mm", "quickflow_mm", "runoff_ratio")) {
+        for (col in c("rain_mm", "peak_flow", "flow_mm")) {
           golden_agree(ev[[col]], want[[col]], paste(label, col))
+        }
+        # A window that starts or ends on missing flow has no baseflow line. The files say 0 there;
+        # reach.forcing 0.12.0 says the quick flow is missing.
+        based <- is.finite(series$flow_m3s[ev$flow_start]) & is.finite(series$flow_m3s[ev$flow_end])
+        expect_gt(sum(based), 0.8 * nrow(ev))
+        for (col in c("quickflow_mm", "runoff_ratio")) {
+          golden_agree(ev[[col]][based], want[[col]][based], paste(label, col))
         }
         for (col in c("observed_peak", "simulated_peak", "peak_error", "timing_error_h",
                       "volume_error", "nse")) {
