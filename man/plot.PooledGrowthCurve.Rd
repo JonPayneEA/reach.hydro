@@ -2,20 +2,7 @@
 % Please edit documentation in R/feh_plots.R
 \name{plot.PooledGrowthCurve}
 \alias{plot.PooledGrowthCurve}
-\alias{plot.reach.hydro::PooledGrowthCurve}
-\alias{autoplot.reach.hydro::PooledGrowthCurve}
 \title{Plot a pooled growth curve}
-\usage{
-\method{plot}{`reach.hydro::PooledGrowthCurve`}(x, y, type = .feh_curve_types, qmed = NULL, uaf = NULL, ...)
-
-`autoplot.reach.hydro::PooledGrowthCurve`(
-  object,
-  type = .feh_curve_types,
-  qmed = NULL,
-  uaf = NULL,
-  ...
-)
-}
 \arguments{
 \item{x, object}{A \link{PooledGrowthCurve}.}
 

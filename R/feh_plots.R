@@ -49,17 +49,13 @@
 #' @name plot.PoolingGroup
 NULL
 
-#' @rdname plot.PoolingGroup
-#' @exportS3Method graphics::plot reach.hydro::PoolingGroup
-`plot.reach.hydro::PoolingGroup` <- function(x, y, type = .feh_group_types, curve = NULL, ...) {
+S7::method(.s7_plot, PoolingGroup) <- function(x, y, type = .feh_group_types, curve = NULL, ...) {
   .draw_base(.feh_group_spec(x, match.arg(type, .feh_group_types), curve))
   invisible(x)
 }
 
-#' @rdname plot.PoolingGroup
-#' @exportS3Method ggplot2::autoplot reach.hydro::PoolingGroup
-`autoplot.reach.hydro::PoolingGroup` <- function(object, type = .feh_group_types, curve = NULL,
-                                                 ...) {
+S7::method(.s7_autoplot, PoolingGroup) <- function(object, type = .feh_group_types, curve = NULL,
+                                                   ...) {
   .draw_gg(.feh_group_spec(object, match.arg(type, .feh_group_types), curve))
 }
 
@@ -133,18 +129,14 @@ NULL
 #' @name plot.PooledGrowthCurve
 NULL
 
-#' @rdname plot.PooledGrowthCurve
-#' @exportS3Method graphics::plot reach.hydro::PooledGrowthCurve
-`plot.reach.hydro::PooledGrowthCurve` <- function(x, y, type = .feh_curve_types, qmed = NULL,
-                                                  uaf = NULL, ...) {
+S7::method(.s7_plot, PooledGrowthCurve) <- function(x, y, type = .feh_curve_types, qmed = NULL,
+                                                    uaf = NULL, ...) {
   .draw_base(.feh_curve_spec(x, match.arg(type, .feh_curve_types), qmed, uaf))
   invisible(x)
 }
 
-#' @rdname plot.PooledGrowthCurve
-#' @exportS3Method ggplot2::autoplot reach.hydro::PooledGrowthCurve
-`autoplot.reach.hydro::PooledGrowthCurve` <- function(object, type = .feh_curve_types,
-                                                      qmed = NULL, uaf = NULL, ...) {
+S7::method(.s7_autoplot, PooledGrowthCurve) <- function(object, type = .feh_curve_types,
+                                                        qmed = NULL, uaf = NULL, ...) {
   .draw_gg(.feh_curve_spec(object, match.arg(type, .feh_curve_types), qmed, uaf))
 }
 

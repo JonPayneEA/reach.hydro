@@ -11,6 +11,12 @@
 # Dependencies: S7; data.table; yaml; logger (structured logging; no fastverse equivalent)
 # ============================================================ #
 
+# Handles for generics this package does not own. Methods are registered against these, never
+# against print() itself: that would leave an altered copy of print() in the package.
+.s7_print <- S7::new_external_generic("base", "print", "x")
+.s7_plot <- S7::new_external_generic("base", "plot", "x")
+.s7_autoplot <- S7::new_external_generic("ggplot2", "autoplot", "object")
+
 # Units throughout the package: depths are mm over the catchment area, and time is in hours.
 # Conversion to m3/s happens only at the model's outlet (see the area_km2 scaling in the core).
 
