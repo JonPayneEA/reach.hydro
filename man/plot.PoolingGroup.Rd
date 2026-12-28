@@ -2,19 +2,7 @@
 % Please edit documentation in R/feh_plots.R
 \name{plot.PoolingGroup}
 \alias{plot.PoolingGroup}
-\alias{plot.reach.hydro::PoolingGroup}
-\alias{autoplot.reach.hydro::PoolingGroup}
 \title{Plot a pooling group}
-\usage{
-\method{plot}{`reach.hydro::PoolingGroup`}(x, y, type = .feh_group_types, curve = NULL, ...)
-
-`autoplot.reach.hydro::PoolingGroup`(
-  object,
-  type = .feh_group_types,
-  curve = NULL,
-  ...
-)
-}
 \arguments{
 \item{x, object}{A \link{PoolingGroup}.}
 

@@ -146,8 +146,7 @@ PoolingGroup <- S7::new_class(
   }
 )
 
-#' @exportS3Method print reach.hydro::PoolingGroup
-`print.reach.hydro::PoolingGroup` <- function(x, ...) {
+S7::method(.s7_print, PoolingGroup) <- function(x, ...) {
   m <- x@members
   cat("Pooling group: ", nrow(m), " stations, ", sum(m$n), " station-years, ",
       if (x@gauged) "gauged" else "ungauged", " subject\n", sep = "")
@@ -491,8 +490,7 @@ PooledGrowthCurve <- S7::new_class(
   }
 )
 
-#' @exportS3Method print reach.hydro::PooledGrowthCurve
-`print.reach.hydro::PooledGrowthCurve` <- function(x, ...) {
+S7::method(.s7_print, PooledGrowthCurve) <- function(x, ...) {
   cat("Pooled ", toupper(x@distribution), " growth curve\n", sep = "")
   cat("  L-CV ", format(round(x@t2, 4)), ", L-skew ", format(round(x@t3, 4)), "\n", sep = "")
   cat("  kappa ", format(round(x@kappa, 4)), ", beta ", format(round(x@beta, 4)), "\n", sep = "")

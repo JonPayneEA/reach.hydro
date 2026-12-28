@@ -195,8 +195,7 @@ CatchmentDescriptors <- S7::new_class(
   }
 )
 
-#' @exportS3Method print reach.hydro::CatchmentDescriptors
-`print.reach.hydro::CatchmentDescriptors` <- function(x, ...) {
+S7::method(.s7_print, CatchmentDescriptors) <- function(x, ...) {
   cat("Catchment descriptors")
   if (!is.null(x@site$name)) cat(" for ", x@site$name, sep = "")
   if (!is.null(x@site$id)) cat(" (", x@site$id, ")", sep = "")
