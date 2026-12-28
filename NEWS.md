@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **"What each lag adds" is right for floods.** `postprocess_site()`'s partial autocorrelation assumed one unbroken series, so for floods and rising limbs it went far beyond 1. It now uses Burg's method within each flood, which cannot. `error_structure.csv` changes: slightly for the whole record, a great deal for the rest. A lag that too few floods reach is blank in both columns. No recommended set, score or forecast uses these values.
 - **Charts take the Flode style from `reach.viz`.** Observed flow is black and the model is blue in every chart; some were grey and teal. Titles and legends sit at the top left, and rain has a panel of its own above the flow. This covers `plot()`, `autoplot()`, the project report, the workflow's reports, the app and the articles.
 - `theme_pdm()`, `pdm_colours()` and `pdm_palette()` are gone. Use `reach.viz::theme_flood()`, `flood_colours()` and `flood_palette()`. There is no wrapper here: `library(flode)` attaches both packages. `pdm_save()` stays.
 - **`ggplot2` is now needed**, through `reach.viz`. It was optional.

@@ -1,7 +1,7 @@
 Package: reach.hydro
 Type: Package
 Title: Hydrological Modelling for Flood Forecasting
-Version: 0.85.0
+Version: 0.85.1
 Authors@R: 
     person("Forecasting and Warning Team", email = "jon.payne@environment-agency.gov.uk",
            role = c("aut", "cre", "cph"))
