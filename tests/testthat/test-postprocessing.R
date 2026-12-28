@@ -291,6 +291,39 @@ test_that("the Ljung-Box statistic is as Box.test() gives it", {
   expect_equal(lb[["p_value"]], ref$p.value)
 })
 
+test_that("the partial autocorrelation is Burg's, by hand", {
+  # x = 1, -1, 1, -1: mean 0. Lag 1: 2 (-3) / (3 + 3) = -1, which leaves nothing to predict.
+  expect_equal(.pp_partial_acf(c(1, -1, 1, -1), 3), c(-1, NA, NA))
+  # 1, 2 then a gap then -1, -2: mean 0. Lag 1: 2 (2 + 2) / (4 + 1 + 4 + 1) = 0.8, no pair
+  # taken across the gap, and no pair two steps apart.
+  expect_equal(.pp_partial_acf(c(1, 2, NA, -1, -2), 2), c(0.8, NA))
+  expect_equal(.pp_partial_acf(rep(3, 5), 2), c(NA_real_, NA_real_))
+})
+
+test_that("a series in pieces gives the partial autocorrelation it was made with", {
+  # e_t = 1.6 e_{t-1} - 0.65 e_{t-2} + r_t: 1.6 / (1 + 0.65) = 0.970 at lag 1, -0.65 at lag 2
+  # and nothing after. stats::pacf() went past 1 on the same pieces.
+  set.seed(1)
+  x <- as.numeric(stats::arima.sim(list(ar = c(1.6, -0.65)), 40000))
+  expect_equal(.pp_partial_acf(x, 48), as.numeric(stats::pacf(x, 48, plot = FALSE)$acf),
+               tolerance = 0.01)
+  pieces <- unlist(lapply(seq(1, 39601, 400), function(s) s + 0:(sample(12:60, 1))))
+  x[-pieces] <- NA
+  p <- .pp_lag_structure(x, 48)$pacf
+  expect_lt(max(abs(p[1:2] - c(1.6 / 1.65, -0.65))), 0.03)
+  expect_lt(max(abs(p[-(1:2)]), na.rm = TRUE), 0.15)
+})
+
+test_that("a lag that few floods reach is left missing", {
+  # Pieces of 5 and 3 steps: 4 + 2 pairs at lag 1, 3 + 1 at lag 2, 2 at lag 3, 1 at lag 4.
+  expect_equal(.pp_lag_pairs(c(1:5, NA, 1:3), 5), c(6, 4, 2, 1, 0))
+  # One piece of 32 steps has 32 - k pairs at lag k, and needs 10 k: 30 of 20 at lag 2, 29 of 30
+  # at lag 3.
+  s <- .pp_lag_structure(sin(1:32), 4)
+  expect_identical(is.na(s$acf), c(FALSE, FALSE, TRUE, TRUE))
+  expect_identical(is.na(s$pacf), c(FALSE, FALSE, TRUE, TRUE))
+})
+
 test_that("one set to show: the recommended, else the best that passes, else the best", {
   table <- data.frame(set = c("default", "family", "fitted"), passed = c(FALSE, TRUE, TRUE),
                       mae_updated = c(0.1, 0.3, 0.2))

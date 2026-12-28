@@ -459,9 +459,7 @@ postprocess_site <- function(settings, postproc = NULL) {
   structure_table <- do.call(rbind, lapply(names(parts), function(n) {
     x <- parts[[n]]
     if (sum(is.finite(x)) <= steps_max + 1) return(NULL)
-    a <- stats::acf(x, lag.max = steps_max, plot = FALSE, na.action = stats::na.pass)$acf[-1]
-    p <- stats::pacf(x, lag.max = steps_max, plot = FALSE, na.action = stats::na.pass)$acf
-    data.frame(part = n, lag_h = seq_len(steps_max) * dt, acf = a, pacf = as.numeric(p))
+    data.frame(part = n, lag_h = seq_len(steps_max) * dt, .pp_lag_structure(x, steps_max))
   }))
   data.table::fwrite(structure_table, out("error_structure.csv"))
   .calib_png(out("error_acf.png"), function() .pp_draw_structure(structure_table, dt),
@@ -585,7 +583,7 @@ postprocess_site <- function(settings, postproc = NULL) {
                  paste(" (standard_family.csv). The published coefficients are for 15",
                        "minutes, so at this step only the decays compare.")
                }),
-       "- The error's structure: error_structure.csv.",
+       "- The error's structure: error_structure.csv. Blank where too few floods last that long.",
        if (!is.null(leftover)) {
          sprintf(paste("- What the update leaves one step ahead, Ljung-Box over %d lags: %s",
                        "(update_leftover.csv). A small p-value means structure is left that",
@@ -907,14 +905,16 @@ print.pdm_postprocessing <- function(x, ...) {
   }
 }
 
-# The error's autocorrelation and partial autocorrelation, by part of the record.
+# The error's autocorrelation and partial autocorrelation, by part of the record. A line stops
+# where too few floods last that long.
 .pp_draw_structure <- function(structure_table, dt) {
   reach.viz::flood_par(mfrow = c(1, 2), mar = c(3.8, 4.5, 3.4, 1))
   group <- reach.viz::flood_palette()
   part_colours <- c("whole record" = .colour("text"), floods = group[["blue"]],
                     "rising limbs" = group[["vermillion"]], recessions = group[["green"]])
   for (what in c("acf", "pacf")) {
-    reach.viz::flood_plot(NA, xlim = range(structure_table$lag_h), ylim = c(-0.5, 1),
+    reach.viz::flood_plot(NA, xlim = range(structure_table$lag_h),
+                          ylim = range(-0.5, 1, structure_table[[what]], na.rm = TRUE),
                           xlab = "Lag (hours)", ylab = if (what == "acf") "Autocorrelation" else {
                             "Partial autocorrelation"
                           })

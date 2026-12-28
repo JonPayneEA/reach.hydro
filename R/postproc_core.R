@@ -2,8 +2,8 @@
 # Tool:         postproc_core
 # Description:  The arithmetic of 7_postprocessing that needs no AR classes: assess()'s
 #               criteria at a model's step, the fixed-lead correction for a whole series, the
-#               scores, the recommendation rule, the Ljung-Box statistic over gaps and the
-#               floods' rising limbs and recessions
+#               scores, the recommendation rule, the Ljung-Box statistic and the partial
+#               autocorrelation over gaps, and the floods' rising limbs and recessions
 # Flode Module: reach.hydro
 # Author:       reach.hydro contributors
 # Created:      2026-12-06
@@ -106,6 +106,43 @@
   q <- n * (n + 2) * sum(r^2 / (n - seq_len(lags)))
   df <- lags - fitdf
   c(statistic = q, df = df, p_value = stats::pchisq(q, df, lower.tail = FALSE), steps = n)
+}
+
+# The partial autocorrelation of a series in pieces, by Burg's method. stats::pacf() assumes one
+# unbroken series: fed the autocorrelation of floods with gaps between them, it can give values
+# far beyond 1. Here each lag's value is 2 sum(f b) / sum(f^2 + b^2) over the pairs within a
+# piece, f and b the errors of predicting each step from the steps after and before it, so it is
+# never beyond 1. With no gaps it is close to stats::pacf(). After de Waele and Broersen (2000),
+# "The Burg algorithm for segments", IEEE Transactions on Signal Processing 48(10).
+.pp_partial_acf <- function(x, lags) {
+  value <- rep(NA_real_, lags)
+  x[!is.finite(x)] <- NA
+  forward <- backward <- x - mean(x, na.rm = TRUE)
+  for (k in seq_len(min(lags, length(x) - 1))) {
+    f <- forward[-1]
+    b <- backward[-length(backward)]
+    size <- sum(f^2 + b^2, na.rm = TRUE)
+    if (size <= 0) break
+    value[k] <- 2 * sum(f * b, na.rm = TRUE) / size
+    forward <- f - value[k] * b
+    backward <- b - value[k] * f
+  }
+  value
+}
+
+# How many pairs of steps a series has at each lag, both steps and all between them known.
+.pp_lag_pairs <- function(x, lags) {
+  runs <- rle(is.finite(x))
+  pieces <- runs$lengths[runs$values]
+  vapply(seq_len(lags), function(k) sum(pmax(pieces - k, 0)), 0)
+}
+
+# A series' autocorrelation and partial autocorrelation at each lag. A lag with fewer pairs than
+# ten times its own length rests on a few long floods, so it is left missing.
+.pp_lag_structure <- function(x, lags) {
+  acf <- stats::acf(x, lag.max = lags, plot = FALSE, na.action = stats::na.pass)$acf[-1]
+  few <- .pp_lag_pairs(x, lags) < 10 * seq_len(lags)
+  data.frame(acf = replace(acf, few, NA), pacf = replace(.pp_partial_acf(x, lags), few, NA))
 }
 
 # The rows of each flood's rising limb (start to peak) and recession (peak to end).
