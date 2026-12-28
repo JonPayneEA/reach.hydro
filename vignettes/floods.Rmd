@@ -179,7 +179,14 @@ flood would each count as an event. `separation` and `trough` loosen or tighten 
 
 **Rain that never quite stops.** The published method can cut one long spell of rain into two
 events with no dry step between them, and then drops both, so the flood is missed.
-`find_events()` joins such events first; `join_rain = FALSE` follows the published method.
+`find_events()` joins such events first. It also joins an event whose flow is still rising when
+the next begins to respond, which the published method drops. `join_rain = FALSE` follows the
+published method.
+
+**Floods that rise with their rain.** In daily data the river often rises on the day the rain
+falls. The published method looks for the rise only after that day's rain, so it opens the flow
+window after the peak or drops the flood. `find_events()` opens it at the foot of the rise, one
+step before the rain. `same_step = FALSE` follows the published method.
 
 The method finds every burst of rain that moves the flow, small ones included: dozens of
 events a year. [Many catchments](large-sample.html#events-across-a-sample) finds and scores

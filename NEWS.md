@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **More floods are found, most of all in daily data.** `reach.forcing::find_events()` used to miss a flood that rose on the same step as its rain, or put its peak outside the event. It also dropped some long wet spells. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change a little. `reach.forcing` 0.11.0 is needed.
 - **The model and its parts print to be read.** `pdm_model()` prints its area, step, soil store, recharge, routing and factors, with units. So do each part, the model's state, the snow model, the models of several zones, the two updaters and the parameters of a fitted distribution. They printed as raw structure.
 - **Any series goes anywhere.** The classes for rainfall, flow, level and evaporation are now in `reach.utils`, and `read_hydro_series()` returns them as `reach.io` does. So `sim_pdm()`, `as_pdm_input()`, `monthly_flow_stats()` and the rest take a series read from a CSV file, at any step. Say what the file holds: `read_hydro_series("rain.csv", parameter = "rainfall")`. `reach.io` need not be installed for any of this.
 - A script that uses `read_hydro_series()` directly needs a change: `x$time` is `x@readings$dateTime` (or `hydrodata_datetimes(x)`), and `x$value` is `x@readings$value`.
