@@ -2,6 +2,8 @@
 % Please edit documentation in R/responses_plot.R
 \name{plot_episode}
 \alias{plot_episode}
+\alias{autoplot.pdm_responses}
+\alias{plot.pdm_responses}
 \title{Plot a DMCA episode and its flood responses}
 \usage{
 plot_episode(
@@ -13,9 +15,20 @@ plot_episode(
   main = NULL,
   ...
 )
+
+\method{autoplot}{pdm_responses}(
+  object,
+  episode = NULL,
+  simulated = NULL,
+  xlim = NULL,
+  main = NULL,
+  ...
+)
+
+\method{plot}{pdm_responses}(x, ...)
 }
 \arguments{
-\item{x}{A \code{pdm_responses} table from \code{\link[=split_responses]{split_responses()}}.}
+\item{x, object}{A \code{pdm_responses} table from \code{\link[=split_responses]{split_responses()}}.}
 
 \item{episode}{The \code{episode_id} to draw. By default the first.}
 
@@ -28,10 +41,10 @@ plot_episode(
 
 \item{main}{Title. By default names the episode.}
 
-\item{...}{Not used.}
+\item{...}{For \code{plot()}: the other arguments of \code{plot_episode()}. Not used otherwise.}
 }
 \value{
-The plot data, invisibly: a list with \code{flow}, \code{rain}, \code{episode}, \code{windows}, \code{peaks},
+\code{autoplot()}: a ggplot. Otherwise the plot data, invisibly: a list with \code{flow}, \code{rain}, \code{episode}, \code{windows}, \code{peaks},
 \code{subpeaks}, \code{minima}, \code{markers} and \code{labels}, all in steps and in time.
 }
 \description{
@@ -52,6 +65,9 @@ reason in the legend text when few), and the \strong{intervening minima} (open s
 \item the estimated \strong{local baseline} (dotted line), the \strong{90\% recovery point} (cross), and
 the \strong{5 Tr maximum evaluation boundary} (dotted vertical line).
 }
+
+\code{plot()} on the table calls \code{plot_episode()}, and \code{ggplot2::autoplot()} draws the same episode
+in ggplot2.
 
 The data behind the plot are separate from the drawing: \code{draw = FALSE} returns them without
 plotting, so the same elements can be drawn another way or tested.

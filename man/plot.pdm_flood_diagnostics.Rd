@@ -2,6 +2,7 @@
 % Please edit documentation in R/flood_response_plot.R
 \name{plot.pdm_flood_diagnostics}
 \alias{plot.pdm_flood_diagnostics}
+\alias{autoplot.pdm_flood_diagnostics}
 \title{Plot a flood-response score}
 \usage{
 \method{plot}{pdm_flood_diagnostics}(
@@ -11,9 +12,17 @@
   top = 30L,
   ...
 )
+
+\method{autoplot}{pdm_flood_diagnostics}(
+  object,
+  which = c("events", "classes", "contributions"),
+  events = NULL,
+  top = 30L,
+  ...
+)
 }
 \arguments{
-\item{x}{A \code{pdm_flood_diagnostics} from \code{\link[=flood_diagnostics]{flood_diagnostics()}}.}
+\item{x, object}{A \code{pdm_flood_diagnostics} from \code{\link[=flood_diagnostics]{flood_diagnostics()}}.}
 
 \item{which}{One of \code{"events"}, \code{"classes"} or \code{"contributions"}.}
 
@@ -24,11 +33,11 @@
 \item{...}{Not used.}
 }
 \value{
-\code{x}, invisibly.
+\code{plot()}: \code{x}, invisibly. \code{autoplot()}: a ggplot.
 }
 \description{
-Three views of what \code{\link[=flood_diagnostics]{flood_diagnostics()}} found. Each is drawn in the Flode
-chart style (\link[reach.viz:flood_base]{reach.viz::flood_base}).
+Three views of what \code{\link[=flood_diagnostics]{flood_diagnostics()}} found, in the Flode chart style. \code{plot()} draws them
+in base R and \code{autoplot()} in ggplot2, from the same figures.
 }
 \details{
 \itemize{
