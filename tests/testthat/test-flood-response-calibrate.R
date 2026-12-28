@@ -391,6 +391,37 @@ test_that("the three plots draw, and refuse what cannot be drawn", {
   expect_error(draw("events"), "nothing to draw")
 })
 
+test_that("autoplot() draws the same three views, and refuses the same things", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  d <- flood_data()
+  mod <- d$truth
+  mod$td <- 0
+  dg <- flood_diagnostics(mod, d$forcing, d$observed, warmup = 48, start_flow = 0.3)
+  for (view in c("events", "classes", "contributions")) {
+    g <- ggplot2::autoplot(dg, view)
+    expect_s3_class(g, "ggplot")
+    expect_silent(ggplot2::ggplotGrob(g))
+  }
+  scored <- dg$events[dg$events$quality_status == "ok", ]
+  ids <- scored$event_id[1:3]
+  g <- ggplot2::autoplot(dg, "events", events = ids)
+  expect_equal(nrow(ggplot2::ggplot_build(g)$layout$layout), 3L)
+  bars <- function(g) {
+    Filter(function(l) inherits(l$geom, "GeomCol"), g$layers)[[1L]]$data
+  }
+  # Every event drawn: the shares of the objective add up to all of it.
+  all <- bars(ggplot2::autoplot(dg, "contributions", top = nrow(scored)))
+  expect_equal(sum(all$share), 100)
+  expect_equal(nlevels(bars(ggplot2::autoplot(dg, "contributions", top = 4))$event), 4L)
+  # Two sets of shares, of the events and of the weight, each adding up to one.
+  shares <- bars(ggplot2::autoplot(dg, "classes"))
+  expect_equal(as.numeric(tapply(shares$share, shares$measure, sum)), c(1, 1))
+  expect_error(ggplot2::autoplot(dg, "events", events = 99999L), "ids of scored events")
+  dg$events$quality_status <- "excluded"
+  expect_error(ggplot2::autoplot(dg, "classes"), "nothing to draw")
+})
+
 test_that("a perfect model has no contributions to draw", {
   d <- flood_data()
   dg <- flood_diagnostics(d$truth, d$forcing, d$observed, warmup = 48, start_flow = 0.3)

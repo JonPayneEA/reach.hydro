@@ -462,6 +462,47 @@ test_that("the episode plot returns its data and draws without error", {
   expect_no_error(plot_episode(k$r))
 })
 
+# Every value one kind of mark draws, across the layers that hold a legend label
+labelled <- function(g, label) {
+  rows <- lapply(g$layers, function(l) {
+    d <- l$data
+    if (is.data.frame(d) && "label" %in% names(d)) {
+      d[d$label == label, intersect(names(d), c("x", "y"))]
+    }
+  })
+  do.call(rbind, rows[vapply(rows, function(d) !is.null(d) && nrow(d) > 0L, NA)])
+}
+
+test_that("autoplot() draws the same episode as plot()", {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  w <- worked()
+  pd <- plot_episode(w$r, 1, simulated = w$sim, draw = FALSE)
+  g <- ggplot2::autoplot(w$r, simulated = w$sim)
+  expect_s3_class(g, "ggplot")
+  expect_equal(g$labels$title, "DMCA episode 1: 2 flood response(s)")
+  expect_equal(labelled(g, "Observed")$y, pd$flow$observed)
+  expect_equal(labelled(g, "Simulated")$y, pd$flow$simulated)
+  expect_equal(labelled(g, "Principal peak")$y, pd$peaks$flow)
+  expect_equal(labelled(g, "Internal subpeak")$y, pd$subpeaks$flow)
+  expect_silent(ggplot2::ggplotGrob(g))
+  # No simulated flow, no times, an excluded response, and gaps in the rain and the flow.
+  expect_null(labelled(ggplot2::autoplot(w$r), "Simulated"))
+  k <- case(list(peak_a, list(t = 150L, peak = 2.7, rise = 8L, decay = 70L)), list(burst_a),
+            time = FALSE)
+  g <- ggplot2::autoplot(k$r, main = "Mine")
+  expect_silent(ggplot2::ggplotGrob(g))
+  expect_match(g$labels$subtitle, "dotted if left out")
+  expect_equal(g$labels$title, "Mine")
+  r <- w$r
+  series <- attr(r, "series")
+  series$flow[40:42] <- NA
+  series$rain[45] <- NA
+  attr(r, "series") <- series
+  expect_silent(ggplot2::ggplotGrob(ggplot2::autoplot(r)))
+  expect_error(ggplot2::autoplot(w$r, episode = 99), "episode must be one of")
+})
+
 test_that("a series plot shades DMCA episodes and response windows and marks the peaks", {
   d <- example_response_series()
   r <- split_responses(d$events, d$rain, d$flow, d$time, dt = d$dt, tr_h = d$tr_h, qmed = d$qmed)
