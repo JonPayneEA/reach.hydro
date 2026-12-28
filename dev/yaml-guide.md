@@ -344,7 +344,7 @@ explains the flow. Only `area_km2` must be given.
 | | `flow_file`, `pet_file` | Flow in m3/s; PET in mm per step |
 | | `temperature_file`, `latitude` | Check PET against Oudin's estimate |
 | `period` | `period_from`, `period_to` | From inclusive, to exclusive, UTC |
-| | `year_start_month` | `1` for calendar years, `10` for water years |
+| | `year_start_month` | `10` for water years, `1` for calendar years |
 | `rain_gauges` | `gauge_source` | `hydrology_api` or `files` |
 | | `search_radius_km` | Null searches to the boundary's farthest point plus 10 km |
 | | `gauge_ids` | WISKI IDs. Empty lists nearby gauges and stops |

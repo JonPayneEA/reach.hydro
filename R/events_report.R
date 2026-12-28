@@ -290,7 +290,8 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
   col <- .colours()
   roles <- c(small_rise = "small_rise", quickflow_above_rain = "quickflow_above_rain",
              gaps = "gaps", flagged_peak = "flagged_peak", flagged_rise = "flagged_rise",
-             flagged_rain = "flagged_rain", above_gauging = "flag")
+             flagged_rain = "flagged_rain", missing_rain = "missing_rain",
+             above_gauging = "flag")
   fill <- col[roles[tab$reason]]
   fill[is.na(fill)] <- col[["reference"]]
   op <- reach.viz::flood_par(mar = c(3.8, 11, 0.8, 1))

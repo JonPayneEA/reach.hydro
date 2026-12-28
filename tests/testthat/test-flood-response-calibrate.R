@@ -299,7 +299,7 @@ test_that("the project report describes a flood-response calibration", {
   html <- paste(readLines(build_report(p$folder, sensitivity = FALSE, rerun = FALSE)),
                 collapse = "\n")
   expect_match(html, "Flood response of")
-  expect_match(html, "Events left out, and why|Events scored, with their weights")
+  expect_match(html, "Events scored, heaviest contribution first|Events scored, with their weights")
 })
 
 test_that("flood_diagnostics scores a model and flags what looks wrong", {

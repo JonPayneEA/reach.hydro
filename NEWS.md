@@ -1,5 +1,7 @@
 # reach.hydro (development version)
 
+- **A short gap in the flow no longer cuts a flood short.** `reach.forcing::find_events()` fills gaps of 3 hours or less with a straight line. It used to count missing flow as zero, which ended a flood at the gap. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change where the flow has gaps. `reach.forcing` 0.12.0 is needed for this.
+- An event with missing rain in its rain window is set aside, as `missing_rain`. The checks count it with the other reasons.
 - **`autoplot()` draws the results of `flood_diagnostics()` and `split_responses()`**, the last two that had only `plot()`. Both draw the same thing.
 - **More floods are found, most of all in daily data.** `reach.forcing::find_events()` used to miss a flood that rose on the same step as its rain, or put its peak outside the event. It also dropped some long wet spells. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change a little. `reach.forcing` 0.11.0 is needed.
 - **The model and its parts print to be read.** `pdm_model()` prints its area, step, soil store, recharge, routing and factors, with units. So do each part, the model's state, the snow model, the models of several zones, the two updaters and the parameters of a fitted distribution. They printed as raw structure.
