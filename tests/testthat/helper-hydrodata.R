@@ -1,12 +1,8 @@
 # Shared helpers for the HydroData tests.
 #
-# With reach.io installed, .make_mock_hydrodata() builds the real S7 object
-# (reach.io::FlodeFlow_Daily and so on), so the tests exercise the class names
-# and accessors that real data has. Without reach.io it returns a plain list that
-# carries only the legacy class names, which is enough for the tests that need no
-# reach.io code.
+# .make_mock_hydrodata() builds the real objects of reach.utils.
 #
-# class_name  Legacy name without the Flode prefix: "Flow_Daily", "Rainfall_15min",
+# class_name  Name without the Flode prefix: "Flow_Daily", "Rainfall_15min",
 #             "PotEvap_Hourly" and so on.
 # values      Values to use; n is then the length of values. Default: positive noise.
 # quality     Quality flags, recycled to n. Default: about 15 per cent flagged.
@@ -34,27 +30,11 @@
     measure_notation = rep("m", n),
     quality          = rep_len(quality, n)
   )
-  if (requireNamespace("reach.io", quietly = TRUE)) {
-    make <- getExportedValue("reach.io", paste0("Flode", class_name))
-    args <- list(readings = readings, from_date = format(min(dates)),
-                 to_date = format(max(dates)))
-    # reach.io's 15-minute PET class is calculated by disaggregation and must say how.
-    if (class_name == "PotEvap_15min") args$disagg_method <- "uniform_hourly"
-    return(do.call(make, args))
-  }
-  structure(
-    list(
-      readings      = readings,
-      parameter     = "flow",
-      period_name   = "Test Site",
-      from_date     = as.character(start),
-      to_date       = as.character(max(dates)),
-      n_measures    = 1L,
-      n_rows        = n,
-      downloaded_at = Sys.time()
-    ),
-    class = c(class_name, "HydroData")
-  )
+  make <- getExportedValue("reach.utils", paste0("Flode", class_name))
+  args <- list(readings = readings, from_date = min(dates), to_date = max(dates))
+  # 15-minute PET is always split from a coarser step and must say how.
+  if (class_name == "PotEvap_15min") args$disagg_method <- "uniform_hourly"
+  do.call(make, args)
 }
 
 .make_mock_flow_hd <- function(vals, start = "2020-10-01", freq = "day") {
@@ -64,14 +44,4 @@
 .make_mock_rain_hd <- function(vals, start = "2020-10-01", freq = "day") {
   .make_mock_hydrodata("Rainfall_Daily", start = start, freq = freq, values = vals,
                        quality = "Good")
-}
-
-# The readings table of a HydroData object, real or mock.
-.readings_of <- function(x) {
-  if (requireNamespace("reach.io", quietly = TRUE)) reach.io::as_data_table(x) else x$readings
-}
-
-skip_if_no_reach_io <- function() {
-  skip_if_not(requireNamespace("reach.io", quietly = TRUE),
-              "reach.io not installed")
 }

@@ -249,8 +249,8 @@ flow_ls <- 400 + as.numeric(stats::filter(wet, 0.995, method = "recursive")) * 6
 write.csv(data.frame(Timestamp = format(t, "%d/%m/%Y %H:%M"), Value = flow_ls),
           file.path(dir, "flow.csv"), row.names = FALSE)
 
-raw <- list(rain = read_hydro_series(file.path(dir, "rain.csv")),
-            flow = read_hydro_series(file.path(dir, "flow.csv")))
+raw <- list(rain = read_hydro_series(file.path(dir, "rain.csv"), parameter = "rainfall"),
+            flow = read_hydro_series(file.path(dir, "flow.csv"), parameter = "flow"))
 raw$flow
 grid <- align_series(rain = raw$rain, flow = raw$flow)
 forcing <- data.frame(

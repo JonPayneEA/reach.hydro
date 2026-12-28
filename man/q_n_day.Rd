@@ -13,9 +13,8 @@ q_n_day(
 )
 }
 \arguments{
-\item{flow}{Numeric vector of flow values. Can also be a
-\code{reach.io} \code{Flow_Daily} or \code{Flow_15min} HydroData
-object, in which case values and datetimes are
+\item{flow}{Numeric vector of flow values. Can also be a flow series
+(what \code{reach.io} returns), in which case values and datetimes are
 extracted automatically and \code{dates} is ignored.}
 
 \item{n}{Integer. Rolling window width in timesteps. Default \code{7L}.}
@@ -24,7 +23,7 @@ extracted automatically and \code{dates} is ignored.}
 
 \item{dates}{Optional \code{Date} or \code{POSIXct} vector the same length as
 \code{flow}. If supplied, annual values are returned.
-Ignored when \code{flow} is a HydroData object.}
+Ignored when \code{flow} is a series.}
 
 \item{water_year_start}{Integer month that starts the water year. Default \code{10L}.}
 }

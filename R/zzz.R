@@ -24,11 +24,11 @@
 #' @importFrom reach.forcing response_time_dmca screen_events
 #' @importFrom reach.forcing water_balance
 #' @importFrom reach.validate kge nse pbias
-#' @importFrom reach.utils align_series
+#' @importFrom reach.utils FlodeHydroData FlodePotEvapData align_series hydro_series
 #' @importFrom reach.utils catchment_status convert_units fill_gaps in_summary module_catchment
 #' @importFrom reach.utils module_file module_finish module_handoff module_record
 #' @importFrom reach.utils preparation_notes read_flat_yaml read_hydro_series read_plot_notes
-#' @importFrom reach.utils read_rating_handoff
+#' @importFrom reach.utils read_rating_handoff series_step_minutes
 #' @importFrom reach.utils report_alert report_code report_figure report_heading report_image
 #' @importFrom reach.utils report_list report_note report_table report_text settings_for_yaml
 #' @importFrom reach.utils with_seed write_report zero_negatives

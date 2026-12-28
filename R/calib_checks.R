@@ -118,12 +118,9 @@ check_record <- function(settings) {
   rains <- d$rains
   years <- d$years
   missing_flow <- 100 * mean(!is.finite(flow))
-  flow_codes <- attr(d$raw$flow, "quality")
-  flow_codes <- if (!is.null(flow_codes)) flow_codes[match(grid$time, d$raw$flow$time)]
+  flow_codes <- .codes_at(d$raw$flow, grid$time)
   .flow_code_check(flow_codes, s)
-  rain_raw <- d$raw[[names(s$rain)[1]]]
-  rain_codes <- attr(rain_raw, "quality")
-  rain_codes <- if (!is.null(rain_codes)) rain_codes[match(grid$time, rain_raw$time)]
+  rain_codes <- .codes_at(d$raw[[names(s$rain)[1]]], grid$time)
   .code_check(rain_codes, s$rain_good_codes, s$rain_missing_codes, s$rain_flagged_codes, "rain")
   writeLines(utils::capture.output(print(check_inputs(forcing, flow, area))),
              file.path(folder, "input_checks.txt"))

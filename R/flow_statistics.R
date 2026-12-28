@@ -205,8 +205,8 @@ peaks_over_threshold <- function(flow, dates, threshold, min_sep = 3L) {
 #' quickflow per step; recalibrate accordingly for sub-daily use.
 #'
 #' @param flow   Numeric vector of total flow values. Must be non-negative.
-#'               Can also be a `reach.io` `Flow_Daily` or `Flow_15min` HydroData
-#'               object, in which case values and datetimes are extracted
+#'               Can also be a flow series
+#'               (what `reach.io` returns), in which case values and datetimes are extracted
 #'               automatically.
 #' @param method One of `"lyne_hollick"` (default) or `"boughton_eckhardt"`.
 #' @param alpha  Lyne-Hollick filter parameter in (0, 1). Default `0.925`.
@@ -233,7 +233,7 @@ baseflow_separate <- function(flow,
                               alpha = 0.925, k = 0.975, C = 0.1,
                               passes = 3L) {
   method <- match.arg(method)
-  if (.is_hydrodata(flow)) {
+  if (.is_series(flow)) {
     .assert_flow(flow, "flow")
     flow <- hydrodata_values(flow)
   }
@@ -301,15 +301,14 @@ baseflow_separate <- function(flow,
 #' pass `n` in the appropriate units (e.g. `n = 7 * 96` for 7-day Q using
 #' 15-minute data).
 #'
-#' @param flow              Numeric vector of flow values. Can also be a
-#'                          `reach.io` `Flow_Daily` or `Flow_15min` HydroData
-#'                          object, in which case values and datetimes are
+#' @param flow              Numeric vector of flow values. Can also be a flow series
+#'                          (what `reach.io` returns), in which case values and datetimes are
 #'                          extracted automatically and `dates` is ignored.
 #' @param n                 Integer. Rolling window width in timesteps. Default `7L`.
 #' @param type              `"min"` (default) or `"max"`.
 #' @param dates             Optional `Date` or `POSIXct` vector the same length as
 #'                          `flow`. If supplied, annual values are returned.
-#'                          Ignored when `flow` is a HydroData object.
+#'                          Ignored when `flow` is a series.
 #' @param water_year_start  Integer month that starts the water year. Default `10L`.
 #'
 #' @return If `dates` is `NULL`: a scalar (overall rolling min/max).
@@ -324,7 +323,7 @@ baseflow_separate <- function(flow,
 q_n_day <- function(flow, n = 7L, type = c("min", "max"),
                     dates = NULL, water_year_start = 10L) {
   type <- match.arg(type)
-  if (.is_hydrodata(flow)) {
+  if (.is_series(flow)) {
     .assert_flow(flow, "flow")
     dates <- hydrodata_datetimes(flow)
     flow  <- hydrodata_values(flow)
@@ -369,12 +368,12 @@ q_n_day <- function(flow, n = 7L, type = c("min", "max"),
 #' Works with any timestep (daily, hourly, 15-minute) provided a `dates` vector
 #' is supplied.
 #'
-#' @param flow   Numeric vector of flow values. Can also be a `reach.io`
-#'               `Flow_Daily` or `Flow_15min` HydroData object, in which case
+#' @param flow   Numeric vector of flow values. Can also be a flow series
+#'               (what `reach.io` returns), in which case
 #'               values and datetimes are extracted automatically and `dates`
 #'               is ignored.
 #' @param dates  `Date` or `POSIXct` vector, same length as `flow`. Ignored
-#'               when `flow` is a HydroData object.
+#'               when `flow` is a series.
 #'
 #' @return A 12-row `data.table` with columns:
 #'   `month` (1-12), `mean`, `median`, `Q10`, `Q90`, `max`.
@@ -388,7 +387,7 @@ q_n_day <- function(flow, n = 7L, type = c("min", "max"),
 #'
 #' @export
 monthly_flow_stats <- function(flow, dates = NULL) {
-  if (.is_hydrodata(flow)) {
+  if (.is_series(flow)) {
     .assert_flow(flow, "flow")
     dates <- hydrodata_datetimes(flow)
     flow  <- hydrodata_values(flow)
@@ -433,8 +432,8 @@ monthly_flow_stats <- function(flow, dates = NULL) {
 #' Duration is in timesteps if `dates` is `NULL`, or in days when `dates` is a
 #' `Date` vector, or in hours when `dates` is `POSIXct`.
 #'
-#' @param flow       Numeric vector of flow values. Can also be a `reach.io`
-#'                   `Flow_Daily` or `Flow_15min` HydroData object, in which
+#' @param flow       Numeric vector of flow values. Can also be a flow series
+#'                   (what `reach.io` returns), in which
 #'                   case values and datetimes are extracted automatically and
 #'                   `dates` is ignored.
 #' @param threshold  Flow threshold. Spells where `flow < threshold` are
@@ -442,7 +441,7 @@ monthly_flow_stats <- function(flow, dates = NULL) {
 #' @param dates      Optional `Date` or `POSIXct` vector the same length as
 #'                   `flow`. If supplied, `start_date` and `end_date` columns
 #'                   are added and duration is in real time units. Ignored when
-#'                   `flow` is a HydroData object.
+#'                   `flow` is a series.
 #'
 #' @return A `data.table` with one row per deficit spell and columns:
 #'   `start_idx`, `end_idx`, `duration`, `deficit_volume`, `max_deficit`.
@@ -455,7 +454,7 @@ monthly_flow_stats <- function(flow, dates = NULL) {
 #'
 #' @export
 flow_deficit <- function(flow, threshold, dates = NULL) {
-  if (.is_hydrodata(flow)) {
+  if (.is_series(flow)) {
     .assert_flow(flow, "flow")
     dates <- hydrodata_datetimes(flow)
     flow  <- hydrodata_values(flow)
@@ -560,13 +559,13 @@ flow_deficit <- function(flow, threshold, dates = NULL) {
 #' time units as the timestep.
 #'
 #' @param flow          Numeric vector of flow values. Must be positive. Can
-#'                      also be a `reach.io` `Flow_Daily` or `Flow_15min`
-#'                      HydroData object, in which case values and datetimes
+#'                      also be a flow series
+#'                      (what `reach.io` returns), in which case values and datetimes
 #'                      are extracted automatically and `dates` is ignored.
 #' @param dates         Optional `Date` or `POSIXct` vector, same length as
 #'                      `flow`. If supplied, `start_date` and `end_date` columns
 #'                      are added to the per-event table. Ignored when `flow` is
-#'                      a HydroData object.
+#'                      a series.
 #' @param min_duration  Minimum number of consecutive timesteps to qualify as a
 #'                      recession. Default `5L`.
 #' @param min_ratio     Maximum allowed `Q[t] / Q[t-1]` ratio for a timestep to
@@ -588,7 +587,7 @@ flow_deficit <- function(flow, threshold, dates = NULL) {
 #' @export
 flow_recession <- function(flow, dates = NULL,
                            min_duration = 5L, min_ratio = 0.95) {
-  if (.is_hydrodata(flow)) {
+  if (.is_series(flow)) {
     .assert_flow(flow, "flow")
     dates <- hydrodata_datetimes(flow)
     flow  <- hydrodata_values(flow)

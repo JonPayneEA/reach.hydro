@@ -48,11 +48,14 @@
 # The same files give the same series, so each module reads them again rather than hand them on.
 .calib_data <- function(s) {
   dt <- s$step_hours
-  raw <- c(list(flow = read_hydro_series(s$flow), pe = read_hydro_series(s$pet)),
-           lapply(s$rain, read_hydro_series))
-  if (s$snow) raw$temperature <- read_hydro_series(s$temperature)
+  raw <- c(list(flow = read_hydro_series(s$flow, parameter = "flow"),
+                pe = read_hydro_series(s$pet, parameter = "pe")),
+           lapply(s$rain, read_hydro_series, parameter = "rainfall"))
+  if (s$snow) raw$temperature <- read_hydro_series(s$temperature, parameter = "temperature")
   gauge_names <- names(s$rain_gauges)
-  for (n in gauge_names) raw[[paste0("gauge: ", n)]] <- read_hydro_series(s$rain_gauges[[n]])
+  for (n in gauge_names) {
+    raw[[paste0("gauge: ", n)]] <- read_hydro_series(s$rain_gauges[[n]], parameter = "rainfall")
+  }
   grid <- do.call(align_series, c(raw, list(dt = dt)))
   flow <- convert_units(grid$flow, "auto", dt, "flow")
   pe <- fill_gaps(convert_units(grid$pe, "mm_per_step", dt, "pet"), "interpolate", grid$time,
@@ -78,11 +81,14 @@
 # What calibration leaves out and how it scores the peaks (dev/calibration-mask-design.md), from
 # the settings and the flow's quality codes, as calibrate_batch() builds them for each basin.
 .calib_scoring <- function(s, d) {
-  flow_quality <- attr(d$raw$flow, "quality")
   scoring_inputs(s, d$grid$time, .site_window_arg(s, "calibration"),
-                 quality = if (!is.null(flow_quality)) {
-                   flow_quality[match(d$grid$time, d$raw$flow$time)]
-                 })
+                 quality = .codes_at(d$raw$flow, d$grid$time))
+}
+
+# A series' quality codes at `time`, or NULL where its file had none.
+.codes_at <- function(series, time) {
+  readings <- series@readings
+  if ("quality" %in% names(readings)) readings$quality[match(time, readings$dateTime)]
 }
 
 # The search ranges of a calibrated configuration, and the steps before calibration begins,

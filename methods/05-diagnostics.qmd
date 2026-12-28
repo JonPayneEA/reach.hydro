@@ -80,7 +80,7 @@ The starting map named several tools that the pipeline calls from other modules,
 - `balance_diagnosis()`, `fc_range()`, `.rain_influence()` and the helpers in `reach.rate/R/rating_review_band.R` are called from `compare_rain()` (`reach.forcing/R/rain_stage_decide.R`) and `review_rating()`. They belong to chapters 1 and 2. `balance_diagnosis()` is described below because it changes a decision (the rainfall factor), but diagnose_site never calls it.
 - `water_balance()` is called by `check_record()` (module 3) and by the rain comparison. Module 5 uses only its `record` row, and only for the optional regional comparison.
 - `split_responses()`, `score_responses()`, `plot_episode()` and `response_config()` have no caller in the pipeline.
-- `gauge_response()` is called by module 3 and module 1. `R/flow_statistics.R` is called only from `R/reach_io_compat.R`. `.coarsen()` is called by calibration staging (module 4).
+- `gauge_response()` is called by module 3 and module 1. `R/flow_statistics.R` is called only from `R/series_inputs.R`. `.coarsen()` is called by calibration staging (module 4).
 
 ## Settings keys and options {#sec-diag-options}
 

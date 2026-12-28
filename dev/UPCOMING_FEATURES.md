@@ -242,7 +242,7 @@ pre-separated Qb from a model run).
 ## 4. Model Validation - reach.validate Integration
 
 Provide a compatibility layer for the `reach.validate` package (analogous to
-`reach_io_compat.R`) so that PDM simulation outputs can be passed directly into
+`series_inputs.R`) so that PDM simulation outputs can be passed directly into
 `reach.validate` validation workflows without manual extraction.
 
 ```r
@@ -291,7 +291,7 @@ from the existing `pdm_validate_params()` calls.
 
 ### 5.3 reach.io HydroData round-trip for PDM output
 
-Extend `reach_io_compat.R` so that `ReachHydroResult` objects can be coerced
+Extend `series_inputs.R` so that `ReachHydroResult` objects can be coerced
 to and from `Flow_Daily` / `Flow_15min` HydroData objects. Enables PDM
 simulations to be stored and retrieved via the reach.io data layer without
 manual extraction.

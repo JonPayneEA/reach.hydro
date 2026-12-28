@@ -15,7 +15,7 @@ feh_single_site(
 }
 \arguments{
 \item{amax}{Numeric vector of annual maximum flows [m³/s],
-OR a \code{Flow_Daily} / \code{Flow_15min} object from reach.io
+OR a flow series (what \code{reach.io} returns)
 (annual maxima are extracted automatically via \code{\link[=as_amax]{as_amax()}}).
 At least 10 years recommended; 15+ for reliable estimates.}
 

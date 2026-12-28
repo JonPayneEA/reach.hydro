@@ -430,8 +430,8 @@ reference:
   - mm_to_m3s
   - m3s_to_mm
   - m3s_to_cumecs
-- title: reach.io adapters
-  desc: Turn reach.io HydroData objects into the plain inputs the functions expect.
+- title: Series in and out
+  desc: Turn the series reach.io and read_hydro_series() return into the plain inputs the functions expect.
   contents:
   - hydrodata_values
   - hydrodata_dates

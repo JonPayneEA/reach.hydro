@@ -350,8 +350,8 @@ calibrate_batch <- function(basins, output, structure = NULL, overrides = NULL, 
          inputs$period[2], format(used[1], "%Y-%m-%d"), format(used[2], "%Y-%m-%d"))
   }
   name <- names(inputs$rain)[1]
-  series <- read_hydro_series(inputs$rain[[1]])
-  k <- match(time, series$time)
+  series <- read_hydro_series(inputs$rain[[1]], parameter = "rainfall")@readings
+  k <- match(time, series$dateTime)
   shared <- !is.na(k) & is.finite(raw$rain)
   shared[shared] <- is.finite(series$value[k[shared]])
   if (!any(shared)) {

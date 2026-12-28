@@ -224,8 +224,8 @@ practice site's, and then a basin's with the same comparison and `choices: auto`
 ```{r scoring}
 site$rainfall_factor <- NULL       # back to the comparison's decision
 site <- read_site_settings(site)
-flow <- reach.utils::read_hydro_series(site$flow)
-from_site <- scoring_inputs(site, flow$time, site$calibration)
+flow <- reach.utils::read_hydro_series(site$flow, parameter = "flow")
+from_site <- scoring_inputs(site, hydrodata_datetimes(flow), site$calibration)
 decisions <- function(z) {
   do.call(rbind, lapply(z$decisions, function(d) data.frame(d[c("name", "chosen", "review")])))
 }

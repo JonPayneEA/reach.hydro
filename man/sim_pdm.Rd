@@ -16,23 +16,23 @@ sim_pdm(
 }
 \arguments{
 \item{rainfall_mm}{Non-empty finite nonnegative numeric rainfall depths in mm per interval.
-Or a reach.io rainfall object (\code{FlodeRainfall_Daily} or \code{FlodeRainfall_15min}), in which
-case \code{pet_mm} must be a reach.io object too. See \code{\link[=as_pdm_input]{as_pdm_input()}} for how the two are
+Or a rainfall series, such as \link[reach.utils:hydro_classes]{reach.utils::FlodeRainfall_15min}, in which
+case \code{pet_mm} must be a series too. See \code{\link[=as_pdm_input]{as_pdm_input()}} for how the two are
 aligned and for what happens to flagged readings and gaps.}
 
 \item{pet_mm}{Finite numeric PET depths in mm per interval, equal length to rainfall_mm;
-negative values are condensation. Or a reach.io object holding PET.}
+negative values are condensation. Or a series holding PET.}
 
 \item{params}{A named configuration list or FlodePdmModel. For a list, timestep_min sets dt.}
 
 \item{timestep_min}{Positive integer-valued interval in minutes; must match a supplied model.
-With reach.io inputs it is taken from the data (1440 or 15) and may be left out.}
+With series it is taken from the data and may be left out.}
 
 \item{warmup_steps}{Nonnegative integer number of rows flagged is_warmup, less than the
 forcing length.}
 
 \item{datetime}{Optional aligned POSIXct interval-end timestamps. Converted to UTC without
-changing instants. With reach.io inputs the \code{dateTime} of the data is used, unchanged,
+changing instants. With series the \code{dateTime} of the data is used, unchanged,
 unless this is given.}
 
 \item{state}{A compatible FlodePdmState; NULL in sim_pdm initializes the model.}

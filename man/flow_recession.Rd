@@ -8,14 +8,14 @@ flow_recession(flow, dates = NULL, min_duration = 5L, min_ratio = 0.95)
 }
 \arguments{
 \item{flow}{Numeric vector of flow values. Must be positive. Can
-also be a \code{reach.io} \code{Flow_Daily} or \code{Flow_15min}
-HydroData object, in which case values and datetimes
+also be a flow series
+(what \code{reach.io} returns), in which case values and datetimes
 are extracted automatically and \code{dates} is ignored.}
 
 \item{dates}{Optional \code{Date} or \code{POSIXct} vector, same length as
 \code{flow}. If supplied, \code{start_date} and \code{end_date} columns
 are added to the per-event table. Ignored when \code{flow} is
-a HydroData object.}
+a series.}
 
 \item{min_duration}{Minimum number of consecutive timesteps to qualify as a
 recession. Default \code{5L}.}

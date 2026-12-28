@@ -14,14 +14,14 @@ rainfall_events(
 }
 \arguments{
 \item{rain}{Numeric vector of rainfall depths per timestep. Must be
-non-negative. Can also be a \code{reach.io} \code{Rainfall_Daily} or
-\code{Rainfall_15min} HydroData object, in which case values and
+non-negative. Can also be a rainfall series
+(what \code{reach.io} returns), in which case values and
 datetimes are extracted automatically and \code{dates} is ignored.}
 
 \item{dates}{Optional \code{Date} or \code{POSIXct} vector the same length as
 \code{rain}.  If supplied, \code{start_date} and \code{end_date} columns
 are added to the output and duration is in real time units.
-Ignored when \code{rain} is a HydroData object.}
+Ignored when \code{rain} is a series.}
 
 \item{min_dry}{Minimum number of consecutive dry timesteps (i.e. rain
 below \code{dry_thresh}) required to separate two events.
