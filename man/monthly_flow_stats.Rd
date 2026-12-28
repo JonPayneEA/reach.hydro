@@ -7,13 +7,13 @@
 monthly_flow_stats(flow, dates = NULL)
 }
 \arguments{
-\item{flow}{Numeric vector of flow values. Can also be a \code{reach.io}
-\code{Flow_Daily} or \code{Flow_15min} HydroData object, in which case
+\item{flow}{Numeric vector of flow values. Can also be a flow series
+(what \code{reach.io} returns), in which case
 values and datetimes are extracted automatically and \code{dates}
 is ignored.}
 
 \item{dates}{\code{Date} or \code{POSIXct} vector, same length as \code{flow}. Ignored
-when \code{flow} is a HydroData object.}
+when \code{flow} is a series.}
 }
 \value{
 A 12-row \code{data.table} with columns:

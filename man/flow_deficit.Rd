@@ -7,8 +7,8 @@
 flow_deficit(flow, threshold, dates = NULL)
 }
 \arguments{
-\item{flow}{Numeric vector of flow values. Can also be a \code{reach.io}
-\code{Flow_Daily} or \code{Flow_15min} HydroData object, in which
+\item{flow}{Numeric vector of flow values. Can also be a flow series
+(what \code{reach.io} returns), in which
 case values and datetimes are extracted automatically and
 \code{dates} is ignored.}
 
@@ -18,7 +18,7 @@ identified.}
 \item{dates}{Optional \code{Date} or \code{POSIXct} vector the same length as
 \code{flow}. If supplied, \code{start_date} and \code{end_date} columns
 are added and duration is in real time units. Ignored when
-\code{flow} is a HydroData object.}
+\code{flow} is a series.}
 }
 \value{
 A \code{data.table} with one row per deficit spell and columns:

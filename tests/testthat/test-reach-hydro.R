@@ -288,10 +288,8 @@ test_that("idf_empirical with dates: returns water_year column", {
 # =============================================================================
 
 # The mock builders .make_mock_flow_hd() and .make_mock_rain_hd() are in helper-hydrodata.R.
-# Real reach.io objects are needed, so these tests skip when reach.io is absent.
 
 test_that("baseflow_separate accepts Flow_Daily HydroData", {
-  skip_if_no_reach_io()
   hd <- .make_mock_flow_hd(pmax(0.1, .rain[1:100]))
   bf <- baseflow_separate(hd)
   expect_named(bf, c("baseflow", "quickflow", "bfi"))
@@ -299,7 +297,6 @@ test_that("baseflow_separate accepts Flow_Daily HydroData", {
 })
 
 test_that("q_n_day accepts Flow_Daily HydroData and returns annual table", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_flow_hd(pmax(0, .rain[1:730]))
   res <- q_n_day(hd, n = 7L)
   expect_true(data.table::is.data.table(res))
@@ -307,14 +304,12 @@ test_that("q_n_day accepts Flow_Daily HydroData and returns annual table", {
 })
 
 test_that("monthly_flow_stats accepts Flow_Daily HydroData", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_flow_hd(pmax(0, .rain[1:730]))
   res <- monthly_flow_stats(hd)
   expect_equal(nrow(res), 12L)
 })
 
 test_that("flow_deficit accepts Flow_Daily HydroData and adds date columns", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_flow_hd(c(5, 5, 1, 0.5, 5, 5, 5, 1, 0.2, 5))
   res <- flow_deficit(hd, threshold = 3)
   expect_gte(nrow(res), 1L)
@@ -322,7 +317,6 @@ test_that("flow_deficit accepts Flow_Daily HydroData and adds date columns", {
 })
 
 test_that("flow_recession accepts Flow_Daily HydroData", {
-  skip_if_no_reach_io()
   Q  <- 20 * exp(-seq(0, 9) / 5)
   hd <- .make_mock_flow_hd(Q)
   res <- flow_recession(hd, min_duration = 4L)
@@ -330,7 +324,6 @@ test_that("flow_recession accepts Flow_Daily HydroData", {
 })
 
 test_that("rainfall_events accepts Rainfall_Daily HydroData and adds date columns", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_rain_hd(c(0, 0, 3, 5, 0, 0, 0, 0, 0, 0, 2, 4, 0, 0))
   res <- rainfall_events(hd, min_dry = 4L)
   expect_gte(nrow(res), 1L)
@@ -338,7 +331,6 @@ test_that("rainfall_events accepts Rainfall_Daily HydroData and adds date column
 })
 
 test_that("api accepts Rainfall_Daily HydroData", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_rain_hd(c(0, 0, 10, 5, 0, 0, 0, 3, 0, 0))
   out <- api(hd, k = 0.9)
   expect_length(out, 10L)
@@ -346,22 +338,19 @@ test_that("api accepts Rainfall_Daily HydroData", {
 })
 
 test_that("idf_empirical accepts Rainfall_Daily HydroData and returns water_year", {
-  skip_if_no_reach_io()
   hd  <- .make_mock_rain_hd(pmax(0, .rain[1:730]))
   res <- idf_empirical(hd, durations = c(1L, 3L))
   expect_true("water_year" %in% names(res))
 })
 
 test_that("flow_deficit errors when wrong HydroData type passed", {
-  skip_if_no_reach_io()
   rain_hd <- .make_mock_rain_hd(rep(2, 20))
-  expect_error(flow_deficit(rain_hd, threshold = 1), "Flow_Daily or Flow_15min")
+  expect_error(flow_deficit(rain_hd, threshold = 1), "expected a flow series; got rainfall")
 })
 
 test_that("rainfall_events errors when wrong HydroData type passed", {
-  skip_if_no_reach_io()
   flow_hd <- .make_mock_flow_hd(pmax(0.1, .rain[1:20]))
-  expect_error(rainfall_events(flow_hd), "Rainfall_Daily or Rainfall_15min")
+  expect_error(rainfall_events(flow_hd), "expected a rainfall series; got flow")
 })
 
 # =============================================================================

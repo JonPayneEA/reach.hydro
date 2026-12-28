@@ -17,7 +17,7 @@ feh_pooled(
 }
 \arguments{
 \item{subject_amax}{Numeric vector of AMAX at the subject site [m³/s],
-OR a \code{Flow_Daily} / \code{Flow_15min} reach.io object.
+OR a flow series (what \code{reach.io} returns).
 May be \code{NULL} if \code{subject_qmed} is supplied directly.}
 
 \item{donor_list}{Named list of numeric AMAX vectors for donor sites.

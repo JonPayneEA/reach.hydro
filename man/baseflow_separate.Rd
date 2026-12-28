@@ -15,8 +15,8 @@ baseflow_separate(
 }
 \arguments{
 \item{flow}{Numeric vector of total flow values. Must be non-negative.
-Can also be a \code{reach.io} \code{Flow_Daily} or \code{Flow_15min} HydroData
-object, in which case values and datetimes are extracted
+Can also be a flow series
+(what \code{reach.io} returns), in which case values and datetimes are extracted
 automatically.}
 
 \item{method}{One of \code{"lyne_hollick"} (default) or \code{"boughton_eckhardt"}.}

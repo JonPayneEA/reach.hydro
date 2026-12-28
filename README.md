@@ -460,8 +460,8 @@ completed local checks from outstanding human governance requirements.
 The Flood Estimation Handbook and FSR methods are useful, and they sit behind the PDM in
 priority. Forecasting is the primary use of the package; these functions support design flood
 estimation. The same package also holds the flow and rainfall statistics (`flow_stats()`,
-`baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others) and the `reach.io`
-HydroData adapters (`as_amax()`, `as_obs_flow()`, `hydrodata_values()` and others). General scores
+`baseflow_separate()`, `flow_duration_curve()`, `rainfall_events()` and others) and the functions
+that turn a series into what the model needs (`as_amax()`, `as_obs_flow()`, `hydrodata_values()` and others). General scores
 such as `nse()` and `kge()` are in `reach.validate`.
 
 ### FEH Vol 3 - statistical flood frequency
@@ -523,7 +523,7 @@ max(res$Q_mm)
 | `R/rainfall_statistics.R` | Rainfall events, antecedent precipitation index, empirical IDF |
 | `R/unit_conversions.R` | mm and m3/s conversions |
 | `R/catchment_aggregation.R` | Weighted spatial means |
-| `R/reach_io_compat.R` | `reach.io` HydroData adapters |
+| `R/series_inputs.R` | Takes the series `reach.io` and `read_hydro_series()` return, and gives simulated flow back as one |
 
 ### Known gaps in the design hydrology code
 

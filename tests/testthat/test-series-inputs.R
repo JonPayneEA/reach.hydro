@@ -1,50 +1,25 @@
-# =============================================================================
-# reach.hydro — reach.io compatibility layer tests
-# Description: Tests for the reach.io compat layer. Two categories:
-#              1. Tests that run without reach.io (mock objects, error paths)
-#              2. Tests skipped unless reach.io is installed
-# Author:      Forecasting and Warning Team
-# Created:     2026-02-23
-# =============================================================================
-
+# The series of reach.utils as model inputs, and simulated flow as a series.
 library(testthat)
 library(reach.hydro)
-
-# The mock HydroData helpers and skip_if_no_reach_io() live in
-# helper-hydrodata.R, which testthat loads before the tests run.
 
 # =============================================================================
 # CLASS DETECTION
 # =============================================================================
 
-test_that(".is_hydrodata detects HydroData subclasses", {
-  skip_if_no_reach_io()
-  mock <- .make_mock_hydrodata("Flow_Daily")
-  expect_true(reach.hydro:::.is_hydrodata(mock))
-})
-
-test_that(".is_hydrodata returns FALSE for plain objects", {
-  expect_false(reach.hydro:::.is_hydrodata(c(1, 2, 3)))
-  expect_false(reach.hydro:::.is_hydrodata(list(a = 1)))
-  expect_false(reach.hydro:::.is_hydrodata(data.frame()))
-})
-
-test_that(".is_rainfall correctly identifies Rainfall subclasses", {
-  r_daily <- .make_mock_hydrodata("Rainfall_Daily")
-  r_15min <- .make_mock_hydrodata("Rainfall_15min")
-  f_daily <- .make_mock_hydrodata("Flow_Daily")
-  expect_true(reach.hydro:::.is_rainfall(r_daily))
-  expect_true(reach.hydro:::.is_rainfall(r_15min))
-  expect_false(reach.hydro:::.is_rainfall(f_daily))
-})
-
-test_that(".is_flow correctly identifies Flow subclasses", {
-  f_daily <- .make_mock_hydrodata("Flow_Daily")
-  f_15min <- .make_mock_hydrodata("Flow_15min")
-  r_daily <- .make_mock_hydrodata("Rainfall_Daily")
-  expect_true(reach.hydro:::.is_flow(f_daily))
-  expect_true(reach.hydro:::.is_flow(f_15min))
-  expect_false(reach.hydro:::.is_flow(r_daily))
+test_that("a series is known by its class, and its quantity by what it holds", {
+  is_series <- reach.hydro:::.is_series
+  quantity <- reach.hydro:::.series_quantity
+  for (name in c("Flow_Daily", "Flow_15min", "Rainfall_Daily", "PotEvap_Hourly")) {
+    expect_true(is_series(.make_mock_hydrodata(name)))
+  }
+  expect_equal(quantity(.make_mock_hydrodata("Flow_15min")), "flow")
+  expect_equal(quantity(.make_mock_hydrodata("Rainfall_Daily")), "rainfall")
+  expect_equal(quantity(.make_mock_hydrodata("PotEvap_Daily")), "pe")
+  for (x in list(c(1, 2, 3), list(a = 1), data.frame(), "reach.utils::FlodeFlow_Daily")) {
+    expect_false(is_series(x))
+  }
+  # The name alone is not enough: this is what the old test for text let through.
+  expect_false(is_series(structure(list(), class = "HydroData")))
 })
 
 test_that(".assert_same_timestep catches daily/15min mismatch", {
@@ -65,48 +40,42 @@ test_that(".assert_same_timestep passes for matching timesteps", {
 # =============================================================================
 
 test_that(".assert_flow stops with informative message for wrong class", {
-  skip_if_no_reach_io()
   rainfall <- .make_mock_hydrodata("Rainfall_Daily")
   expect_error(reach.hydro:::.assert_flow(rainfall, "x"),
-               "Flow_Daily or Flow_15min")
+               "expected a flow series; got rainfall")
 })
 
 test_that(".assert_rainfall stops with informative message for wrong class", {
-  skip_if_no_reach_io()
   flow <- .make_mock_hydrodata("Flow_Daily")
   expect_error(reach.hydro:::.assert_rainfall(flow, "x"),
-               "Rainfall_Daily or Rainfall_15min")
+               "expected a rainfall series; got flow")
 })
 
 # =============================================================================
-# Tests requiring reach.io
+# Values out
 # =============================================================================
 
 
 test_that("hydrodata_values extracts values and applies quality filter", {
-  skip_if_no_reach_io()
   mock <- .make_mock_hydrodata("Flow_Daily", n = 50L)
   vals <- hydrodata_values(mock)
-  n_bad <- sum(.readings_of(mock)$quality %in% c("Missing", "Suspect"))
+  n_bad <- sum(mock@readings$quality %in% c("Missing", "Suspect"))
   expect_equal(sum(is.na(vals)), n_bad)
   expect_equal(length(vals), 50L)
 })
 
 test_that("hydrodata_values with na_quality = character(0) keeps all values", {
-  skip_if_no_reach_io()
   mock <- .make_mock_hydrodata("Flow_Daily", n = 50L)
   vals <- hydrodata_values(mock, na_quality = character(0))
   expect_equal(sum(is.na(vals)), 0L)
 })
 
 test_that("as_rain_input errors on non-Rainfall object", {
-  skip_if_no_reach_io()
   flow <- .make_mock_hydrodata("Flow_Daily")
-  expect_error(as_rain_input(flow), "Rainfall_Daily or Rainfall_15min")
+  expect_error(as_rain_input(flow), "expected a rainfall series; got flow")
 })
 
 test_that("as_pdm_input aligns series and returns correct structure", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 100L)
   pet  <- .make_mock_hydrodata("Flow_Daily",     n = 100L)  # PET as flow proxy
   inp  <- as_pdm_input(rain, pet, na_quality = character(0))
@@ -116,7 +85,6 @@ test_that("as_pdm_input aligns series and returns correct structure", {
 })
 
 test_that("as_pdm_input gives the timestep in minutes and a forcing table", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 50L)
   pet  <- .make_mock_hydrodata("Flow_Daily",     n = 50L)
   inp  <- as_pdm_input(rain, pet, na_quality = character(0))
@@ -129,7 +97,6 @@ test_that("as_pdm_input gives the timestep in minutes and a forcing table", {
 })
 
 test_that("as_pdm_input stops, naming the gaps, when NA is left in the forcing", {
-  skip_if_no_reach_io()
   set.seed(3)
   vals <- rep(3, 100L)
   vals[c(3:5, 20L)] <- NA_real_
@@ -144,7 +111,6 @@ test_that("as_pdm_input stops, naming the gaps, when NA is left in the forcing",
 })
 
 test_that("as_pdm_input stops when the quality flags leave gaps", {
-  skip_if_no_reach_io()
   flags <- c(rep("Good", 9L), "Suspect")
   rain  <- .make_mock_hydrodata("Rainfall_Daily", n = 100L, quality = flags)
   pet   <- .make_mock_hydrodata("Flow_Daily",     n = 100L, quality = "Good")
@@ -152,7 +118,6 @@ test_that("as_pdm_input stops when the quality flags leave gaps", {
 })
 
 test_that("as_pdm_input output runs through sim_pdm", {
-  skip_if_no_reach_io()
   set.seed(5)
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 200L, quality = "Good")
   pet  <- .make_mock_hydrodata("Flow_Daily",     n = 200L, quality = "Good")
@@ -179,20 +144,17 @@ test_that(".stop_on_forcing_gaps passes complete forcing and names the gaps othe
 })
 
 test_that("as_pdm_input errors on timestep mismatch", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily")
   pet  <- .make_mock_hydrodata("Flow_15min")
   expect_error(as_pdm_input(rain, pet), "timestep mismatch")
 })
 
 test_that("as_amax errors on non-Flow object", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily")
-  expect_error(as_amax(rain), "Flow_Daily or Flow_15min")
+  expect_error(as_amax(rain), "expected a flow series; got rainfall")
 })
 
 test_that("as_amax returns numeric vector with water_years attribute", {
-  skip_if_no_reach_io()
   flow <- .make_mock_hydrodata("Flow_Daily", n = 365 * 5L,
                                start = "2015-10-01")
   am   <- as_amax(flow, min_years = 3L)
@@ -202,7 +164,6 @@ test_that("as_amax returns numeric vector with water_years attribute", {
 })
 
 test_that("as_pot returns data.table with n_years attribute", {
-  skip_if_no_reach_io()
   # Values high enough to get some exceedances
   flow <- .make_mock_hydrodata("Flow_Daily", start = "2018-10-01",
                                values = pmax(0, rnorm(365 * 3L, 5, 2)) * 5 + 3)
@@ -212,15 +173,13 @@ test_that("as_pot returns data.table with n_years attribute", {
 })
 
 test_that("as_obs_flow aligns flow to supplied datetimes", {
-  skip_if_no_reach_io()
   flow  <- .make_mock_hydrodata("Flow_Daily", n = 100L)
-  dts   <- .readings_of(flow)$dateTime[1:80]  # subset of datetimes
+  dts   <- flow@readings$dateTime[1:80]  # subset of datetimes
   obs   <- as_obs_flow(flow, datetimes = dts, na_quality = character(0))
   expect_equal(length(obs), 80L)
 })
 
 test_that("hydrodata_provenance returns named list with expected fields", {
-  skip_if_no_reach_io()
   flow <- .make_mock_hydrodata("Flow_Daily")
   prov <- hydrodata_provenance(flow)
   expect_named(prov, c("class", "parameter", "period_name", "from_date",
@@ -229,7 +188,6 @@ test_that("hydrodata_provenance returns named list with expected fields", {
 })
 
 test_that("feh_single_site() accepts a Flow HydroData object", {
-  skip_if_no_reach_io()
   flow <- .make_mock_hydrodata("Flow_Daily", start = "2005-10-01",
                                values = pmax(5, abs(rnorm(365 * 15, 80, 30))))
   fit <- feh_single_site(flow, n_boot = 0L)
@@ -237,21 +195,10 @@ test_that("feh_single_site() accepts a Flow HydroData object", {
 })
 
 # =============================================================================
-# Real reach.io classes, PET objects and timesteps
+# PET series and steps
 # =============================================================================
 
-test_that("the class helpers recognise the real prefixed reach.io classes", {
-  skip_if_no_reach_io()
-  flow <- .make_mock_hydrodata("Flow_Daily")
-  # A real object carries the package in its class vector.
-  expect_true("reach.io::FlodeFlow_Daily" %in% class(flow))
-  expect_true(reach.hydro:::.is_hydrodata(flow))
-  expect_true(reach.hydro:::.is_flow(flow))
-  expect_false(reach.hydro:::.is_rainfall(flow))
-  expect_true(reach.hydro:::.is_daily(flow))
-})
-
-test_that(".timestep_min gives minutes for each class, with or without reach.io", {
+test_that(".timestep_min gives minutes for each class", {
   expect_identical(reach.hydro:::.timestep_min(.make_mock_hydrodata("Flow_Daily")), 1440L)
   expect_identical(reach.hydro:::.timestep_min(.make_mock_hydrodata("Rainfall_15min")), 15L)
   expect_identical(reach.hydro:::.timestep_min(.make_mock_hydrodata("PotEvap_Hourly")), 60L)
@@ -265,7 +212,6 @@ test_that(".assert_same_timestep refuses hourly against 15-minute", {
 })
 
 test_that("as_pdm_input takes a potential evaporation object as pet", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 60L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 60L, quality = "Good")
   inp  <- as_pdm_input(rain, pet)
@@ -274,7 +220,6 @@ test_that("as_pdm_input takes a potential evaporation object as pet", {
 })
 
 test_that("daily series are matched on the date, not the hour", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 40L, start = "2020-01-01 00:00:00",
                                quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 40L, start = "2020-01-01 09:00:00",
@@ -284,16 +229,14 @@ test_that("daily series are matched on the date, not the hour", {
 })
 
 test_that("as_pdm_input stops when an object holds several readings per step", {
-  skip_if_no_reach_io()
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 20L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 20L, quality = "Good")
-  twice <- reach.io::FlodeRainfall_Daily(
-    readings = rbind(reach.io::as_data_table(rain), reach.io::as_data_table(rain)))
+  twice <- reach.utils::FlodeRainfall_Daily(
+    readings = rbind(rain@readings, rain@readings))
   expect_error(as_pdm_input(twice, pet), "more than one reading")
 })
 
 test_that("hydrodata_provenance copes with a potential evaporation object", {
-  skip_if_no_reach_io()
   pet  <- .make_mock_hydrodata("PotEvap_Daily", n = 10L, quality = "Good")
   prov <- hydrodata_provenance(pet)
   expect_named(prov, c("class", "parameter", "period_name", "from_date",
@@ -303,7 +246,6 @@ test_that("hydrodata_provenance copes with a potential evaporation object", {
 })
 
 test_that("15-minute inputs give a timestep of 15 and a 15-minute flow object", {
-  skip_if_no_reach_io()
   set.seed(6)
   rain <- .make_mock_hydrodata("Rainfall_15min", n = 96L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_15min",  n = 96L, quality = "Good")
@@ -312,15 +254,14 @@ test_that("15-minute inputs give a timestep of 15 and a 15-minute flow object", 
   sim  <- sim_pdm(inp$rain, inp$pet, pdm_presets("standard"), inp$timestep_min,
                   datetime = inp$datetimes)
   out  <- pdm_to_hydrodata(sim)
-  expect_true("reach.io::FlodeFlow_15min" %in% class(out))
+  expect_true("reach.utils::FlodeFlow_15min" %in% class(out))
 })
 
 # =============================================================================
-# sim_pdm() with reach.io objects
+# sim_pdm() with series
 # =============================================================================
 
-test_that("sim_pdm takes reach.io objects and matches the vector call", {
-  skip_if_no_reach_io()
+test_that("sim_pdm takes series and matches the vector call", {
   set.seed(7)
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 120L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 120L, quality = "Good")
@@ -332,19 +273,17 @@ test_that("sim_pdm takes reach.io objects and matches the vector call", {
   expect_equal(direct$datetime, by_vec$datetime)
 })
 
-test_that("sim_pdm refuses one reach.io object and one plain vector", {
-  skip_if_no_reach_io()
+test_that("sim_pdm refuses one series and one plain vector", {
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 20L, quality = "Good")
   expect_error(sim_pdm(rain, rep(2, 20L), pdm_presets("standard"), 1440L),
-               "must both be reach.io objects")
+               "must both be series")
 })
 
-test_that("sim_pdm refuses a timestep_min that disagrees with the reach.io series", {
-  skip_if_no_reach_io()
+test_that("sim_pdm refuses a timestep_min that disagrees with the series", {
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 20L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 20L, quality = "Good")
   expect_error(sim_pdm(rain, pet, pdm_presets("standard"), timestep_min = 60L),
-               "does not match the reach.io series")
+               "does not match the series")
 })
 
 test_that("sim_pdm still reports a missing timestep_min for plain vectors", {
@@ -357,25 +296,23 @@ test_that("sim_pdm still reports a missing timestep_min for plain vectors", {
 # =============================================================================
 
 test_that("pdm_to_hydrodata returns a daily flow object with the simulated values", {
-  skip_if_no_reach_io()
   set.seed(8)
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 90L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 90L, quality = "Good")
   sim  <- sim_pdm(rain, pet, pdm_presets("standard"))
   out  <- pdm_to_hydrodata(sim)
-  expect_true("reach.io::FlodeFlow_Daily" %in% class(out))
-  dt <- reach.io::as_data_table(out)
+  expect_true("reach.utils::FlodeFlow_Daily" %in% class(out))
+  dt <- out@readings
   expect_equal(dt$value, sim$qsim_cms)
   expect_equal(dt$dateTime, sim$datetime)
   expect_false("quality" %in% names(dt))
   expect_equal(nrow(dt), 90L)
   end <- pdm_to_hydrodata(sim, flow = "qsim_end_cms", measure_notation = "run_1")
-  expect_equal(reach.io::as_data_table(end)$value, sim$qsim_end_cms)
-  expect_equal(unique(reach.io::as_data_table(end)$measure_notation), "run_1")
+  expect_equal(end@readings$value, sim$qsim_end_cms)
+  expect_equal(unique(end@readings$measure_notation), "run_1")
 })
 
 test_that("pdm_to_hydrodata output goes through the HydroData flow functions", {
-  skip_if_no_reach_io()
   set.seed(9)
   rain <- .make_mock_hydrodata("Rainfall_Daily", n = 400L, quality = "Good")
   pet  <- .make_mock_hydrodata("PotEvap_Daily",  n = 400L, quality = "Good")
@@ -386,21 +323,58 @@ test_that("pdm_to_hydrodata output goes through the HydroData flow functions", {
 })
 
 test_that("pdm_to_hydrodata stops when the simulation has no timestamps", {
-  skip_if_no_reach_io()
   sim <- sim_pdm(c(0, 5, 2, 0), rep(0.05, 4), pdm_presets("standard"), 1440L)
   expect_error(pdm_to_hydrodata(sim), "no timestamps")
 })
 
-test_that("pdm_to_hydrodata stops for a timestep reach.io has no class for", {
-  skip_if_no_reach_io()
+test_that("pdm_to_hydrodata gives a flow series at any step", {
   dts <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = "hour", length.out = 6L)
   sim <- sim_pdm(c(0, 5, 2, 0, 1, 0), rep(0.05, 6), pdm_presets("standard"), 60L,
                  datetime = dts)
-  expect_error(pdm_to_hydrodata(sim), "no reach.io class")
+  out <- pdm_to_hydrodata(sim)
+  expect_true(S7::S7_inherits(out, reach.utils::FlodeSeries))
+  expect_equal(c(out@parameter, out@period_name), c("flow", "hourly"))
+  expect_equal(hydrodata_values(out), sim$qsim_cms, ignore_attr = TRUE)
 })
 
-test_that("pdm_to_hydrodata says so when reach.io is absent", {
-  skip_if(requireNamespace("reach.io", quietly = TRUE), "reach.io installed")
-  expect_error(pdm_to_hydrodata(data.frame(datetime = Sys.time(), qsim_cms = 1)),
-               "reach.io is not installed")
+# =============================================================================
+# Series read from a file
+# =============================================================================
+
+series_file <- function(values, step = 3600) {
+  f <- tempfile(fileext = ".csv")
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + step * (seq_along(values) - 1)
+  data.table::fwrite(data.frame(time = format(time, "%Y-%m-%d %H:%M"), value = values), f)
+  f
+}
+
+test_that("series read from files run the model as those of reach.io do", {
+  rain <- reach.utils::read_hydro_series(series_file(c(0, 5, 2, 0, 1, 0)), parameter = "rainfall")
+  pet <- reach.utils::read_hydro_series(series_file(rep(0.05, 6)), parameter = "pe")
+  sim <- sim_pdm(rain, pet, pdm_presets("standard"))
+  by_vector <- sim_pdm(c(0, 5, 2, 0, 1, 0), rep(0.05, 6), pdm_presets("standard"), 60L)
+  expect_equal(sim$qsim_cms, by_vector$qsim_cms)
+})
+
+test_that("a series that does not say what it holds is refused, with what to do", {
+  x <- reach.utils::read_hydro_series(series_file(1:6))
+  expect_error(as_rain_input(x), "parameter = \"rainfall\"")
+  expect_error(as_obs_flow(x, hydrodata_datetimes(x)), "parameter = \"flow\"")
+})
+
+# =============================================================================
+# Faults fixed when the classes moved
+# =============================================================================
+
+test_that("as_obs_flow leaves the series it is given alone", {
+  flow <- .make_mock_hydrodata("Flow_Daily", values = c(1, 2, 3),
+                               quality = c("Good", "Suspect", "Good"))
+  obs <- as_obs_flow(flow, hydrodata_datetimes(flow))
+  expect_equal(obs, c(1, NA, 3))
+  expect_equal(flow@readings$value, c(1, 2, 3))
+})
+
+test_that("as_amax says how short the record is", {
+  flow <- .make_mock_hydrodata("Flow_Daily", n = 365L * 2L, start = "2015-10-01", quality = "Good")
+  expect_error(as_amax(flow, min_years = 5L), "min_years = 5")
 })

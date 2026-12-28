@@ -403,19 +403,20 @@ basins_dir <- file.path(tempdir(), "settings_practice_basins")
 basin_dir <- file.path(basins_dir, "practice_brook")   # the folder's name is the basin's id
 dir.create(basin_dir, recursive = TRUE, showWarnings = FALSE)
 
-flow_in <- reach.utils::read_hydro_series(settings$flow)
-pet_in <- reach.utils::read_hydro_series(settings$pet)
-rain_in <- reach.utils::read_hydro_series(settings$rain[[1]])    # the series the comparison recommends
+flow_in <- reach.utils::read_hydro_series(settings$flow, parameter = "flow")@readings
+pet_in <- reach.utils::read_hydro_series(settings$pet, parameter = "pe")@readings
+# The rain series the comparison recommends.
+rain_in <- reach.utils::read_hydro_series(settings$rain[[1]], parameter = "rainfall")@readings
 # The comparison's series cover only the stretch every series has, here a day shorter than
 # the flow. So the three are lined up on the rain's steps, by time, not by row.
-at <- match(rain_in$time, flow_in$time)
-stamp <- format(rain_in$time, "%Y-%m-%d %H:%M:%S", tz = "UTC")   # times in UTC, step start
+at <- match(rain_in$dateTime, flow_in$dateTime)
+stamp <- format(rain_in$dateTime, "%Y-%m-%d %H:%M:%S", tz = "UTC")   # times in UTC, step start
 utils::write.csv(data.frame(time = stamp, rain = rain_in$value,
-                            pet = pet_in$value[match(rain_in$time, pet_in$time)]),
+                            pet = pet_in$value[match(rain_in$dateTime, pet_in$dateTime)]),
                  file.path(basin_dir, "forcing.csv"), row.names = FALSE)
 utils::write.csv(data.frame(time = stamp, q_m3s = flow_in$value[at]),
                  file.path(basin_dir, "flow.csv"), row.names = FALSE)
-range(rain_in$time)   # the basin's record
+range(rain_in$dateTime)   # the basin's record
 
 # ---- 15. Write basin.yml ------------------------------------------------------------------------
 
@@ -491,13 +492,13 @@ if (interactive()) calibration_app(file.path(batch_dir, "practice_brook"))
 decisions <- function(z) {
   do.call(rbind, lapply(z$decisions, function(d) data.frame(d[c("name", "chosen", "review")])))
 }
-site_scoring <- scoring_inputs(settings, flow_in$time, settings$calibration)
+site_scoring <- scoring_inputs(settings, flow_in$dateTime, settings$calibration)
 decisions(site_scoring)
 
 basin_keys <- list(
   choices = "auto",
   calibration_inputs = read_calibration_inputs(file.path(practice_dir, "1_rain")))
-basin_scoring <- scoring_inputs(basin_keys, flow_in$time, settings$calibration)
+basin_scoring <- scoring_inputs(basin_keys, flow_in$dateTime, settings$calibration)
 identical(decisions(site_scoring), decisions(basin_scoring))   # TRUE: scored alike
 
 

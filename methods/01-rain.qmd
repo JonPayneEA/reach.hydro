@@ -136,7 +136,7 @@ Tier 2. Why it is here: the rule decides which gauges carry a storm when one is 
 
 The quality codes that matter for floods are handled in module 3, not here. Module 3 reads codes from the first rain file named in the handoff. The files this module writes hold only `time` and `value`, so no quality code can pass through. This holds for every run that takes its rain from 1_rain, and is recorded in the defects file.
 
-Evidence: `reach.forcing/R/rain_stage_data.R` (the series written in the data stage), `R/calib_checks.R` (`rain_codes <- attr(rain_raw, "quality")`).
+Evidence: `reach.forcing/R/rain_stage_data.R` (the series written in the data stage), `R/calib_checks.R` (`.codes_at()`).
 
 ### Weighted averages: Thiessen, equal and equal_all {#sec-rain-weighted}
 

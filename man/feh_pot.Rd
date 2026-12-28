@@ -15,7 +15,7 @@ feh_pot(
 }
 \arguments{
 \item{peaks}{Numeric vector of independent peak flows [m³/s],
-OR a \code{Flow_Daily} / \code{Flow_15min} reach.io object
+OR a flow series (what \code{reach.io} returns)
 (peaks are extracted automatically via \code{\link[=as_pot]{as_pot()}}).
 Or use \code{\link[=peaks_over_threshold]{peaks_over_threshold()}} / \code{\link[=as_pot]{as_pot()}} directly.}
 

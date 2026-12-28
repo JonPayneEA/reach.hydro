@@ -5,7 +5,7 @@
 - method: "gauge_response()"
   reason: "Called by check_record() (module 3) and the rain comparison (module 1), not by diagnose_site()."
 - method: "R/flow_statistics.R (flow_stats, baseflow_separate, q_n_day, flow_recession and others)"
-  reason: "No pipeline caller. Used only through R/reach_io_compat.R for reach.io objects. flow_recession() is not the recession analysis the module runs."
+  reason: "No pipeline caller. Used only through R/series_inputs.R for reach.io objects. flow_recession() is not the recession analysis the module runs."
 - method: ".coarsen() and the coarse step (R/coarse.R)"
   reason: "Called by calibration staging (module 4). Its time-averaging rule is contrasted in 05 but owned by chapter 04."
 - method: "FEH time-to-peak equation (reach.postproc::feh_time_to_peak)"

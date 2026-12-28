@@ -13,8 +13,8 @@ idf_empirical(
 }
 \arguments{
 \item{rain}{Numeric vector of rainfall per timestep. Non-negative.
-Can also be a \code{reach.io} \code{Rainfall_Daily} or
-\code{Rainfall_15min} HydroData object, in which case
+Can also be a rainfall series
+(what \code{reach.io} returns), in which case
 values and datetimes are extracted automatically and
 \code{dates} is ignored.}
 
@@ -25,7 +25,7 @@ which to compute maxima. Default
 \item{dates}{Optional \code{Date} or \code{POSIXct} vector the same length
 as \code{rain}.  If supplied, annual maxima are returned
 grouped by water year. Ignored when \code{rain} is a
-HydroData object.}
+series.}
 
 \item{water_year_start}{Integer month that starts the water year. Default
 \code{10L} (October, UK convention).}

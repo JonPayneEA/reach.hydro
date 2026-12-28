@@ -1,5 +1,10 @@
 # reach.hydro (development version)
 
+- **Any series goes anywhere.** The classes for rainfall, flow, level and evaporation are now in `reach.utils`, and `read_hydro_series()` returns them as `reach.io` does. So `sim_pdm()`, `as_pdm_input()`, `monthly_flow_stats()` and the rest take a series read from a CSV file, at any step. Say what the file holds: `read_hydro_series("rain.csv", parameter = "rainfall")`. `reach.io` need not be installed for any of this.
+- A script that uses `read_hydro_series()` directly needs a change: `x$time` is `x@readings$dateTime` (or `hydrodata_datetimes(x)`), and `x$value` is `x@readings$value`.
+- `pdm_to_hydrodata()` gives a flow series at any step. It stopped unless the step was daily or 15 minutes.
+- **`as_obs_flow()` no longer changes the series it is given.** It set the flagged values to missing in the object itself, so whatever used the object next lost them too.
+- `as_amax()` names the length of a record that is too short. It stopped with an error about formats.
 - **The charts of events, the water balance and the flow's quality flags move to `reach.forcing`**, which makes those results. They are unchanged, and `plot()` and `autoplot()` find them whenever either package is loaded. The functions that draw every standard plot move to `reach.viz`.
 - **"What each lag adds" is right for floods.** `postprocess_site()`'s partial autocorrelation assumed one unbroken series, so for floods and rising limbs it went far beyond 1. It now uses Burg's method within each flood, which cannot. `error_structure.csv` changes: slightly for the whole record, a great deal for the rest. A lag that too few floods reach is blank in both columns. No recommended set, score or forecast uses these values.
 - **Charts take the Flode style from `reach.viz`.** Observed flow is black and the model is blue in every chart; some were grey and teal. Titles and legends sit at the top left, and rain has a panel of its own above the flow. This covers `plot()`, `autoplot()`, the project report, the workflow's reports, the app and the articles.

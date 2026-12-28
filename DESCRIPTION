@@ -1,7 +1,7 @@
 Package: reach.hydro
 Type: Package
 Title: Hydrological Modelling for Flood Forecasting
-Version: 0.86.0
+Version: 0.87.0
 Authors@R: 
     person("Forecasting and Warning Team", email = "jon.payne@environment-agency.gov.uk",
            role = c("aut", "cre", "cph"))
@@ -17,8 +17,8 @@ Encoding: UTF-8
 Depends: R (>= 4.3.0)
 Imports: S7 (>= 0.2.0), checkmate, collapse, ggplot2 (>= 4.0.0), graphics, grDevices,
         data.table (>= 1.15.0), yaml (>= 2.3.0),
-        logger (>= 0.3.0), parallel, reach.forcing (>= 0.10.0),
-        reach.utils (>= 0.9.0),
+        logger (>= 0.3.0), parallel, reach.forcing (>= 0.10.1),
+        reach.utils (>= 0.10.0),
         reach.validate (>= 0.2.0),
         reach.viz (>= 0.4.0), stats, tools, utils
 LinkingTo: cpp11
@@ -58,7 +58,7 @@ Collate: 'utils.R' 'distributions.R' 'distributions_part3.R' 'distributions_part
     'feh_stations.R' 'feh_provenance.R' 'feh_coefficients.R' 'feh_estimate.R' 'feh_qmed.R' 'feh_urban.R' 'feh_nrfa.R' 'feh_pooling.R' 'feh_plots.R' 'feh_fsr_uh.R' 'feh_lmoments.R'
     'feh_vol3_statistical.R' 'feh_vol4_rainfall.R' 'flood_frequency.R'
     'flow_statistics.R' 'rainfall_statistics.R' 'reach_hydro_package.R'
-    'reach_io_compat.R' 'unit_conversions.R' 'responses.R'
+    'series_inputs.R' 'unit_conversions.R' 'responses.R'
     'responses_score.R' 'responses_plot.R'
 Remotes: JonPayneEA/reach.utils,
     JonPayneEA/reach.validate,

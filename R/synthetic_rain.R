@@ -10,7 +10,7 @@
 # Tier:         1
 # Inputs:       Parameters by calendar month, or a rainfall record (time, mm per step)
 # Outputs:      Regular rain and PET series, mm per step; fitted parameter tables
-# Dependencies: stats; S7 (reading reach.io objects)
+# Dependencies: stats; S7 (reading series objects)
 # ============================================================ #
 
 # ---- Parameters ------------------------------------------------------------------------------
@@ -227,7 +227,7 @@ rain_statistics <- function(x, hours = c(1, 24), wet_threshold = 0) {
     record <- tryCatch(S7::prop(record, "readings"), error = function(e) NULL)
   }
   .check(is.data.frame(record), paste(
-    "A rainfall record must be a data frame with time and rain columns, or a reach.io object",
+    "A rainfall record must be a data frame with time and rain columns, or a series object",
     "with readings"
   ))
   tcol <- intersect(c("time", "dateTime", "datetime", "date"), names(record))[1L]

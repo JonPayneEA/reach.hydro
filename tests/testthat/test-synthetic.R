@@ -87,8 +87,8 @@ test_that("fit_rain matches a record's statistics", {
   expect_equal(mg$p01[2], mean(mg$p01[c(1, 3)]))
 })
 
-# Guards: records are read from plain data frames and from reach.io's objects alike
-test_that("records are accepted as data frames or reach.io objects", {
+# Guards: records are read from plain data frames and from reach.io's series alike
+test_that("records are accepted as data frames or series", {
   time <- seq(as.POSIXct("2020-01-01", tz = "UTC"), by = 900, length.out = 10)
   plain <- data.frame(dateTime = time, value = c(0, 0.2, NA, 0.4, rep(0, 6)))
   rec <- reach.hydro:::.as_rain_record(plain)
