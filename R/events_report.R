@@ -289,7 +289,7 @@ events_report <- function(rain, observed, time = NULL, dt = 1, area_km2 = NULL,
 .draw_er_reasons <- function(tab) {
   col <- .colours()
   roles <- c(small_rise = "small_rise", quickflow_above_rain = "quickflow_above_rain",
-             gaps = "gap", flagged_peak = "flagged_peak", flagged_rise = "flagged_rise",
+             gaps = "gaps", flagged_peak = "flagged_peak", flagged_rise = "flagged_rise",
              flagged_rain = "flagged_rain", above_gauging = "flag")
   fill <- col[roles[tab$reason]]
   fill[is.na(fill)] <- col[["reference"]]

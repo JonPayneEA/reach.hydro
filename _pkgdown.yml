@@ -281,8 +281,6 @@ reference:
   desc: Read hydrometric exports, align them, convert units, fill gaps and check the result; each step is noted and recorded in the calibration log.
   contents:
   - check_inputs
-  - plot.pdm_water_balance
-  - plot.pdm_flow_quality
 - title: Calibration
   contents:
   - calibrate_project
@@ -387,7 +385,6 @@ reference:
   - pdm_series
   - calibration_path
   - plot.pdm_calibration_checks
-  - plot.pdm_events
 - title: Recession analysis
   desc: How fast flow falls against how high it is, and the groundwater store it points to.
   contents:

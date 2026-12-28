@@ -55,7 +55,7 @@ event_scores <- function(events, simulated, observed, dt = attr(events, "dt") %|
   out <- cbind(events, as.data.frame(scores))
   attributes(out)[c("response", "rain_min", "dt")] <- attributes(events)[c("response",
                                                                            "rain_min", "dt")]
-  .as_events(out)
+  reach.forcing::as_events(out)
 }
 
 # The R reference for pdm_event_scores(): one row of six scores per event.
