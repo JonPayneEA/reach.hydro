@@ -2,22 +2,17 @@
 % Please edit documentation in R/feh_vol4_rainfall.R
 \name{feh_m5_ratios}
 \alias{feh_m5_ratios}
-\title{Compute M5 ratios from FEH catchment descriptors}
+\title{The ratio of 60-minute to 2-day rainfall}
 \usage{
-feh_m5_ratios(rmed_1h, rmed_1d, region = "uk")
+feh_m5_ratios(ddf)
 }
 \arguments{
-\item{rmed_1h}{RMED 1-hour [mm].}
-
-\item{rmed_1d}{RMED 1-day [mm].}
-
-\item{region}{DDF region. Default \code{"uk"}.}
+\item{ddf}{The six parameters by name: \code{c}, \code{d1}, \code{d2}, \code{d3}, \code{e} and \code{f}.}
 }
 \value{
-Named numeric vector: \code{m5_60min}, \code{m5_2day}, \code{r_value}.
+Named numeric vector: \code{m5_60min}, \code{m5_2day} (mm) and \code{r_value}.
 }
 \description{
-Returns the M5-60min / M5-2day ratio used in some FEH/WINFAP applications.
-The M5 (5-year return period) values are derived from RMED using the
-FEH growth factor at T=5.
+The 5-year rainfall depths for 60 minutes and 2 days from \code{\link[=feh_ddf]{feh_ddf()}}, and their ratio \code{r},
+which the Flood Studies Report used to map rainfall growth.
 }

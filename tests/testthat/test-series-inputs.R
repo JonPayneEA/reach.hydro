@@ -156,7 +156,7 @@ test_that("as_amax errors on non-Flow object", {
 
 test_that("as_amax returns numeric vector with water_years attribute", {
   flow <- .make_mock_hydrodata("Flow_Daily", n = 365 * 5L,
-                               start = "2015-10-01")
+                               start = "2015-10-01", quality = "Good")
   am   <- as_amax(flow, min_years = 3L)
   expect_true(is.numeric(am))
   expect_true(!is.null(attr(am, "water_years")))
@@ -189,7 +189,8 @@ test_that("hydrodata_provenance returns named list with expected fields", {
 
 test_that("feh_single_site() accepts a Flow HydroData object", {
   flow <- .make_mock_hydrodata("Flow_Daily", start = "2005-10-01",
-                               values = pmax(5, abs(rnorm(365 * 15, 80, 30))))
+                               values = pmax(5, abs(rnorm(365 * 15, 80, 30))),
+                               quality = "Good")
   fit <- feh_single_site(flow, n_boot = 0L)
   expect_s3_class(fit, "FehStatFit")
 })

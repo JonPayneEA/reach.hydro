@@ -481,7 +481,7 @@ flood_diagnostics <- function(config, forcing, observed, warmup = 0, flood_setti
   start <- match.arg(start)
   flood_settings <- .flood_frozen(freeze, flood_settings)
   model <- pdm_from_config(config)
-  state <- .start_state(model, start, start_flow %||% observed[is.finite(observed)][1L],
+  state <- .start_state(model, start, start_flow %||% .default_start_flow(observed, start, mask),
                         baseflow_fraction, soil_fraction)
   sim <- .quietly(.run_flow(model, forcing, state, flow))
   cat <- .flood_prepare(events, forcing$rain, observed, warmup, model@dt, model@area_km2,

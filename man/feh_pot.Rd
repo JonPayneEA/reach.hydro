@@ -10,7 +10,9 @@ feh_pot(
   n_years,
   return_periods = c(2, 5, 10, 20, 50, 100, 200, 1000),
   n_boot = 500L,
-  ci_level = 0.9
+  ci_level = 0.9,
+  min_sep_days = 3,
+  trough = 2/3
 )
 }
 \arguments{
@@ -28,6 +30,9 @@ Or use \code{\link[=peaks_over_threshold]{peaks_over_threshold()}} / \code{\link
 \item{n_boot}{Bootstrap replicates. Default 500.}
 
 \item{ci_level}{Confidence level. Default 0.90.}
+
+\item{min_sep_days, trough}{With a flow series, what makes two peaks separate floods, as in
+\code{\link[=peaks_over_threshold]{peaks_over_threshold()}}.}
 }
 \value{
 A list of class \code{"FehPotFit"} containing:

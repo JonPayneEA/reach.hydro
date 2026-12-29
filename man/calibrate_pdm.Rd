@@ -134,7 +134,7 @@ version 0.4.1; it then needs a warm-up long enough for the slowest store to fill
 \item{baseflow_fraction}{With \code{start = "flow"}, the share of the first flow that is baseflow.}
 
 \item{start_flow}{With \code{start = "flow"}, the flow to start from, m3/s. By default the first
-observed value of \code{observed}.}
+observed value of \code{observed}, with a warning when \code{mask} leaves that step out.}
 
 \item{archive}{Optional function of the full simulated flow returning one number. When given,
 every trial's parameters and that number are kept, and returned as \code{trials}. Calibration

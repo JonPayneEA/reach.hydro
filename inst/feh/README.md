@@ -40,3 +40,7 @@ Each coefficient arrives with the source document it comes from. Held so far:
   size, from SC050050 equations 8.3 and 8.5 to 8.15, with the GLO curve from FEH Volume 3
   equations 15.6 and 15.8. Equation 8.4 of the report prints the growth curve's exponent without
   its minus sign, and the Volume 3 form is used.
+- `fsr_rainfall_runoff_1999`: the FSR rainfall-runoff method, from FEH Volume 4 (Houghton-Carr,
+  1999). Its design wetness curve is only a graph, so its points were measured from the page.
+- `design_rainfall_fd1913`: areal reduction factors and storm profiles, from the ReFH report
+  FD1913/TR (2005), which gives as equations what FEH Volume 4 shows as graphs.

@@ -1,0 +1,49 @@
+id: fsr_rainfall_runoff_1999
+title: The FSR rainfall-runoff method, as restated in the Flood Estimation Handbook
+citation: Houghton-Carr, H. (1999). Restatement and application of the Flood Studies Report rainfall-runoff method. Flood Estimation Handbook, Volume 4. Institute of Hydrology.
+location: Equations 2.4, 2.6 to 2.8, 2.10, 2.12 to 2.15 and 2.19 (pages 20 to 33), equation 3.1 (page 41), Table 3.1 (page 44) and Figure 3.7 (page 50)
+verified: true
+verified_by: Claude Code, against the printed pages and worked examples 2.1, 2.3, 2.4 and 3.1. Not yet reviewed by a second person.
+verified_on: "2026-12-29"
+worked_example: Example 3.1, the Almond at Craigiehall (19001). A 50-year flood of 337.48 m3/s from AREA 386.19 km2, Tp(0) 6.47 h, SPR 51.8 per cent, CWI 121.8 mm and a 63.4 mm winter storm of 13 hours.
+values:
+  # Equation 2.10. Example 2.3a prints other exponents in its working, but its answer (3.80 h)
+  # and both answers of example 2.4a come from equation 2.10 as printed here.
+  tp:
+    constant: 4.270
+    dpsbar: -0.35
+    propwet: -0.80
+    dplbar: 0.54
+    urbext: -5.77
+  # Equations 2.6 and 2.7: the peak, m3/s per 10 mm per km2 times Tp, and the time base over Tp.
+  unit_hydrograph:
+    peak: 2.2
+    base: 2.52
+  # Equations 2.12 to 2.15.
+  percentage_runoff:
+    cwi_slope: 0.25
+    cwi_reference: 125
+    rain_factor: 0.45
+    rain_threshold: 40
+    rain_power: 0.7
+    urban_impervious: 0.615
+    urban_runoff: 70
+  # Equation 2.19, m3/s: {cwi (CWI - 125) + saar SAAR + constant} 1e-5 AREA.
+  baseflow:
+    cwi: 33
+    saar: 3.0
+    constant: 5.5
+  # Figure 3.7 is a graph with no equation. These points were measured from the printed curve, to
+  # about 0.5 mm of CWI. They give the CWI of four of the handbook's design examples to 0.1 mm
+  # (SAAR 1484, 1507, 1543 and 2243) and that of example 3.1d (SAAR 892) to 0.5 mm.
+  design_cwi:
+    saar: [400, 600, 750, 850, 950, 4000]
+    cwi: [45, 85.4, 110, 120, 123.3, 130.1]
+  # Table 3.1, with the 5-year flood from the text of page 39. Rural catchments.
+  storm_return_period:
+    flood: [2.33, 5, 10, 30, 50, 100, 1000]
+    rain: [2, 8, 17, 50, 81, 140, 1000]
+  # The handbook treats a catchment as urban from this URBEXT, and leaves those above the second
+  # to sewer design methods.
+  urbext_urban: 0.125
+  urbext_max: 0.5

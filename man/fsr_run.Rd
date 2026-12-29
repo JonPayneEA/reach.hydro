@@ -2,32 +2,37 @@
 % Please edit documentation in R/feh_fsr_uh.R
 \name{fsr_run}
 \alias{fsr_run}
-\title{Run the FSR/FEH rainfall-runoff method}
+\title{Run the FSR rainfall-runoff method}
 \usage{
-fsr_run(storm, params, m5_60min, pr_override = NULL, baseflow_0 = 0)
+fsr_run(storm, params, pr_override = NULL)
 }
 \arguments{
-\item{storm}{A \code{data.table} with columns \code{time_min} and \code{rainfall_mm}
-(e.g., from \code{\link[=feh_design_storm]{feh_design_storm()}}).}
+\item{storm}{A table with \code{time_min} and \code{rainfall_mm}, at even steps, such as
+\code{\link[=feh_design_storm]{feh_design_storm()}} gives.}
 
-\item{params}{A \code{FsrParams} object from \code{\link[=fsr_params]{fsr_params()}}.}
+\item{params}{The parameters from \code{\link[=fsr_params]{fsr_params()}}.}
 
-\item{m5_60min}{M5-60min rainfall [mm] for the site.}
-
-\item{pr_override}{If not \code{NULL}, overrides the computed PR with this
-value [\%]. Useful for sensitivity testing.}
-
-\item{baseflow_0}{Initial baseflow [mm/timestep]. Default 0.}
+\item{pr_override}{Percentage runoff to use, \%, in place of \code{\link[=fsr_percentage_runoff]{fsr_percentage_runoff()}}.}
 }
 \value{
-A \code{data.table} with columns \code{time_min}, \code{time_hr}, \code{rainfall_mm},
-\code{net_rain_mm}, \code{Qd_mm}, \code{Qb_mm}, \code{Q_mm}.
-Attributes: \code{PR}, \code{params}, \code{peak_flow_mm}.
+A \code{data.table} with one row per step: \code{time_min} and \code{time_hr}, from the start of the
+storm; \code{rainfall_mm} and \code{net_rain_mm}, the rain in the step that starts then; and
+\code{response_m3s}, \code{baseflow_m3s} and \code{flow_m3s}, the flow at that time. Attributes \code{PR},
+\code{params} and \code{peak_flow_m3s}.
 }
 \description{
-Convolves the design storm with the triangular unit hydrograph, applies
-percentage runoff, and adds a linearly declining baseflow to produce the
-design hydrograph.
+Takes the percentage runoff from each step of a storm, routes it through the unit hydrograph
+and adds the baseflow, as section 3.3 of FEH Volume 4 does. The result runs on past the storm
+until the flood has gone.
+}
+\examples{
+# The 50-year flood of the Almond at Craigiehall, example 3.1 of the handbook
+p <- fsr_params(area = 386.19, spr = 51.8, saar = 892, urbext = 0.034, tp0 = 6.47,
+                cwi = 121.8, baseflow = 7.26)
+hours <- fsr_storm_duration(p, dt_min = 60)
+depth <- 70.8 * feh_arf(386.19, hours)
+flood <- fsr_run(feh_design_storm(depth, hours, dt_min = 60), p)
+max(flood$flow_m3s)
 }
 \seealso{
 \code{\link[=fsr_params]{fsr_params()}}, \code{\link[=feh_design_storm]{feh_design_storm()}}, \code{\link[=fsr_unit_hydrograph]{fsr_unit_hydrograph()}}

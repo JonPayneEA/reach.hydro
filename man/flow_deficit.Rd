@@ -33,7 +33,10 @@ deficit.
 }
 \details{
 Duration is in timesteps if \code{dates} is \code{NULL}, or in days when \code{dates} is a
-\code{Date} vector, or in hours when \code{dates} is \code{POSIXct}.
+\code{Date} vector, or in hours when \code{dates} is \code{POSIXct}. It includes the whole of the last step.
+
+The deficit volume is the shortfall below the threshold times the length of the step, in m3 for
+a flow in m3/s. Without \code{dates} the step is unknown, and it is the sum of the shortfalls.
 }
 \examples{
 Q <- c(5, 4, 2, 1, 0.5, 1.5, 3, 5, 4, 2, 0.8, 1.2, 6)

@@ -158,7 +158,7 @@ calibrate_pdm_multi <- function(config, forcing, observed, lower, upper,
     event_screen = event_screen, thresholds = thresholds, threshold_score = threshold_score,
     event_settings = event_settings, start = start, baseflow_fraction = baseflow_fraction,
     soil_fraction = soil_fraction, flow = flow,
-    start_flow = start_flow %||% observed[is.finite(observed)][1L], mask = mask, band = band,
+    start_flow = start_flow %||% .default_start_flow(observed, start, mask), mask = mask, band = band,
     flood_settings = flood_settings
   )
   metrics <- .multi_metrics(config, forcing, observed, objectives, settings)

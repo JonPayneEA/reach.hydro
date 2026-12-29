@@ -31,15 +31,17 @@ test_that("peaks are labelled by water year, with the day starting at 09:00", {
   s <- read_nrfa_peak_flows(make_nrfa_fixture(), "pooling")
   a <- s@amax[["1001"]]
   # 1971-03 is water year 1970 (1970/71), 1972-11 is 1972, and a peak at 01:00 on 1976-10-01 is
-  # still in the water year that ended the day before, so it is 1975 and not 1976.
-  expect_identical(names(a), c("1970", "1972", "1975", "1976"))
-  expect_equal(unname(a), c(67.6, 88.4, 90.1, 203.7))
-  expect_identical(unname(record_length(s)), 4L)
+  # still in the water year that ended the day before, so it is 1975 and not 1976. The file lists
+  # 1975 as rejected, so its 90.1 goes, and 1976 stays.
+  expect_identical(names(a), c("1970", "1972", "1976"))
+  expect_equal(unname(a), c(67.6, 88.4, 203.7))
+  expect_identical(unname(record_length(s)), 3L)
 })
 
 test_that("rejected years are recorded, not used", {
   s <- read_nrfa_peak_flows(make_nrfa_fixture(), "pooling")
   expect_identical(s@stations$rejected_years, "1975")
+  expect_false("1975" %in% names(s@amax[["1001"]]))
 })
 
 test_that("a corrupt or unlisted file is refused, and verify = FALSE accepts it", {

@@ -92,12 +92,10 @@
     stop("Annual maxima in ", basename(path), " have two peaks in water year ",
          paste(unique(year[duplicated(year)]), collapse = ", "), ".", call. = FALSE)
   }
-  list(amax = stats::setNames(flow[order(year)], sort(year)),
-       rejected = if (length(rejected)) {
-         paste(sub(",.*$", "", trimws(rejected[nzchar(trimws(rejected))])), collapse = " ")
-       } else {
-         ""
-       })
+  # A rejected year keeps its peak in the file, so it has to be taken out here.
+  rejected <- sub(",.*$", "", trimws(rejected[nzchar(trimws(rejected))]))
+  amax <- stats::setNames(flow[order(year)], sort(year))
+  list(amax = amax[!names(amax) %in% rejected], rejected = paste(rejected, collapse = " "))
 }
 
 .nrfa_manifest <- function(dir) {
@@ -171,8 +169,8 @@
 #' an error. The release named in the manifest is kept in the object and in the provenance of
 #' every estimate that uses it. Annual maxima are by water year starting in October, and each
 #' value is named by the year its water year starts in, so 1975 is 1975/76. The hydrometric day
-#' starts at 09:00 GMT, which decides the year of a peak near the turn of the water year. Years the archive lists as rejected are left out and kept
-#' in the `rejected_years` column.
+#' starts at 09:00 GMT, which decides the year of a peak near the turn of the water year. Years
+#' the archive lists as rejected are left out, and named in the `rejected_years` column.
 #'
 #' The `AREA` descriptor is the file's `DTM AREA`. The archive writes a descriptor it does not have
 #' as -9999, and that becomes `NA`. Any other value outside a descriptor's physical range stops the

@@ -55,7 +55,7 @@
 #' version 0.4.1; it then needs a warm-up long enough for the slowest store to fill.
 #' @param baseflow_fraction With `start = "flow"`, the share of the first flow that is baseflow.
 #' @param start_flow With `start = "flow"`, the flow to start from, m3/s. By default the first
-#' observed value of `observed`.
+#' observed value of `observed`, with a warning when `mask` leaves that step out.
 #' @param starts Positive integer number of optimiser starts. The default, 1, runs a single
 #' start from the values in config, as earlier versions did. With more than one,
 #' the first start is still the values in config and the others are drawn uniformly inside
@@ -217,7 +217,7 @@ calibrate_pdm <- function(
   # Every trial starts the same way. The start is built once for the configured model first, so
   # a start that cannot work (a first flow below qc, say) stops here with its own message rather
   # than failing every trial.
-  start_flow <- start_flow %||% observed[is.finite(observed)][1L]
+  start_flow <- start_flow %||% .default_start_flow(observed, start, mask)
   begin <- function(mod) {
     .start_state(mod, start, start_flow, baseflow_fraction, soil_fraction)
   }

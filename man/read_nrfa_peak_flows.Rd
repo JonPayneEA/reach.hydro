@@ -42,8 +42,8 @@ The checksum of each file read is compared with the manifest, so a corrupt or al
 an error. The release named in the manifest is kept in the object and in the provenance of
 every estimate that uses it. Annual maxima are by water year starting in October, and each
 value is named by the year its water year starts in, so 1975 is 1975/76. The hydrometric day
-starts at 09:00 GMT, which decides the year of a peak near the turn of the water year. Years the archive lists as rejected are left out and kept
-in the \code{rejected_years} column.
+starts at 09:00 GMT, which decides the year of a peak near the turn of the water year. Years
+the archive lists as rejected are left out, and named in the \code{rejected_years} column.
 
 The \code{AREA} descriptor is the file's \verb{DTM AREA}. The archive writes a descriptor it does not have
 as -9999, and that becomes \code{NA}. Any other value outside a descriptor's physical range stops the

@@ -243,7 +243,11 @@ compare_calibrations <- function(models, forcing, observed, windows = NULL, warm
   events <- events[top, , drop = FALSE]
   out <- data.frame(event = seq_along(top), flow_start = events$flow_start,
                     flow_end = events$flow_end, observed_peak = signif(peaks[top], 4))
-  if (!is.null(time)) out$peak_time <- time[events$flow_start]
+  if (!is.null(time)) {
+    out$peak_time <- time[events$flow_start - 1L + vapply(seq_len(nrow(events)), function(i) {
+      which.max(observed[events$flow_start[i]:events$flow_end[i]])
+    }, integer(1))]
+  }
   for (m in names(sims)) {
     s <- event_scores(events, sims[[m]], observed, dt = dt)
     out[[paste0(m, ".peak_error")]] <- signif(s$peak_error, 3)

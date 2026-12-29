@@ -115,16 +115,6 @@ test_that("baseflow_separate: quickflow is non-negative", {
 # q_n_day
 # =============================================================================
 
-test_that("q_n_day (min) is <= overall minimum", {
-  Q <- pmax(0, .rain[1:200])
-  expect_lte(q_n_day(Q, n = 7L, type = "min"), min(Q) + 1e-10)
-})
-
-test_that("q_n_day (max) is >= overall maximum", {
-  Q <- pmax(0, .rain[1:200])
-  expect_gte(q_n_day(Q, n = 7L, type = "max"), max(Q) - 1e-10)
-})
-
 test_that("q_n_day with dates returns one row per water year", {
   dates <- seq.Date(as.Date("2020-01-01"), by = "day", length.out = 730)
   Q     <- pmax(0, .rain[1:730])
@@ -145,12 +135,12 @@ test_that("monthly_flow_stats returns 12 rows", {
   expect_true(data.table::is.data.table(res))
 })
 
-test_that("monthly_flow_stats: Q10 <= median <= Q90 for every month", {
+test_that("monthly_flow_stats: Q90 <= median <= Q10 for every month", {
   dates <- seq.Date(as.Date("2020-01-01"), by = "day", length.out = 730)
   Q     <- pmax(0.1, .rain[1:730])
   res   <- monthly_flow_stats(Q, dates)
-  expect_true(all(res$Q10 <= res$median + 1e-9))
-  expect_true(all(res$median <= res$Q90 + 1e-9))
+  expect_true(all(res$Q90 <= res$median + 1e-9))
+  expect_true(all(res$median <= res$Q10 + 1e-9))
 })
 
 # =============================================================================

@@ -108,6 +108,9 @@ test_that("compare_calibrations sets models side by side", {
   expect_true(all(cmp$windows$early > 96 * 5))
   expect_setequal(unique(cmp$thresholds$model), c("pdm_for_pcs", "same", "other"))
   expect_true(all(c("other.peak_error", "same.timing_error_h") %in% names(cmp$events)))
+  # The time given is that of the observed peak, not of the start of the flood's flow.
+  at <- match(cmp$events$peak_time, forcing$time)
+  expect_equal(signif(observed[at], 4), cmp$events$observed_peak)
   expect_output(print(cmp), "Parameters that differ")
   expect_silent(plot(cmp))
   expect_silent(plot(cmp, window = "late"))

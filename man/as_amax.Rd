@@ -8,7 +8,8 @@ as_amax(
   x,
   water_year_start = 10L,
   na_quality = c("Missing", "Suspect"),
-  min_years = 5L
+  min_years = 5L,
+  complete = 0.9
 )
 }
 \arguments{
@@ -21,6 +22,8 @@ as_amax(
 \item{min_years}{Minimum number of complete water years required.
 Stops with an error if the record is shorter.
 Default 5.}
+
+\item{complete}{Least share of a water year that must have a flow. Default 0.9.}
 }
 \value{
 Numeric vector of annual maximum flows [m³/s or original units],
@@ -29,6 +32,7 @@ one value per water year. Attribute \code{water_years} gives the year integers.
 \description{
 Extracts annual maximum flows from a flow series, using \code{\link[=annual_maxima]{annual_maxima()}} internally.
 Returns a numeric vector of annual maxima ready to pass to \code{\link[=feh_single_site]{feh_single_site()}}, \code{\link[=feh_pooled]{feh_pooled()}}, or \code{\link[=fit_glo]{fit_glo()}}.
+Years with too little flow data are left out, with a warning that names them.
 }
 \examples{
 \dontrun{

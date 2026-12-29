@@ -2,46 +2,67 @@
 % Please edit documentation in R/feh_fsr_uh.R
 \name{fsr_params}
 \alias{fsr_params}
-\title{Estimate FSR/FEH rainfall-runoff parameters from catchment descriptors}
+\title{Parameters of the FSR rainfall-runoff method}
 \usage{
-fsr_params(area, bfihost, saar, farl = 1, urbext = 0, slope = NULL)
+fsr_params(
+  area,
+  spr,
+  saar,
+  dpsbar = NULL,
+  propwet = NULL,
+  dplbar = NULL,
+  urbext = 0,
+  tp0 = NULL,
+  cwi = NULL,
+  baseflow = NULL
+)
 }
 \arguments{
-\item{area}{Catchment area [km²].}
+\item{area}{Catchment area, km2.}
 
-\item{bfihost}{Baseflow index from HOST soils [0-1].}
+\item{spr}{Standard percentage runoff, \%: the SPRHOST descriptor, or a value from observed
+floods.}
 
-\item{saar}{Standard average annual rainfall [mm].}
+\item{saar}{Standard average annual rainfall 1961-90, mm.}
 
-\item{farl}{Flood attenuation: reservoirs and lakes index [0-1].
-Default 1.0 (no attenuation).}
+\item{dpsbar}{Mean drainage path slope, m/km. Not needed with \code{tp0}, nor are the next two.}
 
-\item{urbext}{FEH urbanisation extent (URBEXT2000). Default 0.}
+\item{propwet}{Proportion of time the soils are wet, 0 to 1.}
 
-\item{slope}{Channel slope S1085 [m/km]. Optional; used in Tp equation.
-If \code{NULL}, omitted from the regression.}
+\item{dplbar}{Mean drainage path length, km.}
+
+\item{urbext}{Urban extent. The equations were fitted to URBEXT1990. Default 0.}
+
+\item{tp0}{Time to peak of the instantaneous unit hydrograph, hours, in place of the equation.}
+
+\item{cwi}{Catchment wetness index, mm, in place of the design value.}
+
+\item{baseflow}{Baseflow, m3/s, in place of the equation.}
 }
 \value{
-A list of class \code{"FsrParams"} with:
-\describe{
-\item{spr}{Standard percentage runoff [\%].}
-\item{Tp}{Time-to-peak [hours].}
-\item{cwi}{Catchment wetness index (baseline). }
-\item{Tp_dt}{Tp adjusted for routing (= Tp + dt/2 at timestep dt).}
-\item{Qb_index}{Baseflow index for hydrograph baseflow addition.}
-}
+A list of class \code{FsrParams}: \code{area}, \code{spr}, \code{tp0}, \code{cwi}, \code{baseflow}, \code{saar} and
+\code{urbext}.
 }
 \description{
-Applies the FSR regression equations (as updated in FEH Vol. 4/5) to
-derive the standard percentage runoff (SPR), time-to-peak (Tp), and
-catchment wetness index (CWI) parameters needed for the FSR unit
-hydrograph method.
+The time to peak, standard percentage runoff, design wetness and baseflow of a catchment, by
+the equations of FEH Volume 4. Values from observed floods are better than any of these, so
+give them where you have them: \code{tp0}, \code{spr}, \code{cwi} and \code{baseflow} are used as given.
+}
+\details{
+\itemize{
+\item Time to peak of the instantaneous unit hydrograph (equation 2.10):
+\verb{Tp(0) = 4.270 DPSBAR^-0.35 PROPWET^-0.80 DPLBAR^0.54 (1 + URBEXT)^-5.77}.
+\item Design wetness from SAAR (Figure 3.7). The handbook gives only a graph, so this reads points
+measured from it, to about 0.5 mm.
+\item Baseflow (equation 2.19): \verb{BF = \{33 (CWI - 125) + 3.0 SAAR + 5.5\} 10^-5 AREA}, and never
+below 0.
+}
 }
 \examples{
-p <- fsr_params(area = 150, bfihost = 0.4, saar = 800)
-p
-
+# The Rhymney at Gilfach Bargoed, examples 2.3a to 2.3c of the handbook
+fsr_params(area = 58.31, spr = 39.0, saar = 1507, dpsbar = 101.40, propwet = 0.54,
+           dplbar = 8.50, urbext = 0.026)
 }
 \seealso{
-\code{\link[=fsr_run]{fsr_run()}}
+\code{\link[=fsr_run]{fsr_run()}}, \code{\link[=fsr_storm_duration]{fsr_storm_duration()}}
 }

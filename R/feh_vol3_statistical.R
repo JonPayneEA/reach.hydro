@@ -270,6 +270,8 @@ feh_pooled <- function(subject_amax   = NULL,
 #' @param return_periods Numeric vector of return periods \[years\].
 #' @param n_boot       Bootstrap replicates. Default 500.
 #' @param ci_level     Confidence level. Default 0.90.
+#' @param min_sep_days,trough With a flow series, what makes two peaks separate floods, as in
+#'   [peaks_over_threshold()].
 #'
 #' @return A list of class `"FehPotFit"` containing:
 #'   \describe{
@@ -286,11 +288,14 @@ feh_pot <- function(peaks,
                     n_years,
                     return_periods = c(2, 5, 10, 20, 50, 100, 200, 1000),
                     n_boot         = 500L,
-                    ci_level       = 0.90) {
+                    ci_level       = 0.90,
+                    min_sep_days   = 3,
+                    trough         = 2 / 3) {
 
   # ---- a flow series as input ------------------------------------
   if (.is_series(peaks)) {
-    pot     <- as_pot(peaks, threshold = threshold, min_sep = 3L)
+    pot     <- as_pot(peaks, threshold = threshold, min_sep_days = min_sep_days,
+                      trough = trough)
     n_years <- attr(pot, "n_years")
     peaks   <- pot$peak_flow
   }

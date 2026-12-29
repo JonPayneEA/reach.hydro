@@ -1,7 +1,7 @@
 # =============================================================================
 # reach.hydro — FEH methods test suite
 # Description: Unit tests for the FEH L-moments engine, Vol 3 statistical
-#              methods, Vol 4 rainfall frequency, and FSR UH.
+#              methods. The rainfall-runoff method is in test-fsr-method.R.
 # Author:      Forecasting and Warning Team
 # Created:     2026-02-23
 # =============================================================================
@@ -15,16 +15,6 @@ set.seed(99)
 # Simulate a 40-year AMAX series from a known GLO(xi=80, alpha=25, k=-0.15)
 .amax <- rgev_sim(40, xi = 80, alpha = 25, k = -0.15)  # uses GEV sim; close enough
 .amax <- pmax(.amax, 10)  # ensure positive
-
-# Design storm fixture
-.storm <- feh_design_storm(
-  duration_hr   = 4,
-  return_period = 100,
-  rmed_1h       = 12,
-  rmed_1d       = 38,
-  saar          = 900,
-  dt_min        = 15
-)
 
 # =============================================================================
 # L-MOMENTS ENGINE
@@ -183,109 +173,6 @@ test_that("feh_pot return period flows are monotone", {
 
 test_that("feh_pot errors with too few exceedances", {
   expect_error(feh_pot(c(1, 2, 3), threshold = 0, n_years = 5), "fewer than 5")
-})
-
-# =============================================================================
-# FEH VOL 4 — RAINFALL FREQUENCY (DDF)
-# =============================================================================
-
-test_that("feh_ddf returns data.table with expected columns", {
-  dt <- feh_ddf(c(1, 6, 24), return_period = 100,
-                rmed_1h = 12, rmed_1d = 38, saar = 900)
-  expect_true(data.table::is.data.table(dt))
-  expect_true(all(c("duration_hr", "return_period", "rainfall_mm",
-                    "growth_factor") %in% names(dt)))
-})
-
-test_that("feh_ddf rainfall increases with return period", {
-  r10  <- feh_ddf(6, 10,  rmed_1h = 12, rmed_1d = 38, saar = 900)$rainfall_mm
-  r100 <- feh_ddf(6, 100, rmed_1h = 12, rmed_1d = 38, saar = 900)$rainfall_mm
-  expect_gt(r100, r10)
-})
-
-test_that("feh_ddf rainfall increases with duration (for same T)", {
-  dt <- feh_ddf(c(1, 6, 24), return_period = 100,
-                rmed_1h = 12, rmed_1d = 38, saar = 900)
-  expect_true(all(diff(dt$rainfall_mm) > 0))
-})
-
-test_that("feh_design_storm total depth matches feh_ddf", {
-  storm   <- feh_design_storm(4, 100, rmed_1h = 12, rmed_1d = 38, saar = 900,
-                               dt_min = 15)
-  ddf_tot <- feh_ddf(4, 100, rmed_1h = 12, rmed_1d = 38, saar = 900)$rainfall_mm
-  expect_equal(sum(storm$rainfall_mm), ddf_tot, tolerance = 0.01)
-})
-
-test_that("feh_design_storm timesteps are consistent", {
-  storm <- feh_design_storm(2, 50, rmed_1h = 10, rmed_1d = 30, saar = 750,
-                             dt_min = 15)
-  dt    <- diff(storm$time_min)
-  expect_true(all(abs(dt - 15) < 1e-9))
-})
-
-test_that("feh_arf is in (0, 1] and decreases with area", {
-  a1 <- feh_arf(10,  6, 100)
-  a2 <- feh_arf(100, 6, 100)
-  a3 <- feh_arf(500, 6, 100)
-  expect_lte(a1, 1)
-  expect_gt(a1, a2)
-  expect_gt(a2, a3)
-})
-
-# =============================================================================
-# FSR/FEH UNIT HYDROGRAPH
-# =============================================================================
-
-test_that("fsr_params returns FsrParams with plausible SPR", {
-  p <- fsr_params(area = 150, bfihost = 0.4, saar = 800)
-  expect_s3_class(p, "FsrParams")
-  expect_true(p$spr > 0 && p$spr < 100)
-  expect_gt(p$Tp, 0)
-})
-
-test_that("fsr_unit_hydrograph sums to 1", {
-  uh <- fsr_unit_hydrograph(Tp = 3, dt_hr = 0.25)
-  expect_equal(sum(uh), 1, tolerance = 1e-9)
-})
-
-test_that("fsr_unit_hydrograph peak is at Tp", {
-  dt   <- 0.25
-  Tp   <- 4
-  uh   <- fsr_unit_hydrograph(Tp = Tp, dt_hr = dt)
-  peak_t <- (which.max(uh) - 1) * dt
-  expect_equal(peak_t, Tp, tolerance = dt)
-})
-
-test_that("fsr_percentage_runoff is in [0, 100]", {
-  pr <- fsr_percentage_runoff(spr = 40, cwi = 130, storm_depth = 30, m5_60min = 12)
-  expect_gte(pr, 0)
-  expect_lte(pr, 100)
-})
-
-test_that("fsr_percentage_runoff increases with storm depth", {
-  pr_low  <- fsr_percentage_runoff(40, 125, 10, 12)
-  pr_high <- fsr_percentage_runoff(40, 125, 50, 12)
-  expect_gt(pr_high, pr_low)
-})
-
-test_that("fsr_run returns data.table with Q_mm >= 0", {
-  p   <- fsr_params(150, 0.4, 800)
-  res <- fsr_run(.storm, p, m5_60min = 12)
-  expect_true(data.table::is.data.table(res))
-  expect_true(all(res$Q_mm >= -1e-9))
-})
-
-test_that("fsr_run PR attribute is between 0 and 100", {
-  p   <- fsr_params(150, 0.4, 800)
-  res <- fsr_run(.storm, p, m5_60min = 12)
-  expect_gte(attr(res, "PR"), 0)
-  expect_lte(attr(res, "PR"), 100)
-})
-
-test_that("fsr_run pr_override is respected", {
-  p   <- fsr_params(150, 0.4, 800)
-  res <- fsr_run(.storm, p, m5_60min = 12, pr_override = 55)
-  expect_equal(attr(res, "PR"), 55)
 })
 
 # =============================================================================

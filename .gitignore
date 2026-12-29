@@ -40,3 +40,6 @@ rsconnect/
 
 # Written by the test suite when a plot draws to the default device
 Rplots.pdf
+
+# Written by testthat when a test fails
+tests/testthat/testthat-problems.rds

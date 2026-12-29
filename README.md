@@ -490,34 +490,41 @@ peaks <- peaks_over_threshold(flow, dates, threshold = 150)
 fit_pot <- feh_pot(peaks$peak_flow, threshold = 150, n_years = 30)
 ```
 
-### FEH Vol 4 - rainfall frequency and design storm
+### Design rainfall
 
 ```r
-# T-year rainfall depth at multiple durations
-feh_ddf(duration_hr = c(1, 2, 4, 6, 12, 24),
-        return_period = 100,
-        rmed_1h = 12, rmed_1d = 38, saar = 900)
+# T-year point rainfall from the six DDF parameters that come with the FEH descriptors
+ddf <- c(c = -0.025, d1 = 0.35, d2 = 0.40, d3 = 0.30, e = 0.30, f = 2.40)   # made up
+feh_ddf(duration_hr = c(1, 2, 4, 6, 12, 24), return_period = 100, ddf = ddf)
 
-# Design storm hyetograph (15-minute timestep, summer profile)
-storm <- feh_design_storm(duration_hr = 4, return_period = 100,
-                           rmed_1h = 12, rmed_1d = 38, saar = 900,
-                           dt_min = 15, season = "summer")
+# Over a catchment, and as a storm
+depth <- 70.8 * feh_arf(386.19, duration_hr = 13)
+storm <- feh_design_storm(depth, duration_hr = 13, dt_min = 60, season = "winter")
 ```
 
-### FSR/FEH unit hydrograph
+A depth from the FEH13 or FEH22 rainfall model goes straight into `feh_design_storm()`.
+
+### FEH Vol 4 - the FSR rainfall-runoff method
 
 ```r
-p   <- fsr_params(area = 150, bfihost = 0.4, saar = 800)
-res <- fsr_run(storm, p, m5_60min = feh_m5_ratios(12, 38)["m5_60min"])
-max(res$Q_mm)
+# The 50-year flood of the Almond at Craigiehall, the handbook's example 3.1
+p <- fsr_params(area = 386.19, spr = 51.8, saar = 892, urbext = 0.034, tp0 = 6.47,
+                cwi = 121.8, baseflow = 7.26)
+fsr_storm_return_period(50, urbext = 0.034)   # the rain to use: 81 years
+fsr_storm_duration(p, dt_min = 60)            # 13 hours
+flood <- fsr_run(storm, p)
+max(flood$flow_m3s)                           # the handbook's answer is 337.48 m3/s
 ```
+
+`fsr_params()` works out the time to peak, wetness and baseflow from catchment descriptors when
+you do not give them.
 
 | File | Contents |
 |------|----------|
 | `R/feh_lmoments.R` | L-moments engine: sample L-moments, GLO/GEV/GNO/PE3 fitting |
 | `R/feh_vol3_statistical.R` | FEH Vol 3: single-site, pooled, POT flood frequency |
-| `R/feh_vol4_rainfall.R` | FEH Vol 4: DDF model, design storm, M5 ratios, ARF |
-| `R/feh_fsr_uh.R` | FSR/FEH: unit hydrograph, percentage runoff, full run |
+| `R/feh_vol4_rainfall.R` | Design rainfall: DDF model, areal reduction, design storm |
+| `R/feh_fsr_uh.R` | FEH Vol 4: the FSR rainfall-runoff method |
 | `R/flood_frequency.R` | Convenience wrappers: `fit_glo()`, `fit_gev()`, `return_period_flow()` |
 | `R/flow_statistics.R` | `flow_stats()`, BFI, FDC, annual maxima, POT extraction |
 | `R/rainfall_statistics.R` | Rainfall events, antecedent precipitation index, empirical IDF |
@@ -527,8 +534,6 @@ max(res$Q_mm)
 
 ### Known gaps in the design hydrology code
 
-- FEH DDF regional parameter sets (currently UK national average only); add regional coefficients
-  from the FEH CD-ROM when available.
 - L-moment ratio diagram plotting function using `lmrd_theoretical()`.
 - Benchmark the FEH Vol 3 GLO/GEV fits against WINFAP outputs on real AMAX series before operational
   use.

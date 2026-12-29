@@ -302,6 +302,7 @@ register_data <- function(project, forcing, observed, calibration, validation = 
   .check(is.null(mask) || (inherits(mask, "pdm_calibration_mask") &&
                              length(mask$keep) == nrow(forcing_data)),
          "mask must come from calibration_mask(), one value for each row of the forcing")
+  if (!is.null(mask)) .default_start_flow(observed_data, start, mask$keep)
   .check(is.null(decisions) || (is.list(decisions) && all(vapply(decisions, function(d) {
     is.list(d) && all(c("name", "chosen", "reason") %in% names(d))
   }, logical(1)))), "decisions must be a list of {name, chosen, reason, review, setting}")
