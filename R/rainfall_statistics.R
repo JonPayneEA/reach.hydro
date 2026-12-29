@@ -71,7 +71,6 @@ rainfall_events <- function(rain, dates = NULL, min_dry = 6L,
   checkmate::assert_number(dry_thresh, lower = 0)
 
   has_dates  <- !is.null(dates)
-  is_posixct <- FALSE
   if (has_dates) {
     checkmate::assert(
       checkmate::check_date(dates),
@@ -80,7 +79,6 @@ rainfall_events <- function(rain, dates = NULL, min_dry = 6L,
     if (length(dates) != length(rain))
       stop("rainfall_events: `rain` and `dates` must be the same length.",
            call. = FALSE)
-    is_posixct <- inherits(dates, "POSIXct")
   }
 
   wet <- rain > dry_thresh
@@ -128,6 +126,7 @@ rainfall_events <- function(rain, dates = NULL, min_dry = 6L,
   tot  <- numeric(length(starts))
   mx   <- numeric(length(starts))
   mnI  <- numeric(length(starts))
+  step_h <- if (has_dates) .step_hours(dates)
 
   for (j in seq_along(starts)) {
     s  <- starts[j]
@@ -139,10 +138,7 @@ rainfall_events <- function(rain, dates = NULL, min_dry = 6L,
     mnI[j] <- if (n_wet > 0) tot[j] / n_wet else 0
 
     if (has_dates) {
-      d1 <- as.POSIXct(dates[s])
-      d2 <- as.POSIXct(dates[e])
-      dt_units <- if (is_posixct) "hours" else "days"
-      dur[j] <- as.numeric(difftime(d2, d1, units = dt_units)) + 1
+      dur[j] <- .spell_length(dates, s, e, step_h)
     } else {
       dur[j] <- e - s + 1L
     }
@@ -158,8 +154,8 @@ rainfall_events <- function(rain, dates = NULL, min_dry = 6L,
   )
 
   if (has_dates) {
-    out[, start_date := as.Date(dates[start_idx])]
-    out[, end_date   := as.Date(dates[end_idx])]
+    out[, start_date := dates[start_idx]]
+    out[, end_date   := dates[end_idx]]
   }
 
   out <- out[total_depth >= min_depth]
@@ -202,7 +198,7 @@ api <- function(rain, k = 0.9) {
   n   <- length(rain)
   out <- numeric(n)
   out[1L] <- rain[1L]
-  for (i in seq(2L, n)) {
+  for (i in seq_len(n)[-1L]) {
     out[i] <- k * out[i - 1L] + rain[i]
   }
   out

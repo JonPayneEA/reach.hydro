@@ -4,7 +4,7 @@
 \alias{peaks_over_threshold}
 \title{Peaks-over-threshold series}
 \usage{
-peaks_over_threshold(flow, dates, threshold, min_sep = 3L)
+peaks_over_threshold(flow, dates, threshold, min_sep_days = 3, trough = 2/3)
 }
 \arguments{
 \item{flow}{Numeric vector of flow values.}
@@ -13,13 +13,22 @@ peaks_over_threshold(flow, dates, threshold, min_sep = 3L)
 
 \item{threshold}{Flow threshold. Peaks must exceed this value.}
 
-\item{min_sep}{Integer. Minimum number of timesteps between independent
-peaks. Default 3.}
+\item{min_sep_days}{Least time between independent peaks, days. Default 3.}
+
+\item{trough}{The flow between two peaks must fall to this fraction of the lower one, 0
+to 1. Default 2/3. Use 1 to go by time alone.}
 }
 \value{
-A \code{data.table} with columns \code{date}, \code{peak_flow}, \code{peak_index}.
+A \code{data.table} with columns \code{date} (the day), \code{peak_flow} and \code{peak_index} (the row),
+in order of time.
 }
 \description{
-Extracts independent flood peaks exceeding a threshold, with a minimum
-separation window to ensure independence between events.
+Extracts independent flood peaks above a threshold, the largest first. Two peaks count as
+separate floods when they are at least \code{min_sep_days} apart and the flow between them falls to
+\code{trough} of the lower one or below. Otherwise the lower one is part of the same flood and is
+left out.
+}
+\details{
+The defaults are general ones. Set them for the catchment: a slow, groundwater-fed river needs
+longer between floods than a flashy one.
 }

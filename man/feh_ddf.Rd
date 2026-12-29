@@ -2,44 +2,41 @@
 % Please edit documentation in R/feh_vol4_rainfall.R
 \name{feh_ddf}
 \alias{feh_ddf}
-\title{Compute design rainfall depth using the FEH DDF model (FEH Vol 4)}
+\title{Design rainfall depth from the FEH DDF model}
 \usage{
-feh_ddf(duration_hr, return_period, rmed_1h, rmed_1d, saar, region = "uk")
+feh_ddf(duration_hr, return_period, ddf)
 }
 \arguments{
-\item{duration_hr}{Storm duration [hours]. Scalar or vector.}
+\item{duration_hr}{Storm duration, hours. One or more.}
 
-\item{return_period}{Return period [years]. Scalar or vector.
-Must be compatible with \code{duration_hr} (recycled).}
+\item{return_period}{Return period, years, above 1. One or more, recycled with \code{duration_hr}.}
 
-\item{rmed_1h}{RMED for 1-hour duration [mm]. From FEH descriptors.}
-
-\item{rmed_1d}{RMED for 1-day duration [mm]. From FEH descriptors.}
-
-\item{saar}{Standard average annual rainfall [mm].}
-
-\item{region}{FEH rainfall region. One of \code{"uk"} (default, uses
-UK-wide parameters), or a named regional set.}
+\item{ddf}{The six parameters by name: \code{c}, \code{d1}, \code{d2}, \code{d3}, \code{e} and \code{f}.}
 }
 \value{
-A \code{data.table} with columns \code{duration_hr}, \code{return_period},
-\code{rainfall_mm}, \code{growth_factor}.
+A \code{data.table} with columns \code{duration_hr}, \code{return_period} and \code{rainfall_mm}. The
+model is meant for 30 minutes to 8 days, and a duration outside that gives a warning.
 }
 \description{
-Estimates the T-year return period rainfall depth for a given duration
-using the FEH depth-duration-frequency model. The site must be
-characterised by its RMED (median annual maximum 1-hour rainfall) and
-SAAR (standard average annual rainfall) catchment descriptors, available
-from the FEH Web Service or NRFA catchment descriptors.
+The point rainfall depth for a duration and return period, from the depth-duration-frequency
+model of FEH Volume 2 (the FEH99 rainfall model). The model has six parameters, which come
+with a catchment's descriptors. With \code{y = -ln(-ln(1 - 1/T))}:
+}
+\details{
+\itemize{
+\item up to 12 hours, \verb{ln R = (c y + d1) ln D + e y + f};
+\item from 12 to 48 hours, \verb{ln R = ln R12 + (c y + d2)(ln D - ln 12)};
+\item beyond 48 hours, \verb{ln R = ln R48 + (c y + d3)(ln D - ln 48)}.
+}
+
+The later FEH13 and FEH22 rainfall models have no such parameters. Take their depths from the
+FEH Web Service and give them to \code{\link[=feh_design_storm]{feh_design_storm()}}.
 }
 \examples{
-# 100-year, 1-hour to 24-hour rainfall at a site with
-# RMED(1h) = 12 mm, RMED(1d) = 38 mm, SAAR = 900 mm
-feh_ddf(duration_hr = c(1, 2, 4, 6, 12, 24),
-        return_period = 100,
-        rmed_1h = 12, rmed_1d = 38, saar = 900)
-
+# Made-up parameters
+ddf <- c(c = -0.025, d1 = 0.35, d2 = 0.40, d3 = 0.30, e = 0.30, f = 2.40)
+feh_ddf(c(1, 6, 24), return_period = 100, ddf = ddf)
 }
 \seealso{
-\code{\link[=feh_design_storm]{feh_design_storm()}}
+\code{\link[=feh_arf]{feh_arf()}}, \code{\link[=feh_design_storm]{feh_design_storm()}}
 }

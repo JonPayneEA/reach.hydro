@@ -122,11 +122,24 @@ initial_state_from_flow <- function(model, observed_m3s, baseflow_fraction, soil
   initial_state_from_flow(model, flow, baseflow_fraction, soil_fraction)
 }
 
+# The flow a steady start uses when none is given: the first one observed. Warns when the mask
+# leaves that step out of the scores, as a flow known to be wrong then sets the starting stores.
+.default_start_flow <- function(observed, start, mask = NULL) {
+  first <- which(is.finite(observed))[1L]
+  if (identical(start, "flow") && !is.null(mask) && !is.na(first) && !mask[first]) {
+    warning(sprintf(paste("The run starts from the first observed flow, %.3g m3/s, but the mask",
+                          "leaves that step out. If the flow is wrong, so is the start."),
+                    observed[first]), call. = FALSE)
+  }
+  observed[first]
+}
+
 # Storage giving flow q (mm/h) in equilibrium; a cascade gets both stores.
 .steady_storage <- function(routing, q, route) {
   .check(
     !S7::S7_inherits(routing, FlodeExponentialRouting) || q > 0,
-    paste("An exponential", route, "store cannot start at zero flow")
+    paste("An exponential", route, "store cannot start at zero flow.",
+          "Give start_flow, or use start = \"soil\"")
   )
   storage_for_flow(routing, q)
 }

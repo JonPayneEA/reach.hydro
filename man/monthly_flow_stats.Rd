@@ -18,7 +18,8 @@ when \code{flow} is a series.}
 \value{
 A 12-row \code{data.table} with columns:
 \code{month} (1-12), \code{mean}, \code{median}, \code{Q10}, \code{Q90}, \code{max}.
-Rows are ordered by month number.
+Rows are ordered by month number. Q10 is the high flow exceeded 10\% of the time and Q90 the
+low flow exceeded 90\% of the time, as in \code{\link[=flow_markers]{flow_markers()}}.
 }
 \description{
 Computes summary statistics by calendar month from a dated flow series.

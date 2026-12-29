@@ -469,6 +469,7 @@ reference:
 - subtitle: FSR unit hydrograph
   contents:
   - fsr_params
+  - fsr_storm_duration
   - fsr_percentage_runoff
   - fsr_unit_hydrograph
   - fsr_run

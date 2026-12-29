@@ -28,17 +28,18 @@ Ignored when \code{flow} is a series.}
 \item{water_year_start}{Integer month that starts the water year. Default \code{10L}.}
 }
 \value{
-If \code{dates} is \code{NULL}: a scalar (overall rolling min/max).
+If \code{dates} is \code{NULL}: a scalar, the lowest or highest n-step mean, or \code{NA} when no
+run is complete.
 If \code{dates} is supplied: a \code{data.table} with columns \code{water_year} and
-\code{q_n_day}.
+\code{q_n_day}. A run belongs to the year of its last step.
 }
 \description{
-Computes the rolling n-step minimum (or maximum) of a flow series, then
-returns either the overall scalar or annual values grouped by water year.
+Averages the flow over every run of n steps, then returns the lowest (or highest) of those
+means, over the whole record or for each water year. A run with a missing flow is left out.
 }
 \details{
-This is the standard Q7 dry-weather-flow index when \code{n = 7} and
-\code{type = "min"}. For sub-daily data the rolling window is in timesteps, so
+With daily flows, \code{n = 7} and \code{type = "min"}, the annual values are the 7-day minima behind
+low-flow indices such as Q7. For sub-daily data the rolling window is in timesteps, so
 pass \code{n} in the appropriate units (e.g. \code{n = 7 * 96} for 7-day Q using
 15-minute data).
 }

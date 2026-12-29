@@ -262,10 +262,12 @@ as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
 #'
 #' Extracts annual maximum flows from a flow series, using [annual_maxima()] internally.
 #' Returns a numeric vector of annual maxima ready to pass to [feh_single_site()], [feh_pooled()], or [fit_glo()].
+#' Years with too little flow data are left out, with a warning that names them.
 #'
 #' @param x               A flow series, such as [reach.utils::FlodeFlow_15min].
 #' @param water_year_start Integer month that starts the water year. Default 10.
 #' @param na_quality      Quality flags to replace with `NA`.
+#' @param complete        Least share of a water year that must have a flow. Default 0.9.
 #' @param min_years       Minimum number of complete water years required.
 #'                        Stops with an error if the record is shorter.
 #'                        Default 5.
@@ -284,27 +286,33 @@ as_pdm_input <- function(rainfall, pet, na_quality = c("Missing", "Suspect")) {
 as_amax <- function(x,
                     water_year_start = 10L,
                     na_quality       = c("Missing", "Suspect"),
-                    min_years        = 5L) {
+                    min_years        = 5L,
+                    complete         = 0.9) {
   .assert_flow(x, "x")
 
+  checkmate::assert_number(complete, lower = 0, upper = 1)
+
   vals  <- hydrodata_values(x, na_quality)
-  dates <- hydrodata_dates(x)
+  dates <- hydrodata_datetimes(x)
 
   am <- annual_maxima(vals, dates, water_year_start = water_year_start)
 
-  n_complete <- sum(!is.na(am$annual_max))
+  # Worked out first: inside am[...], `complete` would be the column.
+  whole <- am$complete >= complete
+  short <- am$water_year[!whole]
+  if (length(short))
+    warning(sprintf("as_amax: left out %d water year(s) with flow for less than %g%% of the year: %s.",
+                    length(short), 100 * complete, paste(short, collapse = ", ")), call. = FALSE)
+  am <- am[whole, ]
+
+  n_complete <- nrow(am)
   if (n_complete < min_years)
     stop(sprintf(paste("as_amax: only %d complete water years in record; min_years = %d.",
                        "Extend the record or reduce min_years."),
                  n_complete, min_years), call. = FALSE)
 
-  if (any(is.na(am$annual_max)))
-    warning(sprintf(paste("as_amax: %d water year(s) have NA annual maxima (insufficient data",
-                          "after quality filtering). These will be dropped."),
-                    sum(is.na(am$annual_max))), call. = FALSE)
-
-  result <- am$annual_max[!is.na(am$annual_max)]
-  attr(result, "water_years") <- am$water_year[!is.na(am$annual_max)]
+  result <- am$annual_max
+  attr(result, "water_years") <- am$water_year
   result
 }
 
@@ -315,8 +323,8 @@ as_amax <- function(x,
 #'
 #' @param x         A flow series, such as [reach.utils::FlodeFlow_15min].
 #' @param threshold Flow threshold \[same units as x\].
-#' @param min_sep   Minimum separation between independent peaks \[timesteps\].
-#'                  Default 3.
+#' @param min_sep_days,trough What makes two peaks separate floods, as in
+#'                  [peaks_over_threshold()].
 #' @param na_quality Quality flags to replace with `NA`.
 #'
 #' @return A `data.table` with columns `date`, `peak_flow`, `peak_index`, and
@@ -331,19 +339,19 @@ as_amax <- function(x,
 #'
 #' @seealso [feh_pot()], [peaks_over_threshold()]
 #' @export
-as_pot <- function(x, threshold, min_sep = 3L,
+as_pot <- function(x, threshold, min_sep_days = 3, trough = 2 / 3,
                    na_quality = c("Missing", "Suspect")) {
   .assert_flow(x, "x")
   checkmate::assert_number(threshold, lower = 0)
 
   vals  <- hydrodata_values(x, na_quality)
-  dates <- hydrodata_dates(x)
+  dates <- hydrodata_datetimes(x)
 
   # Record length in years (approximate from date range)
-  n_years <- as.numeric(diff(range(dates, na.rm = TRUE))) / 365.25
+  n_years <- diff(range(.as_days(dates), na.rm = TRUE)) / 365.25
 
   peaks <- peaks_over_threshold(vals, dates, threshold = threshold,
-                                min_sep = min_sep)
+                                min_sep_days = min_sep_days, trough = trough)
   attr(peaks, "n_years")   <- n_years
   attr(peaks, "threshold") <- threshold
   peaks

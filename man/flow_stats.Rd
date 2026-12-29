@@ -18,8 +18,11 @@ A one-row \code{data.table} with columns:
 }
 \description{
 Computes a standard set of flow statistics for a time series, including
-mean, median, percentile flows (Q5, Q10, Q50, Q90, Q95), coefficient of
-variation, and skewness.
+mean, median, flow percentiles and the coefficient of variation.
+}
+\details{
+The percentiles are hydrological ones, as in \code{\link[=flow_markers]{flow_markers()}}: Q95 is the low flow that is
+exceeded 95\% of the time, and Q5 the high flow exceeded 5\% of the time.
 }
 \examples{
 flow_stats(c(1.2, 3.4, 0.5, 8.1, NA, 2.2))

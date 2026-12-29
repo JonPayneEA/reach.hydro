@@ -2,47 +2,41 @@
 % Please edit documentation in R/feh_vol4_rainfall.R
 \name{feh_design_storm}
 \alias{feh_design_storm}
-\title{Generate a ReFH design storm hyetograph}
+\title{Design storm}
 \usage{
 feh_design_storm(
+  depth_mm,
   duration_hr,
-  return_period,
-  rmed_1h,
-  rmed_1d,
-  saar,
   dt_min = 15,
-  season = "summer",
-  region = "uk"
+  season = c("winter", "summer")
 )
 }
 \arguments{
-\item{duration_hr}{Storm duration [hours]. Typical values: 1, 2, 4, 8.}
+\item{depth_mm}{Storm depth over the catchment, mm: a point depth from \code{\link[=feh_ddf]{feh_ddf()}} or the FEH
+Web Service, times \code{\link[=feh_arf]{feh_arf()}}.}
 
-\item{return_period}{Return period [years].}
+\item{duration_hr}{Storm duration, hours, an odd number of steps.}
 
-\item{rmed_1h}{RMED 1-hour [mm]. From FEH descriptors.}
+\item{dt_min}{Time step, minutes. Default 15.}
 
-\item{rmed_1d}{RMED 1-day [mm]. From FEH descriptors.}
-
-\item{saar}{SAAR [mm]. From FEH descriptors.}
-
-\item{dt_min}{Timestep [minutes]. Default 15.}
-
-\item{season}{\code{"summer"} (default) or \code{"winter"}. Affects the
-temporal profile peakedness.}
-
-\item{region}{DDF region (default \code{"uk"}).}
+\item{season}{\code{"winter"} (default) or \code{"summer"}.}
 }
 \value{
-A \code{data.table} with columns \code{time_min}, \code{time_hr}, and
-\code{rainfall_mm} (depth per timestep).
+A \code{data.table} with one row per step: \code{time_min} and \code{time_hr}, the start of the step,
+and \code{rainfall_mm}, the depth that falls in it.
 }
 \description{
-Creates the dimensionless temporal profile for the ReFH design storm
-(Kjeldsen 2007), scaled to the T-year storm depth for a given duration.
-The profile uses the summer (default) or winter double-triangle distribution
-to produce a time-varying rainfall input for a design-flood rainfall-runoff model.
+Spreads a rainfall depth over a storm with the profile the FSR rainfall-runoff method uses.
+Both profiles are symmetrical with a single peak: the 75\% winter profile, for rural catchments,
+and the more peaked 50\% summer profile, for urban ones (URBEXT of 0.125 or more).
+}
+\details{
+The peak is one time step, so the duration must be an odd number of steps.
+\code{\link[=fsr_storm_duration]{fsr_storm_duration()}} gives one.
+}
+\examples{
+feh_design_storm(63.4, duration_hr = 13, dt_min = 60)
 }
 \seealso{
-\code{\link[=feh_ddf]{feh_ddf()}}
+\code{\link[=feh_ddf]{feh_ddf()}}, \code{\link[=feh_arf]{feh_arf()}}, \code{\link[=fsr_run]{fsr_run()}}
 }

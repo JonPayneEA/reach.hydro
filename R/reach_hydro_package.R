@@ -34,8 +34,8 @@
 #'
 #' @section Design hydrology (secondary):
 #' FEH Vol 3 flood frequency with [feh_single_site()], [feh_pooled()] and [feh_pot()];
-#' FEH Vol 4 rainfall frequency with [feh_ddf()] and [feh_design_storm()]; the FSR unit
-#' hydrograph with [fsr_params()] and [fsr_run()].
+#' design rainfall with [feh_ddf()], [feh_arf()] and [feh_design_storm()]; the FSR
+#' rainfall-runoff method of FEH Vol 4 with [fsr_params()] and [fsr_run()].
 #'
 #' @section References:
 #' Moore, R.J. (2007). The PDM rainfall-runoff model.

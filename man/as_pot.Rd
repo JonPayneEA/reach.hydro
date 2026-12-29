@@ -4,15 +4,21 @@
 \alias{as_pot}
 \title{A flow series as peaks over a threshold for feh_pot()}
 \usage{
-as_pot(x, threshold, min_sep = 3L, na_quality = c("Missing", "Suspect"))
+as_pot(
+  x,
+  threshold,
+  min_sep_days = 3,
+  trough = 2/3,
+  na_quality = c("Missing", "Suspect")
+)
 }
 \arguments{
 \item{x}{A flow series, such as \link[reach.utils:hydro_classes]{reach.utils::FlodeFlow_15min}.}
 
 \item{threshold}{Flow threshold [same units as x].}
 
-\item{min_sep}{Minimum separation between independent peaks [timesteps].
-Default 3.}
+\item{min_sep_days, trough}{What makes two peaks separate floods, as in
+\code{\link[=peaks_over_threshold]{peaks_over_threshold()}}.}
 
 \item{na_quality}{Quality flags to replace with \code{NA}.}
 }

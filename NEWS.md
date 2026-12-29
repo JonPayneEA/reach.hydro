@@ -1,5 +1,17 @@
 # reach.hydro (development version)
 
+- **The FSR rainfall-runoff method follows the Flood Estimation Handbook.** The time to peak, percentage runoff, baseflow, areal reduction and design storm did not use the published equations, and `fsr_run()` lost all but the last step of the flood. They are rebuilt from FEH Volume 4 and give its worked example, the 50-year flood of the Almond at Craigiehall. **Do again any work that used them.** Every coefficient names its page in `feh_sources()`.
+- The calls change. `fsr_params()` takes SPRHOST, DPSBAR, PROPWET and DPLBAR, or your own time to peak, wetness and baseflow. `fsr_run()` gives flow in m3/s and runs on until the flood has gone. `fsr_unit_hydrograph()` gives m3/s for 10 mm of rain. `fsr_storm_duration()` and `fsr_storm_return_period()` are new.
+- **`feh_ddf()` is the FEH rainfall model.** It takes the six parameters that come with a catchment's descriptors. `feh_design_storm()` takes a depth, so a depth from FEH13 or FEH22 works too.
+- **`read_nrfa_peak_flows()` leaves out the years the archive rejects.** It listed them but kept their peaks, so they counted towards QMED and the pooled growth curve. Estimates that used a station with rejected years change.
+- **One flood gives one peak over the threshold.** `peaks_over_threshold()`, `as_pot()` and `feh_pot()` counted a flood several times, most of all in 15-minute data. Two peaks are now separate when they are 3 days apart and the flow between falls to two thirds of the lower one. Set `min_sep_days` and `trough` for your river; `min_sep`, in steps, is gone.
+- **Part years no longer count as annual maxima.** `as_amax()` leaves out a water year with flow for less than 90% of it, and names it. `annual_maxima()` gives each year's share in a new `complete` column.
+- **`q_n_day()` averages over the n days.** It gave the lowest single value.
+- **`flow_stats()` and `monthly_flow_stats()` name percentiles as `flow_markers()` does.** Q95 is now the low flow and Q5 the high one. They were the other way round.
+- Boughton's filter in `baseflow_separate()` has its published coefficients. It gave too much baseflow. The default filter is unchanged.
+- `flow_deficit()` and `rainfall_events()` give the right duration at any step, and their start and end keep the time of day. The deficit volume is in m3 when there are dates.
+- A calibration warns when it starts from a flow that the mask leaves out. It still runs.
+- `compare_calibrations()` gives the time of each flood's peak. It gave the start of the flood. `api()` takes a single value.
 - **A short gap in the flow no longer cuts a flood short.** `reach.forcing::find_events()` fills gaps of 3 hours or less with a straight line. It used to count missing flow as zero, which ended a flood at the gap. The events report, the checks, an events-scored calibration and the baseflow index use it, so their numbers change where the flow has gaps. `reach.forcing` 0.12.0 is needed for this.
 - An event with missing rain in its rain window is set aside, as `missing_rain`. The checks count it with the other reasons.
 - **`autoplot()` draws the results of `flood_diagnostics()` and `split_responses()`**, the last two that had only `plot()`. Both draw the same thing.

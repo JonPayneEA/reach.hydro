@@ -2,29 +2,27 @@
 % Please edit documentation in R/feh_fsr_uh.R
 \name{fsr_percentage_runoff}
 \alias{fsr_percentage_runoff}
-\title{Compute event percentage runoff (PR) from SPR, CWI, and storm depth}
+\title{Percentage runoff of a storm}
 \usage{
-fsr_percentage_runoff(spr, cwi, storm_depth, m5_60min)
+fsr_percentage_runoff(spr, cwi, storm_depth, urbext = 0)
 }
 \arguments{
-\item{spr}{Standard percentage runoff [\%].}
+\item{spr}{Standard percentage runoff, \%.}
 
-\item{cwi}{Catchment wetness index (from \code{\link[=fsr_params]{fsr_params()}} or observed).}
+\item{cwi}{Catchment wetness index before the storm, mm.}
 
-\item{storm_depth}{Total storm rainfall depth [mm].}
+\item{storm_depth}{Storm depth over the catchment, mm.}
 
-\item{m5_60min}{M5-60min rainfall [mm] (from \code{\link[=feh_m5_ratios]{feh_m5_ratios()}}).}
+\item{urbext}{Urban extent. Default 0.}
 }
 \value{
-Event percentage runoff PR [\%], clamped to [0, 100].
+Percentage runoff, kept within 0 to 100.
 }
 \description{
-The FSR percentage runoff model adjusts SPR for antecedent catchment
-wetness (CWI) and storm depth (M5-60min proxy) to give event PR:
+The share of the rain that runs off quickly, by equations 2.12 to 2.15 of FEH Volume 4. For a
+rural catchment it is \code{SPR + 0.25 (CWI - 125)}, plus \code{0.45 (P - 40)^0.7} for a storm above
+40 mm. The urban part then runs off 70\% from 61.5\% of its area.
 }
-\details{
-PR = SPR + DPRr + DPRs
-
-where DPRr is the rainfall-depth adjustment and DPRs is the soil
-wetness adjustment (FSR Vol 1, Section 6.4).
+\examples{
+fsr_percentage_runoff(51.8, cwi = 121.8, storm_depth = 63.4, urbext = 0.034) # 55.4
 }

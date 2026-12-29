@@ -1,315 +1,264 @@
 # =============================================================================
-# Tool:        reach.hydro — FSR/FEH rainfall-runoff (unit hydrograph)
-# Description: Implements the original FSR (Flood Studies Report, NERC 1975)
-#              rainfall-runoff method as updated in FEH (Reed et al. 1999):
-#
-#                1. Design rainfall (M5, r, ARF) → storm profile
-#                2. Loss model: percentage runoff (PR) from SPR and CWI
-#                3. Unit hydrograph (UH): triangular or observed
-#                4. Routing: baseflow addition
-#
-#              Parameters are estimated from FEH catchment descriptors via the
-#              FSR regression equations (NERC 1975) or FEH updates (IH 1999).
-#
-#              This method is largely superseded by ReFH but remains in
-#              active use for smaller catchments and infrastructure design.
+# Tool:        reach.hydro — FSR rainfall-runoff method (unit hydrograph)
+# Description: The Flood Studies Report rainfall-runoff method as restated in FEH Volume 4: a
+#              triangular unit hydrograph, a constant percentage runoff and a constant baseflow,
+#              with parameters from catchment descriptors or from the user. The coefficients are
+#              in inst/feh/fsr_rainfall_runoff_1999.yml
 #
 # Flode Module: reach.hydro
 # Author:      Forecasting and Warning Team
 # Created:     2026-02-23
-# Modified:    2026-02-23 - JP: initial implementation
+# Modified:    2026-12-29 - rebuilt from the published equations
 # Tier:        2
 # Inputs:      FEH catchment descriptors; design storm rainfall
-# Outputs:     Design hydrograph [data.table]; peak flow; percentage runoff
-# Dependencies: data.table
+# Outputs:     Design hydrograph [data.table]; percentage runoff
+# Dependencies: checkmate, data.table
 # References:
-#   NERC (1975). Flood Studies Report. Vol. 1. Natural Environment Research
-#     Council, London.
-#   Reed, D. et al. (1999). Flood Estimation Handbook. CEH Wallingford.
-#   IH (1999). Flood Estimation Handbook Software. CEH Wallingford.
+#   Houghton-Carr, H. (1999). Restatement and application of the Flood Studies Report
+#     rainfall-runoff method. FEH Volume 4.
 # =============================================================================
 
-# =============================================================================
-# SECTION 1 : CATCHMENT DESCRIPTOR → FSR/FEH PARAMETERS
-# =============================================================================
+.fsr_values <- function() .feh_coef("fsr_rainfall_runoff_1999")$values
 
-#' Estimate FSR/FEH rainfall-runoff parameters from catchment descriptors
-#'
-#' Applies the FSR regression equations (as updated in FEH Vol. 4/5) to
-#' derive the standard percentage runoff (SPR), time-to-peak (Tp), and
-#' catchment wetness index (CWI) parameters needed for the FSR unit
-#' hydrograph method.
-#'
-#' @param area      Catchment area \[km²\].
-#' @param bfihost   Baseflow index from HOST soils \[0-1\].
-#' @param saar      Standard average annual rainfall \[mm\].
-#' @param farl      Flood attenuation: reservoirs and lakes index \[0-1\].
-#'                  Default 1.0 (no attenuation).
-#' @param urbext    FEH urbanisation extent (URBEXT2000). Default 0.
-#' @param slope     Channel slope S1085 \[m/km\]. Optional; used in Tp equation.
-#'                  If `NULL`, omitted from the regression.
-#'
-#' @return A list of class `"FsrParams"` with:
-#'   \describe{
-#'     \item{spr}{Standard percentage runoff \[%\].}
-#'     \item{Tp}{Time-to-peak \[hours\].}
-#'     \item{cwi}{Catchment wetness index (baseline). }
-#'     \item{Tp_dt}{Tp adjusted for routing (= Tp + dt/2 at timestep dt).}
-#'     \item{Qb_index}{Baseflow index for hydrograph baseflow addition.}
-#'   }
-#'
-#' @examples
-#' p <- fsr_params(area = 150, bfihost = 0.4, saar = 800)
-#' p
-#'
-#' @seealso [fsr_run()]
-#' @export
-fsr_params <- function(area,
-                       bfihost,
-                       saar,
-                       farl   = 1.0,
-                       urbext = 0.0,
-                       slope  = NULL) {
-
-  checkmate::assert_number(area,    lower = 0)
-  checkmate::assert_number(bfihost, lower = 0, upper = 1)
-  checkmate::assert_number(saar,    lower = 0)
-  checkmate::assert_number(farl,    lower = 0, upper = 1)
-  checkmate::assert_number(urbext,  lower = 0, upper = 1)
-
-  # SPR: Standard percentage runoff (FSR Vol 1, eq 6.5; FEH update)
-  # SPR = 45.56 * BFIHOST^(-0.52) adjusted for urbanisation
-  spr_rural <- 45.56 * bfihost^(-0.52)
-  spr_rural <- pmin(pmax(spr_rural, 1), 99)
-  # Urban adjustment (FEH Vol 5, eq 7.1)
-  spr <- spr_rural * (1 - urbext) + 70 * urbext
-  spr <- pmin(pmax(spr, 1), 99)
-
-  # Tp: time-to-peak [hours] (FEH Vol 4 regression; Kjeldsen 2007)
-  if (!is.null(slope)) {
-    Tp <- exp(-0.3120 + 0.5520 * log(area) -
-              0.2368 * log(saar) - 0.4499 * log(slope))
-  } else {
-    Tp <- exp(-0.1085 + 0.5520 * log(area) -
-              0.2368 * log(saar))
+.check_urbext <- function(urbext) {
+  checkmate::assert_number(urbext, lower = 0, upper = 1)
+  if (urbext > .fsr_values()$urbext_max) {
+    warning("FEH Volume 4 leaves catchments with URBEXT above 0.5 to sewer design methods.",
+            call. = FALSE)
   }
-  Tp <- Tp * farl^2.2  # reservoir attenuation effect
+}
 
-  # CWI: catchment wetness index (FSR, Section 6.4)
-  # Baseline CWI from SAAR (antecedent conditions)
-  cwi <- 125 + 0.1 * saar
+#' Parameters of the FSR rainfall-runoff method
+#'
+#' The time to peak, standard percentage runoff, design wetness and baseflow of a catchment, by
+#' the equations of FEH Volume 4. Values from observed floods are better than any of these, so
+#' give them where you have them: `tp0`, `spr`, `cwi` and `baseflow` are used as given.
+#'
+#' - Time to peak of the instantaneous unit hydrograph (equation 2.10):
+#'   `Tp(0) = 4.270 DPSBAR^-0.35 PROPWET^-0.80 DPLBAR^0.54 (1 + URBEXT)^-5.77`.
+#' - Design wetness from SAAR (Figure 3.7). The handbook gives only a graph, so this reads points
+#'   measured from it, to about 0.5 mm.
+#' - Baseflow (equation 2.19): `BF = {33 (CWI - 125) + 3.0 SAAR + 5.5} 10^-5 AREA`, and never
+#'   below 0.
+#'
+#' @param area Catchment area, km2.
+#' @param spr Standard percentage runoff, %: the SPRHOST descriptor, or a value from observed
+#'   floods.
+#' @param saar Standard average annual rainfall 1961-90, mm.
+#' @param dpsbar Mean drainage path slope, m/km. Not needed with `tp0`, nor are the next two.
+#' @param propwet Proportion of time the soils are wet, 0 to 1.
+#' @param dplbar Mean drainage path length, km.
+#' @param urbext Urban extent. The equations were fitted to URBEXT1990. Default 0.
+#' @param tp0 Time to peak of the instantaneous unit hydrograph, hours, in place of the equation.
+#' @param cwi Catchment wetness index, mm, in place of the design value.
+#' @param baseflow Baseflow, m3/s, in place of the equation.
+#' @return A list of class `FsrParams`: `area`, `spr`, `tp0`, `cwi`, `baseflow`, `saar` and
+#'   `urbext`.
+#' @examples
+#' # The Rhymney at Gilfach Bargoed, examples 2.3a to 2.3c of the handbook
+#' fsr_params(area = 58.31, spr = 39.0, saar = 1507, dpsbar = 101.40, propwet = 0.54,
+#'            dplbar = 8.50, urbext = 0.026)
+#' @seealso [fsr_run()], [fsr_storm_duration()]
+#' @export
+fsr_params <- function(area, spr, saar, dpsbar = NULL, propwet = NULL, dplbar = NULL,
+                       urbext = 0, tp0 = NULL, cwi = NULL, baseflow = NULL) {
+  checkmate::assert_number(area, finite = TRUE)
+  .check(area > 0, "area must be above 0")
+  checkmate::assert_number(spr, lower = 0, upper = 100)
+  checkmate::assert_number(saar, lower = 0, finite = TRUE)
+  .check_urbext(urbext)
+  v <- .fsr_values()
+  if (is.null(tp0)) {
+    .check(!is.null(dpsbar) && !is.null(propwet) && !is.null(dplbar),
+           "Give dpsbar, propwet and dplbar, or the time to peak as tp0")
+    checkmate::assert_number(dpsbar, finite = TRUE)
+    checkmate::assert_number(propwet, upper = 1)
+    checkmate::assert_number(dplbar, finite = TRUE)
+    .check(dpsbar > 0 && propwet > 0 && dplbar > 0, "dpsbar, propwet and dplbar must be above 0")
+    tp0 <- v$tp$constant * dpsbar^v$tp$dpsbar * propwet^v$tp$propwet * dplbar^v$tp$dplbar *
+      (1 + urbext)^v$tp$urbext
+  }
+  checkmate::assert_number(tp0, finite = TRUE)
+  .check(tp0 > 0, "tp0 must be above 0")
+  if (is.null(cwi)) cwi <- .design_cwi(saar, lapply(v$design_cwi, unlist))
+  checkmate::assert_number(cwi, lower = 0, finite = TRUE)
+  if (is.null(baseflow)) {
+    b <- v$baseflow
+    baseflow <- max(0, (b$cwi * (cwi - v$percentage_runoff$cwi_reference) + b$saar * saar +
+                          b$constant) * 1e-5 * area)
+  }
+  checkmate::assert_number(baseflow, lower = 0, finite = TRUE)
+  structure(list(area = area, spr = spr, tp0 = tp0, cwi = cwi, baseflow = baseflow, saar = saar,
+                 urbext = urbext), class = "FsrParams")
+}
 
-  # Baseflow index for hydrograph addition
-  Qb_index <- bfihost
-
-  structure(
-    list(spr = spr, Tp = Tp, cwi = cwi,
-         Qb_index = Qb_index,
-         area = area, bfihost = bfihost, saar = saar,
-         farl = farl, urbext = urbext),
-    class = "FsrParams"
-  )
+# The design CWI for a SAAR, read off Figure 3.7.
+.design_cwi <- function(saar, curve) {
+  .check(saar >= min(curve$saar) && saar <= max(curve$saar), sprintf(
+    "The handbook gives a design CWI for SAAR of %g to %g mm only. Give cwi yourself.",
+    min(curve$saar), max(curve$saar)))
+  stats::approx(curve$saar, curve$cwi, saar)$y
 }
 
 #' @export
 print.FsrParams <- function(x, ...) {
-  cat(sprintf("<FsrParams> area=%.1f km\u00b2 | BFIHOST=%.3f | SAAR=%d mm\n",
-              x$area, x$bfihost, round(x$saar)))
-  cat(sprintf("  SPR=%.1f%% | Tp=%.2f hr | CWI=%.1f\n",
-              x$spr, x$Tp, x$cwi))
+  cat(sprintf("FSR rainfall-runoff parameters: %g km2, SAAR %g mm, URBEXT %g\n",
+              x$area, x$saar, x$urbext))
+  cat(sprintf("  Tp(0) %.2f h; SPR %.1f%%; CWI %.1f mm; baseflow %.3g m3/s\n",
+              x$tp0, x$spr, x$cwi, x$baseflow))
   invisible(x)
 }
 
-# =============================================================================
-# SECTION 2 : PERCENTAGE RUNOFF
-# =============================================================================
-
-#' Compute event percentage runoff (PR) from SPR, CWI, and storm depth
+#' The design storm's duration and return period
 #'
-#' The FSR percentage runoff model adjusts SPR for antecedent catchment
-#' wetness (CWI) and storm depth (M5-60min proxy) to give event PR:
+#' `fsr_storm_duration()` gives the duration that yields about the largest flood,
+#' `D = Tp (1 + SAAR / 1000)` (equation 3.1 of FEH Volume 4), rounded to an odd number of steps.
 #'
-#'   PR = SPR + DPRr + DPRs
+#' `fsr_storm_return_period()` gives the return period of the rain that yields a flood of the
+#' return period wanted. On a rural catchment the rain is the rarer: an 81-year storm for the
+#' 50-year flood (Table 3.1, interpolated between its points on logarithmic scales). On an urban
+#' one (URBEXT of 0.125 or more) the two are equal.
 #'
-#' where DPRr is the rainfall-depth adjustment and DPRs is the soil
-#' wetness adjustment (FSR Vol 1, Section 6.4).
-#'
-#' @param spr        Standard percentage runoff \[%\].
-#' @param cwi        Catchment wetness index (from [fsr_params()] or observed).
-#' @param storm_depth Total storm rainfall depth \[mm\].
-#' @param m5_60min   M5-60min rainfall \[mm\] (from [feh_m5_ratios()]).
-#'
-#' @return Event percentage runoff PR \[%\], clamped to \[0, 100\].
+#' @param params The parameters from [fsr_params()].
+#' @param dt_min Time step, minutes. A tenth to a fifth of the time to peak suits.
+#' @return `fsr_storm_duration()`: hours. `fsr_storm_return_period()`: years.
+#' @examples
+#' p <- fsr_params(area = 386.19, spr = 51.8, saar = 892, tp0 = 6.47, urbext = 0.034)
+#' fsr_storm_duration(p, dt_min = 60)
+#' fsr_storm_return_period(50, urbext = 0.034)
 #' @export
-fsr_percentage_runoff <- function(spr, cwi, storm_depth, m5_60min) {
-
-  checkmate::assert_number(spr,         lower = 0, upper = 100)
-  checkmate::assert_number(cwi,         lower = 0)
-  checkmate::assert_number(storm_depth, lower = 0)
-  checkmate::assert_number(m5_60min,    lower = 0)
-
-  # DPRr: depth adjustment (FSR, eq 6.6)
-  DPRr <- 0.366 * (storm_depth - m5_60min)
-
-  # DPRs: soil wetness adjustment (FSR, eq 6.7)
-  DPRs <- 0.0 + 0.1 * pmax(0, cwi - 125)
-
-  PR <- spr + DPRr + DPRs
-  pmin(pmax(PR, 0), 100)
+fsr_storm_duration <- function(params, dt_min = 15) {
+  .check(inherits(params, "FsrParams"), "params must come from fsr_params()")
+  checkmate::assert_number(dt_min, finite = TRUE)
+  .check(dt_min > 0, "dt_min must be above 0")
+  dt <- dt_min / 60
+  .nearest_odd((params$tp0 + dt / 2) * (1 + params$saar / 1000) / dt) * dt
 }
 
-# =============================================================================
-# SECTION 3 : UNIT HYDROGRAPH CONSTRUCTION
-# =============================================================================
-
-#' Construct a FSR/FEH triangular unit hydrograph
-#'
-#' Builds the dimensionless triangular unit hydrograph (UH) specified in the
-#' FSR (NERC 1975, Vol 1 Fig 6.13). The UH is parameterised by Tp (time to
-#' peak) and has a base length of 2.52 × Tp.
-#'
-#' @param Tp      Time-to-peak \[hours\].
-#' @param dt_hr   Timestep \[hours\].
-#' @param n_steps Total UH length in timesteps. Default: covers full UH base.
-#'
-#' @return A numeric vector (UH ordinates, summing to 1/dt_hr \[1/hr\]).
-#'
+#' @param flood_return_period Return period of the flood, years: 2.33 to 1000 on a rural
+#'   catchment.
+#' @param urbext Urban extent.
+#' @rdname fsr_storm_duration
 #' @export
-fsr_unit_hydrograph <- function(Tp, dt_hr, n_steps = NULL) {
-  checkmate::assert_number(Tp,    lower = 0)
-  checkmate::assert_number(dt_hr, lower = 0)
-
-  Tb <- 2.52 * Tp          # UH base time [hours]
-  if (is.null(n_steps)) n_steps <- ceiling(Tb / dt_hr) + 1L
-
-  t <- seq(0, by = dt_hr, length.out = n_steps)
-
-  # Triangular ordinates [m3/s per mm of runoff per km2 — scaled to unit]
-  ords <- ifelse(
-    t <= Tp,
-    t / Tp,
-    pmax(0, 1 - (t - Tp) / (Tb - Tp))
-  )
-
-  # Normalise so sum = 1 (dimensionless; multiply by PR * rainfall later)
-  ords / sum(ords)
+fsr_storm_return_period <- function(flood_return_period, urbext = 0) {
+  checkmate::assert_numeric(flood_return_period, lower = 1, finite = TRUE, any.missing = FALSE)
+  .check_urbext(urbext)
+  v <- .fsr_values()
+  if (urbext >= v$urbext_urban) return(flood_return_period)
+  t <- lapply(v$storm_return_period, unlist)
+  .check(all(flood_return_period >= min(t$flood) & flood_return_period <= max(t$flood)),
+         "The handbook relates flood and storm return periods from 2.33 to 1000 years only")
+  exp(stats::approx(log(t$flood), log(t$rain), log(flood_return_period))$y)
 }
 
-# =============================================================================
-# SECTION 4 : FSR FULL MODEL RUN
-# =============================================================================
+#' Percentage runoff of a storm
+#'
+#' The share of the rain that runs off quickly, by equations 2.12 to 2.15 of FEH Volume 4. For a
+#' rural catchment it is `SPR + 0.25 (CWI - 125)`, plus `0.45 (P - 40)^0.7` for a storm above
+#' 40 mm. The urban part then runs off 70% from 61.5% of its area.
+#'
+#' @param spr Standard percentage runoff, %.
+#' @param cwi Catchment wetness index before the storm, mm.
+#' @param storm_depth Storm depth over the catchment, mm.
+#' @param urbext Urban extent. Default 0.
+#' @return Percentage runoff, kept within 0 to 100.
+#' @examples
+#' fsr_percentage_runoff(51.8, cwi = 121.8, storm_depth = 63.4, urbext = 0.034) # 55.4
+#' @export
+fsr_percentage_runoff <- function(spr, cwi, storm_depth, urbext = 0) {
+  checkmate::assert_number(spr, lower = 0, upper = 100)
+  checkmate::assert_number(cwi, lower = 0, finite = TRUE)
+  checkmate::assert_number(storm_depth, lower = 0, finite = TRUE)
+  .check_urbext(urbext)
+  v <- .fsr_values()$percentage_runoff
+  rural <- spr + v$cwi_slope * (cwi - v$cwi_reference) +
+    v$rain_factor * max(0, storm_depth - v$rain_threshold)^v$rain_power
+  urban <- v$urban_impervious * urbext
+  min(100, max(0, rural * (1 - urban) + v$urban_runoff * urban))
+}
 
-#' Run the FSR/FEH rainfall-runoff method
+#' The FSR triangular unit hydrograph
 #'
-#' Convolves the design storm with the triangular unit hydrograph, applies
-#' percentage runoff, and adds a linearly declining baseflow to produce the
-#' design hydrograph.
+#' The flow from 10 mm of net rain falling evenly over one time step. The peak is `2.2 AREA / Tp`
+#' and the time base `2.52 Tp`, where `Tp` is `Tp(0)` plus half a step (equations 2.4 and 2.6 to
+#' 2.8 of FEH Volume 4).
 #'
-#' @param storm        A `data.table` with columns `time_min` and `rainfall_mm`
-#'                     (e.g., from [feh_design_storm()]).
-#' @param params       A `FsrParams` object from [fsr_params()].
-#' @param m5_60min     M5-60min rainfall \[mm\] for the site.
-#' @param pr_override  If not `NULL`, overrides the computed PR with this
-#'                     value \[%\]. Useful for sensitivity testing.
-#' @param baseflow_0   Initial baseflow \[mm/timestep\]. Default 0.
+#' @param tp0 Time to peak of the instantaneous unit hydrograph, hours.
+#' @param area Catchment area, km2.
+#' @param dt_hr Time step, hours. A tenth to a fifth of `tp0` suits.
+#' @return A `data.table` of `time_hr`, from the start of the rain, and `flow_m3s`.
+#' @examples
+#' fsr_unit_hydrograph(tp0 = 6.47, area = 386.19, dt_hr = 1)
+#' @export
+fsr_unit_hydrograph <- function(tp0, area, dt_hr) {
+  checkmate::assert_number(tp0, finite = TRUE)
+  checkmate::assert_number(area, finite = TRUE)
+  checkmate::assert_number(dt_hr, finite = TRUE)
+  .check(tp0 > 0 && area > 0 && dt_hr > 0, "tp0, area and dt_hr must be above 0")
+  v <- .fsr_values()$unit_hydrograph
+  tp <- tp0 + dt_hr / 2
+  base <- v$base * tp
+  t <- seq(0, ceiling(base / dt_hr)) * dt_hr
+  flow <- v$peak * area / tp * ifelse(t <= tp, t / tp, pmax(0, (base - t) / (base - tp)))
+  data.table::data.table(time_hr = t, flow_m3s = flow)
+}
+
+#' Run the FSR rainfall-runoff method
 #'
-#' @return A `data.table` with columns `time_min`, `time_hr`, `rainfall_mm`,
-#'   `net_rain_mm`, `Qd_mm`, `Qb_mm`, `Q_mm`.
-#'   Attributes: `PR`, `params`, `peak_flow_mm`.
+#' Takes the percentage runoff from each step of a storm, routes it through the unit hydrograph
+#' and adds the baseflow, as section 3.3 of FEH Volume 4 does. The result runs on past the storm
+#' until the flood has gone.
 #'
+#' @param storm A table with `time_min` and `rainfall_mm`, at even steps, such as
+#'   [feh_design_storm()] gives.
+#' @param params The parameters from [fsr_params()].
+#' @param pr_override Percentage runoff to use, %, in place of [fsr_percentage_runoff()].
+#' @return A `data.table` with one row per step: `time_min` and `time_hr`, from the start of the
+#'   storm; `rainfall_mm` and `net_rain_mm`, the rain in the step that starts then; and
+#'   `response_m3s`, `baseflow_m3s` and `flow_m3s`, the flow at that time. Attributes `PR`,
+#'   `params` and `peak_flow_m3s`.
+#' @examples
+#' # The 50-year flood of the Almond at Craigiehall, example 3.1 of the handbook
+#' p <- fsr_params(area = 386.19, spr = 51.8, saar = 892, urbext = 0.034, tp0 = 6.47,
+#'                 cwi = 121.8, baseflow = 7.26)
+#' hours <- fsr_storm_duration(p, dt_min = 60)
+#' depth <- 70.8 * feh_arf(386.19, hours)
+#' flood <- fsr_run(feh_design_storm(depth, hours, dt_min = 60), p)
+#' max(flood$flow_m3s)
 #' @seealso [fsr_params()], [feh_design_storm()], [fsr_unit_hydrograph()]
 #' @export
-fsr_run <- function(storm,
-                    params,
-                    m5_60min,
-                    pr_override = NULL,
-                    baseflow_0  = 0) {
+fsr_run <- function(storm, params, pr_override = NULL) {
+  .check(inherits(params, "FsrParams"), "params must come from fsr_params()")
+  .check(is.data.frame(storm) && all(c("time_min", "rainfall_mm") %in% names(storm)) &&
+           nrow(storm) >= 2L, "storm must have columns time_min and rainfall_mm, and two rows")
+  rain <- storm$rainfall_mm
+  checkmate::assert_numeric(rain, lower = 0, finite = TRUE, any.missing = FALSE)
+  dt_min <- diff(storm$time_min)
+  .check(all(is.finite(dt_min)) && dt_min[1L] > 0 && all(abs(dt_min - dt_min[1L]) < 1e-6),
+         "storm must have even time steps")
+  dt_min <- dt_min[1L]
+  pr <- pr_override %||%
+    fsr_percentage_runoff(params$spr, params$cwi, sum(rain), params$urbext)
+  checkmate::assert_number(pr, lower = 0, upper = 100)
 
-  if (!data.table::is.data.table(storm))
-    storm <- data.table::as.data.table(storm)
-
-  dt_hr        <- diff(storm$time_min[1:2]) / 60
-  storm_depth  <- sum(storm$rainfall_mm, na.rm = TRUE)
-
-  # Percentage runoff
-  PR <- if (!is.null(pr_override)) {
-    pr_override
-  } else {
-    fsr_percentage_runoff(params$spr, params$cwi, storm_depth, m5_60min)
+  unit <- fsr_unit_hydrograph(params$tp0, params$area, dt_min / 60)$flow_m3s
+  n <- length(rain) + length(unit) - 1L
+  rain <- c(rain, numeric(n - length(rain)))
+  net <- rain * pr / 100
+  response <- numeric(n)
+  # The unit hydrograph is for 10 mm of net rain.
+  for (i in which(net > 0)) {
+    k <- seq_along(unit) + i - 1L
+    response[k] <- response[k] + net[i] / 10 * unit
   }
-
-  # Effective rainfall
-  net_rain <- storm$rainfall_mm * (PR / 100)
-
-  # Unit hydrograph
-  Tp_steps <- max(1L, round(params$Tp / dt_hr))
-  uh       <- fsr_unit_hydrograph(params$Tp, dt_hr,
-                                  n_steps = length(net_rain))
-
-  # Convolve net rainfall with UH
-  Qd <- as.numeric(stats::filter(net_rain, uh, sides = 1))
-  Qd[is.na(Qd)] <- 0
-  Qd <- pmax(Qd, 0)
-
-  # Baseflow: simple linear recession
-  Kb <- 0.5 * (1 + params$Qb_index)
-  n  <- length(Qd)
-  Qb <- numeric(n)
-  Qb[1] <- baseflow_0
-  for (t in seq(2L, n)) {
-    Qb[t] <- Qb[t - 1] * Kb
-  }
-
+  time_min <- storm$time_min[1L] + (seq_len(n) - 1) * dt_min
   out <- data.table::data.table(
-    time_min    = storm$time_min,
-    time_hr     = storm$time_min / 60,
-    rainfall_mm = storm$rainfall_mm,
-    net_rain_mm = net_rain,
-    Qd_mm       = Qd,
-    Qb_mm       = Qb,
-    Q_mm        = Qd + Qb
+    time_min = time_min, time_hr = time_min / 60, rainfall_mm = rain, net_rain_mm = net,
+    response_m3s = response, baseflow_m3s = params$baseflow,
+    flow_m3s = response + params$baseflow
   )
-
-  attr(out, "PR")           <- PR
-  attr(out, "params")       <- params
-  attr(out, "peak_flow_mm") <- max(out$Q_mm)
+  data.table::setattr(out, "PR", pr)
+  data.table::setattr(out, "params", params)
+  data.table::setattr(out, "peak_flow_m3s", max(out$flow_m3s))
   out
-}
-
-# =============================================================================
-# SECTION 5 : AREAL REDUCTION FACTOR (ARF)
-# =============================================================================
-
-#' Areal reduction factor (FEH / FSR method)
-#'
-#' Converts point rainfall to catchment-average rainfall for a given area,
-#' duration, and return period using the FEH ARF regression equations
-#' (Reed et al. 1999, eq 2.4).
-#'
-#' @param area_km2      Catchment area \[km²\].
-#' @param duration_hr   Storm duration \[hours\].
-#' @param return_period Return period \[years\]. Affects ARF for T > 10 yr.
-#'
-#' @return ARF scalar in (0, 1\].
-#'
-#' @export
-feh_arf <- function(area_km2, duration_hr, return_period = 10) {
-  checkmate::assert_number(area_km2,      lower = 0)
-  checkmate::assert_number(duration_hr,   lower = 0)
-  checkmate::assert_number(return_period, lower = 1)
-
-  if (area_km2 <= 0) return(1)
-
-  # FEH ARF equation (Reed et al. 1999, eq 2.4)
-  # ARF = 1 - exp(-d * A^b) where d and b depend on duration
-  d <- 0.02; b <- 0.4
-  if (duration_hr >= 1)  { d <- 0.04; b <- 0.35 }
-  if (duration_hr >= 6)  { d <- 0.06; b <- 0.30 }
-  if (duration_hr >= 24) { d <- 0.08; b <- 0.25 }
-
-  arf <- 1 - d * area_km2^b
-  # Adjustment for long return periods (T > 10 yr slightly lower ARF)
-  if (return_period > 10) arf <- arf * (1 - 0.005 * log(return_period / 10))
-
-  pmax(0.2, pmin(arf, 1))
 }

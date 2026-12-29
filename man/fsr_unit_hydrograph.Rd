@@ -2,22 +2,25 @@
 % Please edit documentation in R/feh_fsr_uh.R
 \name{fsr_unit_hydrograph}
 \alias{fsr_unit_hydrograph}
-\title{Construct a FSR/FEH triangular unit hydrograph}
+\title{The FSR triangular unit hydrograph}
 \usage{
-fsr_unit_hydrograph(Tp, dt_hr, n_steps = NULL)
+fsr_unit_hydrograph(tp0, area, dt_hr)
 }
 \arguments{
-\item{Tp}{Time-to-peak [hours].}
+\item{tp0}{Time to peak of the instantaneous unit hydrograph, hours.}
 
-\item{dt_hr}{Timestep [hours].}
+\item{area}{Catchment area, km2.}
 
-\item{n_steps}{Total UH length in timesteps. Default: covers full UH base.}
+\item{dt_hr}{Time step, hours. A tenth to a fifth of \code{tp0} suits.}
 }
 \value{
-A numeric vector (UH ordinates, summing to 1/dt_hr [1/hr]).
+A \code{data.table} of \code{time_hr}, from the start of the rain, and \code{flow_m3s}.
 }
 \description{
-Builds the dimensionless triangular unit hydrograph (UH) specified in the
-FSR (NERC 1975, Vol 1 Fig 6.13). The UH is parameterised by Tp (time to
-peak) and has a base length of 2.52 × Tp.
+The flow from 10 mm of net rain falling evenly over one time step. The peak is \verb{2.2 AREA / Tp}
+and the time base \verb{2.52 Tp}, where \code{Tp} is \code{Tp(0)} plus half a step (equations 2.4 and 2.6 to
+2.8 of FEH Volume 4).
+}
+\examples{
+fsr_unit_hydrograph(tp0 = 6.47, area = 386.19, dt_hr = 1)
 }

@@ -30,8 +30,8 @@ reservoir routing and PACK snow processing are available.
 \section{Design hydrology (secondary)}{
 
 FEH Vol 3 flood frequency with \code{\link[=feh_single_site]{feh_single_site()}}, \code{\link[=feh_pooled]{feh_pooled()}} and \code{\link[=feh_pot]{feh_pot()}};
-FEH Vol 4 rainfall frequency with \code{\link[=feh_ddf]{feh_ddf()}} and \code{\link[=feh_design_storm]{feh_design_storm()}}; the FSR unit
-hydrograph with \code{\link[=fsr_params]{fsr_params()}} and \code{\link[=fsr_run]{fsr_run()}}.
+design rainfall with \code{\link[=feh_ddf]{feh_ddf()}}, \code{\link[=feh_arf]{feh_arf()}} and \code{\link[=feh_design_storm]{feh_design_storm()}}; the FSR
+rainfall-runoff method of FEH Vol 4 with \code{\link[=fsr_params]{fsr_params()}} and \code{\link[=fsr_run]{fsr_run()}}.
 }
 
 \section{References}{
