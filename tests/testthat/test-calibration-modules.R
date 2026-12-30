@@ -120,6 +120,31 @@ test_that("floods are graded by window, and one the mask leaves out is not", {
   expect_false(any(grepl("a value every", .performance_notes(p))))
 })
 
+test_that("threshold crossings are graded by window, and one the mask leaves out is not", {
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:1199
+  # The river steps from 1 to 9 at 200, 700 and 1000, and so is at 5 half way through that hour. The
+  # model does the same, 2 hours late at 700, and has a flood of its own at 900.
+  observed <- modelled <- rep(1, 1200)
+  for (k in c(200, 700, 1000)) observed[k + 0:2] <- 9
+  for (k in c(200, 702, 900, 1000)) modelled[k + 0:2] <- 9
+  masked <- replace(rep(NA_character_, 1200), 1000, "gauge drowned")
+  x <- .graded_crossings(time, observed, modelled, c(warning = 5),
+                         list(calibration = seq_along(time) <= 600,
+                              validation = seq_along(time) > 600),
+                         masked, reach.validate::performance_standards())
+  expect_identical(x$crossings$window, c("calibration", rep("validation", 3)))
+  expect_identical(as.character(x$crossings$timing_grade), c("Very High", "Very Low", NA, NA))
+  expect_equal(x$crossings$timing_h, c(0, 2, NA, 0))
+  expect_identical(x$crossings$excluded, c(NA, NA, NA, "gauge drowned"))
+  expect_identical(x$summary$events, c(1L, 1L))
+  expect_identical(x$summary$false_alarms, c(0L, 1L))
+  notes <- .crossing_notes(x, stand_in = TRUE)
+  expect_match(notes, "Validation, crossing warning: 0% of 1 .*short of the target, 1 false alarm",
+               all = FALSE)
+  expect_match(notes, "stand-ins", all = FALSE)
+  expect_match(.crossing_notes(list(), FALSE), "crossed no warning threshold")
+})
+
 test_that("site.yml takes a project's own performance standards, and refuses wrong ones", {
   file <- small_site_file(tempfile("standards-"), rain = "rain.csv")
   expect_length(read_site_settings(file)$performance_standards, 0)
