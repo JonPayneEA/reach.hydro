@@ -67,6 +67,8 @@ What it does:
 descriptors) to give design floods.
 }
 
+The confidence bounds take the subject's QMED as exact, so they are too narrow.
+
 The pooling group should be assembled externally (e.g., from NRFA data
 based on catchment similarity) and passed as a named list.
 }
