@@ -26,7 +26,8 @@
 #' QMED and QMED, or at Q5 and Q1 with under two complete water years), the notice a forecast gives, the annual maxima against the highest
 #' gauged flow, the seasons, and the model's recessions against the river's. The highest floods of
 #' the calibration and of the validation years are graded against the performance standards
-#' ([reach.validate::grade_peaks()]). Then the starting
+#' ([reach.validate::grade_peaks()]), as is the time of each crossing of a warning threshold
+#' ([reach.validate::grade_crossings()]). Then the starting
 #' state: each validation block restarted cold against the state the run carried in, and the days
 #' the difference takes to settle, which tests the warm-up the calibration was given. With the
 #' CAMELS-GB bulk results, the site among similar catchments; with `previous_project` or
@@ -39,7 +40,8 @@
 #' @return A `pdm_site_diagnostics` list, invisibly: `settings`, `series`
 #'   ([project_series()]), `checks` ([calibration_checks()]), `simulated` (the model's flow
 #'   from a half-full soil store, on the forcing's steps), `thresholds` (the scores at each),
-#'   `performance` (the graded `floods`, the `summary` and the `standards`),
+#'   `performance` (the graded `floods` and their `summary`, the graded `crossings` of the warning
+#'   thresholds and their `crossing_summary`, and the `standards`),
 #'   `lead_times`, `annual_maxima`, `seasons`, `sensitivity`, `forecast`, `comparison` and
 #'   `state_recovery` (what a cold start costs at the start of each validation block, and how
 #'   many days it takes to settle), each `NULL` when not run, `handoff` and `folder`.
@@ -224,14 +226,19 @@ diagnose_site <- function(settings) {
                             "score."),
                       nse_on(val_rows), nse_on(kept_val), length(val_rows) - length(kept_val))
   }
-  performance <- .graded_floods(
-    forcing$time, flow, simulated,
-    list(calibration = .in_window(forcing$time, .site_window_pairs(s, "calibration")),
-         validation = in_val),
-    cal_mask$reason, .try_standards(s$performance_standards)$standards)
-  if (!is.null(performance$summary)) {
-    data.table::fwrite(performance$floods, out("performance_floods.csv"))
-    data.table::fwrite(performance$summary, out("performance_summary.csv"))
+  standards <- .try_standards(s$performance_standards)$standards
+  windows <- list(calibration = .in_window(forcing$time, .site_window_pairs(s, "calibration")),
+                  validation = in_val)
+  performance <- .graded_floods(forcing$time, flow, simulated, windows, cal_mask$reason, standards)
+  crossed <- .graded_crossings(forcing$time, flow, simulated, levels, windows, cal_mask$reason,
+                               standards)
+  performance$crossings <- crossed$crossings
+  performance$crossing_summary <- crossed$summary
+  written <- list(performance_floods = performance$floods, performance_summary = performance$summary,
+                  performance_crossings = crossed$crossings,
+                  performance_crossing_summary = crossed$summary)
+  for (name in names(written)) {
+    if (!is.null(written[[name]])) data.table::fwrite(written[[name]], out(paste0(name, ".csv")))
   }
   threshold_scores <- pdm_threshold_scores(simulated[val_rows], flow[val_rows], levels,
                                            dt_hours = dt)
@@ -404,7 +411,7 @@ diagnose_site <- function(settings) {
                      collapse = ", ")),
        sprintf("- Recessions: the river falls with slope %.2f, the model %.2f.",
                recessions$slope, recessions_model$slope), "")
-  note(.performance_notes(performance))
+  note(.performance_notes(performance, .crossing_notes(crossed, stand_in)))
   report$plot("thresholds_validation.png", "Threshold crossings in the validation years")
   report$plot("warning_lead_time.png", "Warning lead time, with the rain as it fell")
   report$plot("annual_maxima.png", "Annual maxima, observed and modelled")
@@ -553,6 +560,10 @@ diagnose_site <- function(settings) {
          performance = lapply(seq_len(NROW(performance$summary)), function(i) {
            as.list(performance$summary[i, c("window", "measure", "events",
                                             "moderate_or_better_pct", "meets")])
+         }),
+         performance_crossings = lapply(seq_len(NROW(crossed$summary)), function(i) {
+           as.list(crossed$summary[i, c("window", "threshold", "events", "moderate_or_better_pct",
+                                        "meets", "missed", "already_above", "false_alarms")])
          }),
          seasons_volume_bias_pct = as.list(stats::setNames(seasons$volume_bias_pct,
                                                            seasons$season)),

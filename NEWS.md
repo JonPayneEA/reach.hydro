@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **`diagnose_site()` grades the time of threshold crossings too.** Each time the river rose to a warning threshold is set against the time the model did, by the standards' limits for timing, for the calibration and the validation years. It lists the crossings missed and the false alarms.
 - **`feh_single_site()` gives wider confidence bounds.** They were too narrow: they took QMED as exact, so the 2-year flood had no range at all, and they resampled the record, which varies too little in the tail. They now come from records drawn from the fitted distribution, each with its own QMED. The estimates themselves have not changed. `boot` in the result now holds flows, where it held growth factors.
 - **`diagnose_site()` grades the floods against the performance standards.** The 20 highest peaks of the calibration years and of the validation years are graded for size, time and volume, with the share Moderate or better. Flow the mask leaves out is not graded. `performance_standards` in `site.yml` takes a project's own limits.
 - **It installs with S7 before 1.0 again.** Installing stopped with "object 'autoplot' not found".

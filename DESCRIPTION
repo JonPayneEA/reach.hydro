@@ -1,7 +1,7 @@
 Package: reach.hydro
 Type: Package
 Title: Hydrological Modelling for Flood Forecasting
-Version: 0.92.1
+Version: 0.93.0
 Authors@R: 
     person("Forecasting and Warning Team", email = "jon.payne@environment-agency.gov.uk",
            role = c("aut", "cre", "cph"))
@@ -19,7 +19,7 @@ Imports: S7 (>= 0.2.0), checkmate, collapse, ggplot2 (>= 4.0.0), graphics, grDev
         data.table (>= 1.15.0), yaml (>= 2.3.0),
         logger (>= 0.3.0), parallel, reach.forcing (>= 0.11.0),
         reach.utils (>= 0.10.0),
-        reach.validate (>= 0.6.0),
+        reach.validate (>= 0.7.0),
         reach.viz (>= 0.4.0), stats, tools, utils
 LinkingTo: cpp11
 Suggests: testthat (>= 3.0.0), covr, lintr, renv, roxygen2, rcmdcheck, here, arrow,
