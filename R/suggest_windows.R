@@ -52,7 +52,7 @@
 #'   block: role, start, end, years, floods, rain in mm a year), `years` (one row a water year: its
 #'   role, missing flow, rain, runoff ratio, floods and highest flow), `warnings`, `notes`,
 #'   `whole_years` (`FALSE` for the split by time) and `written`.
-#' @seealso [read_site_settings()], [check_record()]
+#' @seealso [plan_windows()], the same from series in memory; [read_site_settings()], [check_record()]
 #' @export
 #' @examples
 #' \dontrun{
@@ -83,6 +83,50 @@ suggest_windows <- function(settings, purpose = c("floods", "water_resources"),
     plan$written <- TRUE
   }
   structure(plan, class = "pdm_window_suggestion")
+}
+
+#' Plan the calibration and validation windows from series in memory
+#'
+#' The same plan as [suggest_windows()], by the same rules, for series that have no `site.yml` yet,
+#' such as those `flode::inception_report()` holds.
+#'
+#' @param time The start of each step, `POSIXct` in UTC, evenly spaced with none left out.
+#' @param flow Flow at each step, m3/s; `NA` where missing.
+#' @param rain Catchment rain at each step, mm.
+#' @param area_km2 The catchment's area.
+#' @param floods A data frame of the floods found, with `peak_time` and `peak_flow` (m3/s), or
+#'   `NULL` to plan without them.
+#' @inheritParams suggest_windows
+#' @return A `pdm_window_suggestion`, as [suggest_windows()] returns, with nothing written.
+#' @seealso [suggest_windows()]
+#' @export
+#' @examples
+#' # Six water years by the day: one to warm up, then two to calibrate, one to check, and so on.
+#' time <- seq(as.POSIXct("2010-10-01", tz = "UTC"), as.POSIXct("2016-09-30", tz = "UTC"), by = "day")
+#' wet <- seq_along(time) %% 5 == 0
+#' plan <- plan_windows(time, flow = 1 + 2 * wet, rain = 10 * wet, area_km2 = 60)
+#' plan$years[c("water_year", "role")]
+plan_windows <- function(time, flow, rain, area_km2, floods = NULL,
+                         purpose = c("floods", "water_resources"), warmup_years = 1) {
+  purpose <- match.arg(purpose)
+  .check(inherits(time, "POSIXct") && length(time) > 1L && !anyNA(time), "time must be POSIXct")
+  every <- diff(as.numeric(time))
+  .check(every[1L] > 0 && all(abs(every - every[1L]) < 1e-3),
+         "time must be evenly spaced, with no step left out")
+  .check(is.numeric(flow) && is.numeric(rain) && length(flow) == length(time) &&
+           length(rain) == length(time), "flow and rain must have a number for every time")
+  .check(is.numeric(area_km2) && length(area_km2) == 1L && is.finite(area_km2) && area_km2 > 0,
+         "area_km2 must be a number above 0")
+  .check(is.numeric(warmup_years) && length(warmup_years) == 1L && warmup_years >= 0,
+         "warmup_years must be 0 or more")
+  .check(is.null(floods) || (is.data.frame(floods) &&
+                               all(c("peak_time", "peak_flow") %in% names(floods))),
+         "floods must have the columns peak_time and peak_flow")
+  # A record's own clock may be on another time zone; the windows are in UTC.
+  attr(time, "tzone") <- "UTC"
+  plan <- .windows_plan(time, flow, rain, every[1L] / 3600, area_km2, floods, purpose,
+                        warmup_years)
+  structure(c(plan, list(written = FALSE)), class = "pdm_window_suggestion")
 }
 
 # One pair as a pair, several as the list set_yaml_setting() takes.
@@ -304,7 +348,7 @@ print.pdm_window_suggestion <- function(x, ...) {
     cat("Written to site.yml.\n")
   } else {
     cat("Nothing is written. To use these: suggest_windows(folder, write = TRUE), or\n",
-        "  set_catchment(folder, calibration = ..., validation = ...).\n", sep = "")
+        "  flode::set_catchment(folder, calibration = ..., validation = ...).\n", sep = "")
   }
   invisible(x)
 }

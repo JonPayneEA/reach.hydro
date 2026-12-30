@@ -68,5 +68,5 @@ suggest_windows(folder)      # the practice record is two years, so it is split 
 }
 }
 \seealso{
-\code{\link[=read_site_settings]{read_site_settings()}}, \code{\link[=check_record]{check_record()}}
+\code{\link[=plan_windows]{plan_windows()}}, the same from series in memory; \code{\link[=read_site_settings]{read_site_settings()}}, \code{\link[=check_record]{check_record()}}
 }
