@@ -1,5 +1,12 @@
 # reach.hydro (development version)
 
+- **`register_data()` checks the flow's times against the rain's.** It compared only the number of rows, so a flow file that started a day late was accepted. It now stops at the first row that differs, and refuses times that run backwards.
+- **The test stays unseen until it is run.** `calibration_checks()`, `batch_events()`, `event_workbench(window = "all")`, `project_series()` and the report leave out the model's flow in the test window and the held-back wettest years until `test_candidate()` has scored them. Events in the test window are labelled `test`; they were `outside`.
+- **A run is tested once.** Proposing the same run again on the same data gave it a second test. The first test now stands, and counts for sign-off.
+- **The app keeps projects apart.** Opening another project clears the preview, the events, the validation table and the report, which could be saved or downloaded under the wrong project. The report is built again if the log has moved on.
+- **The app logs only the parameters you changed, and only values you previewed.** Calibrated values came back from the form rounded in the last digit and were logged as changes. Preview again if you edit a value after the preview.
+- **A reopened project no longer reads as signed off** in the report's summary or its appendix.
+- The report's chart of the record shades the test window, and calls the held-back years "Held back". The sensitivity chart keeps the best values on the scale for scores where low is good, such as RMSE.
 - **The FSR rainfall-runoff method follows the Flood Estimation Handbook.** The time to peak, percentage runoff, baseflow, areal reduction and design storm did not use the published equations, and `fsr_run()` lost all but the last step of the flood. They are rebuilt from FEH Volume 4 and give its worked example, the 50-year flood of the Almond at Craigiehall. **Do again any work that used them.** Every coefficient names its page in `feh_sources()`.
 - The calls change. `fsr_params()` takes SPRHOST, DPSBAR, PROPWET and DPLBAR, or your own time to peak, wetness and baseflow. `fsr_run()` gives flow in m3/s and runs on until the flood has gone. `fsr_unit_hydrograph()` gives m3/s for 10 mm of rain. `fsr_storm_duration()` and `fsr_storm_return_period()` are new.
 - **`feh_ddf()` is the FEH rainfall model.** It takes the six parameters that come with a catchment's descriptors. `feh_design_storm()` takes a depth, so a depth from FEH13 or FEH22 works too.

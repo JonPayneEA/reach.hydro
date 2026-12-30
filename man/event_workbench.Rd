@@ -33,7 +33,8 @@ the latest model entry if there is none.}
 
 \item{n}{Number of events, largest observed peak first.}
 
-\item{window}{Window the events' peaks must lie in: \code{calibration}, \code{validation} or \code{all}.}
+\item{window}{Window the events' peaks must lie in: \code{calibration}, \code{validation} or \code{all}.
+\code{all} leaves out the test window and the held-back years until the test has been run.}
 
 \item{screen}{Settings for \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}; \code{NULL} keeps every event.}
 

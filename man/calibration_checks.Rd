@@ -45,7 +45,8 @@ median size of the peak errors, so that errors of -50\% and +50\% do not cancel)
 \code{median_timing_error_h},
 \code{share_peak_within_20pct} and \code{median_event_nse}, and \code{screened_out}, the events of that
 window the screen left out. \code{response_h}: the response times
-estimated from the observed and the simulated flow.
+estimated from the observed and the simulated flow. \code{hidden}: the number of events kept
+back until the test.
 }
 \description{
 A calibration can score well over the whole record and still be wrong where it matters.
@@ -61,11 +62,13 @@ to the entry searched it over, on a log scale where it was searched on one. A lo
 zero, such as no time delay, is a natural limit rather than an imposed one, and is not flagged.
 
 \strong{The largest events.} Events are found with \code{\link[reach.forcing:find_events]{reach.forcing::find_events()}} from the registered rain and
-observed flow and scored with \code{\link[=event_scores]{event_scores()}}. In each window (calibration, validation, the
-held-back wettest years, and any outside them), the \code{top} largest by observed peak are
+observed flow and scored with \code{\link[=event_scores]{event_scores()}}. In each window (calibration, validation, test,
+the held-back wettest years, and any outside them), the \code{top} largest by observed peak are
 summarised: median peak error, median timing error, the share of peaks within 20\% of the
 observed, and median event NSE. Events are first screened with \code{\link[reach.forcing:screen_events]{reach.forcing::screen_events()}}; those it
-leaves out are kept in \code{events} with their flags, but not summarised.
+leaves out are kept in \code{events} with their flags, but not summarised. Events in the test window
+and the held-back years stay hidden until \code{\link[=test_candidate]{test_candidate()}} has scored them, so they cannot
+shape the choices they are there to judge.
 }
 \examples{
 \dontrun{

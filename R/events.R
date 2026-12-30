@@ -85,8 +85,9 @@ event_scores <- function(events, simulated, observed, dt = attr(events, "dt") %|
 #'
 #' @return A list of two data frames. `events`: one row per event in every basin with a
 #'   candidate, with `basin`, `period` (the window holding the observed peak: `calibration`,
-#'   `validation`, `wettest` for a held-back wettest year, or `outside`) and the columns of
-#'   [event_scores()]. `basins`: one row per basin, with `response_observed_h`,
+#'   `validation`, `test`, `wettest` for a held-back wettest year, or `outside`) and the
+#'   columns of [event_scores()]. Events in the test window and the held-back years are left
+#'   out until [test_candidate()] has scored them. `basins`: one row per basin, with `response_observed_h`,
 #'   `response_simulated_h`, the number of events, and the median absolute peak error and
 #'   timing error.
 #' @seealso [reach.forcing::find_events()], [event_scores()], [batch_results()]
@@ -119,17 +120,25 @@ batch_events <- function(output, rain_min = NULL, max_response_h = 150) {
   if (!is.null(screen)) {
     events <- do.call(screen_events, c(list(events, data$observed), .project_screen(screen, card)))
   }
+  # Events in the test window or a held-back year stay out until the test has been run.
+  unseen <- events$peak_row %in% .unseen_rows(entries, registration)
+  kept <- attributes(events)[c("response", "rain_min", "dt", "baseflow")]
+  events <- events[!unseen, ]
+  attributes(events)[names(kept)] <- kept
   scored <- event_scores(events, run$simulated, data$observed)
   held <- .held_rows(card)
-  period <- ifelse(scored$peak_row %in% held, "wettest",
-                   ifelse(scored$peak_row %in% .scored_rows(card, "calibration"), "calibration",
-                          ifelse(!is.null(card$validation) &
-                                   scored$peak_row %in% .scored_rows(card, "validation"),
-                                 "validation", "outside")))
+  test <- if (!is.null(card$test)) .window_rows(card$test)
+  validation <- if (!is.null(card$validation)) .scored_rows(card, "validation")
+  period <- rep("outside", nrow(scored))
+  period[scored$peak_row %in% .scored_rows(card, "calibration")] <- "calibration"
+  period[scored$peak_row %in% validation] <- "validation"
+  period[scored$peak_row %in% test] <- "test"
+  period[scored$peak_row %in% held] <- "wettest"
   simulated_response <- suppressWarnings(response_time_dmca(rain, run$simulated, model@dt,
                                                             max_response_h))
   list(
-    events = data.frame(basin = id, period = period, as.data.frame(scored)),
+    events = data.frame(basin = rep(id, nrow(scored)), period = period, as.data.frame(scored)),
+    hidden = sum(unseen),
     basin = data.frame(
       basin = id, response_observed_h = attr(events, "response")$response_h,
       response_simulated_h = simulated_response$response_h, events = nrow(scored),

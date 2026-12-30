@@ -181,7 +181,8 @@ station number) and the purpose of the calibration.}
 interval and an optional \code{time} column.}
 
 \item{observed}{Path of a CSV file with a \code{q_m3s} column, a data frame, or a numeric
-vector of observed flow, m3/s, aligned with \code{forcing}. Missing values are allowed.}
+vector of observed flow, m3/s, aligned with \code{forcing}. Missing values are allowed. A \code{time}
+column, if there is one, must match the times of \code{forcing}.}
 
 \item{calibration, validation, test}{Scoring windows as \code{c(start, end)}: row numbers, or
 times when the forcing has a time column. Rows before the calibration window are
@@ -315,7 +316,10 @@ observed flow (\code{start = "flow"}, the default), or from \code{initial_state(
 with \code{start = "soil"}. Projects registered before version 0.4.1 keep the soil start.
 Trials and automatic calibrations are scored on the calibration window only; the
 validation window is scored once, by \code{validate_candidate()}, and an optional test window
-once more, by \code{test_candidate()}, after every choice is made. See
+once more, by \code{test_candidate()}, after every choice is made. A run is tested once: proposed
+again on the same data, it keeps its earlier test. Until then the checks, the report,
+\code{\link[=event_workbench]{event_workbench()}} and \code{\link[=project_series]{project_series()}} leave out the model's flow in the test window and
+the held-back years. See
 \code{\link[=pdm_scorecard]{pdm_scorecard()}} for the scores and \code{\link[=verify_project]{verify_project()}} for the integrity checks.
 
 \strong{Pareto calibration.} \code{log_pareto_calibration()} runs \code{\link[=calibrate_pdm_multi]{calibrate_pdm_multi()}} on the

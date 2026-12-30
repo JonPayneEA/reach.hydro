@@ -284,6 +284,10 @@ print.pdm_calibration_checks <- function(x, ...) {
   numeric <- vapply(shown, is.numeric, logical(1))
   shown[numeric] <- lapply(shown[numeric], round, 2)
   print(shown, row.names = FALSE)
+  if (isTRUE(x$hidden > 0)) {
+    cat(sprintf("%d events in the test window or held-back years stay hidden until the test\n",
+                x$hidden))
+  }
   invisible(x)
 }
 

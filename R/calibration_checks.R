@@ -29,11 +29,13 @@
 #' zero, such as no time delay, is a natural limit rather than an imposed one, and is not flagged.
 #'
 #' **The largest events.** Events are found with [reach.forcing::find_events()] from the registered rain and
-#' observed flow and scored with [event_scores()]. In each window (calibration, validation, the
-#' held-back wettest years, and any outside them), the `top` largest by observed peak are
+#' observed flow and scored with [event_scores()]. In each window (calibration, validation, test,
+#' the held-back wettest years, and any outside them), the `top` largest by observed peak are
 #' summarised: median peak error, median timing error, the share of peaks within 20% of the
 #' observed, and median event NSE. Events are first screened with [reach.forcing::screen_events()]; those it
-#' leaves out are kept in `events` with their flags, but not summarised.
+#' leaves out are kept in `events` with their flags, but not summarised. Events in the test window
+#' and the held-back years stay hidden until [test_candidate()] has scored them, so they cannot
+#' shape the choices they are there to judge.
 #'
 #' @param project A calibration project folder.
 #' @param entry Id of a model entry (structure, trial or calibration) or candidate; by default
@@ -59,7 +61,8 @@
 #'   `median_timing_error_h`,
 #'   `share_peak_within_20pct` and `median_event_nse`, and `screened_out`, the events of that
 #'   window the screen left out. `response_h`: the response times
-#'   estimated from the observed and the simulated flow.
+#'   estimated from the observed and the simulated flow. `hidden`: the number of events kept
+#'   back until the test.
 #' @examples
 #' \dontrun{
 #' checks <- calibration_checks("projects/beggearn_huish")
@@ -85,11 +88,12 @@ calibration_checks <- function(project, entry = NULL, top = 20L, edge = 0.01, ra
   scored <- .basin_events(path, basename(path), rain_min, max_response_h, node$configuration,
                           screen)
   events <- scored$events
-  summary <- do.call(rbind, lapply(c("calibration", "validation", "wettest", "outside"),
-                                   function(period) .event_summary(events, period, top)))
+  summary <- do.call(rbind, lapply(c("calibration", "validation", "test", "wettest",
+                                     "outside"), function(period) .event_summary(events, period, top)))
   structure(list(parameters = parameters, events = reach.forcing::as_events(events), summary = summary,
                  response_h = c(observed = scored$basin$response_observed_h,
-                                simulated = scored$basin$response_simulated_h)),
+                                simulated = scored$basin$response_simulated_h),
+                 hidden = scored$hidden),
             class = "pdm_calibration_checks")
 }
 

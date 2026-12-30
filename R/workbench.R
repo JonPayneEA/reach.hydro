@@ -36,6 +36,7 @@
 #'   the latest model entry if there is none.
 #' @param n Number of events, largest observed peak first.
 #' @param window Window the events' peaks must lie in: `calibration`, `validation` or `all`.
+#'   `all` leaves out the test window and the held-back years until the test has been run.
 #' @param screen Settings for [reach.forcing::screen_events()]; `NULL` keeps every event.
 #' @param wb A workbench from `event_workbench()`.
 #' @param changes Named numeric vector of new parameter values by configuration path, such as
@@ -77,7 +78,7 @@ event_workbench <- function(project, entry = NULL, n = 10L,
   if (!is.null(screen)) {
     events <- do.call(screen_events, c(list(events, data$observed), .project_screen(screen, card)))
   }
-  chosen <- .workbench_events(events, card, window, n)
+  chosen <- .workbench_events(events, card, window, n, .unseen_rows(entries, registration))
   saved <- event_states(model, data$forcing, chosen, start,
                         lead_h = .workbench_lead(node$configuration), tail_h = 24)
   base <- lapply(run_events(model, data$forcing, saved), `[[`, "q_m3s")
@@ -166,14 +167,14 @@ print.pdm_workbench <- function(x, ...) {
 }
 
 # The n largest usable events whose peaks lie in the window.
-.workbench_events <- function(events, card, window, n) {
+.workbench_events <- function(events, card, window, n, unseen = integer(0)) {
   rows <- switch(window,
     calibration = .scored_rows(card, "calibration"),
     validation = {
       .check(!is.null(card$validation), "The project registered no validation window")
       .scored_rows(card, "validation")
     },
-    all = seq_len(max(events$flow_end, 0L))
+    all = setdiff(seq_len(max(events$flow_end, 0L)), unseen)
   )
   use <- if ("use" %in% names(events)) events$use else rep(TRUE, nrow(events))
   keep <- which(use & is.finite(events$peak_flow) & events$peak_row %in% rows)

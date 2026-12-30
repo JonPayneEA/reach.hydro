@@ -107,7 +107,7 @@
                              selected = objectives[2L])
   })
   picked <- shiny::reactiveVal(NULL)
-  shiny::observeEvent(input$front_entry, picked(NULL))
+  shiny::observeEvent(list(rv$project, input$front_entry), picked(NULL))
   shiny::observeEvent(input$front_click, {
     x <- front()
     picked(.app_nearest_set(x, input$front_x, input$front_y, input$front_click$x,
