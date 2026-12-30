@@ -86,3 +86,19 @@ test_that("the events objective can choose events by a flow floor", {
   expect_error(reach.hydro:::.event_objective(NULL, rain, q, 48, 1, share = c(peak = 1e6)), "No event")
   expect_error(reach.hydro:::.event_objective(NULL, rain, q, 48, 1, share = 2), "event_share")
 })
+
+test_that("a record too short for QMED takes Q5 and Q1 as its stand-in thresholds", {
+  start <- as.POSIXct("2015-10-01", tz = "UTC")
+  # One water year of hourly flow, 1 to 8784 in order: Q5 is type 7's 95% point of 1:8784,
+  # 1 + 0.95 x 8783 = 8344.85, and Q1 is 1 + 0.99 x 8783 = 8696.17.
+  one <- as.numeric(1:8784)
+  got <- .stand_in_thresholds(one, 1, start + 3600 * (seq_along(one) - 1))
+  expect_equal(got$levels, c(Q5 = 8344.85, Q1 = 8696.17), tolerance = 1e-6)
+  expect_match(got$source, "QMED needs two complete water years")
+  # Two years, with largest flows of 10 and 20: QMED over the two is 15.
+  two <- rep(1, 366 * 24 + 365 * 24)
+  two[c(100, 9000)] <- c(10, 20)
+  got <- .stand_in_thresholds(two, 1, start + 3600 * (seq_along(two) - 1))
+  expect_equal(got$levels, c("Half QMED" = 7.5, QMED = 15))
+  expect_identical(.pp_thresholds(list(), list(), two, start + 3600 * (seq_along(two) - 1), 1), got)
+})

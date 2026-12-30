@@ -25,8 +25,8 @@ the volume and the residuals. Then the parameters against their search ranges, t
 floods' peaks and timing, and the search's stages and starts. With effort standard or
 thorough: which parameters the record determines, and how well the model forecasts; with
 thorough, dry years against wet and the parameters over time. Then floods and warnings:
-hits, misses and false alarms at the warning thresholds (stand-ins at half QMED and QMED
-when none are given), the notice a forecast gives, the annual maxima against the highest
+hits, misses and false alarms at the warning thresholds (when none are given, stand-ins at half
+QMED and QMED, or at Q5 and Q1 with under two complete water years), the notice a forecast gives, the annual maxima against the highest
 gauged flow, the seasons, and the model's recessions against the river's. Then the starting
 state: each validation block restarted cold against the state the run carried in, and the days
 the difference takes to settle, which tests the warm-up the calibration was given. With the
