@@ -18,6 +18,7 @@
 # Package-level imports for roxygen: all of S7, data.table() for building tables, and the
 # blocks the reports are built from.
 #' @import S7
+#' @importFrom ggplot2 autoplot
 #' @importFrom data.table data.table
 #' @importFrom reach.forcing compare_rain find_events flow_quality fu_curve gauge_response
 #' @importFrom reach.forcing rain_setting_names read_calibration_inputs

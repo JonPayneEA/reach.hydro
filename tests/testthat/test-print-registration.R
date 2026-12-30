@@ -17,3 +17,8 @@ test_that("an S7 feh object prints through its method", {
   out <- utils::capture.output(print(d))
   expect_match(out[1], "Catchment descriptors for Test")
 })
+
+test_that("autoplot is imported, which S7 before 1.0 needs to install the package", {
+  # S7 0.2 looks the generic up from inside this package; without the import, installing stops.
+  expect_true(exists("autoplot", envir = parent.env(asNamespace("reach.hydro")), inherits = FALSE))
+})
