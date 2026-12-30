@@ -60,7 +60,7 @@ feh:
 # (0 is the natural log; FEWS documents 0 to 0.5 as often used). The Box-Cox sets stay a
 # diagnostic until FEWS' handling is confirmed. warning_thresholds_m3s are the flows the
 # warnings are scored at with updating; null takes site.yml's thresholds, or stand-ins at half
-# QMED and QMED when it has none.
+# QMED and QMED when it has none (Q5 and Q1 with under two complete water years).
 diagnostics:
   boxcox_lambda: 0.3
   warning_thresholds_m3s: null

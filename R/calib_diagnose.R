@@ -22,8 +22,8 @@
 #' floods' peaks and timing, and the search's stages and starts. With effort standard or
 #' thorough: which parameters the record determines, and how well the model forecasts; with
 #' thorough, dry years against wet and the parameters over time. Then floods and warnings:
-#' hits, misses and false alarms at the warning thresholds (stand-ins at half QMED and QMED
-#' when none are given), the notice a forecast gives, the annual maxima against the highest
+#' hits, misses and false alarms at the warning thresholds (when none are given, stand-ins at half
+#' QMED and QMED, or at Q5 and Q1 with under two complete water years), the notice a forecast gives, the annual maxima against the highest
 #' gauged flow, the seasons, and the model's recessions against the river's. Then the starting
 #' state: each validation block restarted cold against the state the run carried in, and the days
 #' the difference takes to settle, which tests the warm-up the calibration was given. With the
@@ -195,13 +195,11 @@ diagnose_site <- function(settings) {
   # The model's flow over the whole record, from a half-full soil store, as the checks below
   # use.
   simulated <- run_pdm(model, forcing[c("rain", "pet")], initial_state(model, 0.5))$output$q_m3s
-  markers <- suppressWarnings(flow_markers(flow[after_warm], dt, forcing$time[after_warm]))
-  qmed <- markers$value[markers$name == "QMED"]
 
-  # Warning thresholds: the settings' own, or stand-ins at half QMED and QMED.
+  # Warning thresholds: the settings' own, or stand-ins.
   stand_in <- is.null(s$thresholds)
   levels <- if (stand_in) {
-    c("Half QMED" = round(qmed / 2, 2), "QMED" = round(qmed, 2))
+    .stand_in_thresholds(flow[after_warm], dt, forcing$time[after_warm])$levels
   } else {
     stats::setNames(s$thresholds$value, s$thresholds$name)
   }

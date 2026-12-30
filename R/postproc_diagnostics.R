@@ -176,8 +176,8 @@
                   fitted = nrow(fitted), passed = sum(fitted$passed)))
 }
 
-# The warning thresholds: postproc.yml's, else site.yml's, else stand-ins at half QMED and
-# QMED, as 5_diagnosis takes them.
+# The warning thresholds: postproc.yml's, else site.yml's, else stand-ins, as 5_diagnosis takes
+# them. NULL when the flow is too flat to have any.
 .pp_thresholds <- function(pp, s, flow, time, dt) {
   if (!is.null(pp$warning_thresholds_m3s)) {
     return(list(levels = stats::setNames(pp$warning_thresholds_m3s,
@@ -188,11 +188,7 @@
     return(list(levels = stats::setNames(s$thresholds$value, s$thresholds$name),
                 source = "site.yml"))
   }
-  markers <- suppressWarnings(flow_markers(flow, dt, time))
-  qmed <- markers$value[markers$name == "QMED"]
-  if (!length(qmed) || !is.finite(qmed) || qmed <= 0) return(NULL)
-  list(levels = c("Half QMED" = round(qmed / 2, 2), "QMED" = round(qmed, 2)),
-       source = "stand-ins at half QMED and QMED")
+  tryCatch(.stand_in_thresholds(flow, dt, time), error = function(e) NULL)
 }
 
 # Item 13: hits, misses and false alarms at each warning threshold over the validation window,
@@ -223,7 +219,7 @@
 # The lines for the warnings, at the key lead time, for the set judged.
 .pp_warning_lines <- function(table, thresholds, judged, label, key_lead_h) {
   if (is.null(table)) {
-    return("- Warnings with updating: no thresholds, and no QMED to stand in for them.")
+    return("- Warnings with updating: no thresholds, and the flow gives none to stand in.")
   }
   base <- table[table$set == "none", ]
   upd <- table[table$set == judged & abs(table$lead_h - key_lead_h) < 1e-9, ]

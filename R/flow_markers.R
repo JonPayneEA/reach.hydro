@@ -95,6 +95,20 @@ flow_markers <- function(observed, dt, time = NULL, markers = c("QMED", "Q1", "Q
   out
 }
 
+# Warning thresholds to stand in where the settings give none: half QMED and QMED, or, from a
+# record with fewer than the two complete water years QMED takes, Q5 and Q1.
+.stand_in_thresholds <- function(flow, dt, time) {
+  years <- length(.annual_maxima(flow, dt, time, 0.9))
+  if (years < 2L) {
+    markers <- flow_markers(flow, dt, time, markers = c("Q5", "Q1"))
+    return(list(levels = stats::setNames(round(markers$value, 2), markers$name),
+                source = "stand-ins at Q5 and Q1, as QMED needs two complete water years"))
+  }
+  qmed <- suppressWarnings(flow_markers(flow, dt, time, markers = "QMED"))$value
+  list(levels = c("Half QMED" = round(qmed / 2, 2), "QMED" = round(qmed, 2)),
+       source = "stand-ins at half QMED and QMED")
+}
+
 # One marker name, as a list: kind "qmed" with a multiple, or "exceedance" with a percentage.
 .parse_marker <- function(name) {
   m <- regmatches(name, regexec("^([0-9]*\\.?[0-9]+)?QMED$", name))[[1]]
