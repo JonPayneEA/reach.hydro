@@ -144,3 +144,22 @@ test_that("suggest_windows() reads a site, prints, and writes only when asked", 
   expect_identical(s$validation_blocks[[2]], y$validation[[2]])
   expect_match(paste(utils::capture.output(print(y)), collapse = "\n"), "Written to site.yml")
 })
+
+test_that("plan_windows() gives the plan from series, and refuses what it cannot count in", {
+  r <- daily_record(10)
+  floods <- data.frame(peak_time = r$time[c(500, 900)], peak_flow = c(8, 9))
+  p <- plan_windows(r$time, r$flow, r$rain, 60, floods)
+  expect_s3_class(p, "pdm_window_suggestion")
+  # Ten whole years: one of warm-up, then every third of the nine scored is held back.
+  expect_identical(p$years$role, c("warm-up", rep(c("calibration", "calibration", "validation"), 3)))
+  # Days 500 and 900 from 1 October 2010 are in 2011/12 and 2012/13, both calibration.
+  expect_identical(p$blocks$floods, c(2L, 0L, 0L, 0L, 0L, 0L))
+  expect_false(p$written)
+  local <- r$time
+  attr(local, "tzone") <- "America/New_York"
+  expect_identical(plan_windows(local, r$flow, r$rain, 60)$calibration, p$calibration)
+  expect_error(plan_windows(r$time[-5], r$flow[-5], r$rain[-5], 60), "evenly spaced")
+  expect_error(plan_windows(r$time, r$flow[-1], r$rain, 60), "every time")
+  expect_error(plan_windows(r$time, r$flow, r$rain, NA), "area_km2")
+  expect_error(plan_windows(r$time, r$flow, r$rain, 60, data.frame(peak = 1)), "peak_time")
+})

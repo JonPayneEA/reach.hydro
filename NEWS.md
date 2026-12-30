@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **`plan_windows()` plans the calibration and validation windows from series in memory**, by the rules of `suggest_windows()`, for a catchment that has no `site.yml` yet.
 - **`register_data()` checks the flow's times against the rain's.** It compared only the number of rows, so a flow file that started a day late was accepted. It now stops at the first row that differs, and refuses times that run backwards.
 - **The test stays unseen until it is run.** `calibration_checks()`, `batch_events()`, `event_workbench(window = "all")`, `project_series()` and the report leave out the model's flow in the test window and the held-back wettest years until `test_candidate()` has scored them. Events in the test window are labelled `test`; they were `outside`.
 - **A run is tested once.** Proposing the same run again on the same data gave it a second test. The first test now stands, and counts for sign-off.

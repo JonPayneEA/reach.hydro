@@ -335,6 +335,7 @@ reference:
   - scoring_inputs
   - site_setting_groups
   - suggest_windows
+  - plan_windows
 - title: CAMELS-GB
   desc: CAMELS-GB v2 catchments, as the Input_Analysis_Pipeline prepares them, as batch input.
   contents:
