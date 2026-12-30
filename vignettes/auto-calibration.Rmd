@@ -549,7 +549,8 @@ flow does.
 
 **Acceptance checks.** `calibration_checks()` reports the two warning signs a headline score
 hides: parameters that ended at a bound, and the median peak and timing errors of the largest
-events in each window (calibration, validation and any held-back years).
+events in each window (calibration and validation; the test window and any held-back years once
+`test_candidate()` has scored them).
 
 Here the catchment is the same, but the true model delays its outflow by 3 hours. The standard
 stages hold the delay at 0; the events stage may fit it:
