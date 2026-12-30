@@ -24,6 +24,7 @@
     text = flood[["ink"]], grid = flood[["rule"]],
     # The windows of a calibration.
     calibration = flood[["reference"]], validation = group[["orange"]],
+    test = group[["green"]],
     # The verdict on a run in the project's log.
     better = group[["green"]], worse = group[["vermillion"]],
     # Why a flood was set aside: reach.forcing gives each reason its colour.

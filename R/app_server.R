@@ -44,6 +44,14 @@
       rv$project <- input$project_path
     }, "Project opened"))
 
+    # Nothing worked out for one project may be saved to, or downloaded as, another.
+    shiny::observeEvent(rv$project, {
+      for (name in c("preview", "report", "zoom", "validation", "wb", "wb_trial",
+                     "wb_recession")) {
+        rv[[name]] <- NULL
+      }
+    }, priority = 10, ignoreInit = TRUE)
+
     state <- .app_state(input, rv)
     .app_status(output, state)
     .app_setup(input, rv, act, session)
@@ -175,7 +183,7 @@
     paths <- .editable_paths(config)
     values <- vapply(paths, function(p) as.numeric(input[[.input_id(p)]] %||% NA), numeric(1))
     old <- vapply(paths, function(p) .path_get(config, p), numeric(1))
-    keep <- is.finite(values) & values != old
+    keep <- .box_changed(values, old)
     .check(any(keep), "Change at least one parameter first")
     values[keep]
   }
@@ -206,7 +214,10 @@
     .score_table(parent()$scores, trial)
   }, digits = 4)
   shiny::observeEvent(input$save_trial, act(function() {
-    log_trial(rv$project, input$parent, changes(), input$verdict, input$trial_reasoning)
+    changed <- changes()
+    .check(.is_previewed(rv$preview, input$parent, changed),
+           "Preview these values before saving them, so the verdict is on the run you saw")
+    log_trial(rv$project, input$parent, changed, input$verdict, input$trial_reasoning)
     rv$preview <- NULL
     shiny::updateTextAreaInput(session, "trial_reasoning", value = "")
   }, "Trial saved"))
@@ -229,6 +240,19 @@
                          threshold_weight = input$calib_weight %||% 1,
                          threshold_score = input$calib_score %||% "csi")
   }, "Calibration logged"))
+}
+
+# Which boxes the user has changed. A box shows 15 significant figures, so a calibrated value comes
+# back differing in its last digit; only a larger difference is an edit.
+.box_changed <- function(values, old) {
+  is.finite(values) & abs(values - old) > 1e-12 * abs(old)
+}
+
+# Whether the preview on screen is of these changes to this parent.
+.is_previewed <- function(preview, parent, changes) {
+  if (is.null(preview) || !identical(preview$parent, parent)) return(FALSE)
+  shown <- vapply(preview$changes, function(change) change$to, numeric(1))
+  setequal(names(shown), names(changes)) && all(shown[names(changes)] == changes)
 }
 
 # History tab: every run with its scores, hydrographs of selected runs, notes, and proposing,
@@ -298,11 +322,14 @@
   shiny::observeEvent(input$build, act(function() {
     rv$report <- build_report(state$path(), rerun = input$report_rerun,
                               sensitivity = input$report_sensitivity)
+    rv$report_entries <- length(state$entries())
   }, "Report built"))
   output$download <- shiny::downloadHandler(
     filename = function() paste0(basename(state$path()), "-report.html"),
     content = function(file) {
-      report <- rv$report %||% build_report(state$path())
+      # A report built before the latest entry was logged is out of date, so it is built again.
+      current <- !is.null(rv$report) && identical(rv$report_entries, length(state$entries()))
+      report <- if (current) rv$report else build_report(state$path())
       file.copy(report, file, overwrite = TRUE)
     }
   )

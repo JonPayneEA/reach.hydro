@@ -95,6 +95,24 @@ wettest_years <- function(time, observed, n = 2, rows = seq_along(observed), min
   setdiff(.window_rows(card[[window]]), .held_rows(card))
 }
 
+# The rows nothing may show a model against yet: the test window and the held-back years, until
+# test_candidate() has scored them under this registration. Seeing the errors there earlier would
+# let them shape the choices they are meant to judge.
+.unseen_rows <- function(entries, registration) {
+  tested <- any(vapply(entries, function(e) {
+    e$type == "test" && identical(e$registration, registration$id)
+  }, logical(1)))
+  card <- registration$scorecard
+  if (tested || !.has_test(card)) return(integer(0))
+  c(if (!is.null(card$test)) .window_rows(card$test), .held_rows(card))
+}
+
+# A simulated series with the unseen rows left blank.
+.blank_rows <- function(x, rows) {
+  if (!is.null(x)) x[rows] <- NA_real_
+  x
+}
+
 # Observed flow with everything blank except the rows a window scores, for calibrate_pdm(),
 # which leaves blank rows out of its objective.
 .scoring_observed <- function(observed, card, window) {

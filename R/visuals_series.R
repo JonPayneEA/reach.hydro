@@ -116,10 +116,11 @@ project_series <- function(project, entry = NULL, compare = NULL) {
   card <- registration$scorecard
   data <- .load_registration(path, registration)
   node <- .workbench_node(entries, entry)
+  unseen <- .unseen_rows(entries, registration)
   run <- function(config) {
     model <- pdm_from_config(config)
     start <- .workbench_start(model, card, data$observed)
-    .quietly(run_pdm(model, data$forcing, start))$output$q_m3s
+    .blank_rows(.quietly(run_pdm(model, data$forcing, start))$output$q_m3s, unseen)
   }
   other <- if (is.null(compare)) NULL else .workbench_node(entries, compare)
   windows <- Filter(Negate(is.null), lapply(card[c("calibration", "validation")], function(w) {

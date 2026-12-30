@@ -43,7 +43,10 @@
 #' with `start = "soil"`. Projects registered before version 0.4.1 keep the soil start.
 #' Trials and automatic calibrations are scored on the calibration window only; the
 #' validation window is scored once, by `validate_candidate()`, and an optional test window
-#' once more, by `test_candidate()`, after every choice is made. See
+#' once more, by `test_candidate()`, after every choice is made. A run is tested once: proposed
+#' again on the same data, it keeps its earlier test. Until then the checks, the report,
+#' [event_workbench()] and [project_series()] leave out the model's flow in the test window and
+#' the held-back years. See
 #' [pdm_scorecard()] for the scores and [verify_project()] for the integrity checks.
 #'
 #' **Pareto calibration.** `log_pareto_calibration()` runs [calibrate_pdm_multi()] on the
@@ -73,7 +76,8 @@
 #' @param forcing Path of a CSV file, or a data frame, with `rain` and `pet` in mm per
 #'   interval and an optional `time` column.
 #' @param observed Path of a CSV file with a `q_m3s` column, a data frame, or a numeric
-#'   vector of observed flow, m3/s, aligned with `forcing`. Missing values are allowed.
+#'   vector of observed flow, m3/s, aligned with `forcing`. Missing values are allowed. A `time`
+#'   column, if there is one, must match the times of `forcing`.
 #' @param calibration,validation,test Scoring windows as `c(start, end)`: row numbers, or
 #'   times when the forcing has a time column. Rows before the calibration window are
 #'   warm-up. `validation` may be `NULL` until it is needed. `test` is an optional final
@@ -281,6 +285,7 @@ register_data <- function(project, forcing, observed, calibration, validation = 
   forcing_data <- .as_forcing(forcing)
   observed_data <- .as_observed(observed)
   .check(length(observed_data) == nrow(forcing_data), "observed must align with forcing rows")
+  .check_times(forcing_data, observed)
   rating_data <- if (is.null(rating)) NULL else .as_rating(rating)
   levels <- .resolve_thresholds(thresholds, rating_data)
   for (v in list(event_tolerance_h, event_gap_h, event_min_duration_h)) {
@@ -632,7 +637,7 @@ test_candidate <- function(project, reasoning) {
   .check(.has_test(card),
          "The registration has no test window or held-back years; nothing to test")
   .check(is.null(.candidate_test(entries, candidate)),
-         "This candidate has already been tested; the test window is scored once")
+         "This run has already been tested; the test window is scored once")
   # Checked again under the lock below, so two sessions cannot both score the test window.
   # The held-back wettest years are revealed here too, with the spread of the equally good
   # parameter sets across their peaks.
@@ -647,7 +652,7 @@ test_candidate <- function(project, reasoning) {
   series_run <- run %||% wettest$run
   out <- .append_entry(path, "test", author, function(id, entries) {
     .check(is.null(.candidate_test(entries, candidate)),
-           "This candidate has already been tested; the test window is scored once")
+           "This run has already been tested; the test window is scored once")
     list(candidate = candidate$id, validation = validation$id, registration = registration$id,
          test_scores = run$scores, validation_scores = validation$validation_scores,
          calibration_scores = candidate$scores,
@@ -667,10 +672,17 @@ test_candidate <- function(project, reasoning) {
 # Whether a registration has anything for test_candidate() to score.
 .has_test <- function(card) !is.null(card$test) || length(.held_years(card)) > 0L
 
-# The test entry for a candidate, if it has been tested.
+# The test entry for a candidate, if its run has been tested. A run proposed again on the same data
+# is a new candidate but the same model, so its earlier test stands and is not run twice.
 .candidate_test <- function(entries, candidate) {
   if (is.null(candidate)) return(NULL)
-  hits <- Filter(function(e) e$type == "test" && identical(e$candidate, candidate$id), entries)
+  hits <- Filter(function(e) {
+    if (e$type != "test") return(FALSE)
+    if (identical(e$candidate, candidate$id)) return(TRUE)
+    tested <- .find_entry(entries, e$candidate)
+    identical(tested$entry, candidate$entry) &&
+      identical(tested$registration, candidate$registration)
+  }, entries)
   if (length(hits)) hits[[length(hits)]] else NULL
 }
 

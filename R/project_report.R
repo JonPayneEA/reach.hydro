@@ -110,9 +110,13 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   add <- function(item, value) facts <<- rbind(facts, data.frame(item = item, value = value))
   add("Integrity", if (failed) sprintf("%d of %d checks failed", failed, nrow(checks))
       else sprintf("all %d checks passed", nrow(checks)))
-  signed <- .latest(entries, "sign_off")
-  add("Sign-off", if (is.null(signed)) "not signed off" else
-        paste0(signed$author$name, ", ", substr(signed$timestamp, 1, 10)))
+  # A reopened project has a sign-off in its log, but it no longer stands.
+  decision <- .latest(entries, c("sign_off", "reopen"))
+  reopened <- identical(decision$type, "reopen")
+  signed <- if (!reopened) decision
+  add("Sign-off", if (is.null(decision)) "not signed off" else
+    paste0(if (reopened) "none in force; reopened by ", decision$author$name, ", ",
+           substr(decision$timestamp, 1, 10)))
   if (is.null(candidate)) {
     add("Candidate", "none proposed yet")
   } else {
@@ -136,6 +140,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   }
   verdict <- if (failed) {
     "Integrity checks failed: do not rely on this calibration."
+  } else if (reopened) {
+    "Integrity holds. The project was reopened after its sign-off and is not signed off again."
   } else if (is.null(signed)) {
     "Integrity holds. The calibration is not signed off."
   } else {
@@ -258,7 +264,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     data <- tryCatch(.load_registration(path, latest), error = function(e) NULL)
     if (!is.null(data)) {
       caption <- paste("Observed flow, with the calibration (blue) and validation (orange)",
-                       "windows; held-back wettest years in grey")
+                       "windows; the test window in green; held-back wettest years in grey")
       draw <- function() .plot_record(data, latest$scorecard)
       out <- c(out, list(report_figure("observed", draw, caption, height = 3.2)))
     }
@@ -603,6 +609,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   ))))
   series <- data.table::fread(file.path(path, candidate$series$file))
   registration <- .find_entry(entries, candidate$registration)
+  unseen <- .unseen_rows(entries, registration)
+  data.table::set(series, j = "simulated_m3s", value = .blank_rows(series$simulated_m3s, unseen))
   card <- registration$scorecard
   core <- !grepl(":", names(candidate$scores), fixed = TRUE)
   scores <- data.frame(score = names(candidate$scores)[core],
@@ -624,7 +632,8 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   } else if (.has_test(card)) {
     out <- c(out, list(report_text(paste(
       "A test window or held-back years are registered but have not been scored. They are",
-      "scored once, by test_candidate(), after the structure and parameters are final."
+      "scored once, by test_candidate(), after the structure and parameters are final. Until",
+      "then the report leaves out the model's flow there."
     ))))
   }
   scores <- .score_changes(scores)
@@ -758,7 +767,11 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     report_heading("Largest events", 3L),
     report_table(table, paste(
       "The", nrow(ev), "largest events of the record by observed peak, in any window. A",
-      "negative peak error is a peak too low; a negative timing error, a peak too early."
+      "negative peak error is a peak too low; a negative timing error, a peak too early.",
+      if (isTRUE(checks$hidden > 0)) {
+        paste("Floods in the test window and the held-back years are left out until the test",
+              "has scored them.")
+      }
     )),
     report_figure("top-events", function() .draw_base(spec),
                   paste("The", nrow(ev), "largest events: observed flow (dots), the candidate",
@@ -943,14 +956,16 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
     }, numeric(1))
   })
   names(curves) <- params
+  lower <- identical(.headline_direction(headline), "lower")
   list(
     report_heading("Parameter sensitivity"),
     report_text(paste(
       "Each parameter of the candidate is varied alone, from", 1 - range, "to", 1 + range,
       "times its value, and the", headline, "is scored on the calibration window. A sharp",
-      "peak at 1 means the data determine the parameter well; a flat line means they do not,",
-      "and its value rests on judgement or prior knowledge. All panels share one scale;",
-      "triangles mark values below it, and gaps are invalid parameter values."
+      if (lower) "trough" else "peak", "at 1 means the data determine the parameter well; a",
+      "flat line means they do not, and its value rests on judgement or prior knowledge. All",
+      "panels share one scale; triangles mark worse values, off the scale, and gaps are",
+      "invalid parameter values."
     )),
     report_figure("sensitivity", function() .plot_sensitivity(curves, factors, headline),
                   paste("Sensitivity of the", headline, "to each parameter"),
@@ -1013,7 +1028,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 
 # The signed-off (or candidate) configuration as YAML, and a table of every entry.
 .rpt_appendix <- function(entries, candidate) {
-  final <- .latest(entries, "sign_off")
+  final <- if (.project_status(entries) == "signed_off") .latest(entries, "sign_off")
   config <- if (!is.null(final)) final$configuration else candidate$configuration
   entry_row <- function(e) {
     data.table::data.table(
@@ -1065,19 +1080,20 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
   }
   shade(card$calibration, .tint("simulated", 0.15))
   shade(card$validation, .tint("validation", 0.2))
+  shade(card$test, .tint("test", 0.2))
   held <- .held_years(card)
   for (y in held) shade(y, .tint("reference", 0.35))
   graphics::lines(th$x, th$y, col = .colour("observed"), lwd = 0.8)
   if (!is.null(card$highest_gauged_m3s)) {
     graphics::abline(h = card$highest_gauged_m3s, lty = 2, col = .colour("threshold"))
   }
-  shown <- c(TRUE, !is.null(card$calibration), !is.null(card$validation), length(held) > 0L,
-             !is.null(card$highest_gauged_m3s))
+  shown <- c(TRUE, !is.null(card$calibration), !is.null(card$validation), !is.null(card$test),
+             length(held) > 0L, !is.null(card$highest_gauged_m3s))
   reach.viz::flood_key(
-    c("Observed", "Calibration", "Validation", "Test", "Highest gauging")[shown],
+    c("Observed", "Calibration", "Validation", "Test", "Held back", "Highest gauging")[shown],
     col = c(.colour("observed"), .tint("simulated", 0.3), .tint("validation", 0.4),
-            .tint("reference", 0.5), .colour("threshold"))[shown],
-    lty = c(1, NA, NA, NA, 2)[shown], pch = c(NA, 15, 15, 15, NA)[shown], pt.cex = 1.8
+            .tint("test", 0.4), .tint("reference", 0.5), .colour("threshold"))[shown],
+    lty = c(1, NA, NA, NA, NA, 2)[shown], pch = c(NA, 15, 15, 15, 15, NA)[shown], pt.cex = 1.8
   )
 }
 
@@ -1146,7 +1162,7 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 # Left: flow-duration curves, observed and simulated, with the 2, 20 and 70 per cent exceedance
 # marks used by the signatures. Right: simulated against observed on log axes.
 .plot_fdc_scatter <- function(obs, sim) {
-  keep <- is.finite(obs)
+  keep <- is.finite(obs) & is.finite(sim)
   obs <- obs[keep]
   sim <- sim[keep]
   reach.viz::flood_par(mfrow = c(1, 2), mar = c(3.8, 4.8, 2.2, 1))
@@ -1204,22 +1220,34 @@ build_report <- function(project, output = file.path(project, "report"), rerun =
 }
 
 # One small panel per parameter. One shared vertical scale, so a parameter that barely moves the
-# score looks flat. Points below the floor (the 20th percentile of all values) are drawn at the
-# floor as triangles.
+# score looks flat. The worst fifth of the values are drawn as triangles at the edge of the scale:
+# the lowest where a high score is good, the highest where a low one is.
 .plot_sensitivity <- function(curves, factors, headline) {
   n <- length(curves)
   values <- unlist(curves)
   values <- values[is.finite(values)]
-  floor <- if (length(values)) stats::quantile(values, 0.2, names = FALSE) else 0
-  top <- if (length(values)) max(values) else 1
-  if (top <= floor) top <- floor + 1
+  lower <- identical(.headline_direction(headline), "lower")
+  span <- .sensitivity_span(values, lower)
   reach.viz::flood_par(mfrow = c(ceiling(n / 4), min(n, 4)), mar = c(3.8, 4.2, 2, 0.4))
   for (p in names(curves)) {
     y <- curves[[p]]
-    clipped <- is.finite(y) & y < floor
-    reach.viz::flood_plot(factors, pmax(y, floor), type = "o", pch = ifelse(clipped, 6, 16),
-                   cex = 0.6, col = .colour("simulated"), ylim = c(floor, top), main = p,
+    clipped <- is.finite(y) & (y < span[1] | y > span[2])
+    reach.viz::flood_plot(factors, pmin(pmax(y, span[1]), span[2]), type = "o",
+                          pch = ifelse(clipped, if (lower) 2 else 6, 16),
+                          cex = 0.6, col = .colour("simulated"), ylim = span, main = p,
                           xlab = "Factor", ylab = headline)
     graphics::abline(v = 1, lty = 3, col = .colour("reference"))
   }
+}
+
+# The shared scale: from the best value to the one that four in five are better than.
+.sensitivity_span <- function(values, lower) {
+  if (!length(values)) return(c(0, 1))
+  span <- if (lower) {
+    c(min(values), stats::quantile(values, 0.8, names = FALSE))
+  } else {
+    c(stats::quantile(values, 0.2, names = FALSE), max(values))
+  }
+  if (span[2] <= span[1]) span[2] <- span[1] + 1
+  span
 }

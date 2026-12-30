@@ -14,8 +14,9 @@ batch_events(output, rain_min = NULL, max_response_h = 150)
 \value{
 A list of two data frames. \code{events}: one row per event in every basin with a
 candidate, with \code{basin}, \code{period} (the window holding the observed peak: \code{calibration},
-\code{validation}, \code{wettest} for a held-back wettest year, or \code{outside}) and the columns of
-\code{\link[=event_scores]{event_scores()}}. \code{basins}: one row per basin, with \code{response_observed_h},
+\code{validation}, \code{test}, \code{wettest} for a held-back wettest year, or \code{outside}) and the
+columns of \code{\link[=event_scores]{event_scores()}}. Events in the test window and the held-back years are left
+out until \code{\link[=test_candidate]{test_candidate()}} has scored them. \code{basins}: one row per basin, with \code{response_observed_h},
 \code{response_simulated_h}, the number of events, and the median absolute peak error and
 timing error.
 }

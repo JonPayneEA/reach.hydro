@@ -35,11 +35,37 @@
 # The one format times are written in, in entries and stored files.
 .format_time <- function(x) format(x, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 
+# Reads a CSV file with its time column, if it has one, kept as text for .parse_time().
+.read_timed <- function(file) {
+  has_time <- "time" %in% names(data.table::fread(file, nrows = 0L))
+  data.table::fread(file, colClasses = if (has_time) list(character = "time"))
+}
+
+# Rain and flow are joined row by row, so times they both carry must run forwards and agree. A
+# flow file that starts a day late has the right number of rows and would calibrate a model to
+# the wrong floods.
+.check_times <- function(forcing, observed) {
+  if (!"time" %in% names(forcing)) return(invisible(TRUE))
+  .check(all(diff(as.numeric(forcing$time)) > 0), "forcing times must run forwards, one per row")
+  if (is.character(observed)) observed <- .read_timed(observed)
+  if (!is.data.frame(observed) || !"time" %in% names(observed)) return(invisible(TRUE))
+  flow <- tryCatch(.parse_time(observed$time), error = function(e) {
+    .check(FALSE, paste("The flow's time column cannot be read:", conditionMessage(e)))
+  })
+  apart <- which(abs(as.numeric(flow) - as.numeric(forcing$time)) > 0.5)
+  .check(!length(apart), if (length(apart)) {
+    sprintf(paste("The flow's times do not match the rain's: row %d is %s in the flow and %s in",
+                  "the rain (%d of %d rows differ)"), apart[1L], .format_time(flow[apart[1L]]),
+            .format_time(forcing$time[apart[1L]]), length(apart), length(flow))
+  })
+  invisible(TRUE)
+}
+
 # Reads forcing from a path or data frame into a data.table with rain, pet, optional time.
 .as_forcing <- function(forcing) {
   if (is.character(forcing)) {
     .check(length(forcing) == 1L && file.exists(forcing), "forcing file not found")
-    forcing <- data.table::fread(forcing, colClasses = list(character = "time"))
+    forcing <- .read_timed(forcing)
   }
   .check(is.data.frame(forcing) && all(c("rain", "pet") %in% names(forcing)),
          "forcing needs rain and pet columns, mm per interval")
