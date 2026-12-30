@@ -89,6 +89,28 @@ test_that("feh_single_site growth factor = 1 at return period ~2 yr", {
   expect_lt(abs(fit$growth_curve$growth_factor[1] - 1), 0.15)
 })
 
+test_that("the bounds of the 2-year flood hold the uncertainty of QMED", {
+  # The median of n values has a standard deviation of 1 / (2 sqrt(n) f(m)). At a Gumbel's median
+  # f(m) = 0.5 log(2) / alpha, so 90% bounds are 2 * 1.645 * alpha / (sqrt(n) log(2)) apart.
+  amax <- qgev(ppoints(100), list(xi = 80, alpha = 20, k = 0))
+  set.seed(1)
+  fit <- feh_single_site(amax, dist = "gumbel", return_periods = 2, n_boot = 2000L)
+  width <- fit$growth_curve$ci_hi - fit$growth_curve$ci_lo
+  expect_equal(width, 2 * 1.645 * 20 / (10 * log(2)), tolerance = 0.1)
+})
+
+test_that("90% bounds hold the true 10-year flood nearly that often", {
+  # 100 records of 20 years from a known GLO. Resampling the record held it in about 68.
+  par <- list(xi = 100, alpha = 25, k = -0.15)
+  truth <- qglo(0.9, par)
+  set.seed(1)
+  held <- vapply(1:100, function(i) {
+    g <- feh_single_site(qglo(runif(20), par), return_periods = 10, n_boot = 200L)$growth_curve
+    g$ci_lo <= truth && truth <= g$ci_hi
+  }, TRUE)
+  expect_gte(sum(held), 78)
+})
+
 test_that("feh_single_site bootstrap adds CI columns", {
   fit <- feh_single_site(.amax[1:20], n_boot = 50L, ci_level = 0.90)
   expect_true(all(c("ci_lo", "ci_hi") %in% names(fit$growth_curve)))

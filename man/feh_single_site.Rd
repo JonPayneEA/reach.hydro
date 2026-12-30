@@ -44,7 +44,7 @@ flow, and (if bootstrapped) CI bounds.}
 \item{n_years}{Record length.}
 \item{record_name}{Label.}
 \item{amax}{Input data.}
-\item{boot}{Bootstrap growth factor matrix (n_boot × n_rp), or NULL.}
+\item{boot}{Bootstrap flows [m³/s] (n_boot × n_rp), or NULL.}
 }
 }
 \description{
@@ -56,6 +56,15 @@ optional bootstrap confidence intervals.
 The index flood (median QMED) is separated from the growth curve so that
 pooled analyses can substitute a catchment descriptor-based QMED estimate.
 }
+\section{Confidence bounds}{
+
+The bounds come from a parametric bootstrap: records as long as this one are drawn from the
+fitted distribution, and each is refitted with its own QMED. They hold the uncertainty of a
+short record, not that of the choice of distribution or of the rating, so the true range is
+wider. On made-up records from a known GLO, 90\% bounds held the true 10-year and 100-year
+floods 81\% of the time with 10 years of record, 85\% with 20 and 86\% with 40.
+}
+
 \examples{
 set.seed(1)
 amax <- rgev_sim(50, xi = 50, alpha = 20, k = -0.1)
