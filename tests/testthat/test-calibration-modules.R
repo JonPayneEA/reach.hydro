@@ -93,6 +93,46 @@ test_that("check_record() writes 3_checks; calibrate_site() stops after the chec
 })
 
 # Guards: the later modules never recalibrate, and say what to run
+test_that("floods are graded by window, and one the mask leaves out is not", {
+  time <- as.POSIXct("2020-01-01", tz = "UTC") + 3600 * 0:1199
+  observed <- modelled <- rep(1, 1200)
+  # Three floods of 9, 11 and 9 over 3 hours. The model is 20% low and 2 hours late on the second,
+  # which is in the validation window with the third, masked.
+  for (k in c(200, 700, 1000)) observed[k + -1:1] <- c(5, if (k == 700) 10 else 9, 5)
+  modelled[199:201] <- c(5, 9, 5)
+  modelled[701:703] <- c(5, 8, 5)
+  masked <- replace(rep(NA_character_, 1200), 990:1010, "gauge drowned")
+  p <- .graded_floods(time, observed, modelled,
+                      list(calibration = seq_along(time) <= 600, validation = seq_along(time) > 600),
+                      masked, reach.validate::performance_standards(), n = 1)
+  expect_identical(p$floods$window, c("calibration", "validation"))
+  expect_identical(as.character(p$floods$peak_grade), c("Very High", "High"))
+  expect_identical(as.character(p$floods$timing_grade), c("Very High", "Very Low"))
+  expect_match(.performance_notes(p), "Validation: .*short of the target for peak timing", all = FALSE)
+  p <- .graded_floods(time, observed, modelled, list(validation = seq_along(time) > 600), masked,
+                      reach.validate::performance_standards(), n = 2)
+  expect_identical(p$floods$excluded, c(NA, "gauge drowned"))
+  expect_identical(p$summary$events, c(1L, 1L, 1L))
+  expect_match(.performance_notes(p), "1 of the floods not graded", all = FALSE)
+  # Hourly data can't show a time within 45 minutes, other than exact. 15-minute data can.
+  expect_match(.performance_notes(p), "a value every 60 minutes", all = FALSE)
+  p$step_min <- 15
+  expect_false(any(grepl("a value every", .performance_notes(p))))
+})
+
+test_that("site.yml takes a project's own performance standards, and refuses wrong ones", {
+  file <- small_site_file(tempfile("standards-"), rain = "rain.csv")
+  expect_length(read_site_settings(file)$performance_standards, 0)
+  write(c("performance_standards:", "  timing_min: [30, 60, 90, 120]", "  share_pct: 75"), file,
+        append = TRUE)
+  got <- .try_standards(read_site_settings(file)$performance_standards)$standards
+  expect_identical(got$changed, c("timing_min", "share_pct"))
+  expect_match(.try_standards(list(timing = 1))$problem, "not timing")
+  expect_match(.try_standards(list(flow_pct = 1:3))$problem, "four increasing")
+  write("  flow_pct: 10", file, append = TRUE)
+  expect_error(read_site_settings(file), "performance_standards: `flow_pct` must be four")
+})
+
 test_that("diagnose_site() and input_uncertainty() name calibrate_site() before it has run", {
   folder <- practice_site()
   on.exit(unlink(dirname(folder), recursive = TRUE), add = TRUE)

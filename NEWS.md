@@ -1,5 +1,6 @@
 # reach.hydro (development version)
 
+- **`diagnose_site()` grades the floods against the performance standards.** The 20 highest peaks of the calibration years and of the validation years are graded for size, time and volume, with the share Moderate or better. Flow the mask leaves out is not graded. `performance_standards` in `site.yml` takes a project's own limits.
 - **It installs with S7 before 1.0 again.** Installing stopped with "object 'autoplot' not found".
 - **`diagnose_site()` runs on a short record.** With fewer than two complete water years after the warm-up it stopped for want of QMED, even with warning thresholds of your own. With none given, Q5 and Q1 now stand in, here and in `postprocess_site()`.
 - **`plan_windows()` plans the calibration and validation windows from series in memory**, by the rules of `suggest_windows()`, for a catchment that has no `site.yml` yet.

@@ -146,6 +146,14 @@ temperature: null                # e.g. temperature.csv
 #   - {name: Flood Alert, value: 12}
 #   - {name: Flood Warning, value: 20}
 thresholds: []                   # each: {name: ..., value: ...}, flow in m3/s
+
+# The performance standards the floods are graded against, if the project has agreed its own. Give
+# only what differs: the largest error for Very High, High, Moderate and Low, and the share of
+# floods that should be Moderate or better, e.g.
+# performance_standards:
+#   timing_min: [30, 60, 90, 120]  # minutes; flow_pct and volume_pct are percentages
+#   share_pct: 75
+performance_standards: null
 highest_gauged_m3s: null         # m3/s: the highest flow ever gauged; peaks above it are flagged,
                                  # as the rating beyond it is extrapolated
 
