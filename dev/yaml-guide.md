@@ -396,6 +396,7 @@ Read by `read_site_settings()`. Required: `site: area_km2`, `data: flow` and `da
 | | `choices` | `auto` or `manual` |
 | snow | `snow`, `temperature` | PACK before the PDM. Worth it when 5% or more falls as snow |
 | floods | `thresholds` | List of `{name, value}` in m3/s |
+| | `performance_standards` | Only the limits a project has changed: `flow_pct`, `timing_min`, `volume_pct`, `share_pct` |
 | | `highest_gauged_m3s` | Peaks above it are flagged |
 | scoring | `forecast_use` | `stage`, `hydrodynamic_rated` or `hydrodynamic_own` |
 | | `peak_tolerance` | `auto`, `0`, or a multiple of the rating's band |

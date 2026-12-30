@@ -24,7 +24,9 @@
 #' thorough, dry years against wet and the parameters over time. Then floods and warnings:
 #' hits, misses and false alarms at the warning thresholds (when none are given, stand-ins at half
 #' QMED and QMED, or at Q5 and Q1 with under two complete water years), the notice a forecast gives, the annual maxima against the highest
-#' gauged flow, the seasons, and the model's recessions against the river's. Then the starting
+#' gauged flow, the seasons, and the model's recessions against the river's. The highest floods of
+#' the calibration and of the validation years are graded against the performance standards
+#' ([reach.validate::grade_peaks()]). Then the starting
 #' state: each validation block restarted cold against the state the run carried in, and the days
 #' the difference takes to settle, which tests the warm-up the calibration was given. With the
 #' CAMELS-GB bulk results, the site among similar catchments; with `previous_project` or
@@ -37,6 +39,7 @@
 #' @return A `pdm_site_diagnostics` list, invisibly: `settings`, `series`
 #'   ([project_series()]), `checks` ([calibration_checks()]), `simulated` (the model's flow
 #'   from a half-full soil store, on the forcing's steps), `thresholds` (the scores at each),
+#'   `performance` (the graded `floods`, the `summary` and the `standards`),
 #'   `lead_times`, `annual_maxima`, `seasons`, `sensitivity`, `forecast`, `comparison` and
 #'   `state_recovery` (what a cold start costs at the start of each validation block, and how
 #'   many days it takes to settle), each `NULL` when not run, `handoff` and `folder`.
@@ -221,6 +224,15 @@ diagnose_site <- function(settings) {
                             "score."),
                       nse_on(val_rows), nse_on(kept_val), length(val_rows) - length(kept_val))
   }
+  performance <- .graded_floods(
+    forcing$time, flow, simulated,
+    list(calibration = .in_window(forcing$time, .site_window_pairs(s, "calibration")),
+         validation = in_val),
+    cal_mask$reason, .try_standards(s$performance_standards)$standards)
+  if (!is.null(performance$summary)) {
+    data.table::fwrite(performance$floods, out("performance_floods.csv"))
+    data.table::fwrite(performance$summary, out("performance_summary.csv"))
+  }
   threshold_scores <- pdm_threshold_scores(simulated[val_rows], flow[val_rows], levels,
                                            dt_hours = dt)
   data.table::fwrite(threshold_scores, out("thresholds_validation.csv"))
@@ -392,6 +404,7 @@ diagnose_site <- function(settings) {
                      collapse = ", ")),
        sprintf("- Recessions: the river falls with slope %.2f, the model %.2f.",
                recessions$slope, recessions_model$slope), "")
+  note(.performance_notes(performance))
   report$plot("thresholds_validation.png", "Threshold crossings in the validation years")
   report$plot("warning_lead_time.png", "Warning lead time, with the rain as it fell")
   report$plot("annual_maxima.png", "Annual maxima, observed and modelled")
@@ -537,6 +550,10 @@ diagnose_site <- function(settings) {
                 false_alarms = threshold_scores$false_alarms[i])
          }),
          stand_in_thresholds = stand_in,
+         performance = lapply(seq_len(NROW(performance$summary)), function(i) {
+           as.list(performance$summary[i, c("window", "measure", "events",
+                                            "moderate_or_better_pct", "meets")])
+         }),
          seasons_volume_bias_pct = as.list(stats::setNames(seasons$volume_bias_pct,
                                                            seasons$season)),
          recession_slope = list(river = recessions$slope, model = recessions_model$slope),
@@ -549,6 +566,7 @@ diagnose_site <- function(settings) {
   say("Written to %s. Read report.html (or summary.md).", normalizePath(folder))
   invisible(structure(list(settings = s, series = series, checks = checks,
                            simulated = simulated, thresholds = threshold_scores,
+                           performance = performance,
                            lead_times = lead_times, annual_maxima = maxima, seasons = seasons,
                            sensitivity = sens, forecast = fc, comparison = cmp, state_recovery = recovery,
                            handoff = handoff, folder = folder),

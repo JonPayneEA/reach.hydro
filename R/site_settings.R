@@ -49,6 +49,7 @@
   calibration_mode = "calibration_mode",
   rainfall_factor = "rainfall_factor",
   thresholds = "thresholds",
+  performance_standards = "performance_standards",
   highest_gauged_m3s = "highest_gauged_m3s",
   pdm_for_pcs_inp = "pdm_for_pcs_inp",
   previous_project = "previous_project",
@@ -157,7 +158,8 @@ site_setting_groups <- function() {
 #'   given as blocks, else `NULL`), `output`, `stop_after_checks`, `effort`, `cores`, `flood_response`, `events_report`,
 #'   `calibration_mode`,
 #'   `rainfall_factor` (`NULL` when fixed, else the range to search), `thresholds` (a data
-#'   frame or `NULL`), `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
+#'   frame or `NULL`), `performance_standards` (the limits changed from the usual, as a list),
+#'   `highest_gauged_m3s`, `pdm_for_pcs_inp`, `previous_project`,
 #'   `rain_gauges` (a named list of single-gauge files, or `NULL`), `rain_error` (the typical
 #'   error in a storm's rain, as a fraction), `regional_results` (the CAMELS-GB bulk run's
 #'   results file, or `NULL`), `bayes_generations` (the length of the Bayesian calibration
@@ -533,6 +535,9 @@ read_site_settings <- function(x) {
     }
   }
   s$thresholds <- if (is.data.frame(th) && nrow(th)) th
+  s$performance_standards <- as.list(s$performance_standards)
+  problem <- .try_standards(s$performance_standards)$problem
+  if (!is.null(problem)) fail("performance_standards: ", problem)
   s$highest_gauged_m3s <- if (is.numeric(s$highest_gauged_m3s)) s$highest_gauged_m3s
   if (!is.null(s$pdm_for_pcs_inp)) {
     s$pdm_for_pcs_inp <- existing(s$pdm_for_pcs_inp, "a PDM for PCs file (pdm_for_pcs_inp)", home)

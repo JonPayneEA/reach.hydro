@@ -18,7 +18,8 @@ A list of class \code{pdm_site_settings}: \code{name}, \code{gauge}, \code{area_
 given as blocks, else \code{NULL}), \code{output}, \code{stop_after_checks}, \code{effort}, \code{cores}, \code{flood_response}, \code{events_report},
 \code{calibration_mode},
 \code{rainfall_factor} (\code{NULL} when fixed, else the range to search), \code{thresholds} (a data
-frame or \code{NULL}), \code{highest_gauged_m3s}, \code{pdm_for_pcs_inp}, \code{previous_project},
+frame or \code{NULL}), \code{performance_standards} (the limits changed from the usual, as a list),
+\code{highest_gauged_m3s}, \code{pdm_for_pcs_inp}, \code{previous_project},
 \code{rain_gauges} (a named list of single-gauge files, or \code{NULL}), \code{rain_error} (the typical
 error in a storm's rain, as a fraction), \code{regional_results} (the CAMELS-GB bulk run's
 results file, or \code{NULL}), \code{bayes_generations} (the length of the Bayesian calibration
